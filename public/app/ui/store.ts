@@ -779,7 +779,8 @@ export function start() {
         const k = id(m);
         if (k != null && T.has(k)) {
           const j = T.get(k);
-          merged[j] = merge(B.has(k) ? base?.[B.get(k)] : undefined, m, theirs[j]);
+          /* the page's own record stays in the list: the screens hold it, and what they write on another one is never saved */
+          merged[j] = place(m, merge(base?.[B.get(k)], JSON.parse(JSON.stringify(m)), theirs[j]));
           map.set(i, j);
           return;
         }

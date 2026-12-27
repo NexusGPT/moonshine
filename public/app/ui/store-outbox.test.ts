@@ -43,6 +43,7 @@ function storage() {
   };
 }
 
+type Item = { id: string; name: string; note?: string };
 type Doc = { items: { id: string; name: string }[]; t: string; n: number };
 type Store = {
   get(k: string, d: Partial<Doc>): Doc;
@@ -50,6 +51,7 @@ type Store = {
   flush(): Promise<void>;
   clearOutbox(): void;
   storedItem(k: string, item: object): boolean;
+  keepById(base: Item[], mine: Item[], theirs: Item[], idOf: (x: Item) => string): { merged: Item[] };
 };
 type Ctx = { [k: string]: unknown; AppStore?: Store };
 type Opts = { clock?: { now: number }; search?: string; me?: { userId: string | null; email: string } };
@@ -227,6 +229,15 @@ test("an entry the server moved on from is merged with what another person saved
     ["Ada Lovelace, invented note", "Bob Marsh"]
   );
   assert.deepEqual(box(ls), {});
+});
+
+test("two saves of one list meet: the record a screen holds is still the one of the list, with what the other person wrote", () => {
+  const { A } = page(server(), storage()),
+    base = [{ id: "a1", name: "Ada Lovelace" }],
+    held = { id: "a1", name: "Ada Lovelace", note: "typed here" },
+    { merged } = A.keepById(base, [held], [{ id: "a1", name: "Ada King" }], x => x.id);
+  assert.equal(merged[0], held);
+  assert.deepEqual(plainOf(held), { id: "a1", name: "Ada King", note: "typed here" });
 });
 
 test("a page that leaves with a write on its way never replaces what another person saved", async () => {
