@@ -15,7 +15,7 @@ import { APPSERVICE } from "../words.ts";
 import { O01WW } from "../writer-wait.ts";
 import { CritRows } from "./rows.tsx";
 import { askCount, go, outLine } from "./run.ts";
-import { M, asked, data, fmt, sources } from "./state.ts";
+import { M, asked, data, fmt, picked, sources } from "./state.ts";
 import type { MState } from "./types.ts";
 import "./search.css";
 
@@ -178,7 +178,7 @@ export function ReadBox({ K, R, change }: { K: App; R: Read; change: () => void 
       ) : null}
       <div className="sch-run">
         <span className="sch-toks">
-          {[...M.src].map(s => (
+          {picked().map(s => (
             <Badge
               key={s}
               label={s === "LinkedIn" ? APPSERVICE.searchHead : s}

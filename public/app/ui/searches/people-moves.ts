@@ -16,13 +16,7 @@ function add(K: App, places: number[], tail = "") {
   const kept = keepAdded(K, places);
   tellFits(K, places, true);
   kept.then(done => {
-    K.toast(
-      model(K).real
-        ? addMsg(done, one, k, tail)
-        : one
-          ? `${one} added to the need${tail}`
-          : `${k} people added to the need`
-    );
+    K.toast(addMsg(model(K).real ? done : { ...done, need: null, had: 0 }, one, k, tail));
     again(K);
   });
   again(K);

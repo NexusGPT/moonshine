@@ -3,6 +3,7 @@
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { type Col, type Model, tableModel } from "../table/model.ts";
 import type { TSaved } from "../table/rules.ts";
+import { APPWORDS } from "../words.ts";
 import { MY, R, again, pid, pos, sc, str } from "./base.ts";
 import { noContact } from "./crm.ts";
 import { av, found, lastEdu, mail, otw, tel, words } from "./facts.ts";
@@ -11,10 +12,11 @@ import { best, matchOf } from "./own.ts";
 import { nm, profOf } from "./person.ts";
 import { isOut, mustRankOf, rowsOf } from "./rows.ts";
 
-/** where a person stands: in the need or not yet, out of the list, or kept though the full record misses a word asked for */
-export const NEED = "In the need",
-  NEW = "New",
-  OUT = "Out of the list",
+/** where a person stands: selected or not yet, out of the list, or kept though the full record misses a word asked for. A need holds the
+    people its searches found too, so its views count by the name of the step, as the rest of the app does */
+const kept = () => APPWORDS.stage(1),
+  NEW = "New";
+export const OUT = "Out of the list",
   MISS = "Not matching";
 const STAND = "stand";
 /** the columns that start hidden: they are there to filter by */
@@ -93,8 +95,8 @@ function cols(): Col<Person>[] {
       g: "In the need",
       w: 150,
       t: "enum",
-      opts: [NEW, NEED, OUT, MISS],
-      v: p => [inNeed(K, p) ? NEED : NEW, isOut(K, p) ? OUT : "", nm(p) ? MISS : ""].filter(Boolean)
+      opts: [NEW, kept(), OUT, MISS],
+      v: p => [inNeed(K, p) ? kept() : NEW, isOut(K, p) ? OUT : "", nm(p) ? MISS : ""].filter(Boolean)
     },
     { id: "found", l: "Found", g: "In the need", w: 150, t: "text", v: p => S.foundAt(p) }
   ];
@@ -138,7 +140,7 @@ export function peopleTable(K: App, S: SearchRec) {
     views: [
       view("all", "All", hide),
       view("new", "New", hide, NEW),
-      view("need", NEED, hide, NEED),
+      view("need", kept(), hide, kept()),
       view("out", "Out", hide, OUT)
     ],
     open: id => {

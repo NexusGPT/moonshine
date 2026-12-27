@@ -37,7 +37,7 @@ export function figures(K: App) {
     };
   const people = [...new Set(all.flatMap(({ S }) => S.people))],
     times = all
-      .filter(({ S }) => !S.paused && S.f.rep !== "once")
+      .filter(({ S }) => !S.paused)
       .map(({ S }) => nextRun(S.f, S.created || 0))
       .filter(t => t !== undefined)
       .sort((a, b) => a.getTime() - b.getTime());

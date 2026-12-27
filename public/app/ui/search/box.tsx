@@ -14,14 +14,14 @@ import { inDemo } from "../demo.ts";
 import { AppStore } from "../store.ts";
 import { Pill } from "../table/cells.tsx";
 import { SaidLine } from "../missing.tsx";
-import { unread } from "../search-asked.ts";
+import { askable, unread } from "../search-asked.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { Marked } from "./marked.tsx";
 import { ADD, SIX, piecesOf, wordOf } from "./marks.ts";
 import { type Row, boxKey, closeMenu, menuOf, openAdd, openPiece, pick, pressWord, typed, undo } from "./pieces.ts";
 import { canRun, run } from "./run.ts";
 import { onAnswer } from "./service.ts";
-import { AV, B, FILE, M, SR, avLabel, data } from "./state.ts";
+import { AV, B, FILE, M, SR, avLabel, data, picked } from "./state.ts";
 import { fileFinds, takeFile, takePaste } from "./visit.ts";
 
 export const SOURCES = [
@@ -405,7 +405,7 @@ export function Box({ K, state }: { K: App; state: string }) {
           }}
         />
         <small>Search in</small>
-        {SOURCES.map(s => (
+        {SOURCES.filter(s => askable([s.id]).length).map(s => (
           <ToggleButton
             key={s.id}
             size="sm"
@@ -418,7 +418,7 @@ export function Box({ K, state }: { K: App; state: string }) {
             {s.label()}
           </ToggleButton>
         ))}
-        {M.src.has("CRM") ? <Availability K={K} /> : null}
+        {picked().includes("CRM") ? <Availability K={K} /> : null}
         <Button
           className="ms-end"
           variant="primary"

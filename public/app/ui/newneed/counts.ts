@@ -20,7 +20,8 @@ const likeOf = (fields: Fields, at: number | null, place: string) => ({
     exc: v.exc ?? [],
     range: v.range ? [v.range.min, v.range.max] : null
   })),
-  kg: null,
+  /* a person needs a word of every group, as the step Criteria shows them */
+  kg: fields.key?.groups ?? null,
   ...(at == null ? {} : { at }),
   needPlace: place
 });

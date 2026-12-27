@@ -155,7 +155,7 @@ describe("the jobs on the safe side", () => {
     assert.deepEqual(asked, ["runs"]);
   });
 
-  it("a scheduled run asks what Run now asks, and leaves out the people that run already bought", async () => {
+  it("a scheduled run asks what Run now asks, no more people than its limit, and leaves out the ones that run already bought", async () => {
     const { db } = scratch;
     await putDoc(db, "@server/people-run.first", { ids: ["ps-0"] });
     await putDoc(db, "x.searches", [
@@ -165,6 +165,7 @@ describe("the jobs on the safe side", () => {
         f: { rep: "day", n: 1, at: "12:00" },
         at: new Date(+NOW - 864e5).toISOString(),
         run: { id: "first" },
+        max: 40,
         fields: { titles: { inc: ["Planner"] } },
         ask: { titles: ["Planner"], locations: ["Belgium"], yearsMin: 5 }
       }
@@ -176,8 +177,8 @@ describe("the jobs on the safe side", () => {
         label: "Invented",
         connect: { test: never },
         search: never,
-        searchCriteria: async ({ criteria, exclude }) => {
-          asked.push([criteria.titles, criteria.locations, criteria.yearsMin, exclude]);
+        searchCriteria: async ({ criteria, exclude, size }) => {
+          asked.push([criteria.titles, criteria.locations, criteria.yearsMin, exclude, size]);
           return { people: [PERSON], total: 1, next: null };
         },
         getProfile: never
@@ -186,7 +187,7 @@ describe("the jobs on the safe side", () => {
       periodMinutes: 5
     });
     assert.equal(out.note, "1 search run");
-    assert.deepEqual(asked, [[["Planner"], ["Belgium"], 5, ["ps-0"]]]);
+    assert.deepEqual(asked, [[["Planner"], ["Belgium"], 5, ["ps-0"], 40]]);
   });
 
   it("no sequences document while the service still runs our campaign: it is stopped", async () => {

@@ -4,6 +4,7 @@ import { R, again, clock, shown, still } from "./base.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
 import { inNeed } from "./need-add.ts";
+import { APPWORDS } from "../words.ts";
 
 let TIMER: ReturnType<typeof setInterval> | null = null;
 /** the read-out of a run goes on */
@@ -61,7 +62,9 @@ export function startRun(K: App, i: number, read?: number) {
       const nIn = T.people.filter(p => inNeed(K, p)).length;
       T.fresh = nT - nIn;
       put(K, T, ["fresh"]);
-      K.toast(`Run done: ${nT} ${nT === 1 ? "person" : "people"} read, ${nT - nIn} new, ${nIn} already in the need`);
+      K.toast(
+        `Run done: ${nT} ${nT === 1 ? "person" : "people"} read, ${nT - nIn} new, ${nIn} already at ${APPWORDS.stage(1)}`
+      );
     }
     if (shown()) again(K);
   }, READ_MS);

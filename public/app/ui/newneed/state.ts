@@ -3,6 +3,7 @@
 import type { Need, Needs } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { O01X } from "../data.ts";
+import { askable } from "../search-asked.ts";
 import { DRAFT } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import type { Draft, Kept, State } from "./types.ts";
@@ -71,7 +72,7 @@ const kept = (): Kept => ({
   cal: "now",
   src: new Set(["LinkedIn", "CRM"]),
   first: "now",
-  rep: true,
+  rep: false,
   n: 1,
   unit: "day",
   days: new Set([1, 2, 3, 4, 5]),
@@ -107,6 +108,8 @@ export function restart() {
   wrote = "";
   Object.assign(S, fresh());
 }
+/** where the search of the need looks: the sources that are on, and can be */
+export const sources = () => askable(S.src);
 /** `const same = asked()` before an await: false once another need was started */
 export const asked = () => {
   const was = started;
@@ -178,7 +181,7 @@ function keepSearch() {
   const at = draftAt(X);
   X.searches[at < 0 ? X.searches.length : at] = {
     name: S.title.trim() || "New need",
-    src: [...S.src].join(" and ") || "LinkedIn",
+    src: sources().join(" and ") || "LinkedIn",
     ic: "search",
     ...DRAFT,
     way: "newneed",

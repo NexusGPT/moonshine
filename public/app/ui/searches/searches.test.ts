@@ -4,7 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { shared } from "../shared.ts";
 import { start } from "../words.ts";
+import { dayAhead } from "../need-dates.ts";
+import { priceOf } from "./cost.ts";
 import { editCrit } from "./edit.ts";
+import { addMsg } from "./need-add.ts";
 import { nextOfNeed, nextRuns, readSched, schedText, withRep } from "./schedule.ts";
 
 start(); /* the sending hours, whose zone the runs are read in */
@@ -33,6 +36,30 @@ test("a paused, an archived and an unfinished search have no next run", () => {
     "None"
   );
   assert.notEqual(nextOfNeed([part({ f })], null), "None");
+});
+
+test("a search booked once for a day has that as its next run, and none once it is past", () => {
+  const on = (days: number) => ({
+    rep: "once",
+    n: 1,
+    at: "07:00",
+    date: dayAhead(days, 0, 0).toLocaleDateString("en-CA")
+  });
+  assert.match(nextOfNeed([part({ f: on(2) })], null), /07:00$/);
+  assert.equal(nextOfNeed([part({ f: on(-2) })], null), "None");
+});
+
+test("the price of a run is never more than its own limit", () => {
+  assert.equal(priceOf(null, 40), "A run takes up to 40 people: up to 40 credits.");
+  assert.equal(priceOf(900, 40), "900 people match. A run takes the first 40: 40 credits.");
+  assert.equal(priceOf(12, 40), "12 people match. A run takes all of them: 12 credits.");
+});
+
+test("a choice is said by the step the people are at: a found person was in the need before it", () => {
+  const to = { need: part({}), added: 1, had: 0 };
+  assert.equal(addMsg(to, "Invented Person", 1), "Invented Person: Selected");
+  assert.equal(addMsg({ ...to, added: 3, had: 2 }, null, 5), "Selected: 3 people, 2 already there");
+  assert.equal(addMsg({ ...to, added: 0, had: 1 }, "Invented Person", 1), "Already at Selected: Invented Person");
 });
 
 test("the next run is said in the hour that was chosen, whatever the clock of the browser", () => {

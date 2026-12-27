@@ -2,6 +2,7 @@
    and guesses a title; it decides nothing. */
 import type { Needs } from "../../../../src/screen-types.ts";
 import type { NewNeedSearch } from "../../../../src/screen-types-answers.ts";
+import { namedAfterIn, townOf } from "../searches/read-sentence.ts";
 import { clients } from "./state.ts";
 import { readSearchForm, same } from "./search.ts";
 
@@ -82,16 +83,43 @@ type Mark = { field: string; from: number; to: number; said: string };
 const plain = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const capital = (s: string) => s.replace(/^\w/, c => c.toUpperCase());
 
+type Hit = { from: number; said: string };
+/** every place name this computer knows: the people search's own list, and the city of each time zone */
+const places = () =>
+  new Set(
+    [
+      ...(window.O01LISTS?.loc?.values ?? []).map(x => townOf(x.v)),
+      ...Intl.supportedValuesOf("timeZone").map(z => (z.split("/").pop() ?? "").replaceAll("_", " "))
+    ].map(p => p.toLowerCase())
+  );
+/** the places a text names after "in". Only a known name counts, so "in Python" is no place, and neither is "Nice to have" */
+function placesIn(text: string): Hit[] {
+  const said = namedAfterIn(text);
+  if (!said.length) return [];
+  const known = places();
+  return said.flatMap(({ said, from }) => {
+    const name = [said, said.split(" ")[0]].find(p => known.has(p.toLowerCase()));
+    return name ? [{ from, said: name }] : [];
+  });
+}
+/** where a text says a field, in its order */
+const hits = (f: Field, text: string, re = f.re): Hit[] => [
+  ...(re ? [...text.matchAll(re)] : []).slice(0, f.max).map(m => ({ from: m.index, said: m[0] })),
+  ...(f.id === "loc" ? placesIn(text) : [])
+];
+
 /** the fields found in a text, in its order; where two overlap the longer one stays */
 export function marks(X: Needs, text: string): Mark[] {
   const names = [...new Set([...clients(X).map(c => c.name), ...X.crm.map(b => b.c)])].filter(Boolean),
     client = names.length ? new RegExp(`\\b(${names.map(plain).join("|")})\\b`, "g") : undefined,
-    all = FIELDS.flatMap(f => {
-      const re = f.id === "client" ? client : f.re;
-      return (re ? [...text.matchAll(re)] : [])
-        .slice(0, f.max)
-        .map(m => ({ field: f.id, from: m.index, to: m.index + m[0].length, said: m[0].trim() }));
-    }).sort((a, b) => a.from - b.from || b.to - a.to);
+    all = FIELDS.flatMap(f =>
+      hits(f, text, f.id === "client" ? client : f.re).map(h => ({
+        field: f.id,
+        from: h.from,
+        to: h.from + h.said.length,
+        said: h.said.trim()
+      }))
+    ).sort((a, b) => a.from - b.from || b.to - a.to);
   let end = 0;
   return all.filter(m => {
     const free = m.from >= end;
@@ -111,17 +139,20 @@ export const guessTitle = (X: Needs, text: string) => found(X, text).find(f => f
 export const labelOf = (id: string) => FIELDS.find(f => f.id === id)?.label ?? "";
 export const wordsIn = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
-/** the places, languages and keywords of a sentence as a search, each with its own words; null when it has none */
-export function localSearch(text: string): NewNeedSearch | null {
+/** the places, languages and keywords of a text as a search, each with its own words; null when it has none. `role`: the name of the
+    role, the first of its keywords */
+export function localSearch(text: string, role = ""): NewNeedSearch | null {
   const of = (id: string) => {
-    const re = FIELDS.find(f => f.id === id)?.re,
-      said = re ? [...text.matchAll(re)].map(m => m[0].trim()) : [];
+    const said = FIELDS.filter(f => f.id === id).flatMap(f => hits(f, text).map(h => h.said.trim()));
     return said.filter((w, i) => said.findIndex(x => same(x, w)) === i);
   };
   const s = readSearchForm({
     location: of("loc").map(w => ({ value: capital(w), from: w })),
     languages: of("lang").map(w => ({ value: capital(w), from: w })),
-    keywords: of("key").map(w => ({ concept: capital(w), en: [w.toLowerCase()], from: w }))
+    keywords: [
+      ...(role ? [{ concept: role, en: [role], from: "" }] : []),
+      ...of("key").map(w => ({ concept: capital(w), en: [w.toLowerCase()], from: w }))
+    ]
   });
   return s.location.length + s.languages.length + s.keywords.length ? s : null;
 }

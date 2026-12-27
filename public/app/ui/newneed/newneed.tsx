@@ -36,6 +36,7 @@ import {
   real,
   request,
   restore,
+  sources,
   stepOf
 } from "./state.ts";
 import "./newneed.css";
@@ -58,7 +59,7 @@ function move(K: App, from: string, to: string) {
   go(to);
 }
 async function finish(K: App) {
-  if (!S.src.size) return K.toast("Pick at least one source");
+  if (!sources().length) return K.toast("Pick at least one source");
   const n = create();
   if (real()) {
     /* "The need is created" is said once the store has it, and the first run starts then */

@@ -291,15 +291,15 @@ export function Answers({ K, p }: Pick<Of, "K" | "p">) {
         onClick={() => skip(K)}
       />
       {inNeed(K, p) ? (
-        <Pill tone="mute" icon="check" label="In the need" />
+        <StepPill v={APPWORDS.stage(1)} />
       ) : (
         <Button
           size="sm"
           className="ms-end"
           variant="primary"
-          label="Add to the need"
+          label="Select"
           icon={<Icon name="bookmark" />}
-          data-tip="Add to the need  S"
+          data-tip="Select  S"
           data-sr-add={i}
           onClick={() => addPerson(K, i)}
         />
