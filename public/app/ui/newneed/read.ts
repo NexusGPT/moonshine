@@ -65,7 +65,14 @@ export const changed = () => !!S.jd.trim() && S.srchFor != null && S.srchFor.tri
 export function readAlone() {
   if (!alone() || S.reading || S.writing || !S.jd.trim() || S.autoRead === S.jd) return;
   /* an AI connected over this step reads the text when it is asked to, not by itself */
-  if (notReady("ai-steps")) return void set({ autoRead: S.jd });
+  if (notReady("ai-steps")) {
+    /* with no AI at all, what this computer found in the text is the search to start from; one changed by hand stays */
+    if (!handEdited()) {
+      S.srch = localSearch(S.jd, S.title.trim());
+      S.rsnap = snap(S.srch);
+    }
+    return void set({ autoRead: S.jd });
+  }
   const untouched = !S.dtouch && S.ac.every(c => c.drafted);
   if ((!S.srch && !S.snull) || (changed() && untouched)) {
     S.autoRead = S.jd;

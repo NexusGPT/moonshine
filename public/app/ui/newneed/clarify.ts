@@ -23,10 +23,18 @@ const key = (text: string) => text.trim().toLowerCase();
 const tier = (c: NewNeedCriterion) => (c.must ? "must" : c.priority || "scored");
 const isExcerpt = (c: Line): c is Excerpt => "suggestion" in c;
 
+const bullet = (line = "") => "•*-".includes(line.trim()[0] ?? " ");
+/** a text without its headings: a line right over a list names the list, and asks nothing itself */
+const withoutHeadings = (text: string) =>
+  text
+    .split("\n")
+    .filter(line => line.trim())
+    .filter((line, i, all) => bullet(line) || !bullet(all[i + 1]))
+    .join("\n");
 function excerpts(text: string) {
   return [
     ...new Set(
-      text
+      withoutHeadings(text)
         .split(/(?:[.!?;]+\s+|\n+|,\s+)/)
         .map(line => line.replace(/^[•*\s-]+|[.!?\s]+$/g, ""))
         .filter(

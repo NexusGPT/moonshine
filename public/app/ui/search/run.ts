@@ -95,9 +95,9 @@ export function readText(K: App, s: string, from?: string) {
     over = true;
     clearTimeout(late);
     /* an answer that read nothing (the sample answer, no AI set) keeps what the box read itself */
-    const kept = r.aiRead && r.aiRead.ok !== false && !holds(r.fields) ? readOf(X, s, null, "box").fields : r.fields;
+    const { fields, kg } = r.aiRead && r.aiRead.ok !== false && !holds(r.fields) ? readOf(X, s, null, "box") : r;
     M.reading = 0;
-    M.read = { text: s, ...(from ? { way: from } : {}), ...r, fields: kept, count: null };
+    M.read = { text: s, ...(from ? { way: from } : {}), ...r, fields, kg, count: null };
     newSession();
     askCount(K);
     K.redraw();

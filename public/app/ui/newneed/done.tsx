@@ -18,7 +18,7 @@ import { Line } from "./parts.tsx";
 import { made, runSaid } from "./run.ts";
 import { scheduleSaid } from "./schedule.ts";
 import { valuesSaid } from "./search.ts";
-import { S, clearDraft, request, restart } from "./state.ts";
+import { S, clearDraft, request, restart, sources } from "./state.ts";
 import { wordsIn } from "./text.ts";
 import { source } from "./weights.ts";
 
@@ -82,7 +82,9 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
   const { frun: run } = S,
     failed = !!run && !run.busy && !!run.err && !run.source,
     said = run && runSaid(run),
-    sources = [...S.src].map(s => (s === "CRM" ? "the CRM" : APPSERVICE.search)).join(" and "),
+    from = sources()
+      .map(s => (s === "CRM" ? "the CRM" : APPSERVICE.search))
+      .join(" and "),
     waits = !run && !people.length,
     none = noSource(),
     state = said ? said.state : waits ? "Not run yet" : "Done";
@@ -114,11 +116,11 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
       ) : waits ? (
         <Line icon="search">
           The search has not run on this need yet. Its people show here, and under People on the need, once it runs
-          {S.first === "now" || none ? "" : " tomorrow at 07:00"}.{none ? "" : ` It looks in ${sources}.`}
+          {S.first === "now" || none ? "" : " tomorrow at 07:00"}.{none ? "" : ` It looks in ${from}.`}
         </Line>
       ) : null}
       {waits ? <SaidLine said={none} /> : null}
-      {run && S.src.has("CRM") ? (
+      {run && sources().includes("CRM") ? (
         <Line icon="database">
           The CRM is read from its copy in {APPBRAND.name}:{" "}
           {N.crm == null ? "it gave no count for this search." : `${many(N.crm)} found in the CRM.`}

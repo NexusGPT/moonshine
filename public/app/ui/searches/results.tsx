@@ -221,7 +221,7 @@ function Bulk({ K }: { K: App }) {
       <Button
         size="sm"
         variant="secondary"
-        label="Add to the need"
+        label="Select"
         icon={<Icon name="bookmark" />}
         data-sr-addsel=""
         onClick={() => addTicked(K)}

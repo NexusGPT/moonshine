@@ -13,7 +13,7 @@ import type {
 import { offOf } from "../searches/keywords.ts";
 import { APPSERVICE } from "../words.ts";
 import { DET, RID, nw, piecesOf, wordAt } from "./marks.ts";
-import { AV, M, OV, WAYS, avKind } from "./state.ts";
+import { AV, M, OV, WAYS, avKind, picked } from "./state.ts";
 import type { Piece, ReadOut } from "./types.ts";
 
 const RANGE_B: { [key: string]: number[] } = {
@@ -203,6 +203,21 @@ function aiMerge(X: Needs, s: string, ans: ReadSearchAnswer) {
   };
 }
 const AIKINDS = ["soft_trait", "protected_trait", "no_field"];
+/** The keywords of a sentence as groups, of which a person needs one word each: "Python and SQL", or a comma, asks for both; "Python or SQL"
+    for either, and so does a list that ends with it: "Python, Java or Scala". */
+export function groupsSaid(s: string, words: Pick<Piece, "a" | "b" | "t">[]): string[][] {
+  const out: string[][] = [];
+  let either = false;
+  words.forEach((_, i, all) => {
+    const at = all.length - 1 - i,
+      next = all[at + 1],
+      between = next ? s.slice(all[at].b, next.a).trim().toLowerCase() : "";
+    either = !!next && (between.replaceAll(",", " ").split(" ").includes("or") || (either && between === ","));
+    if (either) out[0].unshift(all[at].t);
+    else out.unshift([all[at].t]);
+  });
+  return out;
+}
 export const readOf = (
   X: Needs,
   s: string,
@@ -297,23 +312,26 @@ export const readOf = (
     const A = aiMerge(X, s, ans ?? {});
     return { fields: A.fields, kg: null, aiRead: A.aiRead, employer: A.employer };
   }
-  const init: { [fieldId: string]: SearchFieldState } = {};
+  const init: { [fieldId: string]: SearchFieldState } = {},
+    pieces = piecesOf(s).filter(x => !x.excl),
+    kg = groupsSaid(
+      s,
+      pieces.filter(x => x.key === "key")
+    );
   return {
-    fields: piecesOf(s)
-      .filter(x => !x.excl)
-      .reduce((o, x) => pieceInto(X, o, x), init),
-    kg: null,
+    fields: pieces.reduce((o, x) => pieceInto(X, o, x), init),
+    kg: kg.length ? kg : null,
     aiRead: via === "box" ? null : { ok: false }
   };
 };
 export function addRead(X: Needs) {
   const R = M.read;
   if (!R) throw new Error("Missing M.read");
-  const src = [...M.src],
+  const src = picked(),
     d = new Date(),
     day = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
     av = AV(),
-    bk = M.src.has("CRM") ? avKind(av) : null;
+    bk = src.includes("CRM") ? avKind(av) : null;
   const fields = JSON.parse(JSON.stringify(R.fields));
   if (fields.key && R.kg?.length) fields.key.groups = JSON.parse(JSON.stringify(R.kg));
   const Wn = WAYS.find(x => x[0] === R.way);

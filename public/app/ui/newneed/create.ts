@@ -7,7 +7,7 @@ import { readOf } from "../search/sentence.ts";
 import { bodyOf } from "./counts.ts";
 import { closing, schedule, scheduleSaid } from "./schedule.ts";
 import { fieldsOf } from "./search.ts";
-import { S, clientOf, draftAt, keepMade, real, request } from "./state.ts";
+import { S, clientOf, draftAt, keepMade, real, request, sources } from "./state.ts";
 
 export function create(): Need {
   const X = O01X,
@@ -85,7 +85,7 @@ function firstSearch(X: Needs, n: Need) {
     at = draft < 0 ? X.searches.length : draft,
     s: Search = {
       name: S.title.trim() || "First search",
-      src: [...S.src].join(" and ") || "LinkedIn",
+      src: sources().join(" and ") || "LinkedIn",
       ic: "search",
       sched: scheduleSaid(),
       f: schedule(),

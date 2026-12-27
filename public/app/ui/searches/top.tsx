@@ -7,12 +7,17 @@ import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Head } from "../../_kit/react/page.tsx";
 import { timeWords } from "../need-dates.ts";
+import { APPSERVICE } from "../words.ts";
 import { R, again, nameOf } from "./base.ts";
 import { rename } from "./moves.ts";
 import { nextOf } from "./schedule.ts";
 import { simOf } from "./similar-run.ts";
 
-const srcOf = (S: SearchRec) => String(S.src).replace(/\bCrm\b/g, "CRM");
+/** where it looks, by the name of the service: a search keeps the people search as "LinkedIn" */
+const srcOf = (S: SearchRec) =>
+  String(S.src)
+    .replace(/\bCrm\b/g, "CRM")
+    .replace("LinkedIn", APPSERVICE.searchHead);
 /** from whom, how deep and how many: what a similar search was asked, and where its run stands */
 function similar(K: App, S: SearchRec) {
   const sim = simOf(K, S);
@@ -37,7 +42,8 @@ function similar(K: App, S: SearchRec) {
   ];
 }
 function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
-  const last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last);
+  const last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last),
+    next = nextOf(S.f, S.created || 0);
   return [
     ...(S.sentence && !S.named
       ? [
@@ -54,9 +60,7 @@ function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
           <span key="last" data-lastrun="">
             {last ? `Last run ${last.replace(/^(Today|Yesterday|Earlier)\b/, w => w.toLowerCase())}` : "Not run yet"}
           </span>,
-          ...(S.f.rep !== "once" && !S.paused && !S.draft
-            ? [<span key="next">Next run {nextOf(S.f, S.created || 0)}</span>]
-            : [])
+          ...(next !== "None" && !S.paused && !S.draft ? [<span key="next">Next run {next}</span>] : [])
         ]
       : [])
   ];

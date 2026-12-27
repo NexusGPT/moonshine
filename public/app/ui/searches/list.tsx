@@ -7,7 +7,7 @@ import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Blank, Figure, Figures, Head, plus, Title } from "../../_kit/react/page.tsx";
 import { timeWords } from "../need-dates.ts";
 import { Pill } from "../table/cells.tsx";
-import { APPSERVICE } from "../words.ts";
+import { APPSERVICE, APPWORDS } from "../words.ts";
 import { R, RUNS, data, nameOf, pid } from "./base.ts";
 import { model } from "./model.ts";
 import { openSchedule, openSearch, pause, restoreAll, runNow } from "./moves.ts";
@@ -78,6 +78,7 @@ function Runs({ S }: { S: SearchRec }) {
 
 function Line({ K, all, S, i }: { K: App; all: Row[] } & Row) {
   const once = S.f.rep === "once",
+    next = nextOf(S.f, S.created || 0),
     name = nameOf(S);
   return (
     <tr
@@ -113,7 +114,7 @@ function Line({ K, all, S, i }: { K: App; all: Row[] } & Row) {
       <td className="srs-l">
         <span className="srs-two">
           <span>{timeWords(S.last)}</span>
-          <small>{S.paused ? "Paused by you" : once ? "No next run" : `Next ${nextOf(S.f, S.created || 0)}`}</small>
+          <small>{S.paused ? "Paused by you" : next === "None" ? "No next run" : `Next ${next}`}</small>
         </span>
       </td>
       <td className="srs-p">
@@ -280,7 +281,7 @@ export function SearchList({ K }: { K: App }) {
           <Figure name="New today" value={f.fresh} quiet={!f.fresh}>
             <small>Marked with a blue dot</small>
           </Figure>
-          <Figure name="Put in the need" value={f.put} quiet={!f.put} />
+          <Figure name={APPWORDS.stage(1)} value={f.put} quiet={!f.put} />
           <Figure name="Next run" value={f.next} quiet={f.next === "None"}>
             <small className="srs-cut" title={f.of}>
               {f.of}

@@ -128,3 +128,11 @@ test("a new important criterion gets twice a nice-to-have's starting share befor
   assert.equal(s.w[second.id], 2 * s.w[first.id]);
   assert.equal(rows(s).length, 3);
 });
+
+test("a heading over a list is no requirement; the lines of the list are", () => {
+  const s = { ...state(), jd: "Must have:\n- French required\n- Available within 30 days" };
+  assert.deepEqual(
+    rows(s).map(c => c.name),
+    ["French required", "Available within 30 days"]
+  );
+});

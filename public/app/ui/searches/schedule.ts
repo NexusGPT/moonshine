@@ -113,7 +113,13 @@ export function nextDates(f: Sched, k: number, made: Date | number, zone: string
 export const onClock = (t: Date = new Date()) => shownIn(t, APPSENDING.zone);
 /** The next `k` runs of a schedule. */
 const runsOf = (f: Sched, k: number, made: number) => nextDates(f, k, made, APPSENDING.zone);
-export const nextRun = (f: Sched, made: number): Date | undefined => runsOf(f, 1, made)[0];
+/** the one time a search booked for a day runs; undefined once that time is past */
+function bookedAt(f: Sched): Date | undefined {
+  const t = timeOf(new Date(`${f.date}T${f.at}Z`), APPSENDING.zone);
+  return t > new Date() ? t : undefined;
+}
+export const nextRun = (f: Sched, made: number): Date | undefined =>
+  f.rep === "once" ? bookedAt(f) : runsOf(f, 1, made)[0];
 export function nextRuns(f: Sched, made: number) {
   return f.rep === "once" ? [timeWords(f.date || "")] : runsOf(f, 3, made).map(whenText);
 }
@@ -142,7 +148,7 @@ export function shortText(at: Date) {
     : `${t.getDate()} ${MONTH[t.getMonth()].slice(0, 3)}`;
 }
 export const nextOf = (f: Sched | null | undefined, made: number) => {
-  const t = f && f.rep !== "once" ? nextRun(f, made) : null;
+  const t = f ? nextRun(f, made) : null;
   return t ? shortText(t) : "None";
 };
 /* The schedule of a stored search: its own, else the one its words read as (readSched), else every Monday at 07:00 */

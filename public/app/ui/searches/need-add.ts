@@ -390,18 +390,13 @@ export const askYes = (K: App, places: number[], go: () => Promise<Added> | unde
     }
   );
 };
-/* the message of an add: "added to the need" only when a need got the person */
-export const addMsg = (r: Added, one: string | null, k: number, tail?: string) =>
-  r.failed?.length
-    ? `${r.failed.map(p => p.short || p.name || "This person").join(", ")} could not be saved. Try again.`
-    : !r.need
-      ? one
-        ? `${one}: ${APPWORDS.stage(1)}`
-        : `${APPWORDS.stage(1)}: ${k} people`
-      : !r.added && r.had
-        ? one
-          ? `${one} is already in the need`
-          : `${k} people already in the need`
-        : one
-          ? `${one} added to the need${tail || ""}`
-          : `${r.added} people added to the need${r.had ? `, ${r.had} already in it` : ""}`;
+/* the message of an add, by the name of the step the people are at now. A found person was in the need before it, at the first step */
+export const addMsg = (r: Added, one: string | null, k: number, tail = "") => {
+  const at = APPWORDS.stage(1);
+  if (r.failed?.length)
+    return `${r.failed.map(p => p.short || p.name || "This person").join(", ")} could not be saved. Try again.`;
+  if (r.need && !r.added && r.had) return `Already at ${at}: ${one ?? `${k} people`}`;
+  return one
+    ? `${one}: ${at}${tail}`
+    : `${at}: ${r.need ? r.added : k} people${r.had ? `, ${r.had} already there` : ""}`;
+};

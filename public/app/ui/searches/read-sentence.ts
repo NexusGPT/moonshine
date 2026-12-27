@@ -2,6 +2,16 @@ import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import { DET } from "../search/marks.ts";
 import { str } from "./base.ts";
 
+const NAMED = /\bin ([A-Z][\p{L}-]+(?: [A-Z][\p{L}-]+)?)/gu;
+/** the capitalised words after "in", each with where it stands: "Berlin" in "a planner in Berlin", but "Python" in "skilled in Python" too */
+export const namedAfterIn = (text: string) =>
+  [...text.matchAll(NAMED)].map(m => ({ said: m[1], from: m.index + m[0].length - m[1].length }));
+/** the name of a place without its country: "Antwerp" of "Antwerp Area, Belgium" */
+export const townOf = (place: unknown) =>
+  str(place)
+    .split(",")[0]
+    .replace(/ Area$/, "");
+
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,
  the languages named, the job title words before "in" or "with", every other part as a skill (when the skills list knows it) or a keyword. */
 export function readSentence(X: Needs, text: unknown) {
@@ -24,22 +34,11 @@ export function readSentence(X: Needs, text: unknown) {
     rest = rest.replace(re, " , ");
   };
   /* the place: a name of the location list, else the capitalised word after "in" */
-  const places = [
-    ...new Set(
-      (LS.loc?.values || [])
-        .map(x =>
-          str(x.v)
-            .split(",")[0]
-            .replace(/ Area$/, "")
-        )
-        .filter(x => x.length > 2)
-    )
-  ].sort((a, b) => b.length - a.length);
+  const places = [...new Set((LS.loc?.values || []).map(x => townOf(x.v)).filter(x => x.length > 2))].sort(
+    (a, b) => b.length - a.length
+  );
   let place = places.find(n => wd(n).test(lo));
-  if (!place) {
-    const m = t.match(/\bin ([A-Z][\p{L}-]+(?: [A-Z][\p{L}-]+)?)/u);
-    if (m) place = m[1];
-  }
+  place ||= namedAfterIn(t)[0]?.said;
   if (place) {
     add("loc", t.match(new RegExp(place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"))?.[0]);
     cut(new RegExp("\\b(in|around|near|from|at)?\\s*" + place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"));

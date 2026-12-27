@@ -35,7 +35,7 @@ const LOC = {
 };
 /* WORDS (the plan row is the source where no code word is cited) */
 const WORDS = {
-  "searches:tiles": ["people found", "new today", "put in the need", "next run"], // row J11#1; sample text "People found 10 ... Put in the need 5 of 10 found Next run" (searches/overview.ts)
+  "searches:tiles": ["people found", "new today", "selected", "next run"], // row J11#1; sample text "People found 10 ... Selected 5 of 10 found Next run" (searches/overview.ts)
   "sched:units": ["Once", "Hourly", "Daily", "Weekly", "Monthly"] // row J11#2
 };
 const sel = (page, key) => page.locator(LOC[key]);
@@ -52,7 +52,7 @@ async function keyNumber(page, label) {
   return m ? Number(m[1] ?? m[2]) : NaN;
 }
 
-/** The people of the open search put in the need: the count of its "In the need" view (table/bar.tsx), beside the person. */
+/** The people of the open search put in the need: the count of its "Selected" view (table/bar.tsx), beside the person. */
 async function inNeedCount(page) {
   return Number((await page.locator('#view [data-t-view="need"]').first().innerText()).replace(/\D/g, ""));
 }
@@ -321,15 +321,13 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     const M = "J11: expected: the person is in the need";
     const panel = sel(page, "results:panel").filter({ hasText: firstPerson });
     await expect(panel, M).toBeVisible(); // the person opened by the click of J11#4
-    await expect(panel.getByText(/Add to the need/i).first(), M).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Select", exact: true }), M).toBeVisible();
     await expect(sel(page, "results:panelSkip"), M).toBeVisible();
     await expect(sel(page, "results:panelNav"), M).toHaveCount(2); // previous and next
     putBefore = await inNeedCount(page);
     expect(Number.isNaN(putBefore), M).toBe(false);
     await expect(
-      sel(page, "results:person")
-        .filter({ hasText: firstPerson })
-        .getByText(/in the need/i),
+      sel(page, "results:person").filter({ hasText: firstPerson }).getByText("Selected", { exact: true }),
       M
     ).toHaveCount(0); // absent before
     // the run of J11#3 wrote its people as found people of the need, at step 0 (searches/need-add.ts runToNeed, addPeople meta.s 0)
@@ -341,7 +339,7 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
       () => window.moonshine.AppStore && window.moonshine.AppStore.flush && window.moonshine.AppStore.flush()
     );
     const addedBefore = await needAdded();
-    await page.keyboard.press("s"); // Add to the need (S)
+    await page.keyboard.press("s"); // Select (S)
     // the add asks why, as every choice of a person does (the reason popup of J22.1, reason.ts): one written reason, then save
     const why = page.locator("[data-rs-pop] [data-rs-in]").first();
     await expect(why, M).toBeVisible();
@@ -351,7 +349,7 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     const ok = page.locator("[data-rs-pop] [data-rs-ok]");
     if ((await ok.isVisible()) && (await ok.isEnabled())) await ok.click();
     await expect(page.locator("[data-rs-pop]"), M).toHaveCount(0);
-    await expect(panel.getByText(/In the need/i).first(), M).toBeVisible();
+    await expect(panel.getByText("Selected", { exact: true }).first(), M).toBeVisible();
     await page.keyboard.press("Escape"); // the panel closes
     await expect(sel(page, "results:panel"), M).toHaveCount(0);
     await expect.poll(() => inNeedCount(page), { message: M }).toBe(putBefore + 1); // compare, before and after

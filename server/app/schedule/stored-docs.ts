@@ -125,6 +125,8 @@ export type StoredSearch = {
   ask?: { [field: string]: unknown };
   paused?: boolean;
   archived?: boolean;
+  /** the most people one run takes */
+  max?: number | null;
   /** when it was made */
   at?: string;
   ranAt?: string;

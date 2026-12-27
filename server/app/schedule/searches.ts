@@ -40,7 +40,7 @@ import {
   queryOf,
   searchPageOf
 } from "../found/people-connector.ts";
-import { claim, unclaim } from "../routes/v3/people-run.ts";
+import { RUN_MAX_DEFAULT, claim, unclaim } from "../routes/v3/people-run.ts";
 import { criteriaOf } from "../routes/v3/people-search.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { type Hours, closingPassed, searchDue } from "./when.ts";
@@ -148,7 +148,7 @@ export function searchInput(item: Pick<StoredSearch, "fields" | "criteria">): Se
 /** What a scheduled run asks: the criteria "Run now" sends (ask), or the fields of a search saved before they were kept. Null when
     there is nothing to search. */
 function askOf(item: StoredSearch, door: Door) {
-  type Part = { page?: string; exclude?: string[]; key: string };
+  type Part = { page?: string; exclude?: string[]; size: number; key: string };
   if (item.ask) {
     const { c } = criteriaOf({ criteria: item.ask });
     if (byCriteria(door) ? !hasCriteria(c) : isEmpty(queryOf(c))) return null;
@@ -253,7 +253,9 @@ export async function runSearches({
         /* the people a person's own run already bought are not bought again */
         held = [...new Set([...(chain.held ?? []), ...(last?.ids ?? [])])].slice(-HELD_MAX);
       const of = JSON.stringify(input),
-        goOn = chain.of === of && typeof chain.next === "string" ? chain.next : null;
+        goOn = chain.of === of && typeof chain.next === "string" ? chain.next : null,
+        /* the most people the person lets one run take ("Take at most") */
+        size = item.max ?? RUN_MAX_DEFAULT;
       const keep = (tx: Queryable, next: string | null, ids: string[]) =>
         tx.query(PUT, [
           ck,
@@ -269,10 +271,11 @@ export async function runSearches({
         const got = await asks.page({
           ...(goOn ? { page: goOn } : {}),
           ...(held.length ? { exclude: held } : {}),
+          size,
           /* the same until this ask is saved, so a connector that takes a key pays once for an answer that was lost; made of all that is
              asked, since a key sent again with another body is refused */
           key: `scheduled-${createHash("sha256")
-            .update(JSON.stringify([ck, due, of, goOn, held]))
+            .update(JSON.stringify([ck, due, of, goOn, held, size]))
             .digest("hex")}`
         });
         const found = got.total ?? got.people.length,

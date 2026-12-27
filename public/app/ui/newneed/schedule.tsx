@@ -15,11 +15,17 @@ import { APP } from "../../_kit/app.ts";
 import { Title } from "../../_kit/react/page.tsx";
 import { many } from "../need/parts.tsx";
 import { APPBRAND, APPSENDING, APPSERVICE } from "../words.ts";
+import { notReady } from "../not-connected.ts";
+import { askedOf } from "../search-asked.ts";
+import { priceOf } from "../searches/cost.ts";
+import { RUN_MAX } from "../searches/run.ts";
 import { onClock } from "../searches/schedule.ts";
+import { PSV, psVendor } from "../searches/why.ts";
 import { N, recount } from "./counts.ts";
 import { Line } from "./parts.tsx";
 import { DAYS, MOST_RUNS, UNITS, WEEK, closing, daySaid, ends, hourSaid, runs, untilClosing } from "./schedule.ts";
-import { S, again, quietly, real, set } from "./state.ts";
+import { isEmpty } from "./search.ts";
+import { S, again, draw, quietly, real, set, sources } from "./state.ts";
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="nn-row">
@@ -249,6 +255,24 @@ function Next() {
   );
 }
 
+/** what a run can cost, said before the button that starts one */
+function Price() {
+  const from = sources(),
+    paid = real() && S.srch && !isEmpty(S.srch) && from.length && askedOf(from.join(" and ")) === "people",
+    waits = PSV.v == null;
+  useEffect(() => {
+    if (paid && waits) psVendor().then(v => v != null && draw());
+  }, [paid, waits]);
+  if (!paid) return null;
+  return (
+    <section data-s-price="">
+      <Title>What it can cost</Title>
+      <p>{waits ? "The cost shows when the people search answers." : priceOf(N.busy ? null : N.people, RUN_MAX)}</p>
+      {S.rep ? <small>Each repeat takes only new people, and never more than that.</small> : null}
+    </section>
+  );
+}
+
 export function Schedule() {
   useEffect(() => quietly(recount));
   return (
@@ -257,14 +281,15 @@ export function Schedule() {
         <section>
           <Title said="Earlier searches are always included">Where {APPBRAND.name} searches</Title>
           <Source id="LinkedIn" name={APPSERVICE.searchHead} said={`Your seat of ${APPSERVICE.search}`} n={N.people} />
-          <Source id="CRM" name="CRM" said="The firm's CRM" n={N.crm} />
-          {S.src.size ? null : (
+          {notReady("crm") ? null : <Source id="CRM" name="CRM" said="The firm's CRM" n={N.crm} />}
+          {sources().length ? null : (
             <Line icon="triangle-alert" data-s-nosrc="">
               Pick at least one source
             </Line>
           )}
         </section>
         <When />
+        <Price />
       </div>
       <aside className="nn-col">
         <Next />

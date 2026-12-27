@@ -779,7 +779,8 @@ export function start() {
         const k = id(m);
         if (k != null && T.has(k)) {
           const j = T.get(k);
-          merged[j] = merge(B.has(k) ? base?.[B.get(k)] : undefined, m, theirs[j]);
+          /* the page's own record stays in the list: the screens hold it, and what they write on another one is never saved */
+          merged[j] = place(m, merge(base?.[B.get(k)], JSON.parse(JSON.stringify(m)), theirs[j]));
           map.set(i, j);
           return;
         }
@@ -808,7 +809,8 @@ export function start() {
       }
       if (isObj(dst) && isObj(src) && !Array.isArray(dst) && !Array.isArray(src)) {
         for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
-        for (const k of Object.keys(src))
+        /* dst["__proto__"] is what every object inherits: a stored key of that name is not written into it */
+        for (const k of Object.keys(src).filter(k => k !== "__proto__"))
           dst[k] =
             isObj(dst[k]) && isObj(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k])
               ? place(dst[k], src[k])

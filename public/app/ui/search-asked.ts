@@ -10,6 +10,8 @@ export function askedOf(sources: string): "people" | "crm" | null {
   if (sources !== "CRM" && !notReady("people-search")) return "people";
   return /\bCRM\b/.test(sources) && !notReady("crm") ? "crm" : null;
 }
+/** The sources a screen offers and names: the CRM only once one is connected. The people search always: its own line says when it is missing. */
+export const askable = (sources: Iterable<string>) => [...sources].filter(s => s !== "CRM" || !notReady("crm"));
 /** Whether a source can be searched now. */
 export const sourceReady = (source: string) => !notReady(source === "CRM" ? "crm" : "people-search");
 /** The sources a search runs in now, by name. */

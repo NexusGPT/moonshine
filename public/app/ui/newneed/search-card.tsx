@@ -30,12 +30,13 @@ import {
   MOST_YEARS,
   PLACE,
   booleanOf,
+  isEmpty,
   readSearchForm,
   same,
   yearsSaid,
   type ListKey
 } from "./search.ts";
-import { S, request, set } from "./state.ts";
+import { S, real, request, set } from "./state.ts";
 import { AskAgain, Ways } from "./windows.tsx";
 
 /* ---- one filter ---- */
@@ -258,7 +259,9 @@ export const Counts = () => {
   recount();
   const said = (n: number | null) => (n == null ? (N.busy ? "…" : "–") : many(n)),
     where = APPSERVICE.search,
-    crmOnly = notReady("people-search");
+    crmOnly = notReady("people-search"),
+    noCrm = notReady("crm");
+  if (real() && (!S.srch || isEmpty(S.srch) || (crmOnly && noCrm))) return null;
   return (
     <span
       data-s-counts=""
@@ -266,7 +269,7 @@ export const Counts = () => {
       data-tip={
         crmOnly
           ? "People who match in the CRM. A count spends nothing."
-          : N.why || `People who match in ${where}, then in the CRM. A count spends nothing.`
+          : N.why || `People who match in ${where}${noCrm ? "" : ", then in the CRM"}. A count spends nothing.`
       }
     >
       {crmOnly ? null : (
@@ -274,13 +277,18 @@ export const Counts = () => {
           <b className="num" data-s-count-ps="">
             {said(N.people)}
           </b>{" "}
-          in {where},{" "}
+          in {where}
+          {noCrm ? null : ", "}
         </>
       )}
-      <b className="num" data-s-count-crm="">
-        {said(N.crm)}
-      </b>{" "}
-      in the CRM
+      {noCrm ? null : (
+        <>
+          <b className="num" data-s-count-crm="">
+            {said(N.crm)}
+          </b>{" "}
+          in the CRM
+        </>
+      )}
     </span>
   );
 };
