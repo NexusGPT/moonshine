@@ -240,6 +240,14 @@ test("two saves of one list meet: the record a screen holds is still the one of 
   assert.deepEqual(plainOf(held), { id: "a1", name: "Ada King", note: "typed here" });
 });
 
+test("a saved record that names __proto__ changes that record only, never what every object of the page inherits", () => {
+  const { A } = page(server(), storage()),
+    idOf = (x: Item) => x.id,
+    row = (more: string): Item => JSON.parse(`{"id":"a1","name":"Ada Lovelace","more":${more}}`);
+  A.keepById([row("{}")], [row("{}")], [row('{"__proto__":{"invented":"yes"},"kept":1}')], idOf);
+  assert.equal("invented" in {}, false);
+});
+
 test("a page that leaves with a write on its way never replaces what another person saved", async () => {
   const S = server(),
     ls = storage();

@@ -809,7 +809,8 @@ export function start() {
       }
       if (isObj(dst) && isObj(src) && !Array.isArray(dst) && !Array.isArray(src)) {
         for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
-        for (const k of Object.keys(src))
+        /* dst["__proto__"] is what every object inherits: a stored key of that name is not written into it */
+        for (const k of Object.keys(src).filter(k => k !== "__proto__"))
           dst[k] =
             isObj(dst[k]) && isObj(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k])
               ? place(dst[k], src[k])
