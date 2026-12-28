@@ -94,6 +94,7 @@ import { addedOf, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
 import { removedHere } from "./people/members.ts";
 import { repliedAt } from "./replies-waiting.ts";
 import { dayFull, daysLeft, lastRunAt } from "./need-dates.ts";
+import { clockSaid, timeWords } from "./searches/schedule.ts";
 import { fromCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
 import { resetRequests } from "./need/requests.ts";
 import { tableModel, type Col, type Id, type Model } from "./table/model.ts";
@@ -2134,15 +2135,14 @@ function build() {
   const peopleComing = (X: Needs, n: Need) =>
     searchesOf(X, n).some(s => s.runId && +s.found > 0 && !s.runIn && String(s.runKey || "").startsWith("nn-"));
   /* REAL: never the stored n.last_run, which no run renews */
-  const lastRun = (n: Need) =>
-    REAL()
-      ? dayTxt(
-          lastRunAt(
-            searchesOf(data(APP), n),
-            needPeople(APP, n).all.map(p => p.foundAt)
-          ) ?? ""
-        )
-      : n.last_run || "";
+  const lastRun = (n: Need) => {
+    if (!REAL()) return n.last_run || "";
+    const ran = lastRunAt(
+      searchesOf(data(APP), n),
+      needPeople(APP, n).all.map(p => p.foundAt)
+    );
+    return ran ? [timeWords(ran), clockSaid()].filter(Boolean).join(", ") : "";
+  };
   /* A search line counts the people of the need's own list, the list the People tab, the six counters and the side bar count:
      a stored figure of the search (s.found, s.fresh) is never shown as people, so a search whose people are not in this mode's list says 0 people. */
   const srcOfP = (K: App, X: Needs, p: Person) =>
@@ -2184,22 +2184,6 @@ function build() {
   /** no person and no search yet */
   const isDraft = (n: Need) =>
     !SHUT(n) && n.state !== "filled" && !peopleCount(n) && !(n.found ?? 0) && !searchesOf(data(APP), n).length;
-  const pad2 = (v: number | string) => String(v).padStart(2, "0");
-  const dayTxt = (v: string | undefined) => {
-    const t = v ? new Date(v) : null;
-    if (!t || isNaN(t.getTime())) return String(v || "");
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(v)))
-      return `${t.getDate()} ${MONS[t.getMonth()]}${t.getFullYear() === new Date().getFullYear() ? "" : " " + t.getFullYear()}`;
-    const now = new Date(),
-      d0 = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(),
-      diff = Math.round((d0(now) - d0(t)) / 864e5),
-      hm = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`;
-    return diff === 0
-      ? `Today ${hm}`
-      : diff === 1
-        ? `Yesterday ${hm}`
-        : `${t.getDate()} ${MONS[t.getMonth()]}${t.getFullYear() === now.getFullYear() ? "" : " " + t.getFullYear()} ${hm}`;
-  };
   /* What is typed in the Searches tab is this need's draft (one per need, kept after a reload). Run search reads it in the
        tab (screen-need-search.ts); with nothing typed, it runs the criteria the need has.
        The key names this need only: NKEY is "client|title" for a need with no id, so two alike get the uid (else the place) added. */
@@ -2511,7 +2495,6 @@ function build() {
     peopleCount,
     searchesOf: (n: Need) => searchesOf(data(APP), n),
     runOf,
-    dayTxt,
     runs: () =>
       REAL()
         ? []

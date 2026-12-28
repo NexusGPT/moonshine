@@ -5,7 +5,6 @@ import { List as Lines, ListItem } from "@astryxdesign/core/List";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Blank, Figure, Figures, Head, plus, Title } from "../../_kit/react/page.tsx";
-import { timeWords } from "../need-dates.ts";
 import { Pill } from "../table/cells.tsx";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 import { R, RUNS, data, nameOf, pid } from "./base.ts";
@@ -13,7 +12,7 @@ import { model } from "./model.ts";
 import { openSchedule, openSearch, pause, restoreAll, runNow } from "./moves.ts";
 import { Ring } from "./marks.tsx";
 import { type Row, figures, isLatest, lastRuns, looksFor, newPeople, ofOthers, rows, stateOf } from "./overview.ts";
-import { DAY, UNIT, nextOf } from "./schedule.ts";
+import { DAY, UNIT, clockSaid, nextOf, timeWords } from "./schedule.ts";
 
 export const State = ({ S, i }: { S: SearchRec; i: number }) => {
   const { label, tone, icon } = stateOf(S, i);
@@ -235,9 +234,10 @@ export function SearchList({ K }: { K: App }) {
     f = figures(K),
     others = ofOthers(K),
     gone = M.L.filter(S => S.archived).length;
+  const zone = clockSaid();
   const note = others
     ? `${others} ${others === 1 ? "search belongs" : "searches belong"} to other needs: each is named in this list.`
-    : "A search with a schedule runs by itself and marks the new people.";
+    : `A search with a schedule runs by itself and marks the new people.${zone && ` Times are ${zone}.`}`;
   if (!n)
     return (
       <Blank

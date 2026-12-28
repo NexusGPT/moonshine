@@ -168,12 +168,22 @@ test("J29: Set the search of a new need", async ({ page, app, ids, plant }) => {
     await expect(page.locator(sel("rules")), m).toContainText("Always left out");
     await expect(page.locator(sel("rules")), m).toContainText("A person at a client we have ruled out");
     await expect(page.locator(sel("rules")), m).toContainText("A person a colleague contacted in the last 30 days");
-    // the live counts (screen-newneed.ts cntHtml): the people search's count of the drafted search, asked for a number only, then the CRM's
-    await expect(page.locator("[data-s-counts]"), m + " (counts in the people search and the CRM)").toBeVisible();
+    // the live count of the drafted search, asked for a number only
+    await expect(page.locator("[data-s-counts]"), m + " (the count in the people search)").toBeVisible();
     await expect(page.locator("[data-s-count-ps]"), m + " (the people search's count, a number)").toHaveText(
       /^\d[\d,]*$/
     );
-    await expect(page.locator("[data-s-counts]"), m + " (the CRM's count)").toContainText("in the CRM");
+    // no CRM can be read here, so none gives a count: its part is left out, not shown as a dash
+    await expect(page.locator("[data-s-counts]"), m + " (no dash for the CRM)").not.toContainText(/–|CRM/);
+    // nor does a people search that gives none before a run
+    await page.route("**/api/v3/people-search/count", r => r.fulfill({ json: { total: null, unknown: true } }));
+    const none = page.waitForResponse("**/api/v3/people-search/count");
+    await page.reload();
+    await none;
+    await expect(page.locator("[data-s-counts]"), m + " (no count: nothing is said)").toHaveCount(0);
+    await page.unroute("**/api/v3/people-search/count");
+    await page.reload();
+    await expect(page.locator("[data-s-count-ps]"), m + " (the count again)").toHaveText(/^\d[\d,]*$/);
     await expect(page.getByText("Sample answer: no AI is connected").first(), m).toBeVisible();
     await expect(page.getByText("Past companies"), m + " (the other filters are closed before)").toHaveCount(0);
     await hit(page.locator(sel("more")), m, "click");

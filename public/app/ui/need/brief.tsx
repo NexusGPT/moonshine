@@ -7,6 +7,7 @@ import type { App, Need } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Title, plus } from "../../_kit/react/page.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { timeWords } from "../searches/schedule.ts";
 import { APPSERVICE } from "../words.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
@@ -24,7 +25,7 @@ function Banners({ K, n }: { K: App; n: Need }) {
       !P.calibrated(n);
   if (n.state === "filled") {
     const who = top.find(p => P.stepOf(p) === 5),
-      when = n.filledAt ? ` on ${P.dayTxt(String(n.filledAt).slice(0, 10))}` : "";
+      when = n.filledAt ? ` on ${timeWords(String(n.filledAt).slice(0, 10))}` : "";
     return (
       <Banner
         status="success"

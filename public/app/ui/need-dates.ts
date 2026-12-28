@@ -75,17 +75,6 @@ export function nextDay(weekday: number, now: Date = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((weekday - now.getDay() + 6) % 7) + 1);
 }
 
-/** A stored time in words on the day it is read ("Today 14:05", "Yesterday 14:05", "7 December 14:05"), a stored day as its day; any
-    other text as it is. */
-export function timeWords(v: string, now: Date = new Date()): string {
-  const m = /^(\d{4}-\d{2}-\d{2})(?:([T ])\d{2}:\d{2})?/.exec(v);
-  if (!m) return v;
-  if (!m[2]) return dayWords(new Date(`${m[1]}T00:00`), now);
-  const d = new Date(v.replace(" ", "T")),
-    ago = -(daysLeft(d.toLocaleDateString("en-CA"), now) ?? NaN);
-  return `${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : dayWords(d, now)} ${d.toTimeString().slice(0, 5)}`;
-}
-
 /** What a search stored of its last run. An older page stored "Today 14:05", which names no day: the run's own time, else "Earlier". */
 export function storedRun(s: Pick<Search, "last" | "run">): string {
   return /^today\b/i.test(s.last || "") ? s.run?.at || "Earlier" : s.last || "";

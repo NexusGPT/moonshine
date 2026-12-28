@@ -11,6 +11,7 @@ import { Beside } from "../../_kit/react/side.tsx";
 import { closingSaid } from "../need-dates.ts";
 import { Logo, NeedState, Ribbon } from "../need-parts.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { timeWords } from "../searches/schedule.ts";
 import { APPSERVICE } from "../words.ts";
 import { Brief } from "./brief.tsx";
 import { KeepDocument } from "./document.tsx";
@@ -31,7 +32,7 @@ function About({ n }: { n: Need }) {
       request ? `Start ${startOf(request)}` : "",
       n.state === "filled"
         ? n.filledAt
-          ? `filled on ${P.dayTxt(String(n.filledAt).slice(0, 10))}`
+          ? `filled on ${timeWords(String(n.filledAt).slice(0, 10))}`
           : ""
         : n.closes
           ? closingSaid(factOf(n, "closes").said, !P.shut(n))

@@ -6,11 +6,23 @@ import type { ReactNode } from "react";
 import type { App, Sched, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
-import { dayNth, nextDay, timeWords } from "../need-dates.ts";
+import { dayNth, nextDay } from "../need-dates.ts";
 import { APPSENDING } from "../words.ts";
 import { R, again, nameOf } from "./base.ts";
 import { saveSchedule } from "./moves.ts";
-import { DAY, DAYL, PRESETS, UNIT, isPreset, nextRuns, onClock, schedText, wd, withRep } from "./schedule.ts";
+import {
+  DAY,
+  DAYL,
+  PRESETS,
+  UNIT,
+  isPreset,
+  nextRuns,
+  onClock,
+  schedText,
+  timeWords,
+  wd,
+  withRep
+} from "./schedule.ts";
 
 const REPEATS = [
   ["once", "Once"],

@@ -5,11 +5,11 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
-import { timeWords } from "../need-dates.ts";
 import { APPSERVICE } from "../words.ts";
 import { R, again } from "./base.ts";
 import { lzTotal } from "./loosen.ts";
 import { loosenRun } from "./moves.ts";
+import { timeWords } from "./schedule.ts";
 
 export function Loosen({ K, S }: { K: App; S: SearchRec }) {
   const z = S.lz,

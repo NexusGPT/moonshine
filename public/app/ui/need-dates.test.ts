@@ -4,17 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { searchDue } from "../../../server/app/schedule/when.ts";
-import {
-  closesIn,
-  closingSaid,
-  dayNth,
-  daysLeft,
-  dueOf,
-  lastRunAt,
-  nextDay,
-  storedRun,
-  timeWords
-} from "./need-dates.ts";
+import { closesIn, closingSaid, dayNth, daysLeft, dueOf, lastRunAt, nextDay, storedRun } from "./need-dates.ts";
 import { nextDates } from "./searches/schedule.ts";
 import type { Search } from "../../../src/screen-types.ts";
 import type { Sched } from "../../../src/screen-types-search.ts";
@@ -69,20 +59,6 @@ test("the last run of a need is the latest time its searches stored", () => {
     "2026-12-21T07:00:00.000Z"
   );
   assert.equal(lastRunAt([s("")], ["2026-12-22T07:00:00.000Z", null]), "2026-12-22T07:00:00.000Z");
-});
-
-test("a stored time is said as the day it is read, never Today for ever", () => {
-  const at = new Date(2026, 11, 23, 14, 5).toISOString();
-  assert.equal(timeWords(at, new Date(2026, 11, 23, 18)), "Today 14:05");
-  assert.equal(timeWords(at, new Date(2026, 11, 24, 1)), "Yesterday 14:05");
-  assert.equal(timeWords(at, new Date(2026, 11, 30)), "23 December 14:05");
-  assert.equal(
-    timeWords("2026-12-23 07:00", new Date(2026, 11, 30)),
-    "23 December 07:00",
-    "as the job wrote it before"
-  );
-  assert.equal(timeWords("2026-12-28", new Date(2026, 11, 28)), "28 December");
-  assert.equal(timeWords("Not run yet"), "Not run yet");
 });
 
 test("an older page stored Today and a time: the run's own time, else Earlier", () => {
