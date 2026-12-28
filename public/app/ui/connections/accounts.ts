@@ -15,27 +15,31 @@ export const TEAM: {
 } = { members: null, viewer: "", acc: {}, failed: false };
 
 /* SAMPLE: the invented team, each with both accounts */
-const sampleTeam = (): Body[] => {
-  const all = APP.T.members.map((b, i) => ({ memberId: String(i), name: b.n, access: "active", me: b.me }));
-  return [
-    { data: { members: all, viewer: { memberId: all.find(m => m.me)?.memberId } } },
-    { members: Object.fromEntries(all.map(m => [m.memberId, { network: true, email: true }])) }
-  ];
+const sampleTeam = (): typeof TEAM => {
+  const { members } = APP.T;
+  return {
+    members: members.map((b, i) => ({ memberId: String(i), name: b.n, access: "active" })),
+    viewer: String(members.findIndex(b => b.me)),
+    acc: Object.fromEntries(members.map((_, i) => [i, { network: true, email: true }])),
+    failed: false
+  };
 };
 let asked = false;
 export async function readTeam(again = false) {
   if (asked && !again) return;
   asked = true;
+  if (OFFLINE) {
+    Object.assign(TEAM, sampleTeam());
+    return redraw();
+  }
   const no = (what: string) => (e: unknown) => {
     console.info(`[app connections] ${what}: ${e}`);
     return null;
   };
-  const [team, acc]: (Body | null)[] = OFFLINE
-    ? sampleTeam()
-    : await Promise.all([
-        getJson("/api/screens/team").catch(no("team")),
-        getJson("/api/v3/connections/team-accounts").catch(no("team accounts"))
-      ]);
+  const [team, acc]: (Body | null)[] = await Promise.all([
+    getJson("/api/screens/team").catch(no("team")),
+    getJson("/api/v3/connections/team-accounts").catch(no("team accounts"))
+  ]);
   TEAM.members = team?.data?.members || [];
   TEAM.viewer = String(team?.data?.viewer?.memberId ?? "");
   TEAM.acc = acc?.members || {};
