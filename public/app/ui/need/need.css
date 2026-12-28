@@ -538,6 +538,16 @@
 :where(.nd-sidebody) h3:first-child {
   margin-top: 0;
 }
+.nd-sidebody > [data-s-known]:not(:first-child),
+.nd-sidebody [data-psec] > h3 {
+  margin: 18px 0 8px;
+}
+.srs-about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
 .o01rf-rq {
   margin-top: 10px;
 }

@@ -308,18 +308,9 @@
 .srs-found {
   margin-top: 8px;
 }
-.nd-sidebody [data-psec] > h3 {
-  margin: 18px 0 8px;
-}
 .nd-sidebody [data-sr-full] {
   margin-top: 16px;
   font-weight: 500;
-}
-.srs-about {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
 }
 .srs-text {
   white-space: pre-line;

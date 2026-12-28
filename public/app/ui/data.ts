@@ -1444,7 +1444,7 @@ export function start() {
         headline: b.title || "",
         current: title ? title + (pos[0] && pos[0].company ? " at " + pos[0].company : "") : "",
         location: [b.city, b.country].filter(Boolean).join(", "),
-        years_total: b.years_total != null ? b.years_total : null,
+        years_total: b.years_total || null,
         positions: pos,
         education: (b.education || [])
           .filter(Boolean)
@@ -1781,6 +1781,7 @@ export function start() {
         src: "found",
         search: r.search || null,
         foundAt: r.at || null,
+        years_total: r.person?.years_total || null /* 0 was kept for years nobody knew */,
         evaluation: r.person?.evaluation ?? [] /* the sample's people come read */,
         to_check: [],
         reason: "",
@@ -1792,9 +1793,7 @@ export function start() {
         img: null
       };
       const own = new Set(Object.keys(q));
-      own.delete("stage");
-      own.delete("kept");
-      own.delete("score");
+      for (const k of ["stage", "kept", "score"]) own.delete(k);
       Object.defineProperty(q, "toJSON", {
         enumerable: false,
         value: function () {

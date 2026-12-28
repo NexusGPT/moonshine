@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { DoNotWrite } from "../do-not-write.tsx";
@@ -9,8 +10,10 @@ import { AddToSequence } from "../sequences/pick.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
 import type { Reason } from "../reason.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { Past, pastOf } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
 import { NoContact, Pill, StepPill } from "../table/cells.tsx";
+import { plural } from "../words.ts";
 import { Why } from "./why.tsx";
 
 /** a criterion that reads well goes to the strong points of a reason, any other to the weak ones */
@@ -88,6 +91,33 @@ function Criteria({
         );
       })}
     </ul>
+  );
+}
+
+/** what is known of the person's work, to say yes or no by; a fact nobody knows is left out */
+function Known({ K, p }: { K: App; p: Person }) {
+  const { f, jobs, schools } = pastOf(p),
+    more = f.sk.length - 12,
+    facts = [
+      ["Experience", p.years_total == null ? "" : plural(p.years_total, "year")],
+      ["Languages", f.lg.map(l => l.name).join(", ")],
+      ["Skills", f.sk.slice(0, 12).join(", ") + (more > 0 ? ` and ${more} more` : "")]
+    ].filter(([, said]) => said);
+  if (!facts.length && !jobs.length && !schools.length && !f.about)
+    return <p className="z">No job, skill or language is known yet.</p>;
+  return (
+    <div data-s-known="">
+      {facts.length ? (
+        <MetadataList columns="single" label={{ position: "start", width: 88 }}>
+          {facts.map(([name, said]) => (
+            <MetadataListItem key={name} label={name}>
+              {said}
+            </MetadataListItem>
+          ))}
+        </MetadataList>
+      ) : null}
+      <Past K={K} p={p} />
+    </div>
   );
 }
 
@@ -203,8 +233,12 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       <div className="nd-sidebody">
         <DoNotWrite K={K} p={p} />
         {P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
-        <h3>Assessment criteria</h3>
-        <Criteria K={K} p={p} reason={asked?.reason} onReason={setReason} />
+        {P.data(K).model.crit.length ? (
+          <>
+            <h3>Assessment criteria</h3>
+            <Criteria K={K} p={p} reason={asked?.reason} onReason={setReason} />
+          </>
+        ) : null}
         {p.to_check?.length ? (
           <>
             <h3>To check with the person</h3>
@@ -215,6 +249,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
             </ul>
           </>
         ) : null}
+        <Known K={K} p={p} />
       </div>
     </Side>
   );

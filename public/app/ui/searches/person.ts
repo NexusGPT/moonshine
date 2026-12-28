@@ -49,8 +49,8 @@ export function pdlPerson(x: ServicePerson, k: number | string): Person {
     current: [str(x.title), str(x.company)].filter(Boolean).join(" at ") || str(x.headline) || "Role not given",
     location: str(x.location),
     linkedin: link,
-    years_total:
-      Number.isFinite(Number(x.years)) && x.years !== null && x.years !== "" ? Math.round(Number(x.years)) : null,
+    /* a service that has no dates to count from may answer 0 */
+    years_total: Math.round(Number(x.years)) || null,
     positions: [pos0, ...ex.slice(1)],
     languages: (Array.isArray(x.languages) ? x.languages : []).map(n => ({ name: str(n) })).filter(l => l.name),
     skills: (Array.isArray(x.skills) ? x.skills : []).map(str).filter(Boolean),

@@ -165,24 +165,22 @@ const openFull = (K: App) => {
   R.full = true;
   again(K);
 };
-/** what the search holds: the last three jobs, two schools, twelve skills; the full profile holds the rest */
-function Holds({ K, S, p }: Of) {
-  const f = profOf(p),
-    jobs = recent(
+/** the last three jobs and two schools; a headline that repeats itself as a job is none */
+export const pastOf = (p: Person) => {
+  const f = profOf(p);
+  return {
+    f,
+    jobs: recent(
       f.ps.filter(x => str(x.company) || x.from || x.to || str(x.description) || str(x.title) !== str(p.headline))
     ).slice(0, 3),
-    schools = recent(f.ed).slice(0, 2),
-    r = p.pdl ? reachOf(p, S.runId) : null,
-    reach = !!r && (isWhole(p) || canAsk(p, S.runId) || r.mails.length + r.phones.length + r.links.length > 0),
-    any = f.about || jobs.length || schools.length || f.sk.length || f.lg.length || reach;
-  if (!any)
-    return p.lite ? null : (
-      <p className="z" data-pempty="">
-        The search gave no more than this for this person.
-      </p>
-    );
+    schools: recent(f.ed).slice(0, 2)
+  };
+};
+/** the words, the jobs and the schools of a person beside a list; nothing where none is known */
+export function Past({ K, p }: Pick<Of, "K" | "p">) {
+  const { f, jobs, schools } = pastOf(p);
   return (
-    <div data-pv={p.id}>
+    <>
       {f.about ? (
         <Part id="about" name="About">
           <p className="srs-about">{f.about}</p>
@@ -214,6 +212,24 @@ function Holds({ K, S, p }: Of) {
           />
         </Part>
       ) : null}
+    </>
+  );
+}
+/** what the search holds, with twelve skills; the full profile holds the rest */
+function Holds({ K, S, p }: Of) {
+  const { f, jobs, schools } = pastOf(p),
+    r = p.pdl ? reachOf(p, S.runId) : null,
+    reach = !!r && (isWhole(p) || canAsk(p, S.runId) || r.mails.length + r.phones.length + r.links.length > 0),
+    any = f.about || jobs.length || schools.length || f.sk.length || f.lg.length || reach;
+  if (!any)
+    return p.lite ? null : (
+      <p className="z" data-pempty="">
+        The search gave no more than this for this person.
+      </p>
+    );
+  return (
+    <div data-pv={p.id}>
+      <Past K={K} p={p} />
       {f.sk.length ? (
         <Part id="skills" name="Skills">
           <p className="srs-tokens">

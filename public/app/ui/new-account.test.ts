@@ -17,6 +17,10 @@ const needOf = (need: string, client: string, more: object = {}) => ({
 });
 const docs = {
   "ui.people": { v: 1, d: { added: [{ id: "app-1", name: "Ysolde Marsh", short: "Ysolde Marsh", initials: "YM" }] } },
+  "x.found.0": {
+    v: "1.2",
+    d: { "7": { person: { name: "Neliah Brustor", years_total: 0, positions: [] }, search: "Planners" } }
+  },
   "x.needs": {
     v: "1.2",
     d: [
@@ -86,7 +90,7 @@ test("a person added by hand is still there after a reload: on People, in the ne
   const X = data(APP);
   assert.deepEqual(
     APP.P.map(p => p.name),
-    ["Ysolde Marsh"]
+    ["Ysolde Marsh", "Neliah Brustor"]
   );
   assert.deepEqual(
     members(APP)
@@ -175,6 +179,13 @@ test("Home says that the person's own account is not connected, or has to be sig
   await told;
   mock.timers.reset();
   assert.equal(setup(), null, "signed in: nothing is left to do");
+});
+
+test("a found person kept with 0 for years nobody knew has none", async () => {
+  const { about } = await import("./people/columns.ts"),
+    p = APP.P.find(x => x.name === "Neliah Brustor");
+  assert.equal(p?.years_total, null);
+  assert.equal(about.years({ id: 1, p }), "");
 });
 
 test("skipped after they were found, a person stays found; put into a sequence they are selected, and written to they count in that week", async () => {
