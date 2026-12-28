@@ -6,6 +6,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { fold } from "../fold.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import { Faces, Html, Icon } from "../../_kit/react/kit.tsx";
 import { Figure, Figures, Head, Title, plus } from "../../_kit/react/page.tsx";
@@ -36,7 +37,7 @@ const Sent = ({ by, brief }: { by: number[]; brief?: boolean }) => (
 
 function Overview({ K }: { K: App }) {
   const o = SEQ.overview(K),
-    most = Math.max(1, ...o.days.map(d => d.n));
+    most = Math.max(1, ...o.days.map(d => d.sent + d.due));
   return (
     <div className="o01sq-ov">
       <Figures>
@@ -75,15 +76,17 @@ function Overview({ K }: { K: App }) {
           Steps per day
         </Title>
         <ol className="o01sq-days">
-          {o.days.map(d => (
+          {o.days.map(({ label, sent, due, today }) => (
             <li
-              key={d.label}
-              className={`${d.sent ? "" : "f"} ${d.today ? "on" : ""}`}
-              data-tip={`${d.n} ${d.sent ? "sent" : "planned"} · ${d.label}`}
+              key={label}
+              className={today ? "on" : ""}
+              data-tip={`${[sent || !due ? `${sent} sent` : "", due ? `${due} planned` : ""].filter(Boolean).join(", ")} · ${label}`}
             >
-              <b className="num">{d.n || ""}</b>
-              <i style={{ height: `${(d.n / most) * 100}%` }} />
-              <small>{d.today ? "Today" : d.label.split(" ")[0]}</small>
+              <b className="num">{sent + due || ""}</b>
+              <i style={{ height: `${((sent + due) / most) * 100}%` }}>
+                <u style={{ height: `${due ? (due / (sent + due)) * 100 : 0}%` }} />
+              </i>
+              <small>{today ? "Today" : label.split(" ")[0]}</small>
             </li>
           ))}
         </ol>
@@ -295,9 +298,9 @@ function None({ K, q, clear }: { K: App; q: string; clear: () => void }) {
 export function Listed({ K, beside }: { K: App; beside: Seq | undefined }) {
   const [typed, setTyped] = useState(""),
     { Q } = SEQ,
-    q = typed.trim().toLowerCase(),
+    q = fold(typed.trim()),
     all = SEQ.rows(K),
-    rows = all.filter(s => `${s.name} ${forWhom(K, s)} ${SEQ.stateOf(s).st}`.toLowerCase().includes(q)),
+    rows = all.filter(s => fold(`${s.name} ${forWhom(K, s)} ${SEQ.stateOf(s).st}`).includes(q)),
     { many } = STATES[Q.state],
     sum = (of: (s: Seq) => number) => all.reduce((a, s) => a + of(s), 0),
     top = Math.max(0, ...all.flatMap(s => [s.people, s.sent])),

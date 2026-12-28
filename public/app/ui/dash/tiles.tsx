@@ -124,7 +124,11 @@ export function Clients({ K, X }: Of) {
                 }
               >
                 <td className="c-bar">
-                  <Bar parts={DASH.now(c)} label={`${x.name}: people at each step`} size={size(c[0], top)} />
+                  <Bar
+                    parts={DASH.now(x.needs, DASH.per())}
+                    label={`${x.name}: people at each step`}
+                    size={size(c[0], top)}
+                  />
                 </td>
                 <Num v={c[5]} />
               </Row>
@@ -192,7 +196,7 @@ const Six = ({ K, k, v, dot = false }: { K: App; k: string; v: number[]; dot?: b
 );
 
 export function Stand({ K, X }: Of) {
-  const now = DASH.now(DASH.sumOf(X.needs, DASH.per()));
+  const now = DASH.now(X.needs, DASH.per());
   return (
     <section>
       <Head title="Where people stand">

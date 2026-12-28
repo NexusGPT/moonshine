@@ -7,6 +7,7 @@ import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { DEMO_URL } from "../demo.ts";
 import { data } from "../search/state.ts";
 import { AppStore } from "../store.ts";
+import { MyAccount } from "./account-window.tsx";
 import { signOut } from "./sign-out.ts";
 import { who } from "./who.ts";
 
@@ -14,6 +15,7 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
   const { name, sub } = who(K, data(K).real),
     [open, setOpen] = useState(false),
     [step, setStep] = useState<"" | "going" | "unsaved">(""),
+    [mine, setMine] = useState(false),
     first = useRef<HTMLDivElement>(null),
     signedIn = AppStore && !AppStore.off ? AppStore.me() : null;
   /* the menu says something new: the focus goes to its first line */
@@ -44,7 +46,7 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
       K.toast("Sign-out did not work. Try again.");
     }
   };
-  return (
+  const menu = (
     <DropdownMenu
       className="me-menu"
       placement="above"
@@ -95,6 +97,12 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
       ) : (
         <>
           <DropdownMenuItem
+            icon={<Icon name="user-round" />}
+            label="Your account"
+            onClick={() => setMine(true)}
+            data-me-mine=""
+          />
+          <DropdownMenuItem
             icon={<Icon name="flask-conical" />}
             label="Explore the demo"
             href={DEMO_URL}
@@ -110,5 +118,11 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
         </>
       )}
     </DropdownMenu>
+  );
+  return (
+    <>
+      {menu}
+      {mine ? <MyAccount K={K} onClose={() => setMine(false)} /> : null}
+    </>
   );
 }

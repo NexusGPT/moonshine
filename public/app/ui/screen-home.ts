@@ -7,6 +7,7 @@ import { dayAhead } from "./need-dates.ts";
 import { isMine } from "./need-owner.ts";
 import { addedOf } from "./need-people.ts";
 import { byWeek } from "./needs/angles.ts";
+import { firstTalk } from "./replies-waiting.ts";
 import { O01INBOX } from "./screen-inbox.ts";
 import { DASH, fourLayers, O01FIG } from "./screen-dash.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
@@ -98,14 +99,17 @@ const weekNames = (n: number) =>
   });
 
 /** The people selected in the needs of a signed-in agency, each in the week it happened; the last eight weeks, the newest last. */
-function weeksOfNeeds(X: Needs, ns: Need[]): Needs["weeks"] {
+function weeksOfNeeds(K: App, X: Needs, ns: Need[]): Needs["weeks"] {
   const picked = ns.flatMap(n =>
       O01NEEDPPL.of(n)
         .all.filter(p => O01NEEDPPL.step(n, p) >= 1)
         .map(p => {
           const add = addedOf(n, p);
           return {
-            on: selectedOn(p, String(n.id ?? X.needs.indexOf(n)), add && typeof add === "object" ? add : undefined),
+            /* written to with no day of a choice kept: they were selected by the day of the first message */
+            on:
+              selectedOn(p, String(n.id ?? X.needs.indexOf(n)), add && typeof add === "object" ? add : undefined) ||
+              firstTalk(K, p, n.i),
             crm: p.src === "crm" || !!p.bo
           };
         })
@@ -131,9 +135,9 @@ function sampleWeeks(X: Needs): Needs["weeks"] {
 }
 
 /** The people selected in each of the last weeks and in the period chosen; null while nobody was. */
-export function weeks(X: Needs) {
+export function weeks(K: App, X: Needs) {
   const any = (w: Needs["weeks"]) => w.linkedin.some((v, i) => v + (w.app[i] || 0) > 0),
-    w = X.real ? weeksOfNeeds(X, chosen(X)) : sampleWeeks(X);
+    w = X.real ? weeksOfNeeds(K, X, chosen(X)) : sampleWeeks(X);
   if (!any(w)) return null;
   const days = view().days === 7 ? 7 : 30,
     span = days === 7 ? 1 : w.recent,

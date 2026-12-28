@@ -20,6 +20,7 @@ import { cwConfirm, cwPropose } from "../search/crit.ts";
 import { saveCsv } from "../table/files.ts";
 import { BigTable } from "../table/table.tsx";
 import { PersonCard, StatusMenu, drawPeople } from "./cells.tsx";
+import { crmHere } from "../people/members.ts";
 import { isReal } from "./facts.ts";
 import type { PartOf } from "./parts.tsx";
 
@@ -239,16 +240,16 @@ function Bulk({ K }: { K: App }) {
         data-s-bskip=""
       />
       <AddToSequence K={K} people={P.tickedIds().map(i => K.P[i])} onPick={s => P.addToSequence(P.tickedIds(), s)} />
-      <Button
-        size="sm"
-        variant="secondary"
-        label="Add to the CRM"
-        icon={<Icon name="database" />}
-        isDisabled={isReal()}
-        data-tip={isReal() ? P.NOWRITE : undefined}
-        onClick={() => P.addToCrm(P.tickedIds())}
-        data-s-bbd=""
-      />
+      {crmHere(K) ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label="Add to the CRM"
+          icon={<Icon name="database" />}
+          onClick={() => P.addToCrm(P.tickedIds())}
+          data-s-bbd=""
+        />
+      ) : null}
       <StatusMenu K={K} ids={P.tickedIds} menu="edit" bulk label="Set status" />
       <Button
         size="sm"

@@ -56,3 +56,15 @@ test("a channel labelled with the plain word itself has no name to say, so nobod
   assert.deepEqual(labelled("E-mail", "Network"), ["e-mail", "the network", "Network"]);
   assert.deepEqual(labelled("Postbox", "Linkhall"), ["Postbox", "Linkhall", "Linkhall"]);
 });
+
+test("a mailbox is asked for only where the messaging service in use writes e-mails", () => {
+  const mails = (id: string, sample = false) =>
+    read({ connectors: { messaging: { ...messaging, state: "ready", sample } }, messaging: { channels: [{ id }] } })
+      .mails;
+  assert.deepEqual([mails("email"), mails("network"), mails("email", true)], [true, false, false]);
+});
+
+test("the whole profile of a person is offered only where the start answer says the people search reads it", () => {
+  const offered = (search?: object) => read({ search }).searchProfiles;
+  assert.deepEqual([offered({ profiles: true }), offered({ profiles: false }), offered()], [true, false, false]);
+});

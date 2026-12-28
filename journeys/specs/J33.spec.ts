@@ -60,7 +60,7 @@ const SCREENS: { q: string; says: (w: typeof PRODUCT) => string[]; at?: string; 
   { q: "view=o01-need&tab=people", says: w => [w.stages[2], w.search] },
   { q: "view=o01-need&tab=searches", says: w => [w.search] },
   { q: "view=o01-people", says: w => [w.search] },
-  { q: "view=o01-person", says: w => [w.stages[5], w.search] },
+  { q: "view=o01-person", says: w => [w.stages[5], w.network] },
   { q: "view=o01-profile", says: w => [w.stages[3]] },
   { q: "view=o01-searches", says: w => [w.search] },
   { q: "view=o01-criteria", says: w => [w.search] },

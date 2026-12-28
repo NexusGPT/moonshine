@@ -381,8 +381,9 @@ export function GetFull({ K, p }: { K: App; p: Person | FxPanelPerson }) {
         <Icon name="circle-check" /> Full info read on {shortDay(s.readAt)}
       </small>
     );
+  if (!APPSERVICE.searchProfiles) return null;
   return (
-    <span data-tip={`${APPSERVICE.searchHead} profile, read once and kept for everyone`}>
+    <span data-tip={`${APPSERVICE.networkHead} profile, read once and kept for everyone`}>
       <Button
         size="sm"
         variant="secondary"
@@ -457,7 +458,7 @@ export function FullInfo({ K, p }: { K: App; p: Person }) {
       >
         {file ? (
           <p className="z" data-pfx-none="">
-            The {APPSERVICE.searchName} address of this person was read from a file, not from the CRM: no full info is
+            The {APPSERVICE.networkName} address of this person was read from a file, not from the CRM: no full info is
             read for it.
           </p>
         ) : s.k === "ask" ? (

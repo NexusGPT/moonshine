@@ -110,7 +110,7 @@ export function askSim(K: App, i: number) {
     return simEnd(
       K,
       i,
-      `No profile of this search can start the similar search: it needs a ${APPSERVICE.searchName} address`
+      `No profile of this search can start the similar search: it needs a ${APPSERVICE.networkName} address`
     );
   S.o01skGo = true;
   S.o01skStop = false;

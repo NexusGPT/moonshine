@@ -16,6 +16,7 @@ import { DASH, type Panel } from "../screen-dash.ts";
 import { O01NEED } from "../screen-need.ts";
 import { APPWORDS } from "../words.ts";
 import { Logo, NeedState } from "../need-parts.tsx";
+import { NoContact, Pill } from "../table/cells.tsx";
 import { Mini } from "./parts.tsx";
 
 /** What a panel shows; `count` is its one number, drawn in the head or, where a figure below says it already, on that figure. */
@@ -41,13 +42,13 @@ const tone: { [t: string]: { variant?: BadgeVariant; className?: string } } = {
 };
 
 /** people, the first ones until the rest is asked for: a step of a large team holds thousands */
-function People({ K, list, first }: { K: App; list: { p: Person; step: number }[]; first: number }) {
+function People({ K, list, first }: { K: App; list: { p: Person; step: number; out: boolean }[]; first: number }) {
   const [all, setAll] = useState(false);
   if (!list.length) return null;
   return (
     <>
       <List density="compact" hasDividers className="o01ds-pp">
-        {(all ? list : list.slice(0, first)).map(({ p, step }) => {
+        {(all ? list : list.slice(0, first)).map(({ p, step, out }) => {
           const i = K.idx(p);
           return (
             <ListItem
@@ -58,14 +59,16 @@ function People({ K, list, first }: { K: App; list: { p: Person; step: number }[
               description={p.current || ""}
               endContent={
                 <span className="o01ds-pe">
-                  {O01X.canContact(p) === false ? (
-                    <Badge variant="error" label="Do not contact" icon={<Icon name="ban" size={12} />} />
-                  ) : null}
-                  <Badge
-                    {...tone[DASH.STONE[step]]}
-                    label={DASH.STEPS[step]}
-                    icon={<Icon name={DASH.SIC[step]} size={12} />}
-                  />
+                  {O01X.canContact(p) === false ? <NoContact p={p} /> : null}
+                  {out ? (
+                    <Pill tone="mute" icon="minus" label="Skipped" />
+                  ) : (
+                    <Badge
+                      {...tone[DASH.STONE[step]]}
+                      label={DASH.STEPS[step]}
+                      icon={<Icon name={DASH.SIC[step]} size={12} />}
+                    />
+                  )}
                   <Score of={p} />
                 </span>
               }
@@ -151,7 +154,7 @@ function stepPanel(K: App, X: Needs, k: string, i: number): Shown {
   const p = k === "week" ? "week" : DASH.per(),
     at = k === "stage" /* those who stand at the step now, not everyone who reached it */,
     step = DASH.STEPS[i],
-    needs = X.needs.map(n => ({ n, v: (at ? DASH.now(DASH.cnt(n, p)) : DASH.cnt(n, p))[i] })),
+    needs = X.needs.map(n => ({ n, v: (at ? DASH.now([n], p) : DASH.cnt(n, p))[i] })),
     here = needs.filter(x => x.v),
     none = needs.length - here.length;
   return {
@@ -168,7 +171,7 @@ function stepPanel(K: App, X: Needs, k: string, i: number): Shown {
               K={K}
               first={5}
               list={DASH.counted(n, p)
-                .people.filter(x => (at ? x.step === i : x.step >= i))
+                .people.filter(x => (at ? !x.out && x.step === i : x.step >= i))
                 .sort((a, b) => (b.p.score || 0) - (a.p.score || 0))}
             />
           </NeedCard>
@@ -332,7 +335,7 @@ function needPanel(K: App, X: Needs, i: number): Shown {
     p = DASH.per(),
     c = DASH.cnt(n, p),
     ran = O01NEED.lastRun(n),
-    ppl = DASH.counted(n, p).people.toSorted((a, b) => b.step - a.step);
+    ppl = DASH.counted(n, p).people.toSorted((a, b) => Number(a.out) - Number(b.out) || b.step - a.step);
   return {
     mark: mark("briefcase"),
     title: n.need,

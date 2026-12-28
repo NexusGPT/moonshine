@@ -180,18 +180,6 @@ const LOC = {
     screen: "o01-connections&state=team",
     pre: []
   },
-  connRemind: {
-    sel: '[data-cn-row]:has-text("Jodie Varn") [data-cn-remind]',
-    src: "journeys/seed-drives/drive-connections.mjs:58",
-    screen: "o01-connections&state=team",
-    pre: ['[data-cn-tf="need"]']
-  },
-  connToast: {
-    sel: ".toast, #toast",
-    src: "journeys/seed-drives/drive-connections.mjs:54",
-    screen: "o01-connections",
-    pre: []
-  },
   signInNotBuilt: {
     sel: "app.signIn",
     src: "not built: sign-in (runner part L3)",
@@ -528,35 +516,16 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
   });
 
   await step("J18#7", async () => {
-    MSG = "J18: expected: the reminder shows as a dry run";
-    expect(
-      typeof app.journal?.calls,
-      "J18#7: needs the runner part L9: the journal of the outside calls the server made, per connector"
-    ).toBe("function");
     await go(at(page, "menuConnections"));
     await go(at(page, "connTabTeam"));
-    await expect(
-      at(page, "connMemberRows"),
-      "J18: expected: the reminder shows as a dry run (one line per member)"
-    ).toHaveCount(4);
+    await expect(at(page, "connMemberRows"), "J18: expected: one line per member").toHaveCount(4);
     await go(at(page, "connNeedsAttention"));
+    const row = at(page, "connMemberRows").filter({ hasText: "Jodie Varn" });
+    await expect(row, "J18: expected: R2 under Needs attention").toHaveCount(1);
+    await expect(row.getByRole("button"), "J18: expected: no button on a colleague's line").toHaveCount(0);
     await expect(
-      at(page, "connMemberRows").filter({ hasText: "Jodie Varn" }),
-      "J18: expected: the reminder shows as a dry run (R2 under Needs attention)"
-    ).toHaveCount(1);
-    await expect(
-      at(page, "connToast"),
-      "J18: expected: the reminder shows as a dry run (absent before Remind)"
-    ).not.toContainText("dry run");
-    await expect(
-      at(page, "connRemind"),
-      'J18: expected: the reminder shows as a dry run (the button "Remind")'
-    ).toHaveText(/^Remind/); // signed J18.7 "Remind": the button reads "Remind to sign in" or "Remind to connect" (screen-connections.ts:612)
-    await go(at(page, "connRemind"));
-    await expect(at(page, "connToast"), MSG).toContainText("Not sent: dry run");
-    expect(
-      (await app.journal?.calls("messaging"))?.length,
-      "J18: expected: the reminder shows as a dry run (no send in the journal)"
-    ).toBe(0);
+      page.getByText("Each member signs in to their own accounts"),
+      "J18: expected: the page says who connects an account"
+    ).toBeVisible();
   });
 });

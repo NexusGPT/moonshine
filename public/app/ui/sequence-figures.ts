@@ -1,5 +1,5 @@
 /* The figures of the Sequences overview, read from x.sequences itself: the steps that went on each of the seven days before
-   today, the steps due today and on each of the six days after, and today's sends against the team's limits a day.
+   today and today, the steps due today and on each of the six days after, and today's sends against the team's limits a day.
    The rules are the sequences job's (server/app/schedule/sequences.ts and when.ts): a day is a day of the sending hours' time zone;
    step 1 is due at once, a later step its d days after the step before; a step that waits for an accepted invitation (cond)
    has no day yet; a stopped person, or one whose step failed, has nothing due, and a step overdue goes today; with the rule
@@ -64,6 +64,9 @@ export function nextStep(s: Sequence, r: Run | undefined, zone: string, now: Dat
 
 /** A step that left for real: a dry run, a failure and a step that was already sent elsewhere did not. */
 export const left = (x: StepRecord | undefined) => x?.dry === false && !x.failed && !x.already;
+/** The person answered what was sent to them: a no is an answer too. One who said no before anything went answered no message. */
+export const answered = (r: Run | null | undefined) =>
+  r?.stopped === "replied" || (r?.stopped === "said no" && Object.values(r.steps ?? {}).some(left));
 /** How many steps went for real in each of the last weeks of seven days, the newest last. */
 export function sentByWeek(runs: Record<string, Run>, now = Date.now(), weeks = 8): number[] {
   const by: number[] = Array(weeks).fill(0);
@@ -80,8 +83,7 @@ export function stepCounts(s: Sequence, runs: Record<string, Run>): { sent: numb
     went = (r: Run, i: number) => !!r.steps?.[i] && !r.steps[i].failed;
   return s.steps.map((_, i) => ({
     sent: all.filter(r => left(r.steps?.[i])).length,
-    replied: all.filter(r => r.stopped === "replied" && went(r, i) && !s.steps.some((_, k) => k > i && went(r, k)))
-      .length
+    replied: all.filter(r => answered(r) && went(r, i) && !s.steps.some((_, k) => k > i && went(r, k))).length
   }));
 }
 /**
@@ -127,7 +129,7 @@ export function figuresOf(
           i = days.indexOf(d);
         const real = left(x),
           in30 = d >= from30 && d <= today;
-        if (real && i >= 0 && i < 7) sent[i] += 1;
+        if (real && i >= 0) sent[i] += 1;
         if (real && in30) sent30 += 1;
         if (x.dry === true && in30) dry30 += 1;
         const claimed = x.by === "timer" && x.dry !== true && x.dry !== false;

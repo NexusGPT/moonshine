@@ -6,6 +6,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
+import { teamCalled } from "../shell/who.ts";
 import type { App, Needs, ScreenView } from "../../../../src/screen-types.ts";
 import { Face, Faces, Icon } from "../../_kit/react/kit.tsx";
 import { Blank } from "../../_kit/react/page.tsx";
@@ -66,7 +67,7 @@ function Moonrise({ K, X }: { K: App; X: Needs }) {
     team = O01ME?.team || K.T.name;
   return (
     <Sky className="o01ds-sky">
-      <Heading level={1}>{/\bteam$/i.test(team) ? team : `${team} team`}</Heading>
+      <Heading level={1}>{teamCalled(team)}</Heading>
       <Filters K={K} />
       <Figure K={K} k="replies" a="all" label={`${wait} waiting for an answer: see who`} className="o01ds-say">
         {wait ? `${wait} ${wait === 1 ? "person waits" : "people wait"} for an answer` : "Nobody waits for an answer"}

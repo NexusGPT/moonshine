@@ -16,7 +16,7 @@ import { between, list, newest, plainText } from "../person/text.ts";
 import { DoNotWrite } from "../do-not-write.tsx";
 import { NoContact, Pill, Profile, StepPill } from "../table/cells.tsx";
 import { APPBRAND, plural } from "../words.ts";
-import { NOWRITE, addToCrm, addToSequence, openAdd, personOf } from "./actions.ts";
+import { addToCrm, addToSequence, openAdd, personOf } from "./actions.ts";
 import { Photo, Points } from "./cells.tsx";
 import { about, crmSaid } from "./columns.ts";
 import { CP, byRecord } from "./copy.ts";
@@ -29,6 +29,7 @@ import {
   idx,
   inCrm,
   inSequence,
+  crmHere,
   isReal,
   lastOf,
   longDay,
@@ -236,13 +237,11 @@ function Contact({ K, p }: { K: App; p: Person }) {
           label={there ? `CRM record ${no}` : "Not in the CRM"}
           description={there ? since && `In the CRM since ${since}` : `Only in ${APPBRAND.name}`}
           endContent={
-            there ? null : (
+            there || !crmHere(K) ? null : (
               <Button
                 size="sm"
                 variant="secondary"
                 label="Add to the CRM"
-                isDisabled={isReal(K) && !mode.copy}
-                data-tip={isReal(K) && !mode.copy ? NOWRITE : undefined}
                 data-pp-crm={idx(K, p)}
                 onClick={() => addToCrm(K, [p])}
               />

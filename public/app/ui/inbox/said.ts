@@ -77,7 +77,7 @@ export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => (
     if (wrote.length) out.push(`${wrote.join(", ")}.`);
     if (t.kind && theirs >= 0 && ours < 0 && theirs === ms.findIndex(m => m.by === "them"))
       out.push(
-        { web: "First message, through the website form.", job: `Applied to a ${APPSERVICE.searchName} job post.` }[
+        { web: "First message, through the website form.", job: `Applied to a ${APPSERVICE.networkName} job post.` }[
           t.ch
         ] || "This person wrote first."
       );

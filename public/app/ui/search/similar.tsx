@@ -60,7 +60,7 @@ function Seed({ K, z, i }: { K: App; z: SimSeed; i: number }) {
     <li data-sp-seed={z.t}>
       {p ? <Html html={K.av(p, 32)} /> : <Icon name={z.t === "li" ? "linkedin" : "file-text"} size={18} />}
       <span className="sch-who">
-        <b>{p ? nameOf(p) : z.t === "li" ? `${APPSERVICE.searchHead} profile` : z.name || "Resume"}</b>
+        <b>{p ? nameOf(p) : z.t === "li" ? `${APPSERVICE.networkHead} profile` : z.name || "Resume"}</b>
         <small>
           {p
             ? p.current || "Not stated"
@@ -233,10 +233,10 @@ function Cost({ K, s }: { K: App; s: SimSet }) {
   const c = SPU.cost.ans,
     miss = spOut(K, s).filter(x => !x).length,
     cannot = miss
-      ? ` ${miss === 1 ? "One profile" : `${fmt(miss)} profiles`} cannot start the search on the server (no ${APPSERVICE.searchName} address).`
+      ? ` ${miss === 1 ? "One profile" : `${fmt(miss)} profiles`} cannot start the search on the server (no ${APPSERVICE.networkName} address).`
       : "";
   if (!c) return "Asking the server for the cost of this search";
-  if (c.none) return `The cost shows once a profile with a ${APPSERVICE.searchName} address is in the list.${cannot}`;
+  if (c.none) return `The cost shows once a profile with a ${APPSERVICE.networkName} address is in the list.${cannot}`;
   if (c.over)
     return `The similar search of the server takes at most ${fmt(c.over)} profiles: lower the maximum to see its cost.`;
   if (c.down) return `The server did not answer: the cost of this search is not known.${cannot}`;
@@ -271,7 +271,7 @@ export function Similar({ K }: { K: App }) {
           label="Profile address"
           isLabelHidden
           startIcon={<Icon name="link" />}
-          placeholder={`Paste a ${APPSERVICE.searchName} profile address`}
+          placeholder={`Paste a ${APPSERVICE.networkName} profile address`}
           value={SPU.pq}
           isDisabled={full}
           data-s-pq=""
@@ -327,7 +327,7 @@ export function Similar({ K }: { K: App }) {
           <EmptyState
             isCompact
             title="No profile yet"
-            description={`Paste a ${APPSERVICE.searchName} profile address, find a person of ${APPBRAND.name} or upload a resume.`}
+            description={`Paste a ${APPSERVICE.networkName} profile address, find a person of ${APPBRAND.name} or upload a resume.`}
           />
         )}
         <Html html={X.critLine()} />

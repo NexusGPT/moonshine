@@ -13,6 +13,7 @@ import { APPBRAND } from "../words.ts";
 import { FIELDS, type Fact, type Field, factOf, fromCrm, readCrm, saveFact, setClient } from "./facts.ts";
 import { ClientLink, type PartOf, noClient } from "./parts.tsx";
 import { clientNames } from "./requests.ts";
+import { fold } from "../fold.ts";
 
 const nameOfField = (f: Field) => FIELDS.find(x => x.id === f)?.label ?? "";
 
@@ -192,10 +193,8 @@ function NewClient({ K, n, close }: { K: PartOf["K"]; n: Need; close: () => void
 function Find({ K, n }: PartOf) {
   const X = P.data(K),
     [q, setQ] = useState(""),
-    find = q.trim().toLowerCase(),
-    names = [...new Set(X.needs.filter(x => !noClient(x)).map(x => x.client))].filter(c =>
-      c.toLowerCase().includes(find)
-    );
+    find = fold(q.trim()),
+    names = [...new Set(X.needs.filter(x => !noClient(x)).map(x => x.client))].filter(c => fold(c).includes(find));
   return (
     <>
       <TextInput

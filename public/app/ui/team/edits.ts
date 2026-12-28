@@ -1,30 +1,30 @@
 /* What a click does to one member of the team, and what the screen says of their accounts. */
 import type { App } from "../../../../src/screen-types.ts";
-import { APP } from "../../_kit/app.ts";
 import { CREW, type DocMember, type MemberRow } from "../screen-team.ts";
 import { O01TLIST } from "../team-list.ts";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 
 const { ui } = CREW;
 
-/** A member's three accounts, each with the sends of today against the limits of the team. */
+/** A member's accounts, each with the sends of today against the limits of the team; no mailbox where none can be connected. */
 export const accountsOf = (m: MemberRow) =>
-  m.acc.map(([state, detail], j) => ({
-    name: CREW.ACC[j][0],
-    icon: CREW.ACC[j][1],
-    logo: j === 0 ? APPSERVICE.networkLogo : undefined,
-    state,
-    detail,
-    today:
-      state === "none"
-        ? []
-        : CREW.LIMS.filter(l => l[1] === CREW.ACC[j][0]).map(([k, , , name]) => ({
-            name,
-            n: m.today[k],
-            max: CREW.R.lim[k]
-          }))
-  }));
-export const remind = (m: MemberRow) => APP.toast(`Not sent: dry run. The reminder would go to ${m.b.n}`);
+  m.acc
+    .map(([state, detail], j) => ({
+      name: CREW.ACC[j][0],
+      icon: CREW.ACC[j][1],
+      logo: j === 0 ? APPSERVICE.networkLogo : undefined,
+      state,
+      detail,
+      today:
+        state === "none"
+          ? []
+          : CREW.LIMS.filter(l => l[1] === CREW.ACC[j][0]).map(([k, , , name]) => ({
+              name,
+              n: m.today[k],
+              max: CREW.R.lim[k]
+            }))
+    }))
+    .filter(a => a.state !== "none" || a.name !== APPSERVICE.emailHead);
 /** What a team lead can do to a member of the server; null for the others. */
 export function rights(m: MemberRow) {
   const d = CREW.serverTeam(),

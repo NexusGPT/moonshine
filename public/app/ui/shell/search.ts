@@ -5,6 +5,7 @@ import { shared } from "../shared.ts";
 import { clients, NO_CLIENT, newNeed, openClient } from "./clients.ts";
 import { show } from "./frame.ts";
 import { O01NEED } from "../screen-need.ts";
+import { fold } from "../fold.ts";
 
 /** the screens the search box and the keys G + letter go to */
 export const PAGES: [view: string, letter: string][] = [
@@ -33,10 +34,6 @@ export type Found = {
   person?: Person;
 };
 
-/** `text` cut at each place `q` stands in it, whatever its case: the odd pieces are the ones found */
-export const cut = (text: string, q: string) =>
-  q ? text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i")) : [text];
-
 const PEOPLE = "People",
   PAGE = "Go to",
   ACT = "Do";
@@ -63,16 +60,16 @@ function always(K: App, q: string): Found[] {
       }))
     ];
   return all
-    .filter(r => !q || `${r.label} ${r.auxiliaryData.group} ${r.person?.current ?? ""}`.toLowerCase().includes(q))
+    .filter(r => !q || fold(`${r.label} ${r.auxiliaryData.group} ${r.person?.current ?? ""}`).includes(q))
     .slice(0, 14);
 }
 
 export function find(K: App, text: string): Found[] {
-  const q = text.trim().toLowerCase(),
+  const q = fold(text.trim()),
     rest = always(K, q);
   if (!q) return rest;
   const list = clients(K),
-    has = (s: string) => String(s).toLowerCase().includes(q),
+    has = (s: string) => fold(s).includes(q),
     needs = list.flatMap(c => c.needs.map(x => ({ c, x }))).filter(({ c, x }) => has(x.n.need) || has(c.name)),
     named = list.filter(c => c.name !== NO_CLIENT && has(c.name)),
     of = (group: string) => rest.filter(r => r.auxiliaryData.group === group);

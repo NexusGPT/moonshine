@@ -430,5 +430,19 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(TITLE);
     await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(`${ALL} people`);
   });
+
+  await step("J39#13", async () => {
+    const msg = "J39: expected: beside the table, what a person did, knows and speaks, and no heading over nothing";
+    await page.goto(at("o01-need&tab=people"));
+    await page.locator('#view [data-tp="people"] [data-t-row]').filter({ hasText: FOUND.name }).click();
+    const known = page.locator(".ms-side.person");
+    for (const said of ["8 years", "Dutch, English", "Scheduling, Cost control", "Brivane", "Lumenhal"])
+      await expect(known, msg).toContainText(said);
+    await expect(known, msg).not.toContainText("Assessment criteria");
+    const network = `${msg} (a link to a profile says the network it opens, not the service that searched)`;
+    await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
+    await page.goto(at("o01-person&p=0"));
+    await expect(page.getByRole("link", { name: "LinkedIn profile" }), network).toBeVisible();
+  });
   prism.stop();
 });

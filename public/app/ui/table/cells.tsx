@@ -5,6 +5,7 @@ import { refusalOf, refusedNow, sourceOf } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { APPSERVICE } from "../words.ts";
+import { fold } from "../fold.ts";
 
 type Tone = "neutral" | "info" | "success" | "warning" | "error" | "cyan";
 /** the app's own names of the tones, as Astryx names them */
@@ -57,8 +58,8 @@ export const Profile = ({ of, href, from = "" }: { of: string; href: string | nu
       href={to}
       target="_blank"
       rel="noopener"
-      aria-label={`Open ${of} in ${APPSERVICE.search}`}
-      data-tip={`Open in ${APPSERVICE.search}${from}`}
+      aria-label={`Open ${of} in ${APPSERVICE.network}`}
+      data-tip={`Open in ${APPSERVICE.network}${from}`}
     >
       <Icon name="external-link" />
     </a>
@@ -66,7 +67,7 @@ export const Profile = ({ of, href, from = "" }: { of: string; href: string | nu
 };
 /** the first of the values and the count of the others; `first` brings those that hold a searched word to the front */
 export function Tokens({ xs: all, first = [], most = 2 }: { xs: string[]; first?: string[]; most?: number }) {
-  const has = (x: string) => first.some(w => x.toLowerCase().includes(w)),
+  const has = (x: string) => first.some(w => fold(x).includes(w)),
     xs = first.length ? [...all.filter(has), ...all.filter(x => !has(x))] : all;
   return xs.length ? (
     <span className="ms-toks" title={xs.join(", ")}>

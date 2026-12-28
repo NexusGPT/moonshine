@@ -4,13 +4,9 @@ import { O01INBOX } from "../screen-inbox.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import type { ClientDoc, ClientFound, Request, Talk, Visit } from "./types.ts";
+import { fold } from "../fold.ts";
 
-export const flat = (s: unknown) =>
-  String(s ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+export const flat = (s: unknown) => fold(s).trim();
 export const NOTEAM = "No team stated";
 /** the team of a request or a contact, "" when nobody stated one */
 export const teamSaid = (team: string | null | undefined) => (flat(team) === flat(NOTEAM) ? "" : (team ?? ""));

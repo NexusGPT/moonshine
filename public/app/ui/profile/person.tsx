@@ -11,7 +11,7 @@ import { Blank, Head, Title } from "../../_kit/react/page.tsx";
 import { webLink } from "../dom.ts";
 import { Logo } from "../need-parts.tsx";
 import { Why } from "../need/why.tsx";
-import { data, idx, isReal, noContact, steps } from "../people/members.ts";
+import { crmHere, data, idx, isReal, noContact, steps } from "../people/members.ts";
 import { Notes } from "../person/tabs.tsx";
 import { allNotes, placesOf } from "../person/talk.ts";
 import { decode } from "../person/text.ts";
@@ -88,7 +88,7 @@ function Top({ K, p }: Of) {
           <>
             {" · "}
             <a href={link} target="_blank" rel="noopener">
-              {APPSERVICE.searchHead} profile <Icon name="external-link" size={12} />
+              {APPSERVICE.networkHead} profile <Icon name="external-link" size={12} />
             </a>
           </>
         ) : null}
@@ -222,17 +222,19 @@ function Bar({ K, p }: Of) {
           onClick={() => openSequences(K, true)}
         />
       )}
-      <Button
-        size="sm"
-        variant="secondary"
-        label={record ? "CRM record" : "Add to the CRM"}
-        icon={<Icon name="database" />}
-        isDisabled={!record && !crm.on}
-        isLoading={!record && crm.busy}
-        data-tip={record || crm.on ? undefined : crm.why}
-        data-pf-crm=""
-        onClick={() => (record ? tab(K, "crm") : addToCrm(K, p))}
-      />
+      {record || crmHere(K) ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label={record ? "CRM record" : "Add to the CRM"}
+          icon={<Icon name="database" />}
+          isDisabled={!record && !crm.on}
+          isLoading={!record && crm.busy}
+          data-tip={record || crm.on ? undefined : crm.why}
+          data-pf-crm=""
+          onClick={() => (record ? tab(K, "crm") : addToCrm(K, p))}
+        />
+      ) : null}
       {others.length ? (
         <span className="ms-end pf-also">
           <small>Also in</small>

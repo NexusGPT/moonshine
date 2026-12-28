@@ -67,6 +67,7 @@ export type Said = { person: Person; reason: Reason };
 export type Pick = { n: Need; in: boolean };
 import { APP } from "../_kit/app.ts";
 import { O01X } from "./data.ts";
+import { putAt } from "./need-join.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { AppStore } from "./store.ts";
@@ -447,14 +448,18 @@ async function askNeed(
     });
   return r && { need: needs[r.at].n, said: r.said };
 }
-/** Asks as askNeed does before people go into a sequence, keeps each reason on the need, and says whether to go on. */
+/** Asks as askNeed does before people go into a sequence, keeps each reason on the need, where they are selected from then on, and says
+    whether to go on. */
 async function askSequence(K: App, X: Needs, people: Person[], name: string) {
   const r = await askNeed(K, X, people, (k, n) =>
     k
       ? `${plural(k, "person", "people")}, into the sequence ${name}`
       : `Every person has a reason on the need ${n.need}`
   );
-  if (r?.need) for (const x of r.said) save(r.need, x.person, "yes", x.reason);
+  if (r?.need) {
+    for (const x of r.said) save(r.need, x.person, "yes", x.reason);
+    putAt(K, X, r.need, people, 1);
+  }
   return !!r;
 }
 

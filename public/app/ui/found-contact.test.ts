@@ -128,3 +128,13 @@ test("out of credits names no button that is not there", () => {
   assert.doesNotMatch(OUT_OF_CREDITS, /Continue/);
   assert.match(said, /Add credits in .+, then press Get full info again\.$/);
 });
+
+test("a page on the network goes by the network's name, not by the one of the people search", () => {
+  const { searchHead, networkHead } = APPSERVICE;
+  Object.assign(APPSERVICE, { searchHead: "Folio", networkHead: "Harbour Net" });
+  assert.deepEqual(
+    linksOf(person()).map(l => l.name),
+    ["Harbour Net"]
+  );
+  Object.assign(APPSERVICE, { searchHead, networkHead });
+});

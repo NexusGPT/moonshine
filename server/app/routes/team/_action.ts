@@ -1,4 +1,5 @@
-/* The controller shape of every team action (thin): partner check with the reason a member reads,
+/* The controller shape of every team action (thin): partner check with the reason a member reads (an action whose
+   permission is null is any member's),
    strict input check, the use case in ONE transaction, then the stream events AFTER the commit,
    then the ActionResult of docs/CONTRACT.md. */
 
@@ -57,7 +58,9 @@ export function actionRoute<N extends keyof Inputs>(
     method: "POST",
     path: `/api/actions/${name}`,
     handler: async (ctx: Ctx) => {
-      const me = await requireRole(ctx, "partner", spec.permission ? PARTNER_REASONS[spec.permission] : undefined);
+      const me = await (spec.permission === null
+        ? requireRole(ctx, "member")
+        : requireRole(ctx, "partner", PARTNER_REASONS[spec.permission ?? ""]));
       if (!me) return undefined;
       const parsed = spec.input.safeParse(await ctx.readJson());
       if (!parsed.success) {

@@ -40,6 +40,8 @@ import { NOAI, UNREAD, mustRank, noScore, profileReader, verdictOf } from "./ver
 import { nothingConnected, notReady } from "./not-connected.ts";
 import { emptyFields } from "./search-fields.ts";
 import { qsa } from "./dom.ts";
+import { callMe, who } from "./shell/who.ts";
+import { initials } from "./people/said.ts";
 
 export type ModeAnswer = { mode: string; available: boolean; reason: string | null; unread?: boolean; part?: string };
 export type SignedIn = {
@@ -277,19 +279,11 @@ export function start() {
       Object.assign(shared.DATA, { home: { ...(shared.DATA.home || {}), member: nm } });
     } /* no sample need: the AI panel names none */
   }
-  const O01INI = (n: unknown) =>
-    String(n || "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .map(w => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "?";
   if (O01MODE.mode === "real" && TEAM && Array.isArray(TEAM.members)) {
     const T = TEAM,
       me = T.members.find(b => b && b.me);
     T.members.length = 0;
-    if (me) T.members.push({ n: O01ME.name, i: O01INI(O01ME.name), me: true, ind: [], rev: 0, rep: 0, int: 0 });
+    if (me) T.members.push({ n: O01ME.name, i: initials(O01ME.name), me: true, ind: [], rev: 0, rep: 0, int: 0 });
     T.name = "Your"; /* read as "Your team" until CRM names the team */
     T.partner = { n: "Not stated", i: "?", none: true };
     T.owners = (T.owners || []).map(() => [0]);
@@ -1444,7 +1438,7 @@ export function start() {
         headline: b.title || "",
         current: title ? title + (pos[0] && pos[0].company ? " at " + pos[0].company : "") : "",
         location: [b.city, b.country].filter(Boolean).join(", "),
-        years_total: b.years_total != null ? b.years_total : null,
+        years_total: b.years_total || null,
         positions: pos,
         education: (b.education || [])
           .filter(Boolean)
@@ -1781,6 +1775,7 @@ export function start() {
         src: "found",
         search: r.search || null,
         foundAt: r.at || null,
+        years_total: r.person?.years_total || null /* 0 was kept for years nobody knew */,
         evaluation: r.person?.evaluation ?? [] /* the sample's people come read */,
         to_check: [],
         reason: "",
@@ -1792,9 +1787,7 @@ export function start() {
         img: null
       };
       const own = new Set(Object.keys(q));
-      own.delete("stage");
-      own.delete("kept");
-      own.delete("score");
+      for (const k of ["stage", "kept", "score"]) own.delete(k);
       Object.defineProperty(q, "toJSON", {
         enumerable: false,
         value: function () {
@@ -2157,15 +2150,9 @@ export function start() {
       const M = O01ME,
         mine = ppl.find(p => p.me) || null;
       if (mine && M) {
-        Object.assign(M, { name: mine.name, role: mine.roleL, team: mine.teamName, id: mine.id });
-        if (K.H) K.H.member = mine.name;
+        Object.assign(M, { role: mine.roleL, team: mine.teamName, id: mine.id });
         if (K.T && mine.teamName) K.T.name = mine.teamName;
-        ((K.T && K.T.members) || []).forEach(b => {
-          if (b.me) {
-            b.n = mine.name;
-            b.i = O01INI(mine.name);
-          }
-        });
+        callMe(K, mine.name);
       }
       Object.assign(TM, { st: "ok", reason: null, people: ppl, teams, at: new Date().toISOString() });
     };
@@ -2223,11 +2210,7 @@ export function start() {
                 e.textContent = (M.name || "?")[0];
               }),
               qsa(document, "[data-me-sub]").forEach(e => {
-                e.textContent = M.team
-                  ? `${M.role || RW("recruiter")} · ${M.team} team`
-                  : M.role
-                    ? `${M.role} · No team yet`
-                    : "No team yet";
+                e.textContent = who(APP, true).sub;
                 e.title = e.textContent;
               });
           try {

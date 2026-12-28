@@ -29,17 +29,18 @@ import { Again, ClientLogo, FindRequest, Line, Loading, RequestText, Requests } 
 import { waiting } from "./listed.ts";
 import { S, clientOf, clients, request, teamsOf } from "./state.ts";
 import { source, sourceOf, weightsSaid } from "./weights.ts";
+import { fold } from "../fold.ts";
 
 type Row = { name: string; said: string };
 /* the first ones of a long list; the picked one is always among them */
 const FIRST = 11;
 
 function rowsOf(X: Needs): Row[] {
-  const q = S.q.trim().toLowerCase(),
+  const q = fold(S.q.trim()),
     list = X.real
       ? crmClients.list
       : clients(X)
-          .filter(c => [c.name, ...c.teams].some(t => t?.toLowerCase().includes(q)))
+          .filter(c => [c.name, ...c.teams].some(t => fold(t).includes(q)))
           .map(c => ({
             name: c.name,
             said: `${plus(c.needs.length, "need")} · ${plus(c.teams.filter(Boolean).length, "team")}`

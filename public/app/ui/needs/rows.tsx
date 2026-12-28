@@ -4,6 +4,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Heading } from "@astryxdesign/core/Heading";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
+import { teamCalled } from "../shell/who.ts";
 import type { App, Need, Needs } from "../../../../src/screen-types.ts";
 import { Faces, Icon } from "../../_kit/react/kit.tsx";
 import { closesIn, dayFull, daysLeft } from "../need-dates.ts";
@@ -190,7 +191,7 @@ function NeedCard({ K, X, n, teams, all }: Of & { teams: boolean; all: All }) {
       </div>
       <footer className="o01nl-line">
         <Faces who={need.owners(n)} size={24} />
-        {n.team && teams ? <span>{n.team} team</span> : null}
+        {n.team && teams ? <span>{teamCalled(n.team)}</span> : null}
         {need.fromCrm(n) ? (
           <span>
             <Icon name="database" />

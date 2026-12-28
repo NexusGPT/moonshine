@@ -1,5 +1,6 @@
 /* How the People page says a date, a time, a count and a state of the CRM. */
 import type { CopyEvent } from "./types.ts";
+import { fold } from "../fold.ts";
 
 export const many = (n: number) => n.toLocaleString("en-GB");
 const day = (t: Date) => t.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -44,7 +45,7 @@ export const initials = (name: string | null | undefined) =>
 /** a text cut where the found words stand: [text, found] */
 export function cuts(text: string, words: string[]): [string, boolean][] {
   /* one letter for each letter: an accent must not move the places */
-  const flat = [...text].map(c => c.normalize("NFD")[0].toLowerCase()).join(""),
+  const flat = [...text].map(c => fold(c).charAt(0) || c).join(""),
     letters = [...text],
     hit = letters.map(() => false);
   if (flat.length !== letters.length) return [[text, false]];

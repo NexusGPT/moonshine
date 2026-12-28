@@ -46,6 +46,8 @@ export type Service = {
   replies: boolean;
   searchContact: boolean;
   searchFeedback: boolean;
+  searchProfiles: boolean;
+  mails: boolean;
 };
 export type StageKeys = {
   sourced: string;
@@ -177,8 +179,9 @@ export function start() {
     APPSENDING = { ...BASE.sending, ...app.sending };
     /* The names of the outside services a screen draws, from the connectors of the boot answer: app.connectors[kind].label
      and app.messaging.channels [{ id, label }]. A screen never writes a service's name itself; it draws:
-       APPSERVICE.search    the people-search connector's label (where people are found, its fields, its profile pages)
-       APPSERVICE.network   the label of the messaging channel "network" or "linkedin" (invitations, messages, paid messages, conversations)
+       APPSERVICE.search    the people-search connector's label (where people are found, its fields)
+       APPSERVICE.network   the label of the messaging channel "network" or "linkedin" (invitations, messages, paid messages, conversations,
+                            a person's own page and its address)
        APPSERVICE.email     the label of the messaging channel "email" (the mailbox the emails go from)
        APPSERVICE.messaging the messaging connector's label (the service the accounts connect through)
      With no answer, an answer with no label, or a service nobody chose (state "none"), neutral words: never an outside
@@ -240,7 +243,9 @@ export function start() {
       keepsNo: false,
       replies: false,
       searchContact: false,
-      searchFeedback: false
+      searchFeedback: false,
+      searchProfiles: false,
+      mails: false
     };
     /* whether the messaging connection sends for real now (its live(), boot.ts app.messaging.live); null when not known */
     const live = app.messaging && typeof app.messaging.live === "boolean" ? app.messaging.live : null;
@@ -267,5 +272,9 @@ export function start() {
     APPSERVICE.searchContact = !!(app.search && app.search.contact === true);
     /* whether the people search wants to know who fits (boot.ts app.search.feedback, found-feedback.ts) */
     APPSERVICE.searchFeedback = app.search?.feedback === true;
+    /* whether the people search reads one person's whole profile on a click (boot.ts app.search.profiles) */
+    APPSERVICE.searchProfiles = app.search?.profiles === true;
+    /* whether a member connects a mailbox too: the messaging connection writes e-mails, and is no stand-in */
+    APPSERVICE.mails = !con.messaging?.sample && chans.some((x: { id?: string } | null) => x?.id === "email");
   })();
 }

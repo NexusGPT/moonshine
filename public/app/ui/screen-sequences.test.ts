@@ -9,6 +9,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
+import { answered } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
 import * as said from "./sequences/said.ts";
@@ -59,6 +60,7 @@ function sequences(
     APPWORDS: { KEY: { replied: "Replied", contacted: "Contacted" } },
     APPBRAND: { name: "Moonshine" },
     APPSENDING: sending,
+    answered,
     campaignRules,
     readySequences,
     ...said,

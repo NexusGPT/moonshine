@@ -5,7 +5,6 @@ import {
   OPS,
   compare,
   has,
-  low,
   optionsOf,
   test,
   valuesOf,
@@ -17,6 +16,7 @@ import {
   type TView,
   type Values
 } from "./rules.ts";
+import { fold } from "../fold.ts";
 
 export type Id = string | number;
 export type Col<R> = Values<R> & {
@@ -333,7 +333,7 @@ export function tableModel<R>(spec: Spec<R>) {
     if (!S.q || remote) return [];
     const values = C.filter(c => c.t === "enum").flatMap(c =>
         optionsOf(c, all)
-          .filter(o => low(o).includes(low(S.q)))
+          .filter(o => fold(o).includes(fold(S.q)))
           .map(o => ({ c: c.id, l: c.l, op: "in", v: o, n: all.filter(r => valuesOf(c, r).includes(o)).length }))
       ),
       words = [nameCol, ...C.filter(c => c.t === "text" || c.t === "list")]
@@ -394,7 +394,7 @@ export function tableModel<R>(spec: Spec<R>) {
       if (remote) return remote.values(c.id, word, { q: S.q, f: S.f, sort: S.sort, view: S.view });
       const { all } = look();
       return optionsOf(c, all)
-        .filter(o => low(o).includes(low(word)))
+        .filter(o => fold(o).includes(fold(word)))
         .map(o => ({ v: o, n: all.filter(r => valuesOf(c, r).includes(o)).length }));
     },
     find: (q: string) => change(() => (S.q = q)),

@@ -1,9 +1,9 @@
 /* The team's accounts: the members (GET /api/screens/team) with the two states of each one's accounts
    (GET /api/v3/connections/team-accounts: nothing else of another person), and the team's daily limits (the rules of contact
-   the Team screen keeps in x.team). A reminder is a dry run: nothing is sent. */
-import type { App } from "../../../../src/screen-types.ts";
+   the Team screen keeps in x.team). */
 import { CONN, type Body, type MemberAccounts, type TeamLine } from "../screen-connections.ts";
 import { AppStore } from "../store.ts";
+import { APPSERVICE } from "../words.ts";
 
 const { OFFLINE, getJson, redraw } = CONN;
 export const TEAM: {
@@ -38,11 +38,8 @@ export const idOf = (m: TeamLine) => String(m.memberId ?? m.id);
 export const accountsOf = (m: TeamLine) => TEAM.acc[idOf(m)] || { network: false, email: false };
 export const isMe = (m: TeamLine) => TEAM.viewer !== "" && TEAM.viewer === idOf(m);
 export const signedIn = (m: TeamLine) => m.access === "active";
-export const waits = (m: TeamLine) => !signedIn(m) || !accountsOf(m).network || !accountsOf(m).email;
-const toDo = (m: TeamLine) => (signedIn(m) ? "connect" : "sign in");
-export const reminder = (m: TeamLine) => `Remind to ${toDo(m)}`;
-export const remind = (K: App, m: TeamLine) =>
-  K.toast(`Not sent: dry run. Would remind ${m.name || "the member"} to ${toDo(m)}.`);
+export const waits = (m: TeamLine) =>
+  !signedIn(m) || !accountsOf(m).network || (APPSERVICE.mails && !accountsOf(m).email);
 
 const LIMITS = [
   ["inv", "Invitations"],

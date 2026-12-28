@@ -91,6 +91,7 @@ import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
 import { addedOf, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
+import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { stepSince } from "./replies-waiting.ts";
 import { dayFull, daysLeft, lastRunAt } from "./need-dates.ts";
@@ -353,7 +354,6 @@ function build() {
     return y ? y[1] : "";
   };
   const noContact = (p: Person) => !!(O01X && typeof O01X.canContact === "function" && O01X.canContact(p) === false);
-  const NOWRITE = "Writing to the CRM is not on yet";
   /* Keep document keys unchanged. Navigation can distinguish same-title needs by uid. */
   const NKEY = (n: Need) => (n ? String(n.id != null ? n.id : `${n.client}|${n.need}`) : "");
   const LS = "app.openNeed",
@@ -2038,7 +2038,8 @@ function build() {
     again(K);
   }
   function addToCrm(ids: number[]) {
-    if (REAL()) return APP.toast(NOWRITE);
+    const ps = ids.map(i => APP.P[i]);
+    if (REAL()) return writeToCrm(APP, ps);
     pput(APP, ids, "o01bd", true);
     APP.toast(
       ids.length === 1
@@ -2449,7 +2450,6 @@ function build() {
     STONE,
     LV,
     EV,
-    NOWRITE,
     TABS,
     job,
     inCrm,

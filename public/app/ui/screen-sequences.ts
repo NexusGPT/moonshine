@@ -16,7 +16,7 @@ import { O01CONN } from "./screen-connections.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { spread, weekdays } from "./needs/angles.ts";
 import { wroteTo, type Wrote } from "./last-contact.ts";
-import { figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
+import { answered, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
@@ -278,9 +278,9 @@ function model() {
     return n ? data(K).needClosed(n) : null;
   };
   const pos = (p: Person): Partial<Position> => p.positions?.[0] || {};
-  /** the people a sequence's runs stopped as replied (the sequences job and the campaign's moves write it); a sample sequence keeps its own figure */
+  /** the people of a sequence who answered it, with a no too (the sequences job and the campaign's moves write it); a sample sequence keeps its own figure */
   const replied = (s: Seq, runs: Runs = Q.D.runs) =>
-    ran(s, runs) ? Object.values(runs[s.id] || {}).filter(r => r?.stopped === "replied").length : s.replied || 0;
+    ran(s, runs) ? Object.values(runs[s.id] || {}).filter(answered).length : s.replied || 0;
   const reached = (s: Seq) => Math.min(s.people, s.sent);
   const share = (s: Seq) => (reached(s) ? replied(s) / reached(s) : 0);
   const rate = (s: Seq) => Math.round(share(s) * 100);
@@ -381,8 +381,8 @@ function model() {
       next: F.due[7] || F.due[8] ? `next at ${clock(plan().l)}` : "",
       days: F.labels.map((label, i) => ({
         label,
-        n: i < 7 ? F.sent[i] + told[i] : F.due[i],
-        sent: i < 7,
+        sent: F.sent[i] + (told[i] ?? 0),
+        due: F.due[i],
         today: i === 7
       })),
       limits: [

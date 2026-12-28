@@ -372,8 +372,8 @@ function Meta() {
     <small data-bw-meta="">
       {S.kind === "candidate" ? (
         <>
-          {W.sample() ? `No match in the CRM by ${APPSERVICE.search} link or name. ` : ""}Owner in the CRM: {you}. Not
-          sent: score, needs, notes, messages, photo.
+          {W.sample() ? `No match in the CRM by ${APPSERVICE.networkName} link or name. ` : ""}Owner in the CRM: {you}.
+          Not sent: score, needs, notes, messages, photo.
         </>
       ) : S.kind === "note" ? (
         <>Written in the CRM by: {you}. Not sent: score, needs, other notes, messages, photo.</>

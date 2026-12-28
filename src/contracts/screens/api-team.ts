@@ -131,6 +131,10 @@ export const removeMemberInputSchema = z.object({ memberId: idSchema }).strict()
     or a recruiter ("member"). The last team lead of a team keeps the role. */
 export const changeRoleInputSchema = z.object({ memberId: idSchema, role: roleSchema }).strict();
 
+/** POST /api/actions/change-name (any member): the name the caller goes by in the app.
+    POST /api/actions/rename-team (partner, edit-team): the name of the partner's own team. */
+export const newNameInputSchema = z.object({ name: filledTextSchema.max(120) }).strict();
+
 /** The team's own actions, by name. */
 export const TEAM_LANE_ACTIONS = {
   "add-member": {
@@ -160,5 +164,19 @@ export const TEAM_LANE_ACTIONS = {
     undoable: false,
     permission: "edit-team",
     input: changeRoleInputSchema
+  },
+  "change-name": {
+    record: "member",
+    screens: ["team", "member"],
+    undoable: false,
+    permission: null,
+    input: newNameInputSchema
+  },
+  "rename-team": {
+    record: "team",
+    screens: ["team", "member"],
+    undoable: false,
+    permission: "edit-team",
+    input: newNameInputSchema
   }
 } as const;

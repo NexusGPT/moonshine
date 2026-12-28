@@ -114,7 +114,7 @@ function headline({ attention, never, sample }: ReturnType<typeof CONN.groups>) 
     : "Everything is connected";
 }
 
-const Connections: ScreenView = ({ K }) => {
+const Connections: ScreenView = () => {
   useEffect(() => {
     /* messaging connected just before a reload: the person's own sign-in is offered now */
     if (!OFFLINE) CONN.open().then(nextStep);
@@ -150,7 +150,7 @@ const Connections: ScreenView = ({ K }) => {
         </SegmentedControl>
       </Head>
       {team ? (
-        <Team K={K} />
+        <Team />
       ) : (
         <div className="ms-page o01cx-page">
           <div className="ms-page o01cx-main">

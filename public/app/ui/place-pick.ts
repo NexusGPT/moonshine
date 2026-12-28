@@ -10,6 +10,7 @@
    screen sends it as it is written, whatever the page's own place list holds (searches/body.ts listVal). */
 import { O01PLACES } from "./li-places.ts";
 import { placesTyped } from "./town-country.ts";
+import { fold } from "./fold.ts";
 
 export type Suggestion = { name: string; kind: string; n: number };
 export type Place = { name: string; n: number; f: string };
@@ -26,13 +27,7 @@ export let O01PK: {
 export function start() {
   (function () {
     const MAX = 8;
-    const fold = (s: unknown) =>
-      String(s == null ? "" : s)
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase()
-        .replace(/\s+/g, " ")
-        .trim();
+    const plain = (s: unknown) => fold(s).replace(/\s+/g, " ").trim();
     const esc = (s: unknown) =>
       String(s).replace(
         /[&<>"']/g,
@@ -55,15 +50,15 @@ export function start() {
       IDX ||
       (IDX = data()
         .places.filter(p => Array.isArray(p) && typeof p[0] === "string")
-        .map(p => ({ name: p[0], n: +p[1] || 0, f: fold(p[0]) }))
+        .map(p => ({ name: p[0], n: +p[1] || 0, f: plain(p[0]) }))
         .sort((a, b) => b.n - a.n));
     function suggest(text: string) {
-      const q = fold(text);
+      const q = plain(text);
       if (!q) return [];
       const out: Suggestion[] = [];
       const re = new RegExp("(^|[^a-z0-9])" + rx(q)),
         c = data().country;
-      if (c && re.test(fold(c.name))) out.push({ name: c.name, kind: "Country", n: Infinity });
+      if (c && re.test(plain(c.name))) out.push({ name: c.name, kind: "Country", n: Infinity });
       for (const p of index()) {
         if (out.length >= MAX) break;
         if (re.test(p.f)) out.push({ name: p.name, kind: kindOf(p.name), n: p.n });
@@ -195,16 +190,16 @@ export function start() {
       return (t?.hasAttribute("data-o01pk-exact") ? [said] : cut()).map(x => x.trim()).filter(Boolean);
     };
     const nameOf = (v: unknown) => {
-      const f = fold(v),
+      const f = plain(v),
         c = data().country;
       if (!f) return null;
-      if (c && fold(c.name) === f) return c.name;
+      if (c && plain(c.name) === f) return c.name;
       const p = index().find(x => x.f === f);
       return p ? p.name : null;
     };
     /* the picker's name for a town written alone or with its country ("Ghent", "Ghent, Belgium"), the most carried one, or null */
     const townOf = (v: unknown) => {
-      const f = fold(v).replace(`, ${fold(data().country.name)}`, "");
+      const f = plain(v).replace(`, ${plain(data().country.name)}`, "");
       return (f && index().find((x: { f: string }) => x.f.startsWith(`${f}, `))?.name) || null;
     };
     O01PK = { suggest, kindOf, valuesOf, nameOf, townOf, MAX };

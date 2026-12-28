@@ -21,7 +21,7 @@ const Legend = ({ of }: { of: { name: string; col: string }[] }) => (
 );
 
 export function Weeks({ K, X }: { K: App; X: Needs }) {
-  const w = home.weeks(X);
+  const w = home.weeks(K, X);
   return (
     <section className="o01hm-weeks">
       <Title

@@ -18,7 +18,20 @@ import { addToCrm, addToSequence, askRemove, openAdd, ticked } from "./actions.t
 import { Average, PersonCard, drawPeople } from "./cells.tsx";
 import { CP, LIST, all, inNeed, only, stopImport } from "./copy.ts";
 import { doublesSaid, pairCount } from "./doubles.ts";
-import { Q, furthest, here, mode, ms, openNeeds, sourceOf, sources, steps, table } from "./members.ts";
+import {
+  Q,
+  crmHere,
+  furthest,
+  here,
+  mode,
+  ms,
+  openNeeds,
+  sourceOf,
+  sources,
+  steps,
+  table,
+  type Source
+} from "./members.ts";
 import { PersonPanel, openRow } from "./panel.tsx";
 import { ago, dayOf, many, when } from "./said.ts";
 import { arrive, enter, openSheet, width } from "./state.ts";
@@ -30,9 +43,9 @@ import "./people.css";
 function Sources({ K }: { K: App }) {
   const own = mode.copy ? only(K) : here(K),
     { candidate = 0, resource = 0 } = CP.st?.counts ?? {},
-    of = (s: "search" | "CRM" | "cv") =>
+    of = (s: Source) =>
       (mode.copy && s === "CRM" ? candidate + resource : 0) + own.filter(p => sourceOf(K, p) === s).length,
-    said = (["CRM", "search", "cv"] as const).filter(of).map(s => `${sources()[s].label} ${many(of(s))}`);
+    said = (["CRM", "search", "cv", "hand"] as const).filter(of).map(s => `${sources()[s].label} ${many(of(s))}`);
   return <span data-pp-sources="">{said.length ? `Sources: ${said.join(" · ")}` : "No source yet"}</span>;
 }
 
@@ -114,10 +127,12 @@ function Steps({ K }: { K: App }) {
   );
 }
 
+type Does = [id: string, label: string, icon: string, on: () => void];
 function Bulk({ K }: { K: App }) {
-  const does: [id: string, label: string, icon: string, on: () => void][] = [
+  const crm: Does[] = crmHere(K) ? [["crm", "Add to the CRM", "database", () => addToCrm(K, ticked(K))]] : [];
+  const does: Does[] = [
     ["need", "Add to a need", "briefcase", () => openAdd(K, ticked(K))],
-    ["crm", "Add to the CRM", "database", () => addToCrm(K, ticked(K))],
+    ...crm,
     ["csv", "Export CSV", "download", () => saveCsv(K, table(), "ticked")],
     ["rm", "Remove", "trash-2", () => askRemove(K, ticked(K))]
   ];

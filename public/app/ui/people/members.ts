@@ -4,6 +4,7 @@ import { APP } from "../../_kit/app.ts";
 import type { App, Member, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { O01CLOCK } from "../data.ts";
 import { dayTime, lastContact } from "../last-contact.ts";
+import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
@@ -23,6 +24,8 @@ export const data = (K: App): Needs => {
 /** the six stage names of the settings; a step is kept as its number 0 to 5 */
 export const steps = () => APPWORDS.stages;
 export const isReal = (K: App) => !!data(K).real;
+/** People can be added to a CRM: one is connected. The sample shows how it goes. */
+export const crmHere = (K: App) => !isReal(K) || !notReady("crm");
 /** the table reads the copy of the CRM (copy.ts sets it); without one it lists the app's own people */
 export const mode = { copy: false };
 /** the table on screen, made by state.ts: another one takes its place when the copy starts or stops to answer */
@@ -236,10 +239,11 @@ const third = (p: Person) => (ranks().pos.get(p) ?? 0) % 3 === 1;
 const known = (K: App) => isReal(K) || mode.copy;
 export const inCrm = (K: App, p: Person) =>
   known(K) ? !!p.bo?.id : third(p) || Q.crm.has(idx(K, p)) || msAll(K, p).some(m => m.s >= 5);
-export type Source = "search" | "CRM" | "cv";
+export type Source = "search" | "CRM" | "cv" | "hand";
 export function sourceOf(K: App, p: Person): Source {
   if (!known(K)) return third(p) ? "CRM" : ranks().pos.get(p) === 5 ? "cv" : "search";
   if (p.src === "crm" || p.bo?.id) return "CRM";
+  if (p.source === "manual") return "hand"; /* actions.ts addPerson */
   return p.source === "cv" || p.src === "cv" ? "cv" : "search";
 }
 export const sources = (): { [s in Source]: { icon: string; label: string } } => ({
@@ -248,7 +252,8 @@ export const sources = (): { [s in Source]: { icon: string; label: string } } =>
     label: APPSERVICE.searchHead.endsWith("search") ? APPSERVICE.searchHead : `${APPSERVICE.searchHead} search`
   },
   CRM: { icon: "database", label: "CRM" },
-  cv: { icon: "file-text", label: "CV" }
+  cv: { icon: "file-text", label: "CV" },
+  hand: { icon: "pencil", label: "Typed by hand" }
 });
 export function ownerOf(K: App, p: Person): Member | { n: string } | null {
   if (isReal(K)) return p.bo?.owner?.name ? { n: p.bo.owner.name } : null;
@@ -266,8 +271,8 @@ export function lastOf(K: App, p: Person, s: number): { said: string; when: stri
   return [
     none,
     none,
-    { said: "Invitation sent", when: `2 December, ${APPSERVICE.search}`, icon: "send" },
-    { said: steps()[3], when: `Yesterday, ${APPSERVICE.search}`, icon: "reply" },
+    { said: "Invitation sent", when: `2 December, ${APPSERVICE.network}`, icon: "send" },
+    { said: steps()[3], when: `Yesterday, ${APPSERVICE.network}`, icon: "reply" },
     { said: "Interview held", when: "2 December", icon: "reply" },
     { said: "Sent to the client", when: "3 December", icon: "reply" }
   ][s];

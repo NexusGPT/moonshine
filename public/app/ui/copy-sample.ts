@@ -7,6 +7,7 @@
 import type { CopyQuery } from "../../../src/screen-types.ts";
 import { CLIENTS_ROWS, type SampleContactRow, type SampleRequestRow } from "./copy-sample-clients.ts";
 import { shared } from "./shared.ts";
+import { fold } from "./fold.ts";
 
 export type SampleJob = [title: string, company: string, from: string, to: string | null];
 export type SamplePersonRow = [
@@ -278,12 +279,7 @@ export function start() {
         : S.state === "empty"
           ? Object.assign(fail(EMPTY), { empty: true })
           : null;
-    const plain = (s: string | null | undefined) =>
-      String(s == null ? "" : s)
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase()
-        .trim();
+    const plain = (s: string | null | undefined) => fold(s).trim();
     const page = <T>(list: T[], q: CopyQuery, dflt: number) => {
       const o = Math.max(0, Number(q.offset) || 0),
         l = q.limit === 0 ? 0 : Math.max(0, Math.min(200, q.limit == null ? dflt : +q.limit));

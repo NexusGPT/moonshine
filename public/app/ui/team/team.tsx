@@ -1,6 +1,7 @@
 /* The Team screen as React draws it: the painting with the team and its two parts, the members or the rules of contact, and
    beside them the panel of a member or of a person who is ruled out. screen-team.ts holds the state and the rules. */
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { teamCalled } from "../shell/who.ts";
 import type { ScreenView } from "../../../../src/screen-types.ts";
 import { Head, plus } from "../../_kit/react/page.tsx";
 import { Beside } from "../../_kit/react/side.tsx";
@@ -9,6 +10,7 @@ import { APPWORDS } from "../words.ts";
 import { Invite } from "./invite.tsx";
 import { MemberPage, MemberPanel, Question } from "./member.tsx";
 import { Members } from "./members.tsx";
+import { Rename } from "./rename.tsx";
 import { RuledOut, Rules } from "./rules.tsx";
 import "./team.css";
 
@@ -39,7 +41,7 @@ const Team: ScreenView = ({ K, state }) => {
         side={m ? <MemberPanel K={K} m={m} ms={ms} /> : ui.ro == null ? null : <RuledOut key={ui.ro} K={K} ms={ms} />}
       >
         <Head
-          title={!name ? "Your team" : /\bteam$/i.test(name) ? name : `${name} team`}
+          title={!name ? "Your team" : teamCalled(name)}
           said={[lead ? `${APPWORDS.role("lead")} ${lead}` : "", plus(open, "open need")].filter(Boolean).join(" · ")}
         >
           <SegmentedControl label="Part of the team" value={ui.tab} onChange={CREW.tab}>
@@ -50,6 +52,7 @@ const Team: ScreenView = ({ K, state }) => {
             />
             <SegmentedControlItem value="rules" label="Rules of contact" data-s-tab="rules" />
           </SegmentedControl>
+          {CREW.leads() ? <Rename K={K} name={name} /> : null}
         </Head>
         <div className="ms-page">{ui.tab === "rules" ? <Rules K={K} ms={ms} /> : <Members K={K} ms={ms} />}</div>
       </Beside>

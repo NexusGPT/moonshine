@@ -250,7 +250,12 @@ export function activityOf(K: App, p: Person): Did[] {
     ...at(4, line("video", "Interview held", "45 minutes, video call", "2 December, 16:00")),
     ...at(
       3,
-      line("reply", `${steps()[3]} in ${APPSERVICE.search}`, "Stopped the sequence at step 2 of 3", "3 December, 18:04")
+      line(
+        "reply",
+        `${steps()[3]} in ${APPSERVICE.network}`,
+        "Stopped the sequence at step 2 of 3",
+        "3 December, 18:04"
+      )
     ),
     ...at(
       2,
