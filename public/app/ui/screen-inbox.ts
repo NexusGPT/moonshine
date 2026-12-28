@@ -29,6 +29,7 @@ import { O01PEOPLE } from "./screen-people.ts";
 import { APP } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
 import { one } from "./dom.ts";
+import { fold } from "./fold.ts";
 
 /** what the other screens read: how many conversations wait on you (Home and the side bar, as "My turn" here), the ones that wait on
     anyone of the team (the Dashboard and each need), and every conversation */
@@ -421,15 +422,13 @@ function model() {
   const clear = (K: App) => set(K, { ...NONE, q: "" });
   /** the conversations the list shows, by person: those that wait on the reader first */
   const groups = (K: App) => {
-    const q = Q.q.trim().toLowerCase(),
+    const q = fold(Q.q.trim()),
       by = new Map<number, Thread[]>();
     for (const t of Q.turn === "arch" ? archived() : inbox()) if (shown(t)) by.set(t.p, [...(by.get(t.p) || []), t]);
     const says = (t: Thread) => {
       const p = K.P[t.p],
         n = needOf(t);
-      return [p.name, p.current, n?.need, n?.client, last(K, t)?.text, meansOf(t), CH[t.ch].name]
-        .join(" ")
-        .toLowerCase();
+      return fold([p.name, p.current, n?.need, n?.client, last(K, t)?.text, meansOf(t), CH[t.ch].name].join(" "));
     };
     const wait = (g: { ts: Thread[]; rank: number }) =>
       Math.max(0, ...g.ts.map(t => (RANK[turnOf(t)] === g.rank ? (waited(t) ?? 0) : 0)));
@@ -442,7 +441,7 @@ function model() {
   const listed = (K: App) => groups(K).flatMap(g => g.ts);
   const threadsOf = (p: number) => inbox().filter(t => t.p === p);
 
-  const fold = (K: App, p: number) => {
+  const foldPerson = (K: App, p: number) => {
     if (!Q.open.delete(p)) Q.open.add(p);
     K.redraw();
   };
@@ -822,7 +821,7 @@ function model() {
     pickWho,
     clear,
     groups,
-    fold,
+    fold: foldPerson,
     threadsOf,
     profile,
     couldFit,

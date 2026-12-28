@@ -5,6 +5,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { fold } from "../fold.ts";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Face, Html, Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
@@ -121,10 +122,10 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
 export function People({ K, s }: Of) {
   const [typed, setTyped] = useState(""),
     { Q } = SEQ,
-    q = typed.trim().toLowerCase(),
+    q = fold(typed.trim()),
     all = SEQ.people(K, s).map(p => ({ p, w: SEQ.where(K, s, p) })),
     rows = all.filter(
-      ({ p, w }) => SEQ.FILTERS[Q.filter](w) && (!q || `${p.short} ${p.current || ""}`.toLowerCase().includes(q))
+      ({ p, w }) => SEQ.FILTERS[Q.filter](w) && (!q || fold(`${p.short} ${p.current || ""}`).includes(q))
     ),
     open = K.P[Q.person];
   if (!all.length)

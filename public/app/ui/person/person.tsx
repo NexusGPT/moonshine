@@ -61,7 +61,7 @@ function Top({ K, p }: { K: App; p: Person }) {
           <>
             {" · "}
             <a href={link} target="_blank" rel="noopener" data-tip={FROM[from ?? ""]}>
-              {APPSERVICE.searchHead} profile <Icon name="external-link" size={12} />
+              {APPSERVICE.networkHead} profile <Icon name="external-link" size={12} />
             </a>
           </>
         ) : null}

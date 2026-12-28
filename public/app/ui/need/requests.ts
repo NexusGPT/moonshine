@@ -9,6 +9,7 @@ import type { Said } from "../not-connected.ts";
 import type { CopyLine } from "../screen-need.ts";
 import { sampleText } from "../newneed/copy.ts";
 import { isReal, markRead, snapshot } from "./facts.ts";
+import { fold } from "../fold.ts";
 
 type State = {
   st: "idle" | "wait" | "ok" | "off";
@@ -35,11 +36,11 @@ export function resetRequests() {
 
 function rows(X: Needs, n: Need) {
   const held = new Set(X.needs.map(x => x.boId).filter(Boolean)),
-    q = S.q.toLowerCase(),
+    q = fold(S.q),
     all: CopyLine[] = isReal()
       ? S.list.filter(r => !held.has(r.id ?? null))
       : X.crm.filter(b => !b.on && (b.id || sampleId(b)) !== n.boId);
-  return all.filter(r => `${r.t} ${r.c}`.toLowerCase().includes(q));
+  return all.filter(r => fold(`${r.t} ${r.c}`).includes(q));
 }
 
 const button = (attrs: string, words: string, size = "xs") =>

@@ -89,10 +89,10 @@ const NETS: { [name: string]: string } = {
 export const first = (v: string) => v && v[0].toUpperCase() + v.slice(1);
 const netName = (name: unknown, u: string) => {
   const v = str(name).toLowerCase() || u.match(/^https?:\/\/(?:www\.)?([^./]+)\./i)?.[1] || "";
-  if (v === "linkedin") return APPSERVICE.searchHead;
+  if (v === "linkedin") return APPSERVICE.networkHead;
   return NETS[v.replace(/[\s_-]/g, "")] || first(v) || "Profile";
 };
-/** the person's pages, each address once, the one of the people search first */
+/** the person's pages, each address once, the one on the network first */
 export function linksOf(p: Person) {
   const seen = new Set<string>(),
     out: { name: string; url: string }[] = [];

@@ -1,14 +1,16 @@
 /* The search box (mod K) and the list of the keyboard shortcuts, as they are drawn. What the box finds is in search.ts. */
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import { CommandPalette, CommandPaletteInput, useCommandPaletteContext } from "@astryxdesign/core/CommandPalette";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
+import { fold } from "../fold.ts";
+import { cuts } from "../people/said.ts";
 import { shared } from "../shared.ts";
 import { FRAME, show } from "./frame.ts";
-import { cut, find, PAGES, type Found } from "./search.ts";
+import { find, PAGES, type Found } from "./search.ts";
 import "./search.css";
 
 let found: Found[] = [];
@@ -46,10 +48,10 @@ function Field({ K }: { K: App }) {
 const Marked = ({ r, q }: { r: Found; q: string }) => (
   <>
     {r.lead}
-    {cut(r.label, q).map((piece, i) =>
-      // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one text have no other name
-      i % 2 ? <mark key={i}>{piece}</mark> : <Fragment key={i}>{piece}</Fragment>
-    )}
+    {
+      // biome-ignore lint/suspicious/noArrayIndexKey: the same letters can stand twice in a text
+      cuts(r.label, [fold(q)]).map(([piece, hit], i) => (hit ? <mark key={`${i}${piece}`}>{piece}</mark> : piece))
+    }
   </>
 );
 

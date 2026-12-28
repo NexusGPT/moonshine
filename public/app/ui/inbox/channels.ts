@@ -8,7 +8,7 @@ export function channels(APPSERVICE: Service) {
       rec: { name: "Paid messages", icon: "mail-plus", kind: "li" },
       ol: { name: APPSERVICE.emailHead, icon: "mail", kind: "ol" },
       web: { name: "Website form", icon: "globe", kind: "web" },
-      job: { name: `${APPSERVICE.searchHead} job post`, icon: "briefcase", kind: "li" }
+      job: { name: `${APPSERVICE.networkHead} job post`, icon: "briefcase", kind: "li" }
     },
     KINDS = [
       { id: "li", label: APPSERVICE.networkHead, icon: "share-2", logo: APPSERVICE.networkLogo },

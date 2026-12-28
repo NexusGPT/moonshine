@@ -88,7 +88,7 @@ function Top({ K, p }: Of) {
           <>
             {" · "}
             <a href={link} target="_blank" rel="noopener">
-              {APPSERVICE.searchHead} profile <Icon name="external-link" size={12} />
+              {APPSERVICE.networkHead} profile <Icon name="external-link" size={12} />
             </a>
           </>
         ) : null}

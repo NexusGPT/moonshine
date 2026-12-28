@@ -120,6 +120,29 @@ test("filters: a number held back stays, one of a few, words in a list whatever 
   assert.equal(names(t).length, 4);
 });
 
+test("the search box and a filter find a word typed without its accents", async () => {
+  const t = model({
+    rows: () => [
+      { ...PEOPLE[0], name: "Ayşe Çelik", step: "Réservé", skills: ["Français"] },
+      { ...PEOPLE[1], name: "Łukasz Yıldız" }
+    ]
+  });
+  t.find("celik");
+  assert.deepEqual(names(t), ["Ayşe Çelik"]);
+  t.find("lukasz yildiz");
+  assert.deepEqual(names(t), ["Łukasz Yıldız"]);
+  t.find("ÇELIK");
+  assert.deepEqual(names(t), ["Ayşe Çelik"]);
+  t.find("francais");
+  assert.deepEqual(names(t), ["Ayşe Çelik"]);
+  const { C, all } = t.look();
+  assert.deepEqual(
+    t.suggest(C, all).map(x => x.c),
+    ["skills"],
+    "the word can be a filter on the column that holds it"
+  );
+});
+
 test("a new filter starts with nothing picked and hides nobody, and changing its column starts it again", () => {
   const t = model();
   t.addFilter();
@@ -179,7 +202,7 @@ test("the file holds the shown columns, and quotes stay whole", async () => {
   const { head, lines } = await t.sheet("view");
   assert.equal(
     csvOf([head, ...lines]),
-    '"Name","Status","Score","Skills"\n"Ada ""A"" Lo","Sourced","91","Python; SQL"\n"Bo","Contacted","47","Go"'
+    '\uFEFF"Name","Status","Score","Skills"\n"Ada ""A"" Lo","Sourced","91","Python; SQL"\n"Bo","Contacted","47","Go"'
   );
   assert.equal(csvCell("=HYPERLINK(1)"), `"'=HYPERLINK(1)"`, "a name is never run as a formula");
   assert.equal(csvCell(-3), '"-3"');

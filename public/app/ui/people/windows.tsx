@@ -140,10 +140,10 @@ function NewPersonForm({ K }: { K: App }) {
       ["title", "Job title", ""],
       ["company", "Company", ""],
       ["city", "Location", "City, country"],
-      ["link", `${APPSERVICE.searchHead} link`, "https://"]
+      ["link", `${APPSERVICE.networkHead} link`, "https://"]
     ],
     from: [source: string, label: string][] = [
-      ["linkedin", APPSERVICE.searchHead],
+      ["linkedin", APPSERVICE.networkHead],
       ["search", "People search"],
       ["cv", "A CV"]
     ];

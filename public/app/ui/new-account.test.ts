@@ -16,7 +16,10 @@ const needOf = (need: string, client: string, more: object = {}) => ({
   ...more
 });
 const docs = {
-  "ui.people": { v: 1, d: { added: [{ id: "app-1", name: "Ysolde Marsh", short: "Ysolde Marsh", initials: "YM" }] } },
+  "ui.people": {
+    v: 1,
+    d: { added: [{ id: "app-1", name: "Ysolde Marsh", short: "Ysolde Marsh", initials: "YM", source: "manual" }] }
+  },
   "x.found.0": {
     v: "1.2",
     d: { "7": { person: { name: "Neliah Brustor", years_total: 0, positions: [] }, search: "Planners" } }
@@ -99,6 +102,30 @@ test("a person added by hand is still there after a reload: on People, in the ne
     ["Data engineer"]
   );
   assert.ok(find(APP, "ysolde").some(r => r.label === "Ysolde Marsh"));
+});
+
+test("a person typed by hand was not found by the people search", async () => {
+  const { sourceOf, sources } = await import("./people/members.ts");
+  assert.deepEqual(
+    APP.P.map(p => sources()[sourceOf(APP, p)].label),
+    ["Typed by hand", "People search"]
+  );
+});
+
+test("the search box and the list of needs find a name typed without its accents", async () => {
+  const { found, ui } = await import("./needs-list.ts"),
+    X = data(APP),
+    p = APP.P[0],
+    was = p.short;
+  p.short = "Ysolde Çelik";
+  assert.ok(find(APP, "celik").some(r => r.label === "Ysolde Çelik"));
+  p.short = was;
+  ui().q = "celik";
+  assert.deepEqual(
+    found([{ ...X.needs[0], client: "Çelik Works" }, X.needs[1]]).map(n => n.client),
+    ["Çelik Works"]
+  );
+  ui().q = "";
 });
 
 test("New search: a sentence that asks for Dutch and English asks for both, in the count and in the search that is kept", async () => {

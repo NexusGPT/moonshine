@@ -12,6 +12,7 @@ import { APPBRAND } from "../words.ts";
 import { DB } from "./doubles.ts";
 import { Q, again, data, furthest, idx, mode, ms, openNeeds, ownerOf, page, shown } from "./members.ts";
 import type { CopyAnswer, CopyQuestion, CopyStatus, Facet, Row } from "./types.ts";
+import { fold } from "../fold.ts";
 
 const PAGE = 50;
 export const CP: {
@@ -173,11 +174,6 @@ const SORTS: { [col: string]: string } = {
   avail: "availability",
   upd: "updated"
 };
-const flat = (s: string | null | undefined) =>
-  String(s ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 /** the bound of a filter on the years of work; null while its box is empty */
 const years = (f: TFilter) => {
   const v = [f.v].flat()[0],
@@ -235,7 +231,7 @@ function ownOf(K: App, s: Question, words: string[]) {
   const inView = (p: Person) =>
       s.view === "inneed" ? ms(K, p).length > 0 : s.view === "notcontacted" ? furthest(K, p) < 2 : true,
     has = (p: Person) => {
-      const text = flat([p.name, p.short, p.positions?.[0]?.title, ...(p.skills || [])].join(" "));
+      const text = fold([p.name, p.short, p.positions?.[0]?.title, ...(p.skills || [])].join(" "));
       return words.every(w => text.includes(w));
     },
     inYears = (p: Person, f: TFilter) => {
@@ -299,7 +295,7 @@ async function ask(s: Question) {
     fail: off && !a.empty ? a.reason || "The copy did not answer" : "",
     said: s,
     q,
-    words: flat(s.q).split(/\s+/).filter(Boolean),
+    words: fold(s.q).split(/\s+/).filter(Boolean),
     ready: true,
     reading: false,
     shown: CP.shown + 1,
@@ -360,7 +356,7 @@ async function facet(K: App, col: string, word: string, s: Question) {
 }
 async function values(col: string, word: string, s: Question) {
   const K = APP,
-    has = (v: string) => flat(v).includes(flat(word));
+    has = (v: string) => fold(v).includes(fold(word));
   if (col === "needs")
     return openNeeds(K)
       .filter(n => has(n.need))

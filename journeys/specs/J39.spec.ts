@@ -439,6 +439,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     for (const said of ["8 years", "Dutch, English", "Scheduling, Cost control", "Brivane", "Lumenhal"])
       await expect(known, msg).toContainText(said);
     await expect(known, msg).not.toContainText("Assessment criteria");
+    const network = `${msg} (a link to a profile says the network it opens, not the service that searched)`;
+    await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
+    await page.goto(at("o01-person&p=0"));
+    await expect(page.getByRole("link", { name: "LinkedIn profile" }), network).toBeVisible();
   });
   prism.stop();
 });

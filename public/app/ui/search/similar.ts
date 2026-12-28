@@ -188,7 +188,7 @@ export const spWhy = (s: SimSet) =>
   !s.seeds.length
     ? "No profile to copy yet"
     : s.seeds.every(z => z.t === "li")
-      ? `A ${APPSERVICE.searchName} address is read when the search runs, not here`
+      ? `A ${APPSERVICE.networkName} address is read when the search runs, not here`
       : "Not in these profiles";
 export const spDsent = (d: number) =>
   d === 1
@@ -255,9 +255,9 @@ export const swOff = (K: App) => {
 };
 export const swWhy = (K: App, z: SimSeed) =>
   z.t === "cv"
-    ? `A resume cannot start the similar search: it needs the person's ${APPSERVICE.searchName} address`
+    ? `A resume cannot start the similar search: it needs the person's ${APPSERVICE.networkName} address`
     : z.t === "p" && !spHandle(spPerson(K, z.id)?.linkedin)
-      ? `No ${APPSERVICE.searchName} address for this person: the similar search cannot start from them`
+      ? `No ${APPSERVICE.networkName} address for this person: the similar search cannot start from them`
       : z.t === "li" && SPU.cost.ans && SPU.cost.ans.refused
         ? `The server refused this address: ${SPU.cost.ans.refused}`
         : "";
@@ -346,8 +346,8 @@ export function addPasted(K: App) {
   } else
     return K.toast(
       v
-        ? `Not a ${APPSERVICE.searchName} profile address (its address holds /in/ and a name), and no person of ${APPBRAND.name} has this name`
-        : `Paste a ${APPSERVICE.searchName} profile address`
+        ? `Not a ${APPSERVICE.networkName} profile address (its address holds /in/ and a name), and no person of ${APPBRAND.name} has this name`
+        : `Paste a ${APPSERVICE.networkName} profile address`
     );
   SPU.pq = "";
   kept(K, s);

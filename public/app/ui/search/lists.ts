@@ -5,6 +5,7 @@ import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import { APPSERVICE } from "../words.ts";
 import { marksOf, nw } from "./marks.ts";
 import type { Alt } from "./types.ts";
+import { fold } from "../fold.ts";
 
 export const parseB = (s: string) => {
   const out: { not: boolean; terms: string[] }[] = [],
@@ -61,7 +62,7 @@ export const boolFrom = (s: string) => {
 };
 export const hsh = (v: string) => [...v].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
 export const LIVE = new Set(["titles", "comp", "pastco", "skills", "school", "degree", "field"]);
-export const nrm = (s: unknown) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const nrm = fold;
 export const GLIVE = () => `Searched in ${APPSERVICE.search} as you type: millions of values, no fixed list.`;
 export const GSAY: { [key: string]: () => string } = {
   titles: GLIVE,
@@ -228,4 +229,4 @@ export const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 
 /** the page a list was read from, and when */
 export const srcTip = (g: SearchField) =>
-  `${/linkedin\.com/.test(g.src?.page || "") ? `${APPSERVICE.searchHead} Help` : `The ${APPSERVICE.searchName} reference`}, read 4 December 2026`;
+  `${/linkedin\.com/.test(g.src?.page || "") ? `${APPSERVICE.networkHead} Help` : `The ${APPSERVICE.searchName} reference`}, read 4 December 2026`;

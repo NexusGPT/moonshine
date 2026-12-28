@@ -14,6 +14,7 @@ import { postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
+import { fold } from "./fold.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
 import { colleagues, firstName, nameIn } from "./inbox-team.ts";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
@@ -23,7 +24,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* the page file is a plain browser script: it runs in a context whose window holds the few parts it reads at a load */
 type Line = { id: string; [field: string]: unknown };
 type Desk = {
-  Q: { text: { [id: string]: string } };
+  Q: { text: { [id: string]: string }; q: string };
   open(k: object, state: string): Line | undefined;
   go(k: object, id: string): void;
   done(k: object): void;
@@ -57,6 +58,7 @@ function page(
     channels,
     colleagues,
     firstName,
+    fold,
     nameIn,
     askNeed,
     askReply,
@@ -366,6 +368,17 @@ test("the conversations that wait on nobody show the newest first", () => {
   assert.deepEqual(
     [...desk.groups(used)].map(g => g.ts[0].id),
     ["recent", "old"]
+  );
+});
+
+test("the search box of the Inbox finds a word typed without its accents", () => {
+  const says = (who: string, t: string) => entry({ who, msgs: [{ by: "them", at: "2026-01-02T10:00:00Z", t }] }),
+    { desk } = page({ c: { a: says("id:sample-1", "Greetings from Beyoğlu"), b: says("id:sample-2", "Hello") } });
+  desk.open(used, "");
+  desk.Q.q = "beyoglu";
+  assert.deepEqual(
+    [...desk.groups(used)].map(g => g.ts[0].id),
+    ["a"]
   );
 });
 

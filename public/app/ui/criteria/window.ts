@@ -3,6 +3,7 @@
 import type { SavedCriterion } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
 import { nameOf } from "../verdicts.ts";
+import { fold } from "../fold.ts";
 
 export type Draft = { id?: string; name: string; desc: string; must: boolean; w: number; keep: boolean };
 export type Written = Pick<Draft, "name" | "desc" | "must" | "w">;
@@ -41,8 +42,8 @@ const READY: SavedCriterion[] = [
 ].map(([name, def]) => ({ id: name, name, def }));
 const mine = () => O01X.spec._mine ?? [];
 export const saved = () => {
-  const q = W.on?.q.trim().toLowerCase() ?? "";
-  return [...mine(), ...READY].filter(c => c.name.toLowerCase().includes(q));
+  const q = fold(W.on?.q.trim());
+  return [...mine(), ...READY].filter(c => fold(c.name).includes(q));
 };
 export const isMine = (name: string) => mine().some(c => c.name === name);
 

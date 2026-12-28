@@ -4,6 +4,7 @@ import { O01SNAME } from "../data.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
+import { fold } from "../fold.ts";
 
 export const RUNS = (v: unknown) =>
   AppStore && typeof AppStore.listOf === "function"
@@ -76,7 +77,7 @@ export const okOf = (K: App, S: SearchRec) => {
 type UiSearches = { added: string[]; hide?: string[]; later?: { [key: string]: boolean } };
 export const MY = () => ST().get("ui.searches", (): UiSearches => ({ added: [] }), 1);
 export const low = (s: unknown) => String(s == null ? "" : s).toLowerCase();
-export const has = (s: unknown, v: unknown) => low(s).includes(low(v).replace(/"/g, "").trim());
+export const has = (s: unknown, v: unknown) => fold(s).includes(fold(v).replace(/"/g, "").trim());
 export const pos = (p: Person) => p.positions || [];
 export const clock = () => new Date().toISOString();
 export const R: RState = {

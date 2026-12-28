@@ -1,4 +1,5 @@
 /* What a big table of the app (table.tsx) does to its lines: filter, sort, find, count. No drawing and no page here. */
+import { fold } from "../fold.ts";
 
 /** the value of a column for one line */
 export type TCell = string | number | string[] | null | undefined;
@@ -46,9 +47,8 @@ export const OPS: { [type: string]: string[][] } = {
 };
 export const OPL = Object.fromEntries(Object.values(OPS).flat());
 
-export const low = (v: unknown) => String(v == null ? "" : v).toLowerCase();
 export const has = (v: TCell, q: string | string[]) =>
-  Array.isArray(v) ? v.some(x => low(x).includes(low(q))) : low(v).includes(low(q));
+  Array.isArray(v) ? v.some(x => fold(x).includes(fold(q))) : fold(v).includes(fold(q));
 const empty = (v: TCell) => (Array.isArray(v) ? !v.length : v == null || v === "");
 /** the values of one line in a column, as the filters compare them */
 export const valuesOf = <R>(c: Values<R>, r: R) => [c.v(r)].flat().map(String);
@@ -88,7 +88,7 @@ export function compare<R>(c: Values<R>, a: R, b: R) {
     v = c.v(b);
   if (c.opts && c.t === "enum") return c.opts.indexOf(String(u)) - c.opts.indexOf(String(v));
   if (typeof u === "number" && typeof v === "number") return u - v;
-  return low(u) < low(v) ? -1 : low(u) > low(v) ? 1 : 0;
+  return fold(u) < fold(v) ? -1 : fold(u) > fold(v) ? 1 : 0;
 }
 
 /** the values a column can be filtered by */
@@ -101,4 +101,5 @@ export const csvCell = (v: TCell | undefined) => {
     text = typeof said === "string" && /^[=+\-@\t\r]/.test(said) ? `'${said}` : String(said ?? "");
   return `"${text.replaceAll('"', '""')}"`;
 };
-export const csvOf = (lines: TCell[][]) => lines.map(cells => cells.map(csvCell).join(",")).join("\n");
+/** a whole file; without the mark at its start Excel reads every accent wrong */
+export const csvOf = (lines: TCell[][]) => `\uFEFF${lines.map(cells => cells.map(csvCell).join(",")).join("\n")}`;

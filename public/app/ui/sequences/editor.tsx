@@ -386,7 +386,7 @@ export function Preview({ K, s }: Of) {
         ? "from the need"
         : k === "me"
           ? "from your account"
-          : `from the ${APPSERVICE.searchName} profile`;
+          : `from the ${APPSERVICE.networkName} profile`;
   return (
     <Window
       title={`Preview of step ${Q.step + 1}, ${c.l}`}

@@ -179,8 +179,9 @@ export function start() {
     APPSENDING = { ...BASE.sending, ...app.sending };
     /* The names of the outside services a screen draws, from the connectors of the boot answer: app.connectors[kind].label
      and app.messaging.channels [{ id, label }]. A screen never writes a service's name itself; it draws:
-       APPSERVICE.search    the people-search connector's label (where people are found, its fields, its profile pages)
-       APPSERVICE.network   the label of the messaging channel "network" or "linkedin" (invitations, messages, paid messages, conversations)
+       APPSERVICE.search    the people-search connector's label (where people are found, its fields)
+       APPSERVICE.network   the label of the messaging channel "network" or "linkedin" (invitations, messages, paid messages, conversations,
+                            a person's own page and its address)
        APPSERVICE.email     the label of the messaging channel "email" (the mailbox the emails go from)
        APPSERVICE.messaging the messaging connector's label (the service the accounts connect through)
      With no answer, an answer with no label, or a service nobody chose (state "none"), neutral words: never an outside

@@ -9,6 +9,7 @@ import { AiSampleLine } from "../ai-sample-line.ts";
 import { criteriaOf, type NeedRef, O01REASON, type Reason } from "../reason.ts";
 import { APPBRAND } from "../words.ts";
 import "./line.css";
+import { fold } from "../fold.ts";
 
 const READ: { [status: string]: string } = {
   met: "Met",
@@ -20,7 +21,7 @@ const POINTS: { [status: string]: number } = { met: 9, probable: 7, not_stated: 
 
 /** The criteria as the list offers them: those that hold the typed words first, then the strongest for a yes and the weakest for a no. */
 function offers(need: NeedRef, person: Person | null, kind: string, typed: string) {
-  const q = typed.trim().toLowerCase(),
+  const q = fold(typed.trim()),
     { crit, read } = criteriaOf(need);
   return crit
     .map(c => {
@@ -31,7 +32,7 @@ function offers(need: NeedRef, person: Person | null, kind: string, typed: strin
         name: c.name,
         good: r ? s >= 6 : kind !== "no",
         label: !r ? "" : c.must || r.v == null ? (READ[r.status] ?? "") : `${Math.round(s)} of 10`,
-        hit: q && c.name.toLowerCase().includes(q) ? 1 : 0,
+        hit: q && fold(c.name).includes(q) ? 1 : 0,
         s
       };
     })

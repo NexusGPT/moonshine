@@ -10,6 +10,7 @@ import { O01NEEDLIST, O01NEEDMADE, O01NEEDTPL, type CopyBody, type CopyLine } fr
 import { O01TEAM } from "./screen-team.ts";
 import { shared } from "./shared.ts";
 import { AppStore } from "./store.ts";
+import { fold } from "./fold.ts";
 
 /** the tab, scope, search and view of the list, kept from one visit to the next */
 export type NeedsUi = { tab: string; scope: number; q: string; view: string };
@@ -35,7 +36,7 @@ export function viewOf(state: string): string {
   return PHONE.matches ? "cards" : forced || ui().view;
 }
 
-const holds = (q: string, words: (string | undefined)[]) => words.join(" ").toLowerCase().includes(q.toLowerCase());
+const holds = (q: string, words: (string | undefined)[]) => fold(words.join(" ")).includes(fold(q));
 /** Mine, My team (a need nobody owns yet is the team's to take) or All teams. */
 function inScope(K: App, X: Needs): (n: Need) => boolean {
   const { scope } = ui();

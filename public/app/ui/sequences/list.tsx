@@ -6,6 +6,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { fold } from "../fold.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import { Faces, Html, Icon } from "../../_kit/react/kit.tsx";
 import { Figure, Figures, Head, Title, plus } from "../../_kit/react/page.tsx";
@@ -297,9 +298,9 @@ function None({ K, q, clear }: { K: App; q: string; clear: () => void }) {
 export function Listed({ K, beside }: { K: App; beside: Seq | undefined }) {
   const [typed, setTyped] = useState(""),
     { Q } = SEQ,
-    q = typed.trim().toLowerCase(),
+    q = fold(typed.trim()),
     all = SEQ.rows(K),
-    rows = all.filter(s => `${s.name} ${forWhom(K, s)} ${SEQ.stateOf(s).st}`.toLowerCase().includes(q)),
+    rows = all.filter(s => fold(`${s.name} ${forWhom(K, s)} ${SEQ.stateOf(s).st}`).includes(q)),
     { many } = STATES[Q.state],
     sum = (of: (s: Seq) => number) => all.reduce((a, s) => a + of(s), 0),
     top = Math.max(0, ...all.flatMap(s => [s.people, s.sent])),

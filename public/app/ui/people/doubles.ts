@@ -183,7 +183,7 @@ function fromServer(K: App, x: ServerPair): Pair[] {
       sure: sure ? "Very likely the same person" : "Maybe the same person: no shared address",
       why: [
         why.includes("mail") ? "Same email" : "",
-        why.includes("linkedin") ? `Same ${APPSERVICE.search} profile` : "",
+        why.includes("linkedin") ? `Same ${APPSERVICE.networkName} profile` : "",
         why.includes("name") ? "Same name" : "",
         why.includes("employer") ? "Same employer" : ""
       ].filter(Boolean),
