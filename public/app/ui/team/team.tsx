@@ -9,6 +9,7 @@ import { APPWORDS } from "../words.ts";
 import { Invite } from "./invite.tsx";
 import { MemberPage, MemberPanel, Question } from "./member.tsx";
 import { Members } from "./members.tsx";
+import { Rename } from "./rename.tsx";
 import { RuledOut, Rules } from "./rules.tsx";
 import "./team.css";
 
@@ -50,6 +51,7 @@ const Team: ScreenView = ({ K, state }) => {
             />
             <SegmentedControlItem value="rules" label="Rules of contact" data-s-tab="rules" />
           </SegmentedControl>
+          {CREW.leads() ? <Rename K={K} name={name} /> : null}
         </Head>
         <div className="ms-page">{ui.tab === "rules" ? <Rules K={K} ms={ms} /> : <Members K={K} ms={ms} />}</div>
       </Beside>

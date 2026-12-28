@@ -297,3 +297,48 @@ test("a recruiter and a team lead of another team are refused by the server; a c
   assert.equal(line(await team(), "Ida Invited").role, "member");
   assert.equal(lena.role, "partner");
 });
+
+test("a member gives themselves another name; the one of a colleague is refused, and an empty one", async () => {
+  const mine = (name: string, cookie = rex) => call("POST", "/api/actions/change-name", { cookie, body: { name } });
+  const r = await mine("  Rex Renamed ");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(line(await team(), "Rex Renamed").email, "rex.recruiter@example.com");
+  assert.equal(line(await team(), "Rex Recruiter"), undefined);
+  const taken = await mine("lena lead");
+  assert.equal(taken.status, 409, "a need names its owner: two people of one name would share their needs");
+  assert.equal(taken.body.error.message, "Someone else here has this name already.");
+  assert.equal((await mine("REX Renamed")).status, 200, "their own name, written another way");
+  assert.equal((await mine("  ")).status, 400);
+  assert.equal((await mine("Rex Recruiter", "")).status, 401);
+  assert.equal((await mine("Rex Recruiter")).status, 200);
+});
+
+test("the team lead gives the team another name; a recruiter is refused", async () => {
+  const named = async () => (await raw.query("select name from team where id = $1", [teamId])).rows[0].name;
+  const to = (name: string, cookie) => call("POST", "/api/actions/rename-team", { cookie, body: { name } });
+  assert.equal((await to("Taken Over", rex)).status, 403);
+  assert.equal(await named(), "Invented Team");
+  assert.equal((await to(" ", lead)).status, 400);
+  const r = await to("Second Invented Team", lead);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(await named(), "Second Invented Team");
+});
+
+test("a new password needs the current one and ends the other sessions of the person", async () => {
+  const again = await call("POST", "/api/auth/sign-in/email", {
+    body: { email: "rex.recruiter@example.com", password: PASSWORD }
+  });
+  const other = sessionPair(again.setCookie);
+  const change = (currentPassword: string) =>
+    call("POST", "/api/auth/change-password", {
+      cookie: rex,
+      body: { currentPassword, newPassword: "Another-pass-8831!", revokeOtherSessions: true }
+    });
+  assert.equal((await change("not-the-password")).status, 400);
+  assert.equal((await call("GET", "/api/screens/team", { cookie: other })).status, 200);
+  const r = await change(PASSWORD);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal((await call("GET", "/api/screens/team", { cookie: other })).status, 401);
+  rex = sessionPair(r.setCookie);
+  assert.equal((await call("GET", "/api/screens/team", { cookie: rex })).status, 200);
+});

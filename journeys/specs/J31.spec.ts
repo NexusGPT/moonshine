@@ -23,6 +23,7 @@ const A = {
   team: "Brivane team"
 };
 const B = { name: "Corwin Halbeck", email: "corwin.halbeck@agency.example", password: "jar-of-light-77" };
+const NEW = { name: "Ysolde Marrick", password: "jar-of-moons-0422", team: "Sorrel team" };
 const SIGN_IN_ANSWER = {
   signIn: { way: "local", start: { kind: "form" } },
   firstAccountOpen: false,
@@ -456,7 +457,11 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await expect(page.locator(".me-mh b"), msg).toHaveText(A.name);
     await expect(page.locator(".me-mh small"), msg).toHaveText(A.email);
     await expect(page.locator(".me-mh small"), msg).toHaveAttribute("title", A.email);
-    expect(await pop.locator("[role=menuitem]").allTextContents(), msg).toEqual(["Explore the demo", "Sign out"]);
+    expect(await pop.locator("[role=menuitem]").allTextContents(), msg).toEqual([
+      "Your account",
+      "Explore the demo",
+      "Sign out"
+    ]);
     await expect(chip, msg).toHaveAttribute("aria-expanded", "true");
     // Escape closes it and gives the focus back to the chip
     await page.keyboard.press("Escape");
@@ -464,7 +469,8 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await expect(chip, msg).toBeFocused();
     // Enter on the chip opens it with the focus on its first line; the down arrow goes to Sign out
     await page.keyboard.press("Enter");
-    await expect(pop.getByRole("menuitem", { name: "Explore the demo" }), msg).toBeFocused();
+    await expect(pop.getByRole("menuitem", { name: "Your account" }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(signOut, msg).toBeFocused();
     await page.keyboard.press("Escape");
@@ -585,7 +591,8 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await page.goto(APP());
     await chip.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("menuitem", { name: "Explore the demo" }), msg).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: "Your account" }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("[data-me-out]"), msg).toBeFocused();
     await page.keyboard.press("Enter");
@@ -705,6 +712,67 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
       expect(await p.evaluate(() => document.getAnimations().length), msg).toBe(0);
       await p.close();
     }
+  });
+
+  await step("J31#12", async () => {
+    const msg = "J31: expected: a member changes their own name and password, and a team lead the name of the team";
+    const signIn = async (p: Page, password: string) => {
+      await p.goto(WEL());
+      await p.locator("#x-email").fill(A.email);
+      await p.locator("#x-password").fill(password);
+      await p.locator("#x-password").press("Enter");
+    };
+    const elsewhere = await page.context().browser()?.newContext();
+    const other = await elsewhere?.newPage();
+    if (!elsewhere || !other) throw new Error(`${msg} (a second browser window could not be opened)`);
+    for (const p of [page, other]) {
+      await signIn(p, A.password);
+      await expect(p.locator(".side [data-me-menu]"), msg).toBeVisible();
+    }
+    await chip.click();
+    await page.locator("[data-me-mine]").click();
+    const win = page.locator("[data-me-account]"),
+      save = win.getByRole("button", { name: "Save" }),
+      type = (label: string, text: string) => win.getByRole("textbox", { name: label, exact: true }).fill(text);
+    await expect(save, msg).toBeDisabled();
+    await type("Name", NEW.name);
+    await win.getByLabel("Current password").fill("not-the-password");
+    await win.getByLabel("New password", { exact: true }).fill(NEW.password);
+    await win.getByLabel("New password again").fill("something else than it");
+    await expect(win, msg).toContainText("Not the same as the new password");
+    await expect(save, msg).toBeDisabled();
+    await win.getByLabel("New password again").fill(NEW.password);
+    await save.click();
+    // the name is saved; the password waits for the right one of now
+    await expect(win, msg).toContainText("The current password is wrong.");
+    await expect(chip, msg).toHaveAttribute("aria-label", `Account of ${NEW.name}`);
+    await win.getByLabel("Current password").fill(A.password);
+    await save.click();
+    await expect(win, msg).toHaveCount(0);
+    await expect(page.locator("#toast"), msg).toContainText("Saved. You are signed out everywhere else.");
+    // signed out elsewhere, signed in here
+    await other.goto(APP());
+    await expect(other, msg).toHaveURL(ON_WELCOME);
+    await signIn(other, A.password);
+    await expect(other.locator("#refused"), msg).toHaveText(SENT.wrong);
+    await signIn(other, NEW.password);
+    await expect(other.locator(".side [data-me-menu]"), msg).toHaveAttribute("aria-label", `Account of ${NEW.name}`);
+    await elsewhere.close();
+    const toTeam = () => page.locator('.side .nav a.ni[data-go="o01-team"]').click();
+    await toTeam();
+    await expect(page.locator(".ms-head h1"), msg).toHaveText(A.team);
+    await page.locator("[data-tm-rename]").click();
+    await page.getByRole("textbox", { name: "Team name" }).fill(NEW.team);
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
+    await expect(page.locator("[data-me-sub]"), msg).toContainText(NEW.team);
+    await page.goto(APP());
+    await toTeam();
+    await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
+    await expect(page.locator(".ms-head p"), msg).toContainText(NEW.name);
+    await page.evaluate(() =>
+      fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    );
   });
 
   await step("J31#11", async () => {

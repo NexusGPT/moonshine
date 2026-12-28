@@ -1,7 +1,15 @@
-/* Who the side bar says is at work. */
+/* Who the side bar says is at work, and the name they go by. */
 import type { App } from "../../../../src/screen-types.ts";
 import { O01ME } from "../data.ts";
+import { initials } from "../people/said.ts";
 import { APPWORDS } from "../words.ts";
+
+/** The name of the signed-in person everywhere this page holds it: the side bar, the greeting, a need they make. */
+export function callMe(K: Pick<App, "H" | "T">, name: string) {
+  Object.assign(O01ME, { name });
+  if (K.H) K.H.member = name;
+  for (const b of K.T?.members ?? []) if (b.me) Object.assign(b, { n: name, i: initials(name) });
+}
 
 /** The name and the line under it. Signed in, both come from the sign-in and the team's answer; never a name of the sample. */
 export function who(K: Pick<App, "H" | "T">, real: boolean) {

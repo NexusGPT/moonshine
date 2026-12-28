@@ -1,6 +1,6 @@
 /* The people of a signed-in person's team, read from the server's own record of members and memberships (GET
    /api/screens/team, usecases/team/read-team.ts), and what a team lead does to them: invite, withdraw an invitation,
-   remove, change a role (POST /api/actions/<name>). The Team screen draws them (ui/team/*.tsx).
+   remove, change a role, name the team (POST /api/actions/<name>). The Team screen draws them (ui/team/*.tsx).
    The code of an invitation is held here until "Done" and drawn only then: the server keeps its hash and cannot show it again. */
 import { APPBRAND, APPWORDS } from "./words.ts";
 import { APP } from "../_kit/app.ts";
@@ -155,7 +155,17 @@ function model() {
     }
     await read();
   }
-  return { state: S, reread: read, invite, codeWords, mailToast, question, change };
+  /** Gives the person, or the team they lead, another name. Answers null, or the refusal in words. */
+  async function rename(action: "change-name" | "rename-team", name: string) {
+    try {
+      await act(action, { name });
+    } catch (e) {
+      return said(e);
+    }
+    await read();
+    return null;
+  }
+  return { state: S, reread: read, invite, codeWords, mailToast, question, change, rename };
 }
 
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */

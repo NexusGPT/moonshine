@@ -30,7 +30,7 @@ const docs = {
         state: "closed",
         closed: { outcome: "us", at: "2026-12-04T09:00:00.000Z" }
       }),
-      needOf("Welder", "Tidemark"),
+      needOf("Welder", "Tidemark", { own: [{ n: "Ada", i: "A", ind: [] }] }),
       needOf("Buyer", "No client")
     ]
   }
@@ -186,6 +186,25 @@ test("a found person kept with 0 for years nobody knew has none", async () => {
     p = APP.P.find(x => x.name === "Neliah Brustor");
   assert.equal(p?.years_total, null);
   assert.equal(about.years({ id: 1, p }), "");
+});
+
+test("a person who takes another name keeps the needs they own; a refused name changes nothing", async () => {
+  const { start } = await import("./team-list.ts"),
+    { saveName } = await import("./shell/account-save.ts"),
+    { isMine } = await import("./need-owner.ts"),
+    { who } = await import("./shell/who.ts"),
+    X = data(APP),
+    welder = X.needs[3];
+  start();
+  const K = { ...APP, redraw() {} };
+  answers["/api/actions/change-name"] = { ok: false, error: { message: "Someone else here has this name already." } };
+  assert.equal(await saveName(K, "Bo Harrow"), "Someone else here has this name already.");
+  assert.deepEqual([who(APP, true).name, isMine(X, welder)], ["Ada", true]);
+  answers["/api/actions/change-name"] = { ok: true };
+  assert.equal(await saveName(K, "Ada Quill"), null);
+  assert.deepEqual([who(APP, true).name, isMine(X, welder)], ["Ada Quill", true]);
+  assert.deepEqual(welder.own, [{ n: "Ada Quill", i: "AQ", ind: [] }]);
+  assert.equal(APP.T.members.find(m => m.me)?.n, "Ada Quill");
 });
 
 test("skipped after they were found, a person stays found; put into a sequence they are selected, and written to they count in that week", async () => {
