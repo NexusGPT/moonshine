@@ -5,7 +5,9 @@ import { person as personShape } from "../../../connectors/contracts/crm.ts";
 import { ConnectorError } from "../../../connectors/errors.ts";
 import type { Rows } from "../../db/database.ts";
 import { crmInUse } from "../engine.ts";
+import { emptied } from "../removed.ts";
 import type { Queryable } from "../schema.ts";
+import { FILE_SOURCE } from "../sources.ts";
 import { MAX_HISTORY, plainText } from "./person.ts";
 
 /** The longest wait for the CRM's answer. */
@@ -17,15 +19,16 @@ const labelOf = (kind: string) => {
   return words ? words[0].toUpperCase() + words.slice(1) : "Action";
 };
 
-/** { history } newest first, or { reason } in plain words; null when no CRM connector copied this person. */
+/** { history } newest first, or { reason } in plain words; null when no CRM connector copied this person, or what was copied is
+    erased (their line stays for its marks alone). */
 export async function readLiveHistory(db: Queryable, id: string, timeout = HISTORY_TIMEOUT_MS) {
   const {
     rows: [r]
   }: Rows<{ crmId: string; connector: string | null }> = await db.query(
-    "select coalesce(p.raw_list ->> 'id', p.crm_id) as crm_id, p.raw_list ->> 'connector' as connector from crm_person p where p.id = $1",
+    `select coalesce(p.raw_list ->> 'id', p.crm_id) as crm_id, p.raw_list ->> 'connector' as connector from crm_person p where p.id = $1 and not ${emptied("p")}`,
     [id]
   );
-  if (!r?.connector) return null;
+  if (!r?.connector || r.connector === FILE_SOURCE) return null;
   let timer: NodeJS.Timeout | undefined;
   try {
     const crm = await crmInUse();
@@ -37,7 +40,7 @@ export async function readLiveHistory(db: Queryable, id: string, timeout = HISTO
     });
     const person = personShape
       .strip()
-      .parse(await Promise.race([(await crm.connector()).getPerson({ id: r.crmId }), late]));
+      .parse(await Promise.race([(await crm.connector())?.getPerson({ id: r.crmId }), late]));
     const history = person.history
       .map(h => ({
         kind: "action",

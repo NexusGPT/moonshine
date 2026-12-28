@@ -16,6 +16,7 @@ const COMPANIES = "/crm/objects/2026-09/companies";
 const DEALS = "/crm/objects/2026-09/deals";
 const PIPELINES = "/crm/pipelines/2026-09/deals";
 const OWNERS = "/crm/owners/2026-09";
+const LISTS = "/crm/lists/2026-09";
 const ACCOUNT = "/account-info/2026-09/details";
 
 /* the reads of the test, in their order, each with the permission it needs */
@@ -75,7 +76,7 @@ const DETAILS = {
 function account(given: { [path: string]: Reply | "no answer" } = {}) {
   const seen: { method: string; path: string; query: { [name: string]: string } }[] = [];
   const replies: { [path: string]: Reply | "no answer" } = {
-    [CONTACTS]: ok({ results: [{ id: "51001", properties: { firstname: "Ysolde" } }] }),
+    [CONTACTS]: ok({ results: [{ id: "51001", properties: { firstname: "Ysolde", hs_email_optout: "" } }] }),
     [COMPANIES]: ok({ results: [{ id: "61001", properties: { name: "Brivane Group" } }] }),
     [DEALS]: ok({ results: [{ id: "81001", properties: { dealname: "Site engineer" } }] }),
     [PIPELINES]: ok({ results: [{ id: "default" }] }),
@@ -323,6 +324,21 @@ test("stages that could not be read are asked for again at the next reading, and
   }
 });
 
+test("a wrong name for the opt-out property is told: every contact would read as not known", async () => {
+  const test = async (own: object, contacts?: Reply) => {
+    const { fetch } = account(contacts ? { [CONTACTS]: contacts } : {});
+    const answer = connectTestOutput.parse(await createHubspot({ fetch, ...own }).connect.test({ key: KEY }));
+    return answer.state === "connected" ? answer.hidden : answer.reason;
+  };
+  assert.equal(await test({}), undefined);
+  assert.deepEqual(await test({ own: { person_no_email: "hs_emial_optout" } }), ["hs_emial_optout"]);
+  assert.equal(
+    await test({ own: { person_no_email: "hs_emial_optout" } }, ok({ results: [] })),
+    undefined,
+    "nobody to tell by"
+  );
+});
+
 /** The names of the fields of an answer, in one order. */
 const fieldsOf = (o: object) => Object.keys(o).sort();
 const fields = (names: string) => names.split(" ").sort();
@@ -334,7 +350,11 @@ test("the recorded replies have the fields HubSpot answered on a test account", 
       .filter(k => k.startsWith(`GET ${path}`) && replies[k].status === 200)
       .flatMap(k => replies[k].body.results ?? [replies[k].body]);
   const own: [path: string, properties: string][] = [
-    [CONTACTS, "city company country createdate email firstname hs_object_id jobtitle lastmodifieddate lastname"],
+    /* hs_email_optout is from the documentation: no account has answered it yet */
+    [
+      CONTACTS,
+      "city company country createdate email firstname hs_email_optout hs_object_id jobtitle lastmodifieddate lastname"
+    ],
     [COMPANIES, "createdate domain hs_lastmodifieddate hs_object_id name"],
     [DEALS, "createdate dealname dealstage description hs_lastmodifieddate hs_object_id hubspot_owner_id pipeline"]
   ];
@@ -428,6 +448,12 @@ const LIVE = {
   },
   pipeline: { id: "77001", label: "Invented renewals" },
   stage: { id: "77002", label: "Invented talks", metadata: { probability: "0.5" } },
+  list: {
+    listId: "31001",
+    name: "Invented renewals list",
+    processingStatus: "COMPLETE",
+    additionalProperties: { hs_list_size: "734" }
+  },
   owner: { id: "91001", email: "corwin.halbeck@example.test", firstName: "Corwin", lastName: "Halbeck", userId: 92001 }
 };
 const LIVE_READS: { [path: string]: Reply } = {
@@ -435,6 +461,10 @@ const LIVE_READS: { [path: string]: Reply } = {
   [`${CONTACTS}/search`]: ok({ total: 734, results: [LIVE.contact] }),
   [`${CONTACTS}/51001`]: ok(LIVE.contact),
   "/crm/objects/2026-09/notes/batch/read": ok({ status: "COMPLETE", results: [LIVE.note] }),
+  [`${LISTS}/search`]: ok({ lists: [LIVE.list], hasMore: false, offset: 1 }),
+  [`${LISTS}/31001`]: ok({ list: LIVE.list }),
+  [`${LISTS}/31001/memberships`]: ok({ results: [{ recordId: "51001" }] }),
+  [`${CONTACTS}/batch/read`]: ok({ status: "COMPLETE", results: [LIVE.contact] }),
   [COMPANIES]: ok({ results: [LIVE.company] }),
   [`${COMPANIES}/61001`]: ok(LIVE.company),
   [DEALS]: ok({ results: [LIVE.deal] }),
@@ -490,6 +520,10 @@ test("the live check prints each read once: its address without the ids, its sta
       `GET ${DEALS} 200`,
       `GET ${DEALS}/… 200`,
       "GET /crm/objects/2026-09/0-3 200",
+      `GET ${LISTS}/… 200`,
+      `GET ${LISTS}/…/memberships 200`,
+      `POST ${LISTS}/search 200`,
+      `POST ${CONTACTS}/batch/read 200`,
       `POST ${CONTACTS}/search 200`,
       "POST /crm/objects/2026-09/notes/batch/read 200"
     ].sort()
@@ -499,6 +533,7 @@ test("the live check prints each read once: its address without the ids, its sta
   assert.match(deals ?? "", /associations: \{ companies: \{ results: \[\{ id: text, type: text \}\] \} \}/);
   assert.match(lines.join("\n"), /portalId: number/);
   assert.match(lines.join("\n"), /a need has its client: yes/);
+  assert.match(lines.join("\n"), /the lists say how many they hold: yes/);
 });
 
 test("the live check prints no value of the account, and never the key", async () => {
@@ -550,6 +585,11 @@ test("the live check stops at a wrong key and at a limit, and writes nothing", a
   const { seen } = await printed();
   assert.deepEqual(
     [...new Set(seen.filter(s => s.method !== "GET").map(s => `${s.method} ${s.path}`))].sort(),
-    [`POST ${CONTACTS}/search`, "POST /crm/objects/2026-09/notes/batch/read"].sort()
+    [
+      `POST ${CONTACTS}/batch/read`,
+      `POST ${CONTACTS}/search`,
+      `POST ${LISTS}/search`,
+      "POST /crm/objects/2026-09/notes/batch/read"
+    ].sort()
   );
 });

@@ -120,6 +120,8 @@ test("J3: send my change back", async ({ page, app, repoCopy }) => {
     const command = firstCommand(section(readFileSync(path.join(copy, "README.md"), "utf8"), /^prove it$/i));
     expect(isCommand(command), msg).toBe(true);
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/(KEY|TOKEN|SECRET)$/i.test(k)));
+    /* this machine also runs the app and its database: what one test file compiled, the next does not compile again */
+    env.NODE_COMPILE_CACHE = path.join(path.dirname(copy), "compile-cache");
     const r = spawnSync("bash", ["-c", command], { cwd: copy, env, encoding: "utf8", timeout: 80_000 });
     expect(r.status, msg).toBe(0);
   });

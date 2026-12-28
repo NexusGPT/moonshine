@@ -384,7 +384,11 @@ test("L9 display only: the store is imported only by the copy's read modules and
       "crm-copy/read/person.ts",
       "routes/v3/copy-match.ts",
       "routes/v3/crm-copy.ts",
-      "routes/v3/similar.ts"
+      "routes/v3/import.ts",
+      "routes/v3/similar.ts",
+      /* the import compares names as the finder of duplicates does, and reads no address of the store */
+      "usecases/import/add.ts",
+      "usecases/import/check.ts"
     ],
     "only the copy's read modules and the copy's routes import the store, directly or through another module"
   );
@@ -404,9 +408,9 @@ test("L9 display only: the store is imported only by the copy's read modules and
   assert.equal(sim.split("matchLinkSql(").length - 1, 1, "matchLinkSql is used once in similar.ts");
   const allowed = sim.slice(sim.indexOf("export const ALLOWED_SQL"), sim.indexOf("export async function contactRules"));
   assert.ok(allowed.includes("matchLinkSql("), "that one use is inside the rule of contact (ALLOWED_SQL)");
-  // The two jobs that send a sequence's steps ask contactRules before each send, so a person on the do-not-contact
+  // What the two jobs that send a sequence's steps share (schedule/contact.ts) asks contactRules before each send, so a person on the do-not-contact
   // list is never written to. They get its yes or no only: never ALLOWED_SQL, never the module whole.
-  const SENDERS = new Set(["schedule/sequences.ts", "schedule/sequence-campaigns.ts"]);
+  const SENDERS = new Set(["schedule/contact.ts"]);
   for (const [f, deps] of importsOf) {
     if (f === SIMILAR || !deps.includes(SIMILAR)) continue;
     const rel = path.relative(APP, f);

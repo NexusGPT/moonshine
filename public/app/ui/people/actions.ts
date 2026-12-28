@@ -6,9 +6,11 @@ import { webLink } from "../dom.ts";
 import { putAt } from "../need-join.ts";
 import { O01REASON } from "../reason.ts";
 import { O01SEQ } from "../screen-sequences.ts";
-import { noDetails, shared } from "../shared.ts";
+import { TYPED, noDetails, shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, plural } from "../words.ts";
+import { isFromFile } from "../copy-ids.ts";
+import { changed } from "../import/undo.ts";
 import { CP, byRecord, forgetLinks } from "./copy.ts";
 import {
   Q,
@@ -29,6 +31,7 @@ import {
   recordOf,
   table
 } from "./members.ts";
+import { openSheet } from "./state.ts";
 import type { NewPerson } from "./types.ts";
 
 const people = (n: number) => plural(n, "person", "people");
@@ -111,7 +114,7 @@ export function addPerson(K: App) {
   if (f.link.trim() && !link) return K.toast("The link is not a web address");
   const p: Person = {
     ...noDetails(),
-    id: `app-${Date.now().toString(36)}`,
+    id: `${TYPED}${Date.now().toString(36)}`,
     name,
     short: name,
     initials: name
@@ -249,10 +252,33 @@ export function askRemove(K: App, ps: Person[]) {
   }
   again();
 }
-export function remove(K: App) {
+/** the people of a file live in the copy, so the server takes them out of the lists, or puts them back; false when it did not */
+async function sendOfFile(ids: string[], back: boolean) {
+  const done = await fetch("/api/v3/import/remove", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ids, back })
+  })
+    .then(r => r.ok)
+    .catch(() => false);
+  if (done) changed();
+  return done;
+}
+/** the keys in the copy of the ticked people who came from a file */
+export const ofFile = (K: App) => Q.rm.map(i => String(K.P[i]?.bo?.id ?? "")).filter(isFromFile);
+export async function restoreOfFile({ id, name }: CrmLine) {
+  if (!(await sendOfFile([String(id)], true))) return APP.toast("Not restored. Try again.");
+  APP.toast(`${name} restored`);
+  openSheet("removed");
+}
+export async function remove(K: App) {
   const by = K.H?.member || "you",
-    open = openPlace();
-  for (const i of Q.rm) Q.removed.set(i, { why: "Removed by you", by, at: new Date().toISOString() });
+    open = openPlace(),
+    imported = ofFile(K);
+  if (imported.length && !(await sendOfFile(imported, false))) return K.toast("Nobody was removed. Try again.");
+  for (const i of Q.rm)
+    if (!isFromFile(K.P[i]?.bo?.id)) Q.removed.set(i, { why: "Removed by you", by, at: new Date().toISOString() });
   if (open != null && Q.rm.includes(open)) Q.open = null;
   K.toast(`${people(Q.rm.length)} removed. Restore from Removed`);
   Q.rm = [];

@@ -141,7 +141,7 @@ export function Messages({ K, p }: Of) {
           data-pf-dnc=""
           icon={<Icon name="ban" size={20} />}
           title="Do not contact"
-          description={`The CRM marks ${first} as "Do not contact". ${APPBRAND.name} offers no message, sequence or send for this person.`}
+          description={`${first} is marked "Do not contact". ${APPBRAND.name} offers no message, sequence or send for this person.`}
         />
       ) : null}
       {sequence ? (

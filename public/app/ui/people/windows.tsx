@@ -10,15 +10,17 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import type { App } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
+import { isFromFile } from "../copy-ids.ts";
+import { openImport } from "../import/open.ts";
 import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
-import { SAMPLES, addPerson, addToNeed, inIt, remove, restore } from "./actions.ts";
+import { SAMPLES, addPerson, addToNeed, inIt, ofFile, remove, restore, restoreOfFile } from "./actions.ts";
 import { Photo } from "./cells.tsx";
 import { CP } from "./copy.ts";
 import { Double } from "./double.tsx";
 import { Q, again, here, isReal, mode, ms, newForm, openNeeds, steps } from "./members.ts";
-import { dayOf, many } from "./said.ts";
+import { leftSaid, many } from "./said.ts";
 import { openSheet } from "./state.ts";
 import type { NewPerson } from "./types.ts";
 import "./people.css";
@@ -154,16 +156,29 @@ function NewPersonForm({ K }: { K: App }) {
       width={520}
       onClose={shut}
       footer={
-        <End>
-          <Cancel />
+        <>
           <Button
-            variant="primary"
-            label="Add the person"
-            isDisabled={!F.name.trim()}
-            data-pp-newok=""
-            onClick={() => addPerson(K)}
+            variant="secondary"
+            label="Import a file"
+            icon={<Icon name="file-up" />}
+            data-pp-import=""
+            onClick={() => {
+              /* what was typed waits under the import window */
+              if (!fields.some(([id]) => F[id].trim())) shut();
+              void openImport();
+            }}
           />
-        </End>
+          <End>
+            <Cancel />
+            <Button
+              variant="primary"
+              label="Add the person"
+              isDisabled={!F.name.trim()}
+              data-pp-newok=""
+              onClick={() => addPerson(K)}
+            />
+          </End>
+        </>
       }
     >
       <div className="pp-form">
@@ -211,6 +226,7 @@ function NewPersonForm({ K }: { K: App }) {
 function Removed({ K }: { K: App }) {
   const mine = [...Q.removed].filter(([i]) => K.P[i]),
     gone = mode.copy ? (CP.gone?.people ?? []) : [],
+    held = new Set(CP.st?.goneInUse),
     n = mine.length + (mode.copy ? (CP.gone?.total ?? CP.st?.counts?.removedPeople ?? 0) : 0);
   return (
     <Window
@@ -251,11 +267,24 @@ function Removed({ K }: { K: App }) {
               startContent={<Photo K={K} r={{ id: l.id ?? "", line: l }} size={30} />}
               label={l.name ?? ""}
               description={l.title}
-              endContent={<small>Gone from the CRM since {dayOf(l.removedAt)}</small>}
+              endContent={
+                <End>
+                  <small className="num">{leftSaid(l, held.has(String(l.id)))}</small>
+                  {isFromFile(l.id) ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      label="Restore"
+                      data-pp-restore={l.id}
+                      onClick={() => void restoreOfFile(l)}
+                    />
+                  ) : null}
+                </End>
+              }
             />
           ))}
           {gone.length && (CP.gone?.total ?? 0) > gone.length ? (
-            <ListItem label={`${many((CP.gone?.total ?? 0) - gone.length)} more, found by the search`} />
+            <ListItem label={`${many((CP.gone?.total ?? 0) - gone.length)} more`} />
           ) : null}
         </List>
       ) : (
@@ -264,7 +293,7 @@ function Removed({ K }: { K: App }) {
           title="No one removed"
           description={
             mode.copy
-              ? "A person the CRM no longer lists stays here and in the search."
+              ? "Someone the CRM no longer lists, or an imported person you remove, is shown here for 30 days, then erased."
               : "A removed person leaves every need, and stays here until you restore them."
           }
         />
@@ -273,15 +302,27 @@ function Removed({ K }: { K: App }) {
   );
 }
 
+/** a person of a file goes for good after a while; one added here only leaves the lists */
+function whatRemoves(K: App) {
+  const who = Q.rm.map(i => K.P[i]?.short).join(", "),
+    n = ofFile(K).length,
+    leave = Q.rm.length === 1 ? "leaves" : "leave",
+    erased =
+      "restored from Removed for 30 days, then erased, unless a need, a conversation or a note still holds them. The CRM stays as it is.";
+  if (n === Q.rm.length) return `${who} ${leave} every list. They can be ${erased}`;
+  return `${who} ${leave} every need and every search. The messages are kept and the CRM stays as it is. You can restore them at any time.${
+    n ? ` Those from a file can be ${erased}` : ""
+  }`;
+}
 const Remove = ({ K }: { K: App }) => (
   <AlertDialog
     isOpen
     onOpenChange={shut}
     title={`Remove ${people(Q.rm.length)} from ${APPBRAND.name}?`}
-    description={`${Q.rm.map(i => K.P[i]?.short).join(", ")} ${Q.rm.length === 1 ? "leaves" : "leave"} every need and every search. The messages are kept and the CRM stays as it is. You can restore them at any time.`}
+    description={whatRemoves(K)}
     actionLabel="Remove"
     actionVariant="destructive"
-    onAction={() => remove(K)}
+    onAction={() => void remove(K)}
   />
 );
 

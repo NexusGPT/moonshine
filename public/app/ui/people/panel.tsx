@@ -9,18 +9,20 @@ import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { Edge, Side, Walk } from "../../_kit/react/side.tsx";
+import { isFromFile } from "../copy-ids.ts";
+import { CopyAge, type CopyOf } from "../copying.tsx";
 import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
 import { addressOf } from "../person/address.ts";
 import { Clip, CvShort, Files, GetFull, Jobs, Part } from "../person/parts.tsx";
 import { between, list, newest, plainText } from "../person/text.ts";
 import { DoNotWrite } from "../do-not-write.tsx";
-import { NoContact, Pill, Profile, StepPill } from "../table/cells.tsx";
+import { LeftCrm, Marks, NoContact, PersonMarks, Pill, Profile, StepPill } from "../table/cells.tsx";
 import { APPBRAND, plural } from "../words.ts";
 import { addToCrm, addToSequence, openAdd, personOf } from "./actions.ts";
 import { Photo, Points } from "./cells.tsx";
 import { about, crmSaid } from "./columns.ts";
-import { CP, byRecord } from "./copy.ts";
+import { CP, LIST, byRecord } from "./copy.ts";
 import {
   Q,
   best,
@@ -41,12 +43,12 @@ import {
   openPlace,
   recordNo,
   sequencesOf,
-  sourceOf,
+  sourceOfRow,
   sources,
   steps,
   table
 } from "./members.ts";
-import { ago, eventSaid, freeOn, stateTone } from "./said.ts";
+import { eventSaid, freeOn, stateTone } from "./said.ts";
 import { at, beside, open, order, setWidth, walk } from "./state.ts";
 import type { Id } from "../table/model.ts";
 import type { CopyPerson, CopyRecord, Row } from "./types.ts";
@@ -122,7 +124,7 @@ function Facts({ K, r, full }: { K: App; r: Row; full?: CopyPerson }) {
     facts: [name: string, value: ReactNode][] = [
       ["Experience", about.years(r)],
       ["Location", about.city(K, r)],
-      ["Source", sources()[r.line || !r.p ? "CRM" : sourceOf(K, r.p)].label],
+      ["Source", sources()[sourceOfRow(K, r)].label],
       ["Owner", about.owner(K, r)],
       ["Available", freeOn(r.line?.availability)],
       ["Languages", langs.length ? <Some key="languages" xs={langs} most={4} /> : null],
@@ -195,14 +197,32 @@ function History({ record }: { record: CopyRecord | null }) {
 }
 
 /** what the CRM holds of a person of the copy: the record, the text of the CV, the files */
-function Record({ id, r, record, more }: { id: string; r: Row; record: CopyRecord | null; more: () => void }) {
+function Record({
+  id,
+  r,
+  record,
+  more,
+  list
+}: {
+  id: string;
+  r: Row;
+  record: CopyRecord | null;
+  more: () => void;
+  list: CopyOf;
+}) {
   return (
     <>
       <Part title="CRM record">
-        <p>
-          {r.line?.kind === "consultant" ? "Consultant" : "Candidate"} {recordNo(id)}
-          <small> {record?.syncedAt ? `Synced ${ago(record.syncedAt)}` : "In the CRM copy"}</small>
-        </p>
+        {isFromFile(id) ? (
+          <p className="z">Not in the CRM. This person came from a file.</p>
+        ) : (
+          <>
+            <p>
+              {r.line?.kind === "consultant" ? "Consultant" : "Candidate"} {recordNo(id)}
+            </p>
+            <CopyAge list={list} />
+          </>
+        )}
       </Part>
       <CvShort person={id} open={more} />
       <Files person={id} first={3} cvs={Number(record?.person?.cvs ?? 0)} />
@@ -255,7 +275,7 @@ function Contact({ K, p }: { K: App; p: Person }) {
 }
 
 /** `way`: the list of another page the person was opened from; else the People table */
-type Way = { ids: Id[]; walk: (by: number) => void; close: () => void };
+type Way = { ids: Id[]; walk: (by: number) => void; close: () => void; list: CopyOf };
 export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
   const { p, line } = r,
     name = about.name(r),
@@ -290,6 +310,8 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
           ) : p && ms(K, p).length ? (
             <StepPill v={steps()[furthest(K, p)]} />
           ) : null}
+          {dnc ? null : line ? <Marks of={full ?? line} /> : p ? <PersonMarks K={K} p={p} /> : null}
+          {line?.removedAt ? <LeftCrm id={line.id} /> : null}
           <Profile of={name} href={line ? (full?.linkedin ?? line.linkedin) : p?.linkedin} />
           <Walk
             at={way ? ids.indexOf(r.id) : at(ids)}
@@ -341,8 +363,8 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
         {full ? <Past K={K} full={full} more={whole} /> : null}
         {copyId ? (
           <>
-            <History record={record} />
-            <Record id={copyId} r={r} record={record} more={whole} />
+            {isFromFile(copyId) ? null : <History record={record} />}
+            <Record id={copyId} r={r} record={record} more={whole} list={way?.list ?? LIST} />
           </>
         ) : p ? (
           <Contact K={K} p={p} />

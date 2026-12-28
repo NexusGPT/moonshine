@@ -47,7 +47,7 @@ function tables() {
     if (s.startsWith("select value, updated_at"))
       return { rows: t.state.has(p[0]) ? [{ value: t.state.get(p[0]), at: "x" }] : [] };
     /* who asked not to be written to (usecases/outreach/do-not-write.ts): one record a handle */
-    if (s.startsWith("select value->'d'->($2::text) as r"))
+    if (s.startsWith("select value->'d'->k as r"))
       return { rows: t.state.has(p[0]) ? [{ r: t.state.get(p[0]).d[String(p[1])] ?? null }] : [] };
     if (/jsonb_build_object\('v', 1/.test(s)) {
       const doc = t.state.get(p[0]) ?? { v: 1, d: {} };

@@ -4,12 +4,14 @@ import { coded, ACTION_TYPE } from "../../../../src/contracts/crm-connector.ts";
 import { positionsOf, languageLevel } from "../../../../src/contracts/crm-connector.ts";
 import { text } from "../../../../src/contracts/crm-connector.ts";
 import { at } from "../common.ts";
-import { namesOf, personRef, outcomeOf, reasonOf, syncedAtOf } from "./common.ts";
+import { namesOf, personRef, outcomeOf, reasonOf } from "./common.ts";
 import { personLine, LINE_COLUMNS } from "./person-line.ts";
 import { withFileLink } from "../person-linkedin.ts"; /* lane person-linkedin: the link read from the person's files, by its key */
 import { stateIsMade } from "../schema.ts";
 
 import type { Rows } from "../../db/database.ts";
+import { emptied } from "../removed.ts";
+import { crmNumberOf, FILE_SOURCE } from "../sources.ts";
 import type { PersonRow, Queryable } from "../schema.ts";
 /** One line of the history as the statement answers it: an action (its type and body) or a proposal (its need and state). */
 export type HistoryRow = {
@@ -138,7 +140,10 @@ const textsOf = (v: unknown) =>
     )
     .filter(Boolean);
 
-async function historyOf(db: Queryable, r: Pick<PersonRow, "id" | "kind" | "crmId" | "crmCreatedAt">) {
+async function historyOf(
+  db: Queryable,
+  r: Pick<PersonRow, "id" | "kind" | "crmId" | "crmCreatedAt"> & { fromFile: boolean }
+) {
   const { rows }: Rows<HistoryRow> = await db.query(
     `
     (select 'action' as kind, a.crm_id as id, coalesce(a.action_date, a.crm_created_at) as at, a.type_of, left(a.body, ${MAX_BODY}) as body, a.created_by,
@@ -151,7 +156,8 @@ async function historyOf(db: Queryable, r: Pick<PersonRow, "id" | "kind" | "crmI
     [r.kind, r.crmId, r.id]
   );
   const items: HistoryItem[] = rows.map(h => ({ kind: h.kind, at: h.at, h }));
-  items.push({ kind: "entered", at: r.crmCreatedAt, h: null });
+  /* someone of a file entered no CRM */
+  if (!r.fromFile) items.push({ kind: "entered", at: r.crmCreatedAt, h: null });
   items.sort((a, b) => (a.at === b.at ? 0 : a.at === null ? 1 : b.at === null ? -1 : a.at < b.at ? 1 : -1));
   return items.slice(0, MAX_HISTORY);
 }
@@ -178,7 +184,7 @@ const historyItem = (it: HistoryItem, names: import("./common.ts").Names, kindOf
   };
 };
 
-/** { person, history, historyIn, syncedAt, detailSyncedAt } of a person id, or null when the copy does not hold it. historyIn "crm": a CRM
+/** { person, history, historyIn, detailSyncedAt } of a person id, or null when the copy does not hold it. historyIn "crm": a CRM
     connector copied this person, and the history is asked of the CRM (live-history.ts); the copy holds none. */
 export async function readPerson(db: Queryable, id: string) {
   const {
@@ -203,18 +209,20 @@ export async function readPerson(db: Queryable, id: string) {
     withFileLink(
       `select ${LINE_COLUMNS}, p.crm_id, p.emails, p.phones, p.summary, p.training, p.diplomas, p.expertise_areas, p.mobility_areas, p.source,
     p.hr_manager_id, p.detail_synced_at, p.raw_technical #> '{attributes,references}' as full_references, p.raw_list #> '{attributes,references}' as list_references,
-    p.raw_list #> '{attributes,numberOfResumes}' as number_of_resumes, p.raw_list ->> 'connector' as connector from crm_person p where p.id = $1`,
+    p.raw_list #> '{attributes,numberOfResumes}' as number_of_resumes, p.raw_list ->> 'connector' as connector
+    from crm_person p where p.id = $1 and not ${emptied("p")}`,
       stateIsMade(db)
     ),
     [id]
   ); /* lane person-linkedin: + the file link, by key */
   if (!r) return null;
-  const [syncedAt, items] = await Promise.all([syncedAtOf(db), r.connector ? [] : historyOf(db, r)]);
+  const inCrm = !!r.connector && r.connector !== FILE_SOURCE;
+  const items = inCrm ? [] : await historyOf(db, r);
   const names = await namesOf(db, [r.mainManagerId, r.hrManagerId, ...items.map(i => i.h?.createdBy)]);
   const line = personLine(r, names);
   const person = {
     ...line,
-    crmNumber: r.crmId,
+    crmNumber: crmNumberOf(r.crmId),
     emails: textsOf(r.emails),
     phones: textsOf(r.phones),
     summary: text(r.summary),
@@ -236,8 +244,7 @@ export async function readPerson(db: Queryable, id: string) {
   return {
     person,
     history: items.map(i => historyItem(i, names, r.kind)),
-    historyIn: r.connector ? "crm" : "copy",
-    syncedAt,
+    historyIn: inCrm ? "crm" : "copy",
     detailSyncedAt: r.detailSyncedAt
   };
 }

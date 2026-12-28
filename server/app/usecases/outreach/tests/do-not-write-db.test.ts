@@ -83,7 +83,7 @@ test("a teammate records it from a call: the messaging service is told, until it
   assert.equal((await readOutbox(s.db))["bo-invented"], undefined);
 });
 
-test("a messaging service that does not answer leaves everything as it was; a person with no LinkedIn address is refused", async () => {
+test("a messaging service that does not answer leaves everything as it was; an address that is nobody here is refused", async () => {
   await keepRefusal(s.db, "cy-invented", SAID);
   const down = {
     allowAgain: async () => {
@@ -100,6 +100,45 @@ test("a messaging service that does not answer leaves everything as it was; a pe
     ),
     { code: "invalid" }
   );
+});
+
+test("someone with no LinkedIn address is kept by their id in the app: nobody writes to them until it is lifted", async () => {
+  await s.db.query(
+    "insert into person (id, first_name, last_name, headline, location, profile_url, languages, experiences, education, notice, fetched_at, sample) select 'candidate:' || n, 'Fay', 'Invented', null, null, null, '[]', '[]', '[]', null, $1, false from unnest(array[91, 92]) n",
+    [SAID.at]
+  );
+  await s.db.query(
+    "insert into thread (id, connection_id, person_id, channel, source_kind, owner_member_id, status, sample) select 't-' || n, c.id, 'candidate:' || n, 'email', null, c.member_id, case n when 91 then 'open' else 'refused' end, false from (select * from connection limit 1) c, unnest(array[91, 92]) n"
+  );
+  const why = async (n: number) =>
+    (await contactRules(s.db, new Date("2026-12-28T10:00:00Z"))).refusal({ url: null, appId: `candidate:${n}` });
+  const say = (n: number, stop: boolean) =>
+    stopPerson(
+      {
+        db: s.db,
+        messaging: {
+          allowAgain: async () => assert.fail("the service knows people by their LinkedIn address: it is not asked")
+        }
+      },
+      { person: `app:candidate:${n}`, name: "Fay", stop, why: "Invented.", by: "Noor", at: "2026-12-28T10:00:00Z" }
+    );
+  const status = async (n: number) =>
+    (await s.db.query("select status from thread where id = $1", [`t-${n}`])).rows[0]?.status;
+
+  assert.equal(await why(91), null);
+  await say(91, true);
+  assert.equal(await why(91), "asked not to be written to again");
+  assert.equal(await status(91), "refused");
+  await assert.rejects(say(91, true), { code: "conflict" }, "said once");
+  await say(91, false);
+  assert.deepEqual([await why(91), await status(91)], [null, "open"]);
+
+  assert.equal(await why(92), "asked not to be written to again", "their conversation was closed as said no");
+  await runOptOuts({ db: s.db, messaging: {}, crm: { mode: "sample" } });
+  assert.equal((await readRefusal(s.db, "app:candidate:92"))?.name, "Fay Invented", "the job keeps the record");
+  await say(92, false);
+  assert.equal(await why(92), null);
+  assert.equal(await why(93), null, "somebody else");
 });
 
 test("a conversation closed as said no before its words were kept: the next run of the job keeps them", async () => {

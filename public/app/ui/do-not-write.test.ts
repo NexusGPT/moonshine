@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleOfValue } from "../../../server/app/found/identity.ts";
-import { handleAt, liftOf, refusalOf, refusals, refusedNow, sourceOf } from "./do-not-write.ts";
+import { handleAt, liftOf, personOf, refusalOf, refusals, refusedNow, sourceOf } from "./do-not-write.ts";
 import { AppStore, start as startStore } from "./store.ts";
 import { JSDOM } from "jsdom";
 
@@ -46,9 +46,21 @@ test("a person who asked is refused until somebody lifts it; both keep who, when
   assert.equal(refusedNow({ linkedin: null }), false);
   assert.equal(refusalOf(at("bo-invented"))?.lifted?.why, "He asked for the details himself");
   assert.deepEqual(
-    refusals().map(x => x.handle),
+    refusals().map(x => x.key),
     ["bo-invented", "ada-invented"],
     "the newest first"
+  );
+  /* someone of the CRM with no LinkedIn address: kept, and named to the server, by their id in the app */
+  const cy = { id: "candidate:9", linkedin: null };
+  assert.deepEqual([refusedNow(cy), personOf(cy)], [false, "app:candidate:9"]);
+  assert.equal(personOf({ ...cy, ...at("cy-invented") }), "https://www.linkedin.com/in/cy-invented");
+  Object.assign(kept, { "app:candidate:9": { ...REPLY, at: "2026-12-01T09:00:00.000Z", by: "Ines Example" } });
+  assert.equal(refusedNow(cy), true);
+  assert.equal(refusedNow({ ...cy, ...at("cy-invented") }), true, "their LinkedIn address became known since");
+  assert.equal(
+    personOf({ ...cy, ...at("cy-invented") }),
+    "app:candidate:9",
+    "the record that holds is the one to lift"
   );
   const [bo, ada] = refusals().map(x => x.r);
   assert.equal(sourceOf(ada), "Their reply, 20 December 2026");

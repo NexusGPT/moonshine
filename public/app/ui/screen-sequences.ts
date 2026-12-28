@@ -757,7 +757,7 @@ function model() {
     async addPeople(K: App) {
       if (notReady("messaging")) return;
       const s = openSeq(),
-        ps = [...Q.add].flatMap(i => K.P[i] ?? []);
+        ps = [...Q.add].flatMap(i => K.P[i] ?? []).filter(p => data(K).canContact(p));
       set(K, { asking: true });
       const go = await O01REASON.askSequence(K, O01X, ps, s.name, needOf(K, s));
       Q.asking = false;

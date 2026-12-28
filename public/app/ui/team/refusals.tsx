@@ -5,13 +5,13 @@ import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { DoNotWriteWindow, Words } from "../do-not-write.tsx";
-import { handleAt, readRefusals, refusals } from "../do-not-write.ts";
+import { keysOf, namedBy, readRefusals, refusals } from "../do-not-write.ts";
 import { addressOf } from "../person/address.ts";
 
 export function Refusals({ K }: { K: App }) {
   const [asks, setAsks] = useState<string | null>(null),
     list = refusals(),
-    lifting = list.find(x => x.handle === asks);
+    lifting = list.find(x => x.key === asks);
   /* a reply can bring one while the page is open */
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the rules open
   useEffect(() => void readRefusals().then(K.redraw), []);
@@ -22,11 +22,11 @@ export function Refusals({ K }: { K: App }) {
       </Title>
       {list.length ? (
         <ul className="dnw-list">
-          {list.map(({ handle, r }) => {
-            const p = K.P.find(x => handleAt(x.linkedin) === handle),
-              name = r.name || handle;
+          {list.map(({ key, r }) => {
+            const p = K.P.find(x => keysOf(x).includes(key)),
+              name = r.name || p?.name || key;
             return (
-              <li key={handle} className="dnw" data-dnw={r.lifted ? "lifted" : "holds"}>
+              <li key={key} className="dnw" data-dnw={r.lifted ? "lifted" : "holds"}>
                 <Icon name={r.lifted ? "history" : "ban"} size={16} />
                 <div>
                   {!p ? (
@@ -44,7 +44,7 @@ export function Refusals({ K }: { K: App }) {
                     variant="secondary"
                     label={`Write to ${name} again`}
                     data-dnw-lift=""
-                    onClick={() => setAsks(handle)}
+                    onClick={() => setAsks(key)}
                   >
                     Write to them again
                   </Button>
@@ -60,7 +60,7 @@ export function Refusals({ K }: { K: App }) {
         <DoNotWriteWindow
           K={K}
           who={{
-            linkedin: `https://www.linkedin.com/in/${encodeURIComponent(lifting.handle)}`,
+            person: namedBy(lifting.key),
             name: lifting.r.name,
             first: lifting.r.name?.split(" ")[0] || "them"
           }}

@@ -1,8 +1,12 @@
 /* The small cells the big tables share: a step, a mark, a text, two lines, a few tokens. */
 import { Badge } from "@astryxdesign/core/Badge";
+import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { refusalOf, refusedNow, sourceOf } from "../do-not-write.ts";
+import { isFromFile } from "../copy-ids.ts";
+import { type ContactMarks, optedOutIn, useMarks } from "../contact-marks.ts";
+import { type Linked, refusalOf, refusedNow, sourceOf } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
+import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { APPSERVICE } from "../words.ts";
 import { fold } from "../fold.ts";
@@ -22,21 +26,68 @@ export const StepPill = ({ v }: { v: string }) => {
   const i = P.STEPS.indexOf(v);
   return i < 0 ? <Pill tone="mute" icon="minus" label={v} /> : <Pill tone={P.STONE[i]} icon={P.SIC[i]} label={v} />;
 };
-/** nobody writes to them: they asked it (their words on hover), or the CRM says so */
-export const NoContact = ({ p }: { p?: { linkedin?: string | null } | null }) => {
+/** nobody writes to them: they asked it (their words on hover), or the CRM or their file says so */
+export const NoContact = ({ p }: { p?: Linked }) => {
   const r = refusedNow(p) ? refusalOf(p) : null;
   return (
     <span
       data-tip={
         r
           ? [r.words && `“${r.words}”`, sourceOf(r)].filter(Boolean).join(" ")
-          : "Marked Do not contact in the CRM: no message, no sequence"
+          : "Marked Do not contact: no message, no sequence"
       }
     >
       <Pill tone="bad" icon="ban" label={r ? "Asked us to stop" : "Do not contact"} />
     </span>
   );
 };
+const NoEmail = ({ of }: { of: ContactMarks }) => (
+  <span data-tip={`Opted out of e-mail ${optedOutIn(of)}. ${APPSERVICE.networkCap} is still possible.`}>
+    <Pill tone="warn" icon="mail-x" label="No e-mail" />
+  </span>
+);
+const NoCalls = () => <Pill tone="mute" icon="phone-off" label="No calls" />;
+/** What is known of reaching a person (p: they may have asked us to stop). "Do not contact" says it all, so it stands alone; nobody
+    without a mark has a place for one. In a list (small) the two others are their icons: the words would cut the name. */
+export function Marks({ of, p, small }: { of: ContactMarks; p?: Linked; small?: boolean }) {
+  if (of.doNotContact || refusedNow(p)) return <NoContact p={p} />;
+  if (!of.noEmail && !of.noCalls) return null;
+  if (!small)
+    return (
+      <>
+        {of.noEmail ? <NoEmail of={of} /> : null}
+        {of.noCalls ? <NoCalls /> : null}
+      </>
+    );
+  return (
+    <span className="ms-marks">
+      {of.noEmail ? (
+        <span className="warn" role="img" aria-label="No e-mail" data-tip={`No e-mail: opted out ${optedOutIn(of)}`}>
+          <Icon name="mail-x" />
+        </span>
+      ) : null}
+      {of.noCalls ? (
+        <span role="img" aria-label="No calls" data-tip="No calls">
+          <Icon name="phone-off" />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+/** the marks of a person the app holds, as they are now */
+export const PersonMarks = ({ K, p, small }: { K: App; p: Person; small?: boolean }) => (
+  <Marks of={useMarks(K, p)} p={p} small={small} />
+);
+/** a client or a person the CRM no longer lists, or one of a file who was removed: a plain word, nothing is wrong and nothing is to do */
+export const LeftCrm = ({ id }: { id?: string | number | null }) => (
+  <small className="ms-ic">
+    <Icon name="unplug" size={12} />
+    <span>{isFromFile(id) ? "Removed from People" : "No longer in the CRM"}</span>
+  </small>
+);
+/** the same beside someone a need or a conversation still holds; nothing for anybody else */
+export const NoLongerInCrm = ({ p }: { p: Pick<Person, "bo"> }) =>
+  useGone(p.bo?.id) ? <LeftCrm id={p.bo?.id} /> : null;
 
 export const None = ({ said = "Not stated" }: { said?: string }) => <span className="z">{said}</span>;
 export const Text = ({ children }: { children: string }) =>

@@ -53,7 +53,7 @@ function rows({
       return { rowCount: 1 };
     }
     if (s.startsWith("select to_regclass")) return { rows: [{ crm: crmTable }] };
-    if (s.startsWith("select distinct on (p.id) p.profile_url")) return { rows: [] };
+    if (s.startsWith("select distinct on (p.id) p.id")) return { rows: [] };
     if (s.startsWith("select p.profile_url as url"))
       return { rows: [...people, ...(/crm_person/.test(s) ? crm : [])].map(url => ({ url })) };
     throw new Error(`a statement the stand-in does not know: ${s.slice(0, 60)}`);

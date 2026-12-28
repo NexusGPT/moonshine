@@ -7,14 +7,16 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import type { App, Person } from "../../../src/screen-types.ts";
 import { Icon } from "../_kit/react/kit.tsx";
 import { Window } from "../_kit/react/window.tsx";
-import { handleAt, liftOf, type Refusal, refusalOf, refusedNow, stopPerson, sourceOf } from "./do-not-write.ts";
+import { liftOf, personOf, type Refusal, refusalOf, refusedNow, stopPerson, sourceOf } from "./do-not-write.ts";
 import { partState } from "./not-connected.ts";
 import { INBOX } from "./screen-inbox.ts";
 import { APPSERVICE } from "./words.ts";
 
-type Asked = { linkedin: string; name: string | null; first: string };
-export const askedOf = (K: App, p: Person): Asked | null =>
-  p.linkedin && handleAt(p.linkedin) ? { linkedin: p.linkedin, name: p.name ?? null, first: K.first(p) } : null;
+type Asked = { person: string; name: string | null; first: string };
+export const askedOf = (K: App, p: Person): Asked | null => {
+  const person = personOf(p);
+  return person ? { person, name: p.name ?? null, first: K.first(p) } : null;
+};
 
 /** Notes it (no record holds), or lifts the one that holds. */
 export function DoNotWriteWindow({

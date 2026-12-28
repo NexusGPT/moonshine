@@ -12,13 +12,13 @@ import { plus } from "../../_kit/react/page.tsx";
 import { O01CO } from "../data.ts";
 import { SaidLine } from "../missing.tsx";
 import { blocked, closed, missing } from "../search-asked.ts";
-import { NoContact, None, Pill, Profile, Text, Tokens, Two } from "../table/cells.tsx";
+import { None, PersonMarks, Pill, Profile, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPSERVICE } from "../words.ts";
 import { R, again, data, nf, per, pid, pl, pos, str } from "./base.ts";
 import { askBulk, bulkOf } from "./contact-bulk.ts";
-import { isReading, noContact } from "./crm.ts";
+import { isReading } from "./crm.ts";
 import { code, found, inRole, mail, otw, tel, words } from "./facts.ts";
 import { Free, Ring } from "./marks.tsx";
 import { model } from "./model.ts";
@@ -77,20 +77,17 @@ function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
             </span>
           ) : null}
         </span>
-        {noContact(K, p) ? (
-          <NoContact p={p} />
-        ) : (
-          <small>
-            {wide ? <FoundBy S={S} p={p} /> : null}
-            {wide ? " · " : ""}
-            {/* a similar search checks the place and the languages: both are said whole */}
-            {simOf(K, S)
-              ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
-              : K.city(p)}
-            {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
-          </small>
-        )}
+        <small>
+          {wide ? <FoundBy S={S} p={p} /> : null}
+          {wide ? " · " : ""}
+          {/* a similar search checks the place and the languages: both are said whole */}
+          {simOf(K, S)
+            ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
+            : K.city(p)}
+          {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
+        </small>
       </span>
+      <PersonMarks K={K} p={p} small />
       {isReading(p) ? <small data-reading="">reading</small> : null}
       {model(K).inB(p) ? (
         <span className="ms-tdb" role="img" aria-label="Also in the CRM" data-tip="Also in the CRM">

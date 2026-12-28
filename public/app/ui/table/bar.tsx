@@ -172,8 +172,12 @@ export function Top<R>({ children, ...of }: Of<R> & { children?: ReactNode }) {
         />
       ) : null}
       <small aria-live="polite">
-        <b data-t-count="">{fmt(now.found)}</b>
-        {now.found < now.total ? ` of ${fmt(now.total)}` : ` ${T.spec.noun[now.found === 1 ? 0 : 1]}`}
+        {now.wait ? null : (
+          <>
+            <b data-t-count="">{fmt(now.found)}</b>
+            {now.found < now.total ? ` of ${fmt(now.total)}` : ` ${T.spec.noun[now.found === 1 ? 0 : 1]}`}
+          </>
+        )}
       </small>
       {children}
       <span className="ms-end">

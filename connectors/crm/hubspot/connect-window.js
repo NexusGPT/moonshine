@@ -31,6 +31,25 @@ const STEPS = {
   ]
 };
 
+/* All contacts, or one of HubSpot's contact lists: its screens call them segments, its permission still says lists. That permission is
+   named only when they are asked for without it. The hint also says the limit of the opt-out the copy reads (README.md). */
+const CHOICE = {
+  title: "Contacts to copy",
+  all: "All contacts",
+  one: "One segment",
+  hint: 'Pick a segment if your contacts include client contacts. Only contacts unsubscribed from all email show as "No e-mail": an opt-out from one type of email is not read.',
+  pick: "Pick a segment",
+  reading: "Reading your segments",
+  none: "HubSpot has no contact segment.",
+  narrower: "People outside this segment leave Moonshine, except those in a need or a conversation.",
+  noAnswer: "HubSpot did not answer.",
+  permissionHint: "Add it to the key in HubSpot, then try again."
+};
+
+/** The property of the opt-out, when HubSpot answers without it: its name is wrong in the settings. @param {string} name */
+const notGiven = name =>
+  `HubSpot gives no ${name}, so nobody will show as "No e-mail". Correct the setting person_no_email, then copy again.`;
+
 /** @type {import("../../../server/connectors/contracts/_shapes.ts").Mount} */
 export default function mount(kit, ctx) {
   const frame = kit.frame({
@@ -58,7 +77,11 @@ export default function mount(kit, ctx) {
   const whole = [...frame.body.children];
   /** @param {Parameters<typeof kit.connected>[0]} answer */
   function reached(answer) {
-    const panel = kit.connected(answer, { again: () => frame.body.replaceChildren(...whole) });
+    const panel = kit.connected(answer, {
+      again: () => frame.body.replaceChildren(...whole),
+      hidden: Object.fromEntries((answer.hidden ?? []).map(name => [name, notGiven(name)])),
+      choice: { ...CHOICE, read: () => ctx.call("groups", {}), save: id => ctx.call("group", { id }) }
+    });
     frame.body.replaceChildren(panel.el);
     panel.focus();
   }

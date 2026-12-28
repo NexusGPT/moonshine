@@ -577,7 +577,7 @@ test("a person a rule of contact refuses is held with that rule's words: do not 
     m = messaging();
   await run(db, m);
   assert.equal(m.sends.length, 0);
-  assert.equal(runOf(db).held, "marked do not contact in the CRM");
+  assert.equal(runOf(db).held, "marked do not contact");
 });
 
 test("the team's limit a day: with e-mails at 1 a day and 3 people due, 1 goes and 2 wait, today and at the next tick", async () => {
@@ -615,16 +615,7 @@ test("who the person is comes from every field that can hold their LinkedIn: one
     m = messaging();
   await run(db, m);
   assert.equal(m.sends.length, 0);
-  assert.equal(runOf(db).held, "marked do not contact in the CRM");
-});
-
-test("a person whose LinkedIn handle cannot be found waits: the rules of contact cannot be checked", async () => {
-  const { linkedin, ...noLink } = YSOLDE;
-  const db = world({}, {}, [noLink]),
-    m = messaging();
-  await run(db, m);
-  assert.equal(m.sends.length, 0);
-  assert.equal(runOf(db).held, "who this is is unknown, so the rules of contact cannot be checked");
+  assert.equal(runOf(db).held, "marked do not contact");
 });
 
 test("an e-mail to an address the CRM marks do not contact is not sent", async () => {
@@ -632,7 +623,7 @@ test("an e-mail to an address the CRM marks do not contact is not sent", async (
     m = messaging();
   await run(db, m);
   assert.equal(m.sends.length, 0);
-  assert.equal(runOf(db).held, "marked do not contact in the CRM");
+  assert.equal(runOf(db).held, "marked do not contact");
 });
 
 /* Step 1 went for real five days ago; step 2 is due. The connector answers whether the person wrote back since. */
@@ -711,9 +702,12 @@ test("a later step is claimed only when its reply check ran in this run: one fre
   const people = Array.from({ length: 26 }, (_, k) => ({
     ...YSOLDE,
     id: `roster-${k + 1}`,
+    email: `inv${k + 1}@example.test`,
     linkedin: `https://www.linkedin.com/in/inv-${k + 1}`
   }));
-  const runs = Object.fromEntries(people.map(p => [p.id, structuredClone(SENT_STEP1["roster-1"])]));
+  const runs = Object.fromEntries(
+    people.map(p => [p.id, { steps: { 0: { ...SENT_STEP1["roster-1"].steps[0], to: p.email } } }])
+  );
   const db = world({}, OWNED, people, runs);
   const m = asking(() => {
     db.doc("x.sequences").d.runs.s1["roster-1"].stopped = true;
@@ -722,11 +716,7 @@ test("a later step is claimed only when its reply check ran in this run: one fre
   await run(db, m);
   assert.equal(m.asked.length, 25, "the 25 that may go this run are asked, no more");
   assert.equal(m.sends.length, 24);
-  assert.equal(
-    db.doc("x.sequences").d.runs.s1["roster-26"].steps[1],
-    undefined,
-    "the 26th was not checked: it waits for the next run"
-  );
+  assert.equal(runOf(db, "roster-26").steps[1], undefined, "the 26th was not checked: it waits for the next run");
 });
 
 test("the reply check asks with the address and the account the first real send went with; a record without them holds the step", async () => {
@@ -1248,7 +1238,7 @@ test("the campaign follows the sequence: paused, a draft, archived or any other 
 });
 
 test("a person the rules of contact refuse, or with a {variable} with no value, stays out of the campaign with why", async () => {
-  const dnc = { ...YSOLDE, id: "roster-2", linkedin: "https://www.linkedin.com/in/inv-dnc-person" },
+  const dnc = { ...YSOLDE, id: "roster-2", email: "", linkedin: "https://www.linkedin.com/in/inv-dnc-person" },
     nameless = {
       ...YSOLDE,
       id: "roster-3",

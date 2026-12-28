@@ -479,7 +479,6 @@ export function start() {
       return {
         mode: "sample",
         available: true,
-        syncedAt: S.at,
         client: {
           id: "company:" + c.cid,
           crmNumber: c.cid,
@@ -590,9 +589,8 @@ export function start() {
           mode: "sample",
           available: true,
           crm: "not-wired",
-          syncedAt: S.state === "empty" ? null : S.at,
+          copiedAt: S.state === "empty" ? null : S.at,
           run,
-          lastFailed: null,
           counts: c
         };
       },
@@ -671,7 +669,6 @@ export function start() {
           history: [
             { kind: "entered", at: p.since, type: null, text: null, by: null, need: null, outcome: null, reason: null }
           ],
-          syncedAt: S.at,
           detailSyncedAt: S.at
         };
       },
