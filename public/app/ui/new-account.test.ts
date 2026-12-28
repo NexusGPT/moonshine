@@ -92,7 +92,11 @@ registerHooks({
   resolve: (name, context, next) =>
     /\.(tsx|css)$/.test(name) ? { url: DRAWING, shortCircuit: true } : next(name, context)
 });
+const clock = mock.method(globalThis, "setInterval");
 await import("./main.ts");
+/* the page reads its Inbox again each minute: a test would wait for it for ever */
+for (const { result } of clock.mock.calls) clearInterval(result);
+clock.mock.restore();
 const { APP } = await import("../_kit/app.ts"),
   { data, members } = await import("./people/members.ts"),
   { find } = await import("./shell/search.ts");

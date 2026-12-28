@@ -170,6 +170,12 @@ screenPeople.start();
 screenClient.start();
 screenClients.start();
 kitApp.start();
+/* what came to the Inbox shows within a minute of a page that is looked at, and as it is looked at again */
+const readInbox = () => {
+  if (document.visibilityState === "visible") screenInbox.INBOX.readOn();
+};
+setInterval(readInbox, 60_000);
+document.addEventListener("visibilitychange", readInbox);
 /* every "Connect" that stands where a result would be, on any screen */
 mountNotConnected({
   redraw: () => kitApp.APP.redraw(),

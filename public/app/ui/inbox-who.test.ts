@@ -10,7 +10,8 @@ import { messagesIn, needAt, type Wrote } from "./last-contact.ts";
 import { channels } from "./inbox/channels.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { dayOf, meansOf, sayings } from "./inbox/said.ts";
-import { postHand, postReply, readMessages, readThreads } from "./inbox/server.ts";
+import { serverThreads } from "./inbox/received.ts";
+import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
@@ -38,6 +39,10 @@ type Desk = {
   groups(k: object): { ts: Line[] }[];
   write(id: string, v: string): void;
   reading(): string;
+  readOn(): Promise<void>;
+  archive(k: object, t: Line): void;
+  count(): Line[];
+  waitingIds(k: object): string[];
   readAgain(k: object): void;
 };
 type Inbox = {
@@ -79,7 +84,7 @@ function page(
     postHand,
     postReply,
     readMessages,
-    readThreads,
+    serverThreads,
     refusedNow: (p?: { id: string }) => p?.id === "asked-to-stop",
     get APP() {
       return K;
@@ -437,6 +442,64 @@ test("a conversation marked done waits again when the person writes after it", (
   assert.equal(again(), "cand", "nothing new was written");
   doc.c.a.msgs.push({ by: "them", at: "2026-01-05T09:00:00Z", t: "One more question (invented)" });
   assert.equal(again(), "me");
+});
+
+test("an archived conversation comes back when the person writes after it, and only then", () => {
+  const doc: { c: { [id: string]: ReturnType<typeof entry> } } = { c: { a: entry({ who: "id:sample-2" }) } },
+    listed = () => {
+      const { desk } = page(doc);
+      desk.open(used, "");
+      return [desk.count().length, desk.waitingIds(used)];
+    },
+    { desk } = page(doc);
+  desk.open(used, "");
+  desk.archive(used, desk.thread("a"));
+  assert.deepEqual(listed(), [0, []], "nothing new was written");
+  doc.c.a.msgs.push({ by: "them", at: "2026-01-05T09:00:00Z", t: "Still there? (invented)" });
+  assert.deepEqual(listed(), [1, ["a"]]);
+});
+
+test("a reply that comes while the page is open shows without a reload, after the messages read before", async () => {
+  const line = (at: string, text: string) => ({ at: `2026-01-02T${at}:00Z`, text, direction: "in" }),
+    first = line("09:00", "Hello (invented)"),
+    item = (lastMessage: object) => ({
+      ...{
+        kind: "thread",
+        threadId: "t-1",
+        person: { id: "sample-2" },
+        connectionId: "acc",
+        waiting: true,
+        lastMessage
+      }
+    });
+  let items = [item(first)],
+    up = true;
+  const { desk } = page({ c: {} }, async (url: string) => {
+      const openThread = { messages: [line("08:00", "First (invented)"), first] };
+      return up
+        ? Response.json({ data: { items, accounts: [], ...(url.includes("thread=") ? { openThread } : {}) } })
+        : Response.json({}, { status: 500 });
+    }),
+    texts = () => desk.thread("t-1").msgs.flatMap(m => m.t ?? []),
+    settled = () => new Promise(r => setTimeout(r, 20));
+  desk.open(used, "");
+  await settled();
+  desk.open(used, "");
+  desk.go(used, "t-1");
+  desk.open(used, "");
+  await settled();
+  desk.open(used, "");
+  assert.deepEqual(texts(), ["First (invented)", "Hello (invented)"]);
+  up = false;
+  await desk.readOn();
+  desk.open(used, "");
+  assert.equal(texts().length, 2, "a read that fails takes nothing away");
+  up = true;
+  items = [item(line("10:00", "One more (invented)"))];
+  await desk.readOn();
+  desk.open(used, "");
+  assert.deepEqual(texts(), ["First (invented)", "Hello (invented)", "One more (invented)"]);
+  mock.restoreAll();
 });
 
 test("the conversations that wait on nobody show the newest first", () => {
