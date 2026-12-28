@@ -421,9 +421,11 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
     // what one run may take, and so cost, is set before it is made
     const most = page.getByLabel("The most people one run takes");
     await expect(most, m + " (at most 100 before)").toHaveValue("100");
-    await most.fill("40");
+    await most.fill("8");
     await most.press("Tab");
-    await expect(page.locator("[data-s-price]"), m + " (the cost follows the limit)").toContainText(/\b40\b/);
+    await expect(page.locator("[data-s-price]"), m + " (the cost follows the limit)").toContainText(
+      "10 people match. A run takes the first 8: 8 credits."
+    );
     await app.clock?.set(null);
   });
 
@@ -476,7 +478,7 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
     expect(search.f, m + " (the search holds its schedule)").toMatchObject({ at: "12:00" });
     expect([...(search.f.days || []), ...(search.f.only || [])], m + " (Saturday)").toContain(5);
     expect(search.ask, m + " (the search holds what its scheduled runs ask)").toBeTruthy();
-    expect(search.max, m + " (and the most they take)").toBe(40);
+    expect(search.max, m + " (and the most they take)").toBe(8);
     // the first search per source: the people search writes one run document; the CRM writes none (it is read from the CRM copy, server/app/schedule/searches.ts)
     await expect(
       page.locator("[data-s-frun]"),
@@ -490,7 +492,7 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
       )
       .toBe(1);
     const [run] = await plant.sql("select value from app_state where key ~ '^@server/people-run\\.[a-z0-9-]+$'");
-    expect((run.value.d ?? run.value).max, m + " (the first run takes no more than was set)").toBe(40);
+    expect((run.value.d ?? run.value).max, m + " (the first run takes no more than was set)").toBe(8);
     // the search shows the people it found: creating the need confirmed its criteria
     const found = await page.context().newPage();
     await found.goto(new URL("?view=o01-searches", page.url()).href);
