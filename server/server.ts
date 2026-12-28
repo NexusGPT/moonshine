@@ -30,6 +30,7 @@ import { up as applyDatabaseSteps, MigrationError } from "./app/migrations/runne
 import { useSignIn } from "./app/identity/signin.ts";
 import { createRequestHandler } from "./app/identity/gate.ts";
 import { invitationCheck } from "./app/identity/invitations.ts";
+import { sendReset } from "./app/identity/own-mail.ts";
 import { FIXTURE } from "./connectors/kinds.ts";
 import { startSchedule, stopSchedule } from "./app/schedule/index.ts";
 
@@ -62,7 +63,7 @@ try {
   if (!CHECK_ONLY) await applyChoices(settings, appDb.configured ? appDb : null);
   // The invitation check of the local sign-in (server/app/identity/invitations.ts): a pending member row of the e-mail.
   // The connectors share the app's pool (the timer keeps its lease in app_state through it).
-  connectors = await currentConnectors(settings, { mayJoin: MAY_JOIN, db: appDb.configured ? appDb : null });
+  connectors = await currentConnectors(settings, { mayJoin: MAY_JOIN, sendReset, db: appDb.configured ? appDb : null });
 } catch (e) {
   if (e instanceof SettingsError || e instanceof ConnectorLoadError) {
     console.log(e.message);

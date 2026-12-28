@@ -9,7 +9,7 @@
    reloadConnector(kind, name, { key, connectors }) -> the connector made again with a key typed on Connections (no restart)
    ConnectorLoadError's message is one line: "connector <kind>/<name> did not load: <reason>".
 
-   What create() receives: { settings, own, env, db, mayJoin, key, typedKey }.
+   What create() receives: { settings, own, env, db, mayJoin, sendReset, key, typedKey }.
      settings  the whole settings file (null when loaded with no settings: the contract tests)
      own       the connector's own settings, connector_settings.<kind>.<name> of the settings file, or {} (never a secret)
      key       the key in use: the key typed on Connections (it wins), else the environment's MOONSHINE_KEY_<KIND>_<NAME>, else null
@@ -45,13 +45,14 @@ import { journaled } from "../app/test-hooks/hooks.ts";
 import { typedKeyState, envName } from "../app/usecases/connections/connector-keys.ts";
 import { sampleChosen } from "../app/usecases/setup/start.ts";
 
-/** What loadConnector hands a connector's create(); a test gives a part of it. mayJoin is only passed on. */
+/** What loadConnector hands a connector's create(); a test gives a part of it. mayJoin and sendReset are only passed on. */
 export type Deps = {
   settings?: Settings | null;
   env?: Env;
   db?: Database | null;
   key?: string | null;
   mayJoin?: unknown;
+  sendReset?: unknown;
 };
 export const contractOf = async (kind: string): Promise<{ functions: Record<string, FunctionSpec> }> =>
   (await import(`./contracts/${kind}.ts`)).default;
@@ -113,6 +114,7 @@ export async function loadConnector(kind: string, name: string, deps: Deps = {})
         env,
         db: deps.db ?? null,
         mayJoin: deps.mayJoin ?? null,
+        sendReset: deps.sendReset ?? null,
         key,
         typedKey: typed ? () => typed : null
       });

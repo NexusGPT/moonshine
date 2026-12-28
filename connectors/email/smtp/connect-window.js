@@ -152,7 +152,8 @@ export default function mount(kit, ctx) {
       ? kit.action("Done", () => ctx.done({ result: "connected" }), true)
       : kit.action("Use another address", () => ask());
     frame.body.replaceChildren(
-      kit.good(`Team invitations are ${now ? "now " : ""}sent from ${address || "your mail server"}`).el,
+      kit.good(`Team invitations and password links are ${now ? "now " : ""}sent from ${address || "your mail server"}`)
+        .el,
       kit.row(test.el, next.el).el,
       line.el
     );

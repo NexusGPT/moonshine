@@ -2,9 +2,9 @@
 
 An E-mail connector is the folder `connectors/email/<name>/`, chosen in `moonshine.settings.yaml` under `connectors:` (`email: <name>`). Its contract is `server/connectors/contracts/email.ts` (zod shapes); this guide is written from it.
 
-send() sends one e-mail of plain text and answers its id. The app uses it for one thing: an invitation's one-time code goes to the invited address (`server/app/usecases/team/add-member.ts`).
+send() sends one e-mail of plain text and answers its id. The app uses it for two things: an invitation's one-time code goes to the invited address (`server/app/usecases/team/add-member.ts`), and a link to choose a new password goes to whoever forgot theirs (`server/app/identity/own-mail.ts`).
 
-The kind is off by default. `email: off` (also what a settings file without the line gets) sends nothing: an invitation's code is shown once on the Team screen and the team lead hands it over, as before the kind existed.
+The kind is off by default. `email: off` (also what a settings file without the line gets) sends nothing: a one-time code is shown once on the Team screen and the team lead hands it over.
 
 ## The connectors in this repository
 
@@ -34,7 +34,7 @@ The kind is off by default. `email: off` (also what a settings file without the 
 
   What is typed on Connections wins over both. The password never goes in the settings file.
 
-  The invitation e-mail gives the app's own address: `BETTER_AUTH_URL`, else this machine and the server's port. Set `BETTER_AUTH_URL` when people sign in from another address.
+  Both e-mails give the app's own address: `BETTER_AUTH_URL`, else this machine and the server's port. Set `BETTER_AUTH_URL` when people sign in from another address.
 
 ## The folder
 

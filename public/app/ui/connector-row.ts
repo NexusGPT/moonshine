@@ -45,7 +45,7 @@ export const PARTS: { [kind: string]: [string, string, string] } = {
   "people-search": ["search", "People search", "Finds people who fit a need"],
   "messaging": ["send", "", "Sends your messages and reads the replies"],
   "crm": ["database", "Your CRM", "Copies in your clients, contacts and needs"],
-  "email": ["mail", "Email", "Sends invitations and sign-in codes"],
+  "email": ["mail", "Email", "Sends invitations and links for a forgotten password"],
   "ai-steps": ["sparkles", "AI", "Reads job descriptions and CVs, and drafts messages"],
   "file-reading": ["file-text", "File reading", "Reads the CVs and documents you add"],
   "typing-suggestions": ["text-cursor-input", "Typing help", "Suggests the rest while you type"],

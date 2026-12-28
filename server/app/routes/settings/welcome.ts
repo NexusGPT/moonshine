@@ -2,6 +2,7 @@
 
    GET  /api/welcome             open before a sign-in (allow list of identity/gate.ts): { signIn: { way, label, start },
                                  firstAccountOpen, signUpCode: "setup" | "invitation" | null,
+                                 resetMail: whether a forgotten password gets an e-mail (else a team lead's code),
                                  signUpClosed: the one sentence of every refused sign-up }. No record, no person.
    POST /api/welcome/first-team  the first account, signed in through the sign-in connector (its own address
                                  /api/auth/sign-up/email made the account; the connector makes the first account the
@@ -24,6 +25,7 @@ import { SettingsRefusal } from "../../usecases/settings/refusal.ts";
 import { createFirstTeam, firstAccountOpen } from "../../usecases/settings/welcome.ts";
 import { SIGN_UP_CLOSED } from "../../identity/invitations.ts";
 import { listenPlan } from "../../identity/listen.ts";
+import { canMail } from "../../identity/own-mail.ts";
 
 export const TEAM_NAME_MAX = 120;
 export const NOT_ADMINISTRATOR = "Only the administrator of this installation creates its first team.";
@@ -56,6 +58,7 @@ async function read(ctx: Ctx) {
     signIn: { way: s?.name ?? null, label, start },
     firstAccountOpen: open,
     signUpCode: code,
+    resetMail: await canMail(),
     signUpClosed: SIGN_UP_CLOSED
   };
 }

@@ -36,6 +36,8 @@ export function rights(m: MemberRow) {
     who,
     last,
     role: m.d.access !== "ended",
+    /* an account of this app has an e-mail; one of another sign-in keeps its password there */
+    reset: m.d.access === "active" && !!who.email && !m.d.me,
     out: m.d.access !== "active" ? "withdraw" : m.d.me ? null : "remove"
   };
 }
@@ -43,6 +45,8 @@ export async function change() {
   if (!ui.ask) return;
   CREW.set({ ask: { ...ui.ask, busy: true } });
   await O01TLIST.change(ui.ask.m, ui.ask.ask);
+  /* on a phone the panel lies over the code */
+  if (ui.ask.ask === "reset") CREW.open(null);
   CREW.set({ ask: null });
 }
 /** Each change of a member of the team document is saved at once. */
@@ -101,7 +105,7 @@ export function drop(at: number) {
   CREW.keep();
   CREW.set({});
 }
-/** The code of an invitation was handed over: it leaves the page. */
+/** The code was handed over: it leaves the page. */
 export function forgetCode() {
   O01TLIST.state.code = null;
   CREW.set({});

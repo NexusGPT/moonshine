@@ -220,7 +220,7 @@ const Invited = ({ K }: { K: App }) =>
     </tr>
   ));
 
-/** the code of an invitation just made, shown once */
+/** the code of an invitation or a new password just made, shown once */
 function Code() {
   const c = O01TLIST.codeWords(),
     [copied, setCopied] = useState(false);
@@ -237,7 +237,7 @@ function Code() {
     <Card className="o01cw-code" data-ta-code="">
       <div>
         <b>{c.title}</b>
-        <small>{c.text} Lost it? Invite the same e-mail again: a new code replaces this one.</small>
+        <small>{c.text}</small>
       </div>
       <code data-ta-codev="">{c.code}</code>
       <Button variant="secondary" label={copied ? "Copied" : "Copy"} onClick={copy} data-ta-copy="" />

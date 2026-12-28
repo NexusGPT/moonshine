@@ -22,7 +22,7 @@ import { BASE_ERROR_CODES } from "better-auth";
 import { productName } from "../../../../server/settings/load.ts";
 import { codeOf } from "../../../../server/connectors/errors.ts";
 
-import type { Db, Env, MayJoin } from "../../../../server/connectors/contracts/_shapes.ts";
+import type { Db, Env, MayJoin, SendReset } from "../../../../server/connectors/contracts/_shapes.ts";
 export type Where = ReturnType<typeof addressOf>;
 
 export const BASE_PATH = "/api/auth";
@@ -40,9 +40,12 @@ export async function rolesOfNextAccount(pool: Db) {
    (node_modules/better-auth/dist/api/routes/sign-in.mjs, warn level): written as one line for both. */
 export const REFUSED_LINE = "a sign-in was refused: the e-mail or the password is wrong";
 const TELLING = new Set(["User not found", "Invalid password", "Password not found"]);
+/* said for an unknown e-mail only, so a log with it tells which e-mails have an account (.../routes/password.mjs) */
+const UNKNOWN_RESET = "Reset Password: User not found";
 
 /** The library's logger option `log(level, message, ...args)`: every line as the library writes it, but one line for a refused sign-in. */
 export function logLine(level: string, message: string, ...args: unknown[]) {
+  if (message === UNKNOWN_RESET) return;
   const text = `${level.toUpperCase()} [Better Auth]: ${TELLING.has(message) ? REFUSED_LINE : message}`;
   if (level === "error") console.error(text, ...args);
   else if (level === "warn") console.warn(text, ...args);
@@ -117,6 +120,10 @@ const SIGN_UP = "/sign-up/email";
 export const PASSWORD_MIN = 10;
 export const PASSWORD_SHORT = `The password must have at least ${PASSWORD_MIN} characters.`;
 const NEW_PASSWORD_PATHS = new Set(["/change-password", "/reset-password"]);
+/** Every code and link of an account to choose a new password stops working: its row's value is the account's id. */
+export async function dropResets(pool: Db, accountId: string) {
+  await pool.query("delete from verification where value = $1", [accountId]);
+}
 const tooShort = () => new APIError("BAD_REQUEST", { message: PASSWORD_SHORT, code: "PASSWORD_TOO_SHORT" });
 const SIGN_IN = "/sign-in/email";
 const mailOf = (v: unknown) =>
@@ -136,6 +143,8 @@ async function anyAccount(pool: Db) {
    - by e-mail, beside the library (it has none): 5 refused sign-ins or sign-ups of one e-mail within 15 minutes close
      that e-mail for 15 minutes after the last refusal (429, the library's own words); a correct sign-in after the wait
      gets in and clears the count. Counted for any e-mail, known or not, so the count tells nothing.
+   - a forgotten password, by address: 5 links asked for in 10 minutes, 10 codes tried a minute. A code is 12 letters and
+     digits (server/app/identity/invitations.ts newCode), so no number of tries finds one while it works.
    - the invitation code: 10 wrong codes close that invitation (server/app/identity/invitations.ts).
    Why these numbers: a person mistypes a password a few times, not five in a row within minutes; a team signs up
    a few people a minute from one office address, not ten; 10 a minute from one address and 5 per e-mail per 15
@@ -143,6 +152,7 @@ async function anyAccount(pool: Db) {
 export const PEER_HEADER = "x-moonshine-peer";
 export const LIMITS = Object.freeze({
   perAddress: { window: 60, max: 10 },
+  resetMails: { window: 600, max: 5 },
   perMail: { failures: 5, windowMs: 15 * 60_000, closedMs: 15 * 60_000, crowd: 30, slowMs: 1000 }
 });
 export const TOO_MANY = "Too many requests. Please try again later.";
@@ -219,6 +229,7 @@ export function authOptions({
   appName = productName(),
   env = process.env,
   mayJoin = null,
+  sendReset = null,
   limits = true,
   now = Date.now,
   slowMs = LIMITS.perMail.slowMs
@@ -230,6 +241,7 @@ export function authOptions({
   appName?: string;
   env?: Env;
   mayJoin?: MayJoin | null;
+  sendReset?: SendReset | null;
   limits?: boolean;
   now?: () => number;
   slowMs?: number;
@@ -260,7 +272,12 @@ export function authOptions({
           enabled: true,
           window: 10,
           max: 100,
-          customRules: { [SIGN_IN]: LIMITS.perAddress, [SIGN_UP]: LIMITS.perAddress },
+          customRules: {
+            [SIGN_IN]: LIMITS.perAddress,
+            [SIGN_UP]: LIMITS.perAddress,
+            "/request-password-reset": LIMITS.resetMails,
+            "/reset-password": LIMITS.perAddress
+          },
           customStorage: memoryLimitStore(now)
         }
       : { enabled: false },
@@ -299,6 +316,11 @@ export function authOptions({
         granted.set(mail, first ? "first" : "invite");
       }),
       after: createAuthMiddleware(async ctx => {
+        if (ctx.path === "/change-password") {
+          const { session, returned } = ctx.context;
+          if (session && !(returned instanceof APIError)) await dropResets(pool, session.user.id);
+          return;
+        }
         if (ctx.path !== SIGN_UP && ctx.path !== SIGN_IN) return;
         const mail = mailOf(ctx.body?.email);
         const r = ctx.context.returned;
@@ -330,8 +352,19 @@ export function authOptions({
       enabled: true,
       requireEmailVerification: false,
       autoSignIn: true,
-      minPasswordLength: PASSWORD_MIN
+      minPasswordLength: PASSWORD_MIN,
+      /* not waited for: how long the answer takes would tell whether the e-mail has an account */
+      ...(sendReset
+        ? {
+            sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => {
+              void sendReset(user.email, token);
+            }
+          }
+        : {}),
+      revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }: { user: { id: string } }) => dropResets(pool, user.id)
     },
+    verification: { storeIdentifier: "hashed" },
     emailVerification: { sendOnSignUp: false, sendOnSignIn: false },
     user: {
       additionalFields: {

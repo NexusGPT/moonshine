@@ -17,72 +17,35 @@ import type { Queryable, Rows } from "../../db/database.ts";
 import { insertRecord, newId, change, refuse } from "./write.ts";
 import { OWN_TEAM_ONLY } from "./scope.ts";
 import { IDENTITY_KIND } from "../../db/index.ts";
-import { faultOf } from "../../db/database.ts";
 import { PENDING_KIND, CODE_DAYS, issueInvitationCode } from "../../identity/invitations.ts";
-import { productName, loadSettings } from "../../../settings/load.ts";
+import { sendOwn, type SendDeps } from "../../identity/own-mail.ts";
+import { productName } from "../../../settings/load.ts";
 
 export const ALREADY_INVITED = "This e-mail is already invited.";
 const alreadyMember = () =>
   `The person with this e-mail is already a member of ${productName()}. To move them to your team, ask their team lead to remove them first.`;
 
-/* The invitation e-mail. With the e-mail connector of the settings off (connectors/email/off), nothing is sent and the
-   answer is as it always was: once = { code, days }. With another e-mail connector, once the invitation is committed,
-   the invited address gets one e-mail with the code and the app's own address (identity/gate.ts appOrigins: the
-   server's setting, never a request's), and once.mail says "sent" or "failed". A failed send leaves the invitation as
-   it is. No log line holds the code, the address or the text: a failure logs its error word only. */
-export function invitationMail({
-  code,
-  days,
-  product,
-  address
-}: {
-  code: string;
-  days: number;
-  product: string;
-  address: string;
-}) {
-  return {
-    subject: `Your invitation to ${product}`,
-    text: [
-      `You are invited to ${product}.`,
-      "",
-      `Your one-time code: ${code}`,
-      `It works once, for ${days} days.`,
-      "",
-      `Sign up at ${address}/ with this e-mail address and type the code.`,
-      "If you did not expect this e-mail, you can ignore it."
-    ].join("\n")
-  };
-}
-
-/** What a test hands in: the e-mail connector in use and the environment (else the settings' and the process'). */
-export type SendDeps = {
-  email?: {
-    name: string;
-    connector: { send: (mail: { to: string; subject: string; text: string }) => Promise<unknown> };
-  } | null;
-  env?: NodeJS.ProcessEnv;
-};
 export type Once = { code: string; days: number; mail?: string };
-async function sendInvitation(email: string, once: Once, deps: SendDeps = {}) {
-  try {
-    const { currentConnectors } = await import("../../../connectors/registry.ts");
-    const { appOrigins } = await import("../../identity/gate.ts");
-    const c = deps.email ?? (await currentConnectors(loadSettings())).email;
-    if (!c || c.name === "off") return null;
-    const address = appOrigins(deps.env ?? process.env)[0];
-    if (!address) throw Object.assign(new Error("no address"), { code: "no-address" });
-    await c.connector.send({
-      to: email,
-      ...invitationMail({ code: once.code, days: once.days, product: productName(), address })
-    });
-    return "sent";
-  } catch (e) {
-    const fault = faultOf(e);
-    console.error(`[app:team] add-member: the invitation e-mail was not sent: ${fault.code ?? fault.name ?? "error"}`);
-    return "failed";
-  }
-}
+/* With an e-mail service connected, the invited address gets one e-mail with the code once the invitation is committed, and
+   once.mail says "sent" or "failed"; a failed send leaves the invitation as it is. With none, once = { code, days }. */
+const sendInvitation = (email: string, { code, days }: Once, deps?: SendDeps) =>
+  sendOwn(
+    email,
+    (address, product) => ({
+      subject: `Your invitation to ${product}`,
+      text: [
+        `You are invited to ${product}.`,
+        "",
+        `Your one-time code: ${code}`,
+        `It works once, for ${days} days.`,
+        "",
+        `Sign up at ${address}/ with this e-mail address and type the code.`,
+        "If you did not expect this e-mail, you can ignore it."
+      ].join("\n")
+    }),
+    "[app:team] add-member: the invitation e-mail",
+    deps
+  );
 
 /* The answer of an invitation, with the e-mail sent after the commit (once.mail set then: the route passes the same once). */
 const mailed = <O extends { once: Once }>(out: O, email: string, deps?: SendDeps) => ({

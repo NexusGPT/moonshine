@@ -113,6 +113,14 @@ function Changes({ m }: { m: MemberRow }) {
           data-ta-role={m.d.id}
         />
       ) : null}
+      {can.reset ? (
+        <Button
+          variant="secondary"
+          label="Reset password"
+          onClick={() => set({ ask: { m: who, ask: "reset", busy: false } })}
+          data-ta-reset={m.d.id}
+        />
+      ) : null}
       {out ? (
         <Button
           variant="secondary"
@@ -236,7 +244,7 @@ export function Question() {
       title={q.title}
       description={q.text}
       actionLabel={q.does}
-      actionVariant={ask.ask === "role" ? "primary" : "destructive"}
+      actionVariant={ask.ask === "role" || ask.ask === "reset" ? "primary" : "destructive"}
       isActionLoading={ask.busy}
       onAction={change}
       onOpenChange={open => open || set({ ask: null })}
