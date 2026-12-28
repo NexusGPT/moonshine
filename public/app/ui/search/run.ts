@@ -176,10 +176,16 @@ export function run(K: App) {
     kg: string[][] | null = null;
   if (w === "boolean") ({ fields, kg } = booleanFields(M.bool));
   else if (w === "similar") fields = spFields(X, spSaveUse(K, spS(K)));
-  else
+  else {
     for (const g of X.groups)
       if (g.inc.length || g.exc.length)
         fields[g.id] = { inc: [...g.inc], exc: [...g.exc], range: g.range ? [...g.range] : null };
+    /* the groups of the need while their words stand; a word added since is a group of its own (searches/facts.ts groups) */
+    const standing = (X.groups.find(g => g.id === "key")?.groups ?? [])
+      .map(ws => ws.filter(w => fields.key?.inc.includes(w)))
+      .filter(ws => ws.length);
+    if (standing.length) kg = standing;
+  }
   const sim = w === "similar" ? SPU.last[spKey()] : null;
   M.read = {
     text: w === "boolean" ? M.bool : "",

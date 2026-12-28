@@ -2,6 +2,7 @@
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { R, data, sc } from "./base.ts";
 import { noContact } from "./crm.ts";
+import { fitHere } from "./need-add.ts";
 import { best, rankOf } from "./own.ts";
 import { nm } from "./person.ts";
 import { RD, RDH } from "./reads.ts";
@@ -33,7 +34,8 @@ export function rowsOf(K: App, S: SearchRec) {
     Number(nm(p)),
     mustRankOf(K, p),
     -Number(!!p.bo?.overdue),
-    -(sc(K, p) || 0)
+    -(sc(K, p) || 0),
+    -(fitHere(K, S, p)?.score ?? -1)
   ];
   const at = new Map(rows.map(p => [p, first(p)] as const)),
     of = (p: Person) => at.get(p) ?? [];

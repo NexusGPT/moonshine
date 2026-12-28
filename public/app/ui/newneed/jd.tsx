@@ -180,7 +180,10 @@ function Found({ X, light }: { X: Needs; light: (field: string) => void }) {
   const text = S.jd.trim(),
     noAi = X.real ? nothingConnected("ai-steps") : null;
   /* found or not, never a value: a reading by the AI decides the fields it covers */
-  const all = found(X, S.jd).map(f => ({ ...f, has: S.fpres?.[f.id] ?? f.values.length > 0 })),
+  const all = found(X, S.jd)
+      .map(f => ({ ...f, has: S.fpres?.[f.id] ?? f.values.length > 0 }))
+      /* the client was picked in the step before: a text that does not name them misses nothing */
+      .filter(f => f.has || f.id !== "client"),
     missing = all.filter(f => !f.has && f.add);
   return (
     <section data-s-found="">

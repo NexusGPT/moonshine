@@ -596,6 +596,9 @@ test("the error codes: too_many_running waits Retry-After; a 500 is sent once mo
   });
   assert.equal(S.calls.length, 1);
   S.script.push({ status: 401, file: "error-401.json" });
+  S.script.push({ status: 401, file: "error-401.json" });
+  const revoked = await c.search({ sections: {}, keywords: "planner" }).catch(x => x);
+  assert.match(failOf(revoked).message, /its key: it is wrong or revoked.* Connections/);
   const t = await c.connect.test({ key: KEY.replace("5512", "0000") });
   assert.equal(t.state, "failed");
   assert.match(t.reason, /wrong or revoked/);

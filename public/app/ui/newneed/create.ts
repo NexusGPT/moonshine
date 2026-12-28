@@ -81,6 +81,9 @@ function firstSearch(X: Needs, n: Need) {
       g.exc = [...(v.exc || [])];
       /* no top: the end of the field's scale, as the field itself keeps it */
       g.range = v.range ? [v.range[0] ?? g.min ?? 0, v.range[1] ?? g.max ?? 0] : null;
+      /* what "all of these" said here stands for every later search of the need */
+      if (g.id === "key") g.groups = read.kg ?? undefined;
+      if (g.id === "lang") g.oi = S.srch?.anyLanguage ? 0 : g.opt?.indexOf("All of these");
     }
   const draft = draftAt(X),
     at = draft < 0 ? X.searches.length : draft,

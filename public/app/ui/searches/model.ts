@@ -1,6 +1,5 @@
 import type { App, Person, Search, SearchFieldState, SearchRec } from "../../../../src/screen-types.ts";
 import { storedRun } from "../need-dates.ts";
-import { O01NEEDPPL } from "../screen-need.ts";
 import { HELD, PDL, PRIV, RUNS, ST, again, data, shown, str, svcId } from "./base.ts";
 import { askedOf } from "../search-asked.ts";
 import { peopleOf } from "./crm.ts";
@@ -8,7 +7,7 @@ import { offOf } from "./keywords.ts";
 import { load } from "./own.ts";
 import { matchApp } from "./in-app.ts";
 import { critFrom, critSig, decideAll, moveOut, put, savePdl } from "./keep.ts";
-import { heldIn, heldOf, inRun, needOfS, runToNeed } from "./need-add.ts";
+import { countNew, inRuns, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { readSentence } from "./read-sentence.ts";
 import { readSched, schedOf, schedText, timeWords } from "./schedule.ts";
@@ -262,25 +261,8 @@ export function model(K: App) {
         s.pdl = { n: s.found, total: s.pool };
         s.takeRun = rp;
       }
-      s.isNew = p => {
-        const n = needOfS(K, s);
-        return (
-          !!n &&
-          !!O01NEEDPPL &&
-          typeof O01NEEDPPL.isNew === "function" &&
-          heldIn(K, n, p) &&
-          O01NEEDPPL.isNew(n, heldOf(K, p))
-        );
-      };
+      countNew(K, s);
       s.foundAt = () => timeWords(storedRun(it) || "Earlier");
-      Object.defineProperty(s, "fresh", {
-        configurable: true,
-        enumerable: true,
-        get: () => s.people.filter(p => s.isNew(p)).length,
-        set: v => {
-          Object.defineProperty(s, "fresh", { value: v, writable: true, configurable: true, enumerable: true });
-        }
-      });
     }
     /* a people search with no list of its own whose people the page holds as found people: those the first run of a new need put in it (runIn,
      n.added names the run), or with no run those whose record names the search (x.found); they are its people, found is their
@@ -293,7 +275,8 @@ export function model(K: App) {
       (!s.run || it.runIn === true)
     ) {
       const nm0 = str(it.name || s.name),
-        own = K.P.filter(p => p?.xf && (s.run ? inRun(X, it.need, s.run.id, p) : nm0 && str(p.search) === nm0));
+        runs = [...(s.runPrev ?? []), s.run?.id ?? ""],
+        own = K.P.filter(p => p?.xf && (s.run ? inRuns(X, it.need, runs, p) : nm0 && str(p.search) === nm0));
       if (own.length) {
         s.people = own;
         s.found = own.length;
@@ -303,19 +286,8 @@ export function model(K: App) {
           const at = own.map(p => Date.parse(p.foundAt || "")).filter(Number.isFinite);
           if (!it.last && at.length) s.last = new Date(Math.max(...at)).toISOString();
         } /* its last run: when it found its people */
-        s.isNew = p => {
-          const n = needOfS(K, s);
-          return !!n && heldIn(K, n, p) && O01NEEDPPL.step(n, p) === 0;
-        };
+        countNew(K, s);
         s.foundAt = p => (p?.foundAt ? timeWords(p.foundAt) : timeWords(storedRun(it) || "Earlier"));
-        Object.defineProperty(s, "fresh", {
-          configurable: true,
-          enumerable: true,
-          get: () => s.people.filter(p => s.isNew(p)).length,
-          set: v => {
-            Object.defineProperty(s, "fresh", { value: v, writable: true, configurable: true, enumerable: true });
-          }
-        });
       }
     }
     /* asked of the CRM while there was no people search: its people stay beside those the people search finds */

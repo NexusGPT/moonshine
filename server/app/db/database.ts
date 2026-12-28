@@ -39,8 +39,15 @@ const UNAVAILABLE_NODE = new Set([
 /** The fields a caught value may carry (a Node or Postgres error, a DatabaseError, or anything thrown). */
 export const faultOf = (
   e: unknown
-): { name?: string; message?: string; stack?: string; code?: string; pgCode?: string | null; cause?: unknown } =>
-  typeof e === "object" && e !== null ? e : {};
+): {
+  name?: string;
+  message?: string;
+  stack?: string;
+  code?: string;
+  refusal?: string;
+  pgCode?: string | null;
+  cause?: unknown;
+} => (typeof e === "object" && e !== null ? e : {});
 const isUnavailable = (e: ReturnType<typeof faultOf>) =>
   UNAVAILABLE_NODE.has(e.code ?? "") ||
   /^08|^57P|^53300$/.test(String(e.code ?? "")) ||

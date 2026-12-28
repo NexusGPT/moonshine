@@ -58,7 +58,7 @@ export function runNow(K: App, i: number) {
   }
   if (R.sel == null) openAt(i);
   R.person = null;
-  startRun(K, i, 0);
+  startRun(K, i);
   askPDL(K, i);
   again(K);
 }
@@ -84,7 +84,7 @@ export function newRun(K: App, notShown = false) {
   if (!S || R.sel == null || S.o01skGo) return;
   Object.assign(S, { runKey: "", pdlMiss: null });
   put(K, S, ["runKey", "pdlMiss"]);
-  startRun(K, R.sel, 0);
+  startRun(K, R.sel);
   askPDL(K, R.sel, false, undefined, notShown);
   again(K);
 }
@@ -93,7 +93,7 @@ export function readMore(K: App) {
   const S = openOne(K);
   if (!S || R.sel == null || isGoing(S, R.sel)) return;
   R.person = null;
-  startRun(K, R.sel, S.people.length);
+  startRun(K, R.sel);
   askPDL(K, R.sel, true);
   again(K);
 }

@@ -1,6 +1,6 @@
 import type { App } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
-import { R, again, clock, shown, still } from "./base.ts";
+import { R, again, clock, pl, shown, still } from "./base.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
 import { inNeed } from "./need-add.ts";
@@ -16,16 +16,18 @@ export function stopTimer() {
     TIMER = null;
   }
 }
-export function startRun(K: App, i: number, read?: number) {
+/** the read-out of a run starts after the people the search holds: they stay in view, and the new ones join them */
+export function startRun(K: App, i: number, from?: number) {
   const M = model(K),
-    S = M.L[i];
+    S = M.L[i],
+    read = from ?? (M.real ? S.people.length : 0);
   stopTimer();
   if (closed(S)) {
     /* askPDL asks for a run that was started here only */
     R.run = null;
     return;
   }
-  R.run = { s: i, read: read || 0, tot: S.k === "e" ? 7 : Math.max(1, S.people.length) };
+  R.run = { s: i, read, held: from == null ? read : 0, tot: S.k === "e" ? 7 : Math.max(1, S.people.length) };
   if (S.k === "e") {
     S.people = M.top.slice(0, R.run.tot);
     S.found = R.run.tot;
@@ -40,7 +42,7 @@ export function startRun(K: App, i: number, read?: number) {
   }
   if (still()) return;
   /* the read-out's start is kept with the search: a page opened again while it goes on takes it up at its place (readOn) */
-  S.readAt = Date.now() - (read || 0) * READ_MS;
+  S.readAt = Date.now() - read * READ_MS;
   put(K, S, ["readAt"]);
   TIMER = setInterval(() => {
     if (!R.run || (K.state() === "loaded" && R.sel == null)) {
@@ -60,11 +62,9 @@ export function startRun(K: App, i: number, read?: number) {
       T.readAt = 0;
       put(K, T, ["last", "found", "readAt"]);
       const nIn = T.people.filter(p => inNeed(K, p)).length;
-      T.fresh = nT - nIn;
+      if (!M.real) T.fresh = nT - nIn;
       put(K, T, ["fresh"]);
-      K.toast(
-        `Run done: ${nT} ${nT === 1 ? "person" : "people"} read, ${nT - nIn} new, ${nIn} already at ${APPWORDS.stage(1)}`
-      );
+      K.toast(`Run done: ${T.fresh} new, ${pl(nT, "person", "people")} in this search, ${nIn} at ${APPWORDS.stage(1)}`);
     }
     if (shown()) again(K);
   }, READ_MS);

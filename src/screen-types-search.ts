@@ -108,6 +108,8 @@ export interface SearchMiss {
   bs?: boolean;
   calls?: number;
   max?: number;
+  /** the people it was told to leave out: its need, or it, holds them */
+  held?: number;
 }
 
 /** The widen actions of a search and what they found. */

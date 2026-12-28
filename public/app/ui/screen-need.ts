@@ -90,7 +90,7 @@ import { APP } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
+import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, searchIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { stepSince } from "./replies-waiting.ts";
@@ -292,12 +292,11 @@ function build() {
       none: !s.state
     };
   };
+  /** a run again takes only who is new, so a search found no fewer than the people it brought */
   const foundOfS = (s: Search) => {
-    const r = s && s.run && typeof s.run === "object" ? s.run : null;
-    if (r && r.taken != null && r.taken !== "" && Number.isFinite(+r.taken)) return +r.taken;
-    if (r && typeof r.total === "number" && Number.isFinite(r.total)) return r.total;
-    const K = APP;
-    return K && s ? peopleOfSearch(K, data(K), s) : 0;
+    const r = s && s.run && typeof s.run === "object" ? s.run : null,
+      said = [r?.taken, r?.total].find(v => v != null && v !== "" && Number.isFinite(+v));
+    return Math.max(Number(said) || 0, APP && s ? peopleOfSearch(APP, data(APP), s) : 0);
   };
   const stopRun = (s: Search | null | undefined) => {
     if (!s) return;
@@ -854,7 +853,7 @@ function build() {
      record names a search of this need with no run and no list of its own, as the Searches screen counts it (searches/model.ts) */
   const newIn = (K: App, n: Need, p: Person) => {
     const a = addedOf(n, p);
-    if (!a || typeof a !== "object" || stepN(K, n, p) !== 0) return false;
+    if (!a || typeof a !== "object" || stepN(K, n, p) !== 0 || skipN(K, n, p, keyN(n))) return false;
     const X = data(K),
       L = X.searches || [];
     if (a.run) {
@@ -1697,10 +1696,9 @@ function build() {
     const sk = mm.filter(p => skipOf(K, p)),
       r = mm.filter(p => !skipOf(K, p));
     const fg = new Map();
-    if (ok) {
-      r.forEach(p => fg.set(p, mustRankOf(K, p)));
-      r.sort((a, b) => fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0));
-    }
+    if (ok) r.forEach(p => fg.set(p, mustRankOf(K, p)));
+    /* people of one score, or of none yet, stand by what the people search said of them */
+    r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || byFit(n, a, b));
     const pos = new Map(r.map((p, i) => [p, i])),
       lp = new Map();
     r.filter((p, i) => i % 3 !== 1).forEach((p, i) => lp.set(p, i));
@@ -1777,6 +1775,7 @@ function build() {
         group: true,
         v: p => String(job(p).company || "").trim()
       },
+      ...fitCol(mine(APP), p => fitIn(X.open, p)),
       { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 196 : 84, t: "num", v: p => X.scoreOf(p) },
       ...M.crit.map(
         (c): Col<Person> => ({
@@ -2146,31 +2145,26 @@ function build() {
   };
   /* A search line counts the people of the need's own list, the list the People tab, the six counters and the side bar count:
      a stored figure of the search (s.found, s.fresh) is never shown as people, so a search whose people are not in this mode's list says 0 people. */
-  const srcOfP = (K: App, X: Needs, p: Person) =>
+  const srcOfP = (K: App, X: Needs, p: Person, n = X.open) =>
     REAL()
       ? p.src === "crm" || p.bo
         ? { name: "CRM", ic: "database" }
-        : X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
+        : searchIn(n, p, X.searches) ||
+          X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
       : X.searches[(rankOf(K).pos.get(p) || 0) % 3 === 1 ? 1 : 0];
   function SN(s: Search | { name: string; ic: string }): string;
   function SN(s: null | undefined): null | undefined;
   function SN(s: Search | { name: string; ic: string } | null | undefined) {
     return O01SNAME ? O01SNAME(s) : s && s.name;
   } /* the name a stored search shows (data.ts O01SNAME) */
-  const srcIs = (nm: string, s: Search) => nm === s.name || (nm === "CRM" && s.name === "CRM");
-  const peopleOfSearch = (K: App, X: Needs, s: Search) =>
-    s ? ranked(K).filter((p: Person) => srcIs(srcOfP(K, X, p).name, s)).length : 0;
-  /* r12: the same count for a need that is not open (its list of people, the sample's every-third-person-in-CRM in list order), and the two for
-     New search's list "Searches of this need" (screen.ts): O01NEEDSRCH.of(n), .people(n, s) */
-  /* lane need-people (M2): the people of a need that is not open come from the one function (by identity, the added ones and removals read), the same list as its People tab */
-  const peopleOfSearchN = (K: App, X: Needs, n: Need, s: Search) => {
-    if (!s || !n) return 0;
-    if (n === X.open) return peopleOfSearch(K, X, s);
-    const NP = needPeople(K, n);
-    const L = REAL() ? NP.people : NP.all;
-    return REAL()
-      ? L.filter((p: Person) => srcIs(srcOfP(K, X, p).name, s)).length
-      : L.filter((p: Person, j: number) => X.searches[j % 3 === 1 ? 1 : 0] === s).length;
+  /** how many people of a need a search brought: the list its People tab shows, for one that is not open too (New search asks it through O01NEEDSRCH) */
+  const peopleOfSearch = (K: App, X: Needs, s: Search, n = X.open) => {
+    const list = n === X.open ? null : needPeople(K, n);
+    if (list && !REAL()) return list.all.filter((_, j) => X.searches[j % 3 === 1 ? 1 : 0] === s).length;
+    return (list?.people ?? ranked(K)).filter((p: Person) => {
+      const from = srcOfP(K, X, p, n);
+      return from === s || (from.name === "CRM" && s.name === "CRM");
+    }).length;
   };
   O01NEEDSRCH = {
     of: (n: Need) => {
@@ -2179,7 +2173,7 @@ function build() {
     },
     people: (n: Need, s: Search) => {
       const K = APP;
-      return K ? peopleOfSearchN(K, data(K), n, s) : 0;
+      return K && n && s ? peopleOfSearch(K, data(K), s, n) : 0;
     }
   };
   /** no person and no search yet */

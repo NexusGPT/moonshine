@@ -10,7 +10,8 @@ import { AddToSequence } from "../sequences/pick.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
 import type { Reason } from "../reason.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
-import { Past, pastOf } from "../searches/person.tsx";
+import { fitIn } from "../need-people.ts";
+import { Fit, Past, pastOf } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
 import { NoContact, Pill, StepPill } from "../table/cells.tsx";
 import { plural } from "../words.ts";
@@ -233,6 +234,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       <div className="nd-sidebody">
         <DoNotWrite K={K} p={p} />
         {P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
+        <Fit fit={fitIn(P.data(K).open, p)} />
         {P.data(K).model.crit.length ? (
           <>
             <h3>Assessment criteria</h3>

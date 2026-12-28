@@ -350,7 +350,7 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
   };
   await step("J39#9", async () => {
     const msg =
-      "J39: expected: the people of a need's first search keep their profile address, one kept without it gets it, and a second search doubles nobody";
+      "J39: expected: the people of a need's first search keep their profile address, one kept without it gets it, and a second search pays for nobody again and doubles nobody";
     expect(await linksKept(), msg).toEqual([null]);
     await page.goto(at("o01-newneed"));
     await page.getByPlaceholder("Type the client's name").fill("Talmerei");
@@ -372,7 +372,12 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
     await page.getByRole("button", { name: "Run search" }).click();
     await page.getByRole("button", { name: /Run the search/ }).click();
-    await expect(page.locator("#view"), msg).toContainText(`${ALL} people found`);
+    /* the two planted above stand under ids the page never writes, so only they are found again */
+    const planted = [FOUND.id, ADDED.id];
+    await expect(page.locator("#view"), msg).toContainText(`${planted.length} kept`);
+    const { body } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
+      heldIds = [...PAGE.results, ...recorded("search-more.json").results].map((r: { id: string }) => r.id);
+    expect(body, msg).toMatchObject({ exclude_person_ids: heldIds.filter(id => !planted.includes(id)) });
     await page.goto(at("o01-need&tab=people"));
     await expect(rows, msg).toHaveCount(ALL);
     await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(ALL));

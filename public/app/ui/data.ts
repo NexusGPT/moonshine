@@ -1571,7 +1571,7 @@ export function start() {
      mode starts from the fields as written (G0); any other need starts with none. X.groups is the owner's set of the screen in view: New search
      reads X.sgFor (the need it was opened for, or null), the need page and the criteria page the open need, any other screen the general set. */
     const GA = X.groups,
-      GV = ["inc", "exc", "range", "expr", "pin", "oi", "prof"] as const,
+      GV = ["inc", "exc", "range", "expr", "pin", "oi", "prof", "groups"] as const,
       GC: WeakMap<Need, SearchField[]> = new WeakMap();
     const sgShared = (n: Need | null) => !n || (!REAL && n.i === 0);
     const sgOwn = (n: Need | null): n is Need => !!n && !sgShared(n);
@@ -1606,7 +1606,7 @@ export function start() {
                 v = s[g.id];
               if (v && k in v) return v[k];
               if (k === "inc" || k === "exc") return ((s[g.id] = v || {})[k] = []);
-              return k === "range" ? null : k === "expr" || k === "pin" ? undefined : g[k];
+              return k === "range" ? null : ["expr", "pin", "groups"].includes(k) ? undefined : g[k];
             },
             set(x) {
               const s = sgOf(n);
