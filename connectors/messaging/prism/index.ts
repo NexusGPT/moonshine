@@ -25,6 +25,7 @@
                                      the list of this key's team only (list: the fingerprint of the key this send used, as listOf()
                                      names it); an entry already there answers as it is. It sends nothing, so it
                                      goes with real sending off. Nothing here takes anyone off the list.
+     allowAgain({ person })       -> { state }: off that list again (DELETE /opt-outs/{id}); kept when their own reply put them there
      listOf()                      -> { id }: the list optOut() writes to now: the first 12 hex characters of the key's sha256, never
                                      the key; no request. Another key (test to live, another team) is another list.
      connectedWith() and repliedSince() are not offered: the service runs a campaign's acceptance waits and its reply
@@ -263,6 +264,19 @@ export default function create({
     return id;
   }
 
+  /** The do-not-contact entry of a person, made when there is none. */
+  async function addOptOut(person: string, key: string) {
+    if (!filled(person) || !PROFILE.test(person.trim()))
+      throw new ConnectorError(
+        "invalid",
+        "a do-not-contact entry names a LinkedIn profile address (linkedin.com/in/...)"
+      );
+    const r = Made.parse(await call("POST", "/opt-outs", { person: person.trim() }, { key }));
+    if (!filled(r.id))
+      throw new ConnectorError("unavailable", "the messaging service answered the do-not-contact entry without an id");
+    return { id: r.id, source: r.source };
+  }
+
   async function accountState(id: string, type: unknown) {
     let status: unknown = "disconnected";
     if (type !== "account.disconnected")
@@ -465,21 +479,26 @@ export default function create({
     /* the person on the team's own do-not-contact list (POST /opt-outs, kept per customer team): an entry already there answers as it
        is, so asking again is safe; it sends nothing, so it is not behind the live switch. Only a LinkedIn profile address is asked. */
     async optOut({ person }) {
-      if (!filled(person) || !PROFILE.test(person.trim()))
-        throw new ConnectorError(
-          "invalid",
-          "a do-not-contact entry names a LinkedIn profile address (linkedin.com/in/...)"
-        );
       /* the key is read once for this send, so the list it names is the one the entry went to, even if the key changes meanwhile */
       const k = await keyNow();
       if (!k) throw new ConnectorError("not-connected", NO_KEY);
-      const r = Made.parse(await call("POST", "/opt-outs", { person: person.trim() }, { key: k }));
-      if (!filled(r.id))
-        throw new ConnectorError(
-          "unavailable",
-          "the messaging service answered the do-not-contact entry without an id"
-        );
-      return { id: r.id, list: listId(k) };
+      return { id: (await addOptOut(person, k)).id, list: listId(k) };
+    },
+
+    /* off that list again (DELETE /opt-outs/{id}). The entry's id comes from asking for the entry once more, which answers the one
+       there; the service never lifts an entry the person's own reply made (source "reply", or 409 when the reply came meanwhile) */
+    async allowAgain({ person }) {
+      const k = await keyNow();
+      if (!k) throw new ConnectorError("not-connected", NO_KEY);
+      const entry = await addOptOut(person, k);
+      if (entry.source === "reply") return { state: "kept" };
+      try {
+        await call("DELETE", `/opt-outs/${enc(entry.id)}`, undefined, { key: k });
+      } catch (e) {
+        if (codeOf(e) === "refused") return { state: "kept" };
+        if (codeOf(e) !== "not-found") throw e;
+      }
+      return { state: "allowed" };
     },
 
     /* the list optOut() writes to: the key's team's, named by a fingerprint of the key (never the key); no request */

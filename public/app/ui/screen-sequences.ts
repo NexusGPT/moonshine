@@ -2,7 +2,7 @@
    paid message, e-mail), and this file holds the list, what is open, each rule and what each control does. sequences/sequences.tsx
    draws it. In sample mode the first sequence runs on the need of the data with its ten people; the others are invented, and so
    are the ready sequences (sequences/ready.ts). The overview's figures are x.sequences' own (sequence-figures.ts). */
-import type { App, Member, Person, Position } from "../../../src/screen-types.ts";
+import type { App, Member, Need, Person, Position } from "../../../src/screen-types.ts";
 import type { Step } from "./sequences/ready.ts";
 import type { Run, Runs, Seq, SeqDoc, Where } from "./sequences/types.ts";
 import { AppStore } from "./store.ts";
@@ -21,7 +21,7 @@ import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
 import { firstDoc, sampleOf } from "./sequences/sample.ts";
-import { joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
+import { draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
 import { ownerIn } from "./sequences/owner.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
@@ -69,13 +69,14 @@ function model() {
     return shared.O01(K);
   };
 
-  const { campaigns, kinds, locked, FIRST, LOCKED, fit } = campaignRules(APPSERVICE, CH),
+  const { campaigns, kinds, locked, FIRST, LOCKED, fit, offers } = campaignRules(APPSERVICE, CH),
     times = sendingTimes(APPSENDING, APPSERVICE, () => new Date()),
     { plan, dueDay, goesAt, clock, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
     { waitsFor, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote } = linesOf(
       campaigns,
       times,
-      () => Q.D.runs
+      () => Q.D.runs,
+      s => needOf(APP, s)?.state
     );
 
   /* ---------- the sample's own sequences ---------- */
@@ -269,7 +270,7 @@ function model() {
   const sender = (K: App, s: Seq) => ownerIn(s, me(K), AppStore.me()?.userId, O01TEAM.ofUser);
   const owners = (K: App, s: Seq) => (data(K).real ? [sender(K, s)] : s.own.map(i => member(K, i)).filter(Boolean));
   const ownerOf = (K: App, s: Seq, p: Person) => owners(K, s)[K.idx(p) % s.own.length] ?? sender(K, s);
-  const needOf = (K: App, s: Seq) => (s.need == null ? null : data(K).needs[s.need]);
+  const needOf = (K: App, s: Pick<Seq, "need">) => (s.need == null ? null : data(K).needs[s.need]);
   /** a sequence whose need is closed stays in the list with the Needs page's own words; it leaves the figures of the running
    *  sequences, and nothing on it adds people or starts it again */
   const needClosed = (K: App, s: Seq) => {
@@ -517,8 +518,6 @@ function model() {
     Q.seqs = shownOf(Q.D.list);
     return s;
   }
-  const made = (s: Seq) =>
-    `Draft made from ${s.ready === "blank" ? "a blank start" : s.ready}. Check each step, then add people`;
   /** opens New sequence; `pick` is what the empty screen offers: a ready one, or "blank" */
   const startNew = (K: App, pick = "r1") =>
     set(K, { over: "new", ...(pick === "blank" ? { way: "blank", pick: "" } : { way: "ready", pick }) });
@@ -528,7 +527,8 @@ function model() {
   const offered = (K: App, s: Seq) => {
     const n = needOf(K, s),
       of = new Set(n ? O01NEEDPPL.of(n).people : []);
-    return offeredOf(K.P, n, (need, p) => (of.has(p) ? O01NEEDPPL.step(need, p) : undefined), data(K).canContact);
+    const at = (x: Need, p: Person) => (O01NEEDPPL.out(x, p) ? -1 : of.has(p) ? O01NEEDPPL.step(x, p) : undefined);
+    return offeredOf(K.P, n, at, data(K).canContact);
   };
   /** ticked at first: only those already selected for the need of the sequence, never the whole pool */
   const tickSelected = (K: App, s: Seq) =>
@@ -786,7 +786,7 @@ function model() {
     use(K: App) {
       const s = make(K);
       save();
-      K.toast(made(s));
+      K.toast(draftSaid(s));
       set(K, { sel: s.id, mode: "open", over: "", tab: "steps", name: "" });
     }
   };
@@ -859,7 +859,7 @@ function model() {
     Q,
     CH,
     VARS,
-    READY,
+    READY: offers(READY),
     LANGS,
     FILTERS,
     LOCKED,

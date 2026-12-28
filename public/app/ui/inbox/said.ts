@@ -2,6 +2,7 @@
 import type { App } from "../../../../src/screen-types.ts";
 import type { Who } from "../inbox-team.ts";
 import type { Channel, Entry, Thread } from "./types.ts";
+import { refusedNow } from "../do-not-write.ts";
 import { APPSERVICE } from "../words.ts";
 import { dayTime } from "../last-contact.ts";
 import { asleep, whenIn } from "./times.ts";
@@ -46,6 +47,7 @@ export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => (
       since = theirs < 0 ? "" : ` since ${ms[theirs].at} ${whenIn(dayOf(t, theirs))}`.trimEnd(),
       out: string[] = [],
       reply = c.replies?.at(-1);
+    if (refusedNow(K.P[t.p])) out.push("Asked not to be written to again.");
     if (c.archived) out.push("Archived.");
     else if (c.status === "done") out.push("Marked done.");
     else if (c.status === "declined") out.push("Not now. Nothing was sent.");

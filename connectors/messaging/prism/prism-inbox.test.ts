@@ -159,6 +159,41 @@ test("optOut: an address that is not a LinkedIn profile is refused with no reque
   await assert.rejects(keyless.optOut({ person: TO }), { code: "not-connected" });
 });
 
+test("allowAgain: a person the team put on the list comes off it; one who asked it in a reply stays, whatever the team lifts", async () => {
+  const entry = (source: string) => [
+    200,
+    { id: "opt_1", person: "ines-vandaal-invented", source, created_at: "2026-12-21T10:00:00.000Z" }
+  ];
+  const asked = () => calls.map(c => `${c.method} ${c.path}`);
+  routes({
+    "POST /opt-outs": () => entry("manual"),
+    "DELETE /opt-outs/opt_1": () => [200, { id: "opt_1", deleted: true }]
+  });
+  const out = await live().allowAgain({ person: TO });
+  assert.deepEqual(out, { state: "allowed" });
+  assert.ok(contract.functions.allowAgain.output.safeParse(out).success);
+  assert.deepEqual(asked(), ["POST /opt-outs", "DELETE /opt-outs/opt_1"]);
+  calls.length = 0;
+  routes({ "POST /opt-outs": () => entry("reply") });
+  assert.deepEqual(await live().allowAgain({ person: TO }), { state: "kept" });
+  assert.deepEqual(asked(), ["POST /opt-outs"], "the service never lifts their own words: it is not asked to");
+  routes({
+    "POST /opt-outs": () => entry("manual"),
+    "DELETE /opt-outs/opt_1": () => [409, { error: { code: "recipient_asked_to_stop", message: "they asked" } }]
+  });
+  assert.deepEqual(await live().allowAgain({ person: TO }), { state: "kept" }, "they asked it meanwhile");
+  routes({
+    "POST /opt-outs": () => entry("manual"),
+    "DELETE /opt-outs/opt_1": () => [404, { error: { code: "not_found", message: "gone" } }]
+  });
+  assert.deepEqual(await live().allowAgain({ person: TO }), { state: "allowed" }, "gone already");
+  routes({
+    "POST /opt-outs": () => entry("manual"),
+    "DELETE /opt-outs/opt_1": () => [503, { error: { code: "internal_error", message: "down" } }]
+  });
+  await assert.rejects(live().allowAgain({ person: TO }), { code: "unavailable" });
+});
+
 test("listOf: the list optOut() writes to now, as a short fingerprint of the key (never the key), with no request", async () => {
   const { createHash } = await import("node:crypto");
   const a = await live().listOf();

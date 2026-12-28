@@ -7,7 +7,7 @@ import type { Database, Queryable } from "../../db/database.ts";
 import { messageOf } from "../../../connectors/errors.ts";
 import { readDoc } from "../../schedule/docs.ts";
 import { CAMPAIGN, UNSURE, save } from "../../schedule/sequence-campaigns.ts";
-import { inner, KEY, pauseSends } from "../../schedule/sequences.ts";
+import { inner, KEY, needOf, pauseSends } from "../../schedule/sequences.ts";
 
 /** How many campaigns may still be sending. */
 export async function pauseAll(db: Database) {
@@ -19,6 +19,16 @@ export async function pauseAll(db: Database) {
     name,
     load: left => loadConnector("messaging", left, { settings, db })
   });
+}
+
+/** The campaigns of the running sequences whose need does not run (paused, filled or closed on the page) are paused now. */
+export async function pauseShut(db: Queryable) {
+  const list = inner((await readDoc(db, KEY))?.value)?.list ?? [],
+    needs = inner((await readDoc(db, "x.needs"))?.value) ?? [];
+  await pauseNow(
+    db,
+    list.filter(s => s.state === "active" && needOf(s, needs).why).map(s => String(s.id))
+  );
 }
 
 /** The campaigns of these sequences are paused now: their sequences were paused, archived or taken away on the page. The sequences

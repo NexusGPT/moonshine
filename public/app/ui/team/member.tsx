@@ -204,7 +204,7 @@ export function MemberPage({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[]
           <section>
             <Title
               said="the same for the whole team"
-              end={<Button size="sm" variant="secondary" label="Change" onClick={() => CREW.tab("rules")} />}
+              end={<Button size="sm" variant="secondary" label="Open" onClick={() => CREW.tab("rules")} />}
             >
               Rules of contact
             </Title>

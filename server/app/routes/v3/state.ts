@@ -43,6 +43,8 @@ import { resolveCaller } from "../../identity/caller.ts";
 import { messageOf } from "../../../connectors/errors.ts";
 import { ensureState } from "../../crm-copy/schema.ts";
 import { productName } from "../../../settings/load.ts";
+import { REFUSALS_KEY } from "../../usecases/outreach/do-not-write.ts";
+import { isLead, rulesChange } from "../../rules/lead-only.ts";
 import { z } from "zod";
 import { bodyOf, objectOf } from "../_body.ts";
 
@@ -87,6 +89,11 @@ const loaderOnly = (ctx: StateCtx, key: string) => {
 };
 /* The key documents of the connectors (usecases/connections/connector-keys.ts): server-only, by bare key or "@server/" name. */
 export const SERVER_ONLY = Object.freeze(["connector-keys", "provider-keys"]);
+/* Read by every screen, written by the server alone: who asked not to be written to (usecases/outreach/do-not-write.ts). */
+export const SERVER_WRITES = Object.freeze([REFUSALS_KEY]);
+/* The team's document: its rules of contact are a team lead's to change (rules/lead-only.ts). */
+const TEAM_KEY = "x.team";
+const ONE = "select value, updated_at::text as at from app_state where key = $1";
 const serverOnly = (ctx: StateCtx, key: string) => {
   if (SERVER_ONLY.includes(key.replace(/^@server\//, "")))
     ctx.fail("forbidden", "the keys of the connectors stay on the server", "key");
@@ -309,6 +316,13 @@ async function putSequences(ctx: StateCtx, k: string, key: string, body: StateBo
   return undefined;
 }
 
+const NEEDS_KEY = "x.needs";
+/* The needs were saved: a messaging service that runs the sequences of one paused, filled or closed by itself is told right after. */
+const needsSaved = (db: Queryable) =>
+  import("../../usecases/connections/pause-all.ts")
+    .then(m => m.pauseShut(db))
+    .catch(e => console.error(`[app:state] a paused need did not reach the messaging service: ${messageOf(e)}`));
+
 export const routes = [
   {
     method: "GET",
@@ -335,9 +349,9 @@ export const routes = [
       loaderOnly(ctx, key);
       const pre = scopeOf(ctx);
       await ensure(ctx.db);
-      const cur = (
-        await ctx.db.query("select value, updated_at::text as at from app_state where key = $1", [rowKey(pre, key, me)])
-      ).rows[0];
+      const cur = (await ctx.db.query(ONE, [rowKey(pre, key, me)])).rows[0];
+      /* the server has written nothing yet: nobody asked, which is an answer */
+      if (!cur && SERVER_WRITES.includes(key)) return { key, value: null, at: null };
       if (!cur) ctx.fail("not-found", "no document under this key");
       return { key, value: cur.value, at: cur.at };
     }
@@ -353,6 +367,7 @@ export const routes = [
       if (!KEY.test(key))
         ctx.fail("invalid", "a key is 1 to 80 characters: a to z, 0 to 9, dot, dash, underscore", "key");
       loaderOnly(ctx, key);
+      if (SERVER_WRITES.includes(key)) ctx.fail("forbidden", "this document is written by the server only", "key");
       const pre = scopeOf(ctx);
       const body = await bodyOf(ctx, stateBodySchema);
       if (refuseOld(key, body)) {
@@ -369,6 +384,16 @@ export const routes = [
       /* the owners of the version the write is checked against: a write on another version changes nothing (409) */
       if (key === OWNED_KEY) return putSequences(ctx, rowKey(pre, key, me), key, body, me);
       const row = [rowKey(pre, key, me), JSON.stringify(body.value), me.userId ?? me.email ?? null];
+      if (key === TEAM_KEY && !pre) {
+        const old = (await ctx.db.query(ONE, [row[0]])).rows[0];
+        /* a save on another version writes nothing (409): the page reads the newer one and saves again */
+        if (
+          (body.base === undefined || body.base === (old?.at ?? null)) &&
+          rulesChange(old?.value, body.value) &&
+          !(await isLead(ctx.db, me.userId))
+        )
+          ctx.fail("forbidden", "Only a team lead changes the rules of contact", "rules");
+      }
       if (PERSONAL.includes(key) && me.email)
         await ctx.db.query(
           `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, $3)
@@ -382,6 +407,7 @@ export const routes = [
            on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by returning updated_at::text as at`,
           row
         );
+        if (key === NEEDS_KEY && !pre) needsSaved(ctx.db);
         return { ok: true, key, at: rows[0] ? rows[0].at : null };
       }
       const { rows } =
@@ -394,9 +420,11 @@ export const routes = [
               "update app_state set value = $2::jsonb, updated_at = now(), updated_by = $3 where key = $1 and updated_at::text = $4 returning updated_at::text as at",
               [...row, body.base]
             );
-      if (rows[0]) return { ok: true, key, at: rows[0].at };
-      const cur = (await ctx.db.query("select value, updated_at::text as at from app_state where key = $1", [row[0]]))
-        .rows[0];
+      if (rows[0]) {
+        if (key === NEEDS_KEY && !pre) needsSaved(ctx.db);
+        return { ok: true, key, at: rows[0].at };
+      }
+      const cur = (await ctx.db.query(ONE, [row[0]])).rows[0];
       ctx.json(409, {
         error: { code: "conflict", message: "the document changed since this page read it", field: "base" },
         current: { value: cur ? cur.value : null, at: cur ? cur.at : null }

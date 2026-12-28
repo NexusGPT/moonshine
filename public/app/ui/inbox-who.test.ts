@@ -73,6 +73,7 @@ function page(
     postReply,
     readMessages,
     readThreads,
+    refusedNow: () => false,
     sampleThreads,
     sayings,
     storedThreads,

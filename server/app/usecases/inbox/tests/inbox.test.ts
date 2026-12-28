@@ -180,7 +180,7 @@ describe("api-inbox", () => {
     assert.equal(close.code, "forbidden");
   });
 
-  it("after 3 messages with no answer the thread warns; a 'no' blocks for 6 months", async () => {
+  it("after 3 messages with no answer the thread warns; a 'no' closes it as refused", async () => {
     await addPerson(s.db, "person-zz-silent", "Paulin", "Desroches");
     await addThread(s.db, { id: "thr-zz-silent", connectionId: LENA_MAIL, personId: "person-zz-silent", owner: LENA });
     await addMessage(s.db, {
@@ -200,17 +200,9 @@ describe("api-inbox", () => {
       });
     }
     const read = async (limits: import("../limits.ts").Limits = DEFAULT_LIMITS) =>
-      (
-        await readInbox(
-          { db: s.db },
-          { memberId: LENA, now: NOW, limits, threadId: "thr-zz-silent", applicationId: null }
-        )
-      ).openThread?.contact;
-    assert.deepEqual(
-      await read(),
-      { unanswered: 2, silenceWarning: false, blockedUntil: null },
-      "2 unanswered: no warning yet"
-    );
+      (await readInbox({ db: s.db }, { memberId: LENA, limits, threadId: "thr-zz-silent", applicationId: null }))
+        .openThread?.contact;
+    assert.deepEqual(await read(), { unanswered: 2, silenceWarning: false }, "2 unanswered: no warning yet");
     await addMessage(s.db, {
       id: "m-zz-s3",
       threadId: "thr-zz-silent",
@@ -219,13 +211,9 @@ describe("api-inbox", () => {
       at: "2026-10-16T09:00:00Z",
       mode: "live"
     });
-    assert.deepEqual(
-      await read(),
-      { unanswered: 3, silenceWarning: true, blockedUntil: null },
-      "3 unanswered: the warning"
-    );
+    assert.deepEqual(await read(), { unanswered: 3, silenceWarning: true }, "3 unanswered: the warning");
     // a partner's other number changes the read (the numbers are parameters of the one statement)
-    assert.equal((await read({ silenceCount: 4, noBlockMonths: 6 }))?.silenceWarning, false);
+    assert.equal((await read({ silenceCount: 4 }))?.silenceWarning, false);
 
     // the "no": an incoming message, then the thread closed as refused
     await addPerson(s.db, "person-zz-no", "Ysaline", "Montreuil");
@@ -252,12 +240,6 @@ describe("api-inbox", () => {
     assert.deepEqual(close.changes, [
       { record: "thread", id: "thr-zz-no", field: "status", before: "open", after: "refused" }
     ]);
-    const blockedUntil = async (limits: import("../limits.ts").Limits, now = NOW) =>
-      (await readInbox({ db: s.db }, { memberId: LENA, now, limits, threadId: "thr-zz-no", applicationId: null }))
-        .openThread?.contact.blockedUntil;
-    assert.equal(await blockedUntil(DEFAULT_LIMITS), "2027-04-01T09:00:00Z", "the no + 6 months");
-    assert.equal(await blockedUntil(DEFAULT_LIMITS, "2027-04-01T09:00:01Z"), null, "6 months after the no it is over");
-    assert.equal(await blockedUntil({ silenceCount: 3, noBlockMonths: 1 }), null, "a partner's 1 month");
   });
 
   it("refuses: no person 401, bad input 400 with its field, unknown thread 404", async () => {

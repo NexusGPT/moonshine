@@ -10,6 +10,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { DoNotWrite, StopWriting } from "../do-not-write.tsx";
 import { dayTime } from "../last-contact.ts";
 import { idx, isReal, longDay, recordNo } from "../people/members.ts";
 import { ago, freeOn } from "../people/said.ts";
@@ -138,6 +139,7 @@ export function Conversations({ K, p, places }: Of & { places: Place[] }) {
   return (
     <>
       <NotRead K={K} p={p} />
+      <DoNotWrite K={K} p={p} />
       <Part
         title="Conversations"
         said={isReal(K) ? null : "sample"}
@@ -183,6 +185,11 @@ export function Conversations({ K, p, places }: Of & { places: Place[] }) {
           </p>
         )}
       </Part>
+      {isReal(K) ? (
+        <div>
+          <StopWriting K={K} p={p} />
+        </div>
+      ) : null}
     </>
   );
 }

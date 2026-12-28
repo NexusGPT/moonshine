@@ -12,7 +12,7 @@ async function inbox(ctx: Ctx) {
   const applicationId = ctx.query.get("application");
   const data = await readInbox(
     { db: ctx.db },
-    { memberId: me.member.id, now: nowIso(), limits: readLimits(), threadId, applicationId }
+    { memberId: me.member.id, limits: readLimits(), threadId, applicationId }
   );
   if (threadId && !data.openThread) return ctx.fail("not-found", "This conversation is not in your Inbox.", "thread");
   if (applicationId && !data.openApplication)

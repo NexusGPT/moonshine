@@ -1,6 +1,6 @@
 /* Use case: the Inbox feed (screen `inbox`) in ONE statement: every thread the caller may read and
    every application (applications reach every member), newest activity first, the counts per source,
-   the caller's accounts, and the open thread or application. $5 open thread id, $6 open application id. */
+   the caller's accounts, and the open thread or application. $3 open thread id, $4 open application id. */
 import type { z } from "zod";
 import type { contactStateSchema } from "../../../../src/contracts/screens/api-inbox.ts";
 import type { Rows, Queryable } from "../../db/database.ts";
@@ -58,23 +58,21 @@ select json_build_object(
   'accounts', coalesce((select json_agg(json_build_object('connectionId', c.id, 'product', c.product, 'state', c.state,
                  'lastSyncAt', ${iso("c.last_sync_at")}, 'sample', c.sample) order by c.product, c.id) from connection c where c.member_id = $1), '[]'::json),
   'openThread', (select ${openThreadJson} from vt join person p on p.id = vt.person_id left join tstat s on s.id = vt.id
-                   left join member ob on ob.id = vt.owner_member_id where vt.id = $5),
+                   left join member ob on ob.id = vt.owner_member_id where vt.id = $3),
   'openApplication', (select ${applicationJson(false)} from application a join person p on p.id = a.person_id
-                        left join member tb on tb.id = a.taken ->> 'by' where a.id = $6)
+                        left join member tb on tb.id = a.taken ->> 'by' where a.id = $4)
 ) as data`;
 
 export async function readInbox(
   { db }: { db: Queryable },
   {
     memberId,
-    now,
     limits,
     threadId,
     applicationId
   }: {
     memberId: string;
-    now: string;
-    limits: { silenceCount: number; noBlockMonths: number };
+    limits: Limits;
     threadId: string | null;
     applicationId: string | null;
   }
@@ -87,6 +85,6 @@ export async function readInbox(
       openApplication: object | null;
       [field: string]: unknown;
     };
-  }> = await db.query(INBOX_SQL, [memberId, now, limits.silenceCount, limits.noBlockMonths, threadId, applicationId]);
+  }> = await db.query(INBOX_SQL, [memberId, limits.silenceCount, threadId, applicationId]);
   return rows[0].data;
 }

@@ -37,23 +37,20 @@ export const inboxTakerSchema = z
   .object({ memberId: idSchema, name: filledTextSchema, at: isoTimeSchema.nullable() })
   .strict();
 
-/** The silence and refusal state of a thread (signed choice 7). */
+/** The silence of a thread (signed choice 7). */
 export const contactStateSchema = z
   .object({
     /** Outgoing messages since the last incoming one (or since the start). */
     unanswered: z.number().int().nonnegative(),
     /** True from `silenceCount` unanswered messages: the screen shows "No answer to <n> messages". */
-    silenceWarning: z.boolean(),
-    /** The person said no: no new message before this moment (the no + `noBlockMonths`), else null. */
-    blockedUntil: isoTimeSchema.nullable()
+    silenceWarning: z.boolean()
   })
   .strict();
 
-/** The two numbers of signed choice 7, as the read used them. */
+/** The number of signed choice 7, as the read used it. */
 export const inboxLimitsSchema = z
   .object({
-    silenceCount: z.number().int().positive(),
-    noBlockMonths: z.number().int().positive()
+    silenceCount: z.number().int().positive()
   })
   .strict();
 

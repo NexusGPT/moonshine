@@ -31,6 +31,7 @@ import { TEAM } from "../_kit/team.ts";
 import { O01LOGOS } from "./logos/index.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { foundFields } from "./found-fields.ts";
+import { refusedNow } from "./do-not-write.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { APP } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
@@ -2333,7 +2334,7 @@ export function start() {
     }
     X.hideSequences = L => (!REAL || !HIDE_SAMPLE || !Array.isArray(L) ? L : hideList(L, s => sampleSeq(s)));
     X.real = REAL;
-    X.canContact = p => !(p && p.bo && p.bo.doNotContact === true);
+    X.canContact = p => !(p && ((p.bo && p.bo.doNotContact === true) || refusedNow(p)));
     return X;
   };
   /* The icon lies over the letter tile (edge = the width of its border), hidden until it has loaded; a failed icon is
@@ -2676,14 +2677,8 @@ export function start() {
         const X = DX();
         return !!n && !!X && !!X.needOpen && !X.needOpen(n);
       },
-      label: n => {
-        const c = cl(n);
-        return c ? c.text : "";
-      },
-      tone: n => {
-        const c = cl(n);
-        return c ? c.tone : "mute";
-      }
+      label: n => cl(n)?.text ?? "",
+      tone: n => cl(n)?.tone ?? "mute"
     };
   })();
   /* Any other name, a person's own words included, shows as stored. The store is never rewritten. */

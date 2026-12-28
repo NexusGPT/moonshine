@@ -1141,9 +1141,9 @@ function build() {
     K.toast(
       on
         ? ns.length === 1
-          ? "Need paused: its searches stop"
-          : `${ns.length} needs paused: their searches stop`
-        : "Need open: its searches run again"
+          ? "Need paused: its searches and messages stop"
+          : `${ns.length} needs paused: their searches and messages stop`
+        : "Need open: both run again"
     );
   }
   /* store.ts calls this rule (AppStore.rule) when a save of the
@@ -2333,7 +2333,7 @@ function build() {
   const setState = (n: Need, on: "running" | "paused") => {
     n.state = on;
     data(APP).save("needs");
-    APP.toast(on === "paused" ? "Need paused: its searches stop" : "Need open: its searches run again");
+    APP.toast(on === "paused" ? "Need paused: its searches and messages stop" : "Need open: both run again");
     again(APP);
   };
   const stopNeed = (n: Need) => {

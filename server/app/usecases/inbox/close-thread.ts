@@ -1,5 +1,5 @@
 /* Use case: close a thread (close-thread). `refused: true` records the person's "no": status
-   `refused`, which blocks a new message to that person for SAID_NO_MONTHS after the no (outreach/block-sql.ts).
+   `refused`. What stops every later message to them is the record kept with their words (outreach/do-not-write.ts).
    Only the thread's owner, or the holder of its account, may close it. After the write: record.changed. A "no" of a person who is
    not a sample is also recorded in the do-not-contact outbox (usecases/outreach/opt-out-outbox.ts), in the same transaction as the
    status, so the two are written together or not at all; the entry stays even if the conversation is reopened. */

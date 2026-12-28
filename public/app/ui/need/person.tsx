@@ -120,7 +120,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       bar={
         <>
           {skip ? <Pill tone="mute" icon="minus" label="Skipped" /> : <StepPill v={P.STEPS[P.stepOf(p)]} />}
-          {dnc ? <NoContact /> : null}
+          {dnc ? <NoContact p={p} /> : null}
           <small className="ms-ic">
             <Icon name="map-pin" size={12} />
             {K.city(p)}
@@ -182,7 +182,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
                 onPick={s => P.addToSequence([i], s)}
                 button={{
                   isDisabled: dnc || P.stepOf(p) >= 2 || !!P.seqOf(p),
-                  "data-tip": dnc ? "Marked Do not contact in the CRM" : undefined
+                  "data-tip": dnc ? "Nobody writes to them: see why above" : undefined
                 }}
               />
             </span>

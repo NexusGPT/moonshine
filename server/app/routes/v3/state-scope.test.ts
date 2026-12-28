@@ -538,6 +538,12 @@ test("U2 GET /state/:key answers one document with its version; a missing key is
   assert.equal(r.body.key, "x.people-raw.k1");
   assert.equal(typeof r.body.at, "string");
   assert.equal((await call4(route, ctxQ(db, "", "x.people-raw.none"))).status, 404);
+  const nobody = await call4(route, ctxQ(db, "", "x.refusals"));
+  assert.deepEqual(
+    [nobody.status, nobody.body],
+    [200, { key: "x.refusals", value: null, at: null }],
+    "nobody asked not to be written to yet: an answer, not a miss"
+  );
   assert.equal((await call4(route, ctxQ(db, "", "Bad Key!"))).status, 400);
 });
 

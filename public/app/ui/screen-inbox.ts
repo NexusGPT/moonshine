@@ -15,6 +15,7 @@ import { postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
+import { refusedNow } from "./do-not-write.ts";
 import { messagesIn, needAt } from "./last-contact.ts";
 import { notReady } from "./not-connected.ts";
 import { AppStore } from "./store.ts";
@@ -331,10 +332,7 @@ function model() {
   const needOf = (t: Thread) => XX.needs[placeOf(t) ?? -1] || null;
   /** a dry run sends nothing: the person still waits after it */
   const waits = (t: Thread) => C(t).status === "waiting" && !asleep(C(t), t.since) && !Q.done.has(t.id);
-  const turnOf = (t: Thread) => {
-    if (!waits(t)) return "cand";
-    return holder(t) == null || isMe(holder(t)) ? "me" : "col";
-  };
+  const turnOf = (t: Thread) => (!waits(t) ? "cand" : holder(t) == null || isMe(holder(t)) ? "me" : "col");
   /** how many minutes the person has waited; undefined when nobody waits, or since an unknown time */
   const waited = (t: Thread) => (!waits(t) ? undefined : t.since ? (Date.now() - t.since) / 6e4 : t.ago);
   const longest = () => Math.max(0, ...inbox().map(t => waited(t) ?? 0));
@@ -343,6 +341,7 @@ function model() {
       whose = turnOf(t);
     if (whose === "me") return holder(t) == null ? "Nobody yet" : "Your turn";
     if (whose === "col") return `${firstOf(K, holder(t))}'s turn`;
+    if (refusedNow(K.P[t.p])) return "Asked to stop";
     return t.fresh && !c.replies?.length ? "New" : c.status === "done" ? "Done" : "Their turn";
   };
   const saidIn = (K: App, t: Thread) =>

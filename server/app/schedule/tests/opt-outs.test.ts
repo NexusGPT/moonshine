@@ -53,6 +53,7 @@ function rows({
       return { rowCount: 1 };
     }
     if (s.startsWith("select to_regclass")) return { rows: [{ crm: crmTable }] };
+    if (s.startsWith("select distinct on (p.id) p.profile_url")) return { rows: [] };
     if (s.startsWith("select p.profile_url as url"))
       return { rows: [...people, ...(/crm_person/.test(s) ? crm : [])].map(url => ({ url })) };
     throw new Error(`a statement the stand-in does not know: ${s.slice(0, 60)}`);
@@ -91,17 +92,15 @@ const connector = (
 };
 const err = code => Object.assign(new Error(`invented ${code}`), { name: "ConnectorError", code });
 
-test("a messaging connector with no do-not-contact list: nothing to do, no statement", async () => {
+test("a messaging connector with no do-not-contact list: nobody is sent, the outbox is not read", async () => {
+  const db = rows();
   const out = await runOptOuts({
-    db: {
-      query: () => {
-        throw new Error("asked");
-      }
-    },
+    db,
     messaging: {},
     now: NOW
   });
   assert.deepEqual(out, { ok: true, note: "the messaging connector keeps no do-not-contact list" });
+  assert.equal(db.t.asked.length, 1, "only the older conversations closed as said no are looked for");
 });
 
 test("each person said no reaches the team's own list once, by their LinkedIn address; the next tick asks nothing again", async () => {

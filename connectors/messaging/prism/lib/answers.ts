@@ -8,7 +8,7 @@ export const Account = z
   .object({ id: str, status: raw, resting_until: raw, daily_limit: raw, message_daily_limit: raw })
   .catch({});
 /** Anything made or changed: its id and its status, with why a send failed. */
-export const Made = z.object({ id: str, status: raw, error: maybe(z.object({ code: str })) }).catch({});
+export const Made = z.object({ id: str, status: raw, source: str, error: maybe(z.object({ code: str })) }).catch({});
 export type MadeRead = z.infer<typeof Made>;
 export const Started = z.object({ campaign: Made }).catch({ campaign: {} });
 export const Link = z.object({ id: str, url: str, expires_at: text, status: str, account_id: str }).catch({});

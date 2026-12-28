@@ -1,4 +1,4 @@
-/* A sequence paused, archived or deleted on the page (PUT /api/v3/state/x.sequences) is paused at the messaging service right after
+/* A sequence paused, archived or deleted on the page (PUT /api/v3/state/x.sequences), or its need paused or closed (x.needs), is paused at the messaging service right after
    the save, not at the sequences job's next run; a pause that does not go is said on the sequence. A stand-in service, the documents
    in memory. Invented data only. Run: node --test server/app/routes/v3/state-pause.test.ts */
 import { test, before, after } from "node:test";
@@ -31,18 +31,21 @@ async function save(db: World, state: string | null, scope = "") {
   const doc = structuredClone(db.doc("x.sequences"));
   if (state) doc.d.list[0].state = state;
   else doc.d.list = [];
-  const put = routes.find(r => r.method === "PUT");
-  assert.ok(put);
+  await put(db, "x.sequences", doc, scope);
+}
+async function put(db: World, key: string, doc: unknown, scope = "") {
+  const route = routes.find(r => r.method === "PUT");
+  assert.ok(route);
   const fail = (code: string, message: string) => {
     throw Object.assign(new Error(message), { code });
   };
-  await put.handler(
+  await route.handler(
     Object.assign(Object.create(null), {
       requestId: "test",
       twin: false,
       db,
       query: new URLSearchParams(scope ? { scope } : {}),
-      params: { key: "x.sequences" },
+      params: { key },
       req: {
         method: "PUT",
         headers: { "x-vibe-auth-via": "session", "x-vibe-user-id": "user-1", "x-vibe-user-email": "ines@example.test" }
@@ -83,4 +86,21 @@ test("a pause that does not go is said on the sequence", async () => {
   await save(db, "paused");
   await soon(() => campOf(db).held !== undefined);
   assert.match(String(campOf(db).held), /may still be sending: the messaging service could not be reached/);
+});
+
+test("a need paused on the page: the campaign of its running sequence is paused at the service at once", async () => {
+  for (const state of ["paused", "running"]) {
+    const db = world(),
+      doc = structuredClone(db.doc("x.needs"));
+    doc.d[0].state = state;
+    const asked = S.asked.length;
+    await put(db, "x.needs", doc);
+    if (state === "paused") await soon(() => status() === "paused");
+    else await new Promise(ok => setTimeout(ok, 30));
+    assert.deepEqual([status(), S.asked.length > asked], state === "paused" ? ["paused", true] : ["active", false]);
+  }
+});
+
+test("who asked not to be written to is written by the server only", async () => {
+  await assert.rejects(put(world(), "x.refusals", { v: 1, d: {} }), { code: "forbidden" });
 });

@@ -19,12 +19,15 @@ import { Side } from "../../_kit/react/side.tsx";
 import { O01CLOCK } from "../data.ts";
 import { Logo } from "../need-parts.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
-import { APPBRAND } from "../words.ts";
+import { APPBRAND, APPWORDS } from "../words.ts";
+import { Refusals } from "./refusals.tsx";
 
 const { ui, set, startEdit } = CREW;
 type Props = { K: App; ms: MemberRow[] };
 
 const job = (p: Person) => p.positions?.[0]?.title || p.current || "";
+/** The rules are a team lead's to change, as the server holds (server/app/rules/lead-only.ts); the sample's are anyone's. */
+const mayChange = () => !CREW.signedIn() || CREW.leads();
 /** the logo of a client: of its need when it has one, else its first letter */
 const ClientLogo = ({ K, name, size }: { K: App; name: string; size: string }) => (
   <Logo
@@ -48,7 +51,7 @@ function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string
       <Title
         said={props.said}
         end={
-          on ? null : (
+          on || !mayChange() ? null : (
             <Button
               size="sm"
               variant="secondary"
@@ -244,12 +247,16 @@ function Clients({ K, ms }: Props) {
           />
         ))}
         {shown.length < list.length ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            label={`${list.length - shown.length} more clients`}
-            onClick={() => startEdit(K, "cli")}
-          />
+          mayChange() ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              label={`${list.length - shown.length} more clients`}
+              onClick={() => startEdit(K, "cli")}
+            />
+          ) : (
+            <small>and {list.length - shown.length} more</small>
+          )
         ) : null}
         {!list.length ? <small>No client in the list: nobody is ruled out.</small> : null}
       </div>
@@ -318,13 +325,14 @@ function Who({ K, ms }: Props) {
       ms={ms}
       id="who"
       title="A person a colleague already contacted"
-      said="Who may write to the person next."
+      said="Whose sequence may write to the person next."
     >
       <RadioList
         label="Who may write next"
         isLabelHidden
         size="sm"
         value={String(who)}
+        isDisabled={!mayChange()}
         onChange={v => startEdit(K, "who", { who: +v })}
       >
         {CREW.WHO.map(([name, says], i) => (
@@ -337,6 +345,7 @@ function Who({ K, ms }: Props) {
           size="sm"
           label="The quiet time, in months"
           value={String(free)}
+          isDisabled={!mayChange()}
           onChange={v => startEdit(K, "who", { who: 2, free: +v })}
         >
           {["1", "2", "3"].map(v => (
@@ -349,16 +358,22 @@ function Who({ K, ms }: Props) {
 }
 
 export const Rules = (p: Props) => (
-  <div className="o01cw-two" data-tm-rules="">
-    <div>
-      <Limits {...p} />
-      <Wait {...p} />
+  <>
+    {mayChange() ? null : (
+      <p data-tm-lead-only="">Only a {APPWORDS.role("lead").toLowerCase()} changes the daily limits and the rules.</p>
+    )}
+    <div className="o01cw-two" data-tm-rules="">
+      <div>
+        <Limits {...p} />
+        <Wait {...p} />
+      </div>
+      <div>
+        <Clients {...p} />
+        <Who {...p} />
+      </div>
     </div>
-    <div>
-      <Clients {...p} />
-      <Who {...p} />
-    </div>
-  </div>
+    <Refusals K={p.K} />
+  </>
 );
 
 /** A person who works at a client: why they are ruled out, where they were found and the way back. */

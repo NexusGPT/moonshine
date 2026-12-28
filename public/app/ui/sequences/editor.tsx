@@ -207,6 +207,9 @@ function Length({ K, s, text, max }: Of & { text: string; max?: number }) {
   );
 }
 
+/** a message with no text cannot be sent; an invitation can go without a note */
+const unwritten = (x: Seq["steps"][number]) => x.ch !== "inv" && !x.b.trim();
+
 export function Editor({ K, s }: Of) {
   const { Q } = SEQ,
     i = Q.step,
@@ -348,6 +351,8 @@ export function Editor({ K, s }: Of) {
             label={x.ok ? "Checked" : "Mark as checked"}
             icon={<Icon name={x.ok ? "check-check" : "check"} />}
             aria-pressed={!!x.ok}
+            isDisabled={!x.ok && unwritten(x)}
+            tooltip={!x.ok && unwritten(x) ? "Write the message first" : undefined}
             data-sq-ok=""
             onClick={() => SEQ.check(K)}
           />
@@ -401,6 +406,7 @@ export function Preview({ K, s }: Of) {
               variant="primary"
               label="Looks right"
               icon={<Icon name="check" />}
+              isDisabled={unwritten(x)}
               data-sq-okpv=""
               onClick={() => SEQ.looksRight(K)}
             />

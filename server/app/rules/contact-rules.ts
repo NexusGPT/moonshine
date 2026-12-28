@@ -14,14 +14,21 @@
 
 import type { Queryable } from "../db/database.ts";
 /** The rules of the Team screen, as that document keeps them. */
-export type TeamRules = { wait?: unknown; cliEdited?: unknown; clients?: unknown };
+export type StoredRules = {
+  wait?: unknown;
+  cliEdited?: unknown;
+  clients?: unknown;
+  who?: unknown;
+  free?: unknown;
+  lim?: unknown;
+};
 import { faultOf } from "../db/database.ts";
 import { loadSettings } from "../../settings/load.ts";
 
 const NO_TABLE = "42P01";
 
 /** The team's rules of the stored x.team document, or null. */
-async function teamRules(db: Queryable | null): Promise<TeamRules | null> {
+export async function storedRules(db: Queryable | null): Promise<StoredRules | null> {
   if (!db || typeof db.query !== "function") return null;
   let rows;
   try {
@@ -32,6 +39,10 @@ async function teamRules(db: Queryable | null): Promise<TeamRules | null> {
     throw e;
   }
   const v = rows && rows[0] ? rows[0].value : null;
+  return rulesIn(v);
+}
+/** The rules a stored or saved x.team document holds, or null. */
+export function rulesIn(v: unknown): StoredRules | null {
   const d = v && typeof v === "object" && "d" in v ? v.d : v;
   return d && typeof d === "object" && "rules" in d && d.rules && typeof d.rules === "object" ? d.rules : null;
 }
@@ -49,7 +60,7 @@ export async function contactRules({
     maxOpenNeedsPerPerson: first.max_open_needs_per_person,
     contactOwnClientsPeople: first.contact_own_clients_people
   };
-  const rules = await teamRules(db);
+  const rules = await storedRules(db);
   if (!rules) return { ...base, from: "settings" };
   const wait =
     typeof rules.wait === "number" && Number.isInteger(rules.wait) && rules.wait >= 0

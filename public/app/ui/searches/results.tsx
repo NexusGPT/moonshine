@@ -85,7 +85,7 @@ function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
           {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
         </small>
       </span>
-      {noContact(K, p) ? <NoContact /> : null}
+      {noContact(K, p) ? <NoContact p={p} /> : null}
       {isReading(p) ? <small data-reading="">reading</small> : null}
       {model(K).inB(p) ? (
         <span className="ms-tdb" role="img" aria-label="Also in the CRM" data-tip="Also in the CRM">

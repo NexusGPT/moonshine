@@ -288,7 +288,7 @@ const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
         {p.years_total == null ? "" : ` · ${p.years_total} years`}
       </small>
     </span>
-    {P.noContact(p) ? <NoContact /> : null}
+    {P.noContact(p) ? <NoContact p={p} /> : null}
     {P.inCrm(p) ? (
       <span className="ms-tdb" role="img" aria-label="In the CRM" data-tip="In the CRM">
         <Icon name="database" />

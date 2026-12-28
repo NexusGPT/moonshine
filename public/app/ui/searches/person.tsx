@@ -332,7 +332,7 @@ export function PersonPanel({ K, S, p }: Of) {
           ) : (
             <Pill tone="info" icon="search" label="In this search" />
           )}
-          {noContact(K, p) ? <NoContact /> : null}
+          {noContact(K, p) ? <NoContact p={p} /> : null}
           <small className="ms-ic">
             <Icon name="map-pin" size={12} />
             {K.city(p)}

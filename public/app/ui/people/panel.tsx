@@ -13,6 +13,7 @@ import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
 import { Clip, CvShort, Files, GetFull, Jobs, Part } from "../person/parts.tsx";
 import { between, list, newest, plainText } from "../person/text.ts";
+import { DoNotWrite } from "../do-not-write.tsx";
 import { NoContact, Pill, Profile, StepPill } from "../table/cells.tsx";
 import { APPBRAND, plural } from "../words.ts";
 import { NOWRITE, addToCrm, addToSequence, openAdd, personOf } from "./actions.ts";
@@ -263,7 +264,7 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
     full = record?.person,
     ids = way?.ids ?? order(),
     state = about.state(r),
-    dnc = !!line?.doNotContact || (!!p && noContact(K, p)),
+    dnc = about.blocked(K, r),
     score = p ? best(ms(K, p)) : null,
     /* a line of the copy joins the app when a need or its page asks for it */
     person = () => p ?? (copyId ? personOf(K, copyId, full) : null),
@@ -283,7 +284,7 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
       bar={
         <>
           {dnc ? (
-            <NoContact />
+            <NoContact p={line ?? p} />
           ) : state ? (
             <Pill tone={stateTone(state)} icon="circle-dot" label={state} />
           ) : p && ms(K, p).length ? (
@@ -334,6 +335,7 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
               : (p ?? { bo: { id: null }, linkedin: null, linkedinFrom: null })
           }
         />
+        {p ? <DoNotWrite K={K} p={p} /> : null}
         {p ? <InNeeds K={K} p={p} /> : null}
         <Facts K={K} r={r} full={full} />
         {full ? <Past K={K} full={full} more={whole} /> : null}
