@@ -2,10 +2,12 @@
    of each group). The read sentence of a new search and the page of a search draw the same lines. */
 import { type ReactNode, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Token } from "@astryxdesign/core/Token";
 import type { Needs, SearchLike } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { O01PK } from "../place-pick.ts";
+import { everyLang } from "../searches/body.ts";
 import { groups as groupsOf } from "../searches/facts.ts";
 import { KG_MAX, KW_MAX, labOf, order } from "../searches/keywords.ts";
 
@@ -16,6 +18,7 @@ export type Edit = {
   kwadd?: [group: number, words: string[]];
   offer?: number;
   gdel?: number;
+  when?: [field: string, when: string];
 };
 type Extras = {
   /** a mark beside one value */
@@ -67,6 +70,24 @@ function Adder(props: { hook: object; place?: boolean; hint: string; add: (vs: s
     />
   );
 }
+
+/** what several languages ask for: that a person speaks them all, or any one of them */
+export const AllOrAny = ({ all, set }: { all: boolean; set: (all: boolean) => void }) => (
+  <DropdownMenu
+    button={{
+      size: "sm",
+      variant: "ghost",
+      label: all ? "All of these" : "Any of these",
+      endContent: <Icon name="chevron-down" />,
+      "data-langs": all ? "all" : "any"
+    }}
+    items={[true, false].map(v => ({
+      label: v ? "All of these" : "Any of these",
+      endContent: v === all ? <Icon name="check" /> : undefined,
+      onClick: () => set(v)
+    }))}
+  />
+);
 
 export function CritRows(props: { X: Needs; of: SearchLike; edit: (e: Edit) => void; children?: ReactNode } & Extras) {
   const { X, of: S, edit, tag, extra } = props,
@@ -242,6 +263,9 @@ export function CritRows(props: { X: Needs; of: SearchLike; edit: (e: Edit) => v
         "lang",
         <>
           {values("lang", "Any language")}
+          {(crit.find(c => c.id === "lang")?.inc.length ?? 0) > 1 ? (
+            <AllOrAny all={everyLang(S)} set={all => edit({ when: ["lang", all ? "all" : "any"] })} />
+          ) : null}
           {adder("lang")}
         </>
       )}

@@ -1,7 +1,8 @@
-import type { App, Needs, Person, SearchCrit, SearchRec } from "../../../../src/screen-types.ts";
+import type { App, Needs, Person, SearchCrit, SearchLike, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
 import { APPBRAND } from "../words.ts";
 import { RUNS, clock, data, has, pos } from "./base.ts";
+import { everyLang } from "./body.ts";
 import { put } from "./keep.ts";
 import { timeWords } from "./schedule.ts";
 
@@ -12,7 +13,7 @@ export const rng = (c: SearchCrit, v: number | null | undefined) => {
 };
 export const TEST: { [id: string]: (p: Person, v: string, K: App) => boolean } = {
   titles: (p: Person, v) => pos(p).some(x => has(x.title, v)) || has(p.headline, v),
-  loc: (p: Person, v, K: App) => has(p.location, v) || has(K.city(p), v),
+  loc: (p: Person, v) => v.split(",").every(x => has(p.location, x)),
   zip: (p: Person, v, K: App) => has(p.location, v.replace(/^\d+\s*/, "")) || has(K.city(p), v.replace(/^\d+\s*/, "")),
   skills: (p: Person, v) => (p.skills || []).some(s => has(s, v)) || has(p.summary, v),
   comp: (p: Person, v) => has(pos(p)[0]?.company, v),
@@ -37,13 +38,13 @@ const RANGE: { [id: string]: (p: Person) => number | null } = {
   grad: (p: Person) => Math.max(0, ...(p.education || []).map(x => Number(x.to) || 0)) || null
 };
 export const readable = (c: SearchCrit) => !!(TEST[c.id] || RANGE[c.id]);
-export function matchApp(K: App, X: Needs, crit: SearchCrit[]) {
-  const use = crit.filter(readable);
+export function matchApp(K: App, X: Needs, S: SearchLike) {
+  const use = S.crit.filter(readable);
   return K.P.filter(p =>
     use.every(c => {
       if (RANGE[c.id]) return !c.inc.length || rng(c, RANGE[c.id](p));
       const t = (v: string) => TEST[c.id](p, v, K);
-      return (!c.inc.length || c.inc.some(t)) && !c.exc.some(t);
+      return (!c.inc.length || (c.id === "lang" && everyLang(S) ? c.inc.every(t) : c.inc.some(t))) && !c.exc.some(t);
     })
   ).sort((a, b) => (X.scoreOf(b) || 0) - (X.scoreOf(a) || 0));
 }
@@ -51,7 +52,7 @@ export function matchApp(K: App, X: Needs, crit: SearchCrit[]) {
 export function runApp(K: App, S: SearchRec) {
   const X = data(K),
     prev = new Set(S.people.map(p => p.id)),
-    hits = matchApp(K, X, S.crit),
+    hits = matchApp(K, X, S),
     nw = new Set(hits.filter(p => !prev.has(p.id)).map(p => p.id));
   Object.assign(S, {
     people: hits,

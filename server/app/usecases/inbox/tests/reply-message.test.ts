@@ -8,6 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { readStep } from "../../../../ai/step.ts";
+import type { Refusal } from "../../outreach/do-not-write.ts";
 import { replyMessage, keepServiceThread, SERVICE_THREAD } from "../reply-message.ts";
 
 const NOW = new Date("2026-12-21T10:00:00Z");
@@ -20,7 +21,7 @@ const ASK = {
 };
 
 /** thread, connection, app_state and message rows: only the statements the use case makes. block: what the statement's checks
-    answer for the person (rule, saidNo, crmDoNotContact); the SQL itself is run on a database by reply-message-db.test.ts. */
+    answer for the person (rule, refusal, crmDoNotContact); the SQL itself is run on a database by reply-message-db.test.ts. */
 function rows({
   thread = {},
   connection = {},
@@ -30,7 +31,7 @@ function rows({
   thread?: { sample?: boolean };
   connection?: { memberId?: string };
   kept?: { threadId: string; accountId: string } | null;
-  block?: { crmDoNotContact?: boolean; rule?: { reason: string; scope: string }; saidNo?: string };
+  block?: { crmDoNotContact?: boolean; rule?: { reason: string; scope: string }; refusal?: Refusal };
 } = {}) {
   const t = {
     threads: new Map([["thr-1", { id: "thr-1", status: "open", sample: false, connectionId: "conn-lena", ...thread }]]),
@@ -42,6 +43,8 @@ function rows({
   async function query(sql: string, p: unknown[] = []): Promise<{ rows?: unknown[]; rowCount?: number }> {
     const s = sql.replace(/\s+/g, " ").trim();
     if (s.startsWith("select to_regclass")) return { rows: [{ crm: true }] };
+    if (s.startsWith("select value->'d'->($2::text) as r"))
+      return { rows: p[1] === "ines-invented" ? [{ r: block.refusal ?? null }] : [] };
     if (s.startsWith("select t.id, t.status, t.sample, t.connection_id")) {
       const th = t.threads.get(String(p[0]));
       if (!th) return { rows: [] };
@@ -58,7 +61,7 @@ function rows({
             accountId: c.providerAccountId,
             kept: t.state.get(String(p[1])) ?? null,
             rule: null,
-            saidNo: null,
+            profileUrl: "https://www.linkedin.com/in/ines-invented",
             crmDoNotContact: false,
             ...block
           }
@@ -206,7 +209,10 @@ test("the checks of a send-message: a person the CRM marks Do not contact, under
       { rule: { reason: "Invented: works for a client", scope: "firm" } },
       /^Not sent: Do not contact: Invented: works for a client\.$/
     ],
-    [{ saidNo: "2026-11-02T09:00:00Z" }, /^Not sent: Said no on 2026-11-02: no message for 6 months\.$/]
+    [
+      { refusal: { name: "Ines", at: "2024-11-02T09:00:00Z", words: "Invented: stop." } },
+      /^Not sent: They asked on 2024-11-02 not to be written to again\. Anyone in the team can lift this on their page\.$/
+    ]
   ];
   for (const [block, words] of cases) {
     const db = rows({ block }),

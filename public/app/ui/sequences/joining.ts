@@ -13,6 +13,9 @@ export const joinable = <S extends Pick<Seq, "id" | "state">>(
     .filter(s => RANK.includes(s.state) && !closed(s) && !personIds.every(id => enrolled[s.id]?.includes(String(id))))
     .sort((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 
+export const draftSaid = (s: Pick<Seq, "ready">) =>
+  `Draft made from ${s.ready === "blank" ? "a blank start" : s.ready}. Check each step, then add people`;
+
 /** what happens next to `n` people who just joined; `first` says when step 1 goes */
 export function joinedSaid(n: number, s: Pick<Seq, "name" | "state">, first: string) {
   if (!n) return `Already in ${s.name}`;
@@ -23,7 +26,8 @@ export function joinedSaid(n: number, s: Pick<Seq, "name" | "state">, first: str
 }
 
 /** the people a sequence offers: those of its need first, the selected ones before the others, then the highest score;
- *  never one marked Do not contact. `step` is the step of a person on the need, undefined when they are not in it */
+ *  never one marked Do not contact, nor one the team skipped for this need. `step` is the step of a person on the need, -1 when they
+ *  were skipped there, undefined when they are not in it */
 export function offeredOf<P extends { score?: number | null }, N>(
   people: P[],
   need: N | null,
@@ -35,6 +39,7 @@ export function offeredOf<P extends { score?: number | null }, N>(
   return people
     .filter(canContact)
     .map(p => ({ p, s: at(p) }))
+    .filter(x => x.s !== -1)
     .sort((a, b) => rank(a.s) - rank(b.s) || (b.p.score ?? 0) - (a.p.score ?? 0))
     .map(({ p, s }) => ({ p, step: s }));
 }

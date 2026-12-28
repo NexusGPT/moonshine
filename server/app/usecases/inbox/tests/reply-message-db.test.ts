@@ -9,6 +9,7 @@ import { scratch, addMessage } from "./_harness.ts";
 import { inboxPayloadSchema } from "../../../../../src/contracts/screens/api-inbox.ts";
 import { readInbox } from "../read-inbox.ts";
 import { replyMessage, keepSendState, keepServiceThread } from "../reply-message.ts";
+import { keepRefusal } from "../../outreach/do-not-write.ts";
 
 const LENA = "member-lena";
 const NOW = new Date("2026-12-21T10:00:00Z");
@@ -97,24 +98,17 @@ describe("reply-message on a database: who may be answered", () => {
     assert.equal(m.asked.length, 0);
   });
 
-  it("a person who said no in another conversation within the window: refused, 0 connector calls", async () => {
-    const { person, thread } = await open("said-no-elsewhere-invented");
-    await s.db.query(
-      "insert into thread (id, connection_id, person_id, channel, source_kind, owner_member_id, status, sample) values ('thr-zz-no', 'conn-zz-li', $1, 'email', null, $2, 'refused', false)",
-      [person, LENA]
-    );
-    await addMessage(s.db, {
-      id: "m-zz-no",
-      threadId: "thr-zz-no",
-      connectionId: "conn-zz-li",
-      direction: "in",
-      at: "2026-11-02T09:00:00Z",
-      text: "Invented: no thank you."
+  it("a person who asked, two years ago, not to be written to again: refused, 0 connector calls", async () => {
+    const { thread } = await open("said-no-invented");
+    await keepRefusal(s.db, "said-no-invented", {
+      name: "Invented",
+      at: "2024-11-02T09:00:00Z",
+      words: "Invented: do not write to me again."
     });
     const m = connector();
     await assert.rejects(
       replyMessage({ db: s.db, publish: () => {}, messaging: m }, ask(thread)),
-      (e: Thrown) => e.code === "refused" && /Said no on 2026-11-02/.test(e.message)
+      (e: Thrown) => e.code === "refused" && /asked on 2024-11-02 not to be written to again/.test(e.message)
     );
     assert.equal(m.asked.length, 0);
   });
@@ -151,8 +145,7 @@ describe("reply-message on a database: who may be answered", () => {
           { db: s.db },
           {
             memberId: LENA,
-            now: NOW.toISOString(),
-            limits: { silenceCount: 3, noBlockMonths: 6 },
+            limits: { silenceCount: 3 },
             threadId: thread,
             applicationId: null
           }

@@ -46,7 +46,7 @@ export type BootApp = {
   /** the person may connect a part for everybody */
   admin?: boolean;
   crm?: { views?: { id: string; label: string }[] };
-  messaging?: { channels?: BootChannel[]; live?: boolean; campaigns?: boolean; replies?: boolean };
+  messaging?: { channels?: BootChannel[]; live?: boolean; campaigns?: boolean; replies?: boolean; keepsNo?: boolean };
   search?: { defaultPlace?: string; contact?: boolean; feedback?: boolean };
   sending?: { start?: string; end?: string; zone?: string; place?: string };
 };

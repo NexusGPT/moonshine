@@ -8,6 +8,7 @@ import { dayAhead } from "../need-dates.ts";
 import { searchOK } from "../data.ts";
 import { priceOf } from "./cost.ts";
 import { editCrit } from "./edit.ts";
+import { matchApp } from "./in-app.ts";
 import { addMsg } from "./need-add.ts";
 import { clockSaid, nextOfNeed, nextRuns, readSched, schedSaid, schedText, timeWords, withRep } from "./schedule.ts";
 
@@ -118,4 +119,12 @@ test("a change of the criteria is kept with the search once, and nothing runs by
   editCrit(K, X, S, { del: ["titles", "Planner"] });
   assert.deepEqual(S.crit, [], "a field with nothing left goes");
   assert.deepEqual([asked, drawn], [0, 2]);
+});
+
+test("the people already here are found when they speak every language asked for, or any one of them", () => {
+  const people = [["Dutch"], ["Dutch", "English"], ["French"]].map(l => ({ languages: l.map(name => ({ name })) })),
+    crit = [{ id: "lang", l: "", ic: "", inc: ["Dutch", "English"], exc: [], range: null }],
+    found = (when: { lang: string } | null) =>
+      matchApp(part({ P: people }), part({ scoreOf: () => 0 }), { crit, when }).length;
+  assert.deepEqual([found({ lang: "all" }), found({ lang: "any" }), found(null)], [1, 2, 2]);
 });

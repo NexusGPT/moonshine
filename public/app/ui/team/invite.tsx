@@ -8,7 +8,7 @@ import { Faces, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { Logo } from "../need-parts.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
-import { APPBRAND, APPWORDS } from "../words.ts";
+import { APPBRAND, APPWORDS, plural } from "../words.ts";
 
 const { ui, set } = CREW;
 const DOES: { [role: string]: string } = {
@@ -114,7 +114,7 @@ export function Invite({ K, ms }: { K: App; ms: MemberRow[] }) {
               {lim.inv} invitations, {lim.msg} messages a day
             </li>
             <li>Second contact after {CREW.waitOf()} days</li>
-            <li>{CREW.clientList(K).length} clients ruled out</li>
+            <li>{plural(CREW.clientList(K).length, "client")} ruled out</li>
             <li>{CREW.WHO[who][0]}</li>
           </ul>
         </div>

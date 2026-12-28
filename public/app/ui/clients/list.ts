@@ -11,11 +11,13 @@ import { O01COPY } from "../copy.ts";
 import { O01ME } from "../data.ts";
 import { one } from "../dom.ts";
 import { listCopy } from "../list-empty.ts";
+import { notReady } from "../not-connected.ts";
 import { O01NEED } from "../screen-need.ts";
 import { shared } from "../shared.ts";
 import { tableModel, type Col, type Id, type Model } from "../table/model.ts";
 import type { TSaved, TView } from "../table/rules.ts";
 import { APPBRAND } from "../words.ts";
+import { OWN, ownClients, ownTable } from "./own.ts";
 
 type Relationship = NonNullable<ClientFound["client"]["relationship"]>;
 /** one line as the copy answers it; a value it does not know is left out */
@@ -261,10 +263,14 @@ const make = () =>
   });
 let made: Model<ClientLine> | undefined;
 /** made at the first drawing, when what the person kept of it can be read */
-export const table = () => (made ??= make());
+export const crmTable = () => (made ??= make());
+/** no CRM and no copy of one: the clients are the ones the needs name (own.ts) */
+export const ownOnly = () => OWN.rows.length > 0 && S.phase === "empty";
+/** the table on screen */
+export const table = () => (ownOnly() ? ownTable() : crmTable());
 /** the view "Mine" of someone who manages no client */
 export const noneMine = () =>
-  table().state.view === "mine" && !table().state.q && table().state.f.length === 1 && !S.rows.some(isMine);
+  crmTable().state.view === "mine" && !crmTable().state.q && crmTable().state.f.length === 1 && !S.rows.some(isMine);
 
 /* ---- the figures over the table ---- */
 
@@ -392,14 +398,14 @@ export function open(id: Id | null) {
   again();
 }
 export const order = () =>
-  table()
+  crmTable()
     .look()
     .shown.map(r => r.id);
 export function walk(by: number) {
   const ids = order(),
     next = ids[ids.indexOf(S.open ?? "") + by];
   if (next == null) return;
-  table().state.foc = next;
+  crmTable().state.foc = next;
   open(next);
 }
 
@@ -412,9 +418,10 @@ export function newNeed(client = "") {
 /** before each drawing: the state the address asks for */
 export function enter(K: App, state: string) {
   joinNeeds(K);
+  OWN.rows = notReady("crm") ? ownClients(K) : [];
   if (state === S.state) return;
   Object.assign(S, { state, open: null });
-  table().set(state === "find" ? { q: "grid" } : {});
+  crmTable().set(state === "find" ? { q: "grid" } : {});
   if (state === "empty") Object.assign(S, { asks: S.asks + 1, phase: "empty", rows: [], total: 0 });
   else load().then(() => state === "panel" && S.rows[0] && open(order()[0]));
 }

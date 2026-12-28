@@ -10,7 +10,7 @@ import { AppStore } from "../store.ts";
 import { parseB } from "./lists.ts";
 import { newSession } from "./service.ts";
 import { spFields, spKey, spS, spSaveUse, SPU, swOff } from "./similar.ts";
-import { addRead, manWhen, readOf } from "./sentence.ts";
+import { addRead, eitherSaid, manWhen, readOf } from "./sentence.ts";
 import { M, WAYS, asked, data, way } from "./state.ts";
 import type { ReadOut } from "./types.ts";
 
@@ -46,7 +46,7 @@ export function askCount(K: App) {
     off = !!AppStore.off || new URLSearchParams(location.search).get("nopdl") === "1";
   if (!R || (off && !window.__appPdlCountAsk) || asked() !== "people") return;
   const c = critOf(X, R.fields),
-    { criteria } = pdlBody({ crit: c, kg: R.kg }),
+    { criteria } = pdlBody({ crit: c, kg: R.kg, when: R.when }),
     sig = JSON.stringify(criteria);
   if (R.count && R.count.sig === sig) return;
   R.count = { sig, wait: true };
@@ -97,7 +97,8 @@ export function readText(K: App, s: string, from?: string) {
     /* an answer that read nothing (the sample answer, no AI set) keeps what the box read itself */
     const { fields, kg } = r.aiRead && r.aiRead.ok !== false && !holds(r.fields) ? readOf(X, s, null, "box") : r;
     M.reading = 0;
-    M.read = { text: s, ...(from ? { way: from } : {}), ...r, fields, kg, count: null };
+    const when = { lang: eitherSaid(s, fields.lang?.inc ?? []) ? "any" : "all" };
+    M.read = { text: s, ...(from ? { way: from } : {}), ...r, fields, kg, when, count: null };
     newSession();
     askCount(K);
     K.redraw();

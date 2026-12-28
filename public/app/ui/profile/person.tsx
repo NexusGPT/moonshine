@@ -81,7 +81,7 @@ function Top({ K, p }: Of) {
       said={decode(p.headline)}
     >
       {p.open_to_work ? <Pill tone="good" icon="circle-check" label="Open to work" /> : null}
-      {noContact(K, p) ? <NoContact /> : null}
+      {noContact(K, p) ? <NoContact p={p} /> : null}
       <span className="pe-facts">
         {facts.join(" · ") || "Location not stated"}
         {link ? (

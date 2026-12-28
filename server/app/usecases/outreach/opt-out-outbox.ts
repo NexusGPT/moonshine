@@ -1,7 +1,8 @@
 /* The do-not-contact outbox: each "said no" this app records, kept from the moment it is set until the messaging service has it on the
-   team's own do-not-contact list (schedule/opt-outs.ts delivers it). Append-only: one entry per LinkedIn handle, added once and never
-   removed, whatever later happens to the record that set it (a conversation reopened, a rule taken off, a CRM mark lifted). Only its
-   delivery moves: waiting, then sent, or parked after the service refused it PARK_AFTER times.
+   team's own do-not-contact list (schedule/opt-outs.ts delivers it). One entry per LinkedIn handle, added once and kept
+   whatever later happens to the record that set it (a conversation reopened, a rule taken off, a CRM mark lifted), until a person of the
+   team lifts it by name (do-not-write.ts liftRefusal). Only its delivery moves: waiting, then sent, or parked after the service refused it
+   PARK_AFTER times.
    Written where a "no" is set: a conversation closed as said no (usecases/inbox/close-thread.ts) and a firm rule of contact on a person
    (usecases/team/add-rule-of-contact.ts, in the rule's own transaction); the job also adds each "no" it reads at each tick (the CRM's
    mark, which only its sync changes, and any "no" older than this outbox).
@@ -31,8 +32,8 @@ const ENTRIES = "(value || jsonb_build_object('entries', coalesce(value->'entrie
 const ENSURE = `insert into app_state (key, value, updated_by) values ($1, '{"entries": {}}'::jsonb, $2) on conflict (key) do nothing`;
 const ADD = `update app_state set value = jsonb_set(${ENTRIES}, array['entries', $2::text], $3::jsonb, true), updated_at = now(), updated_by = $4
   where key = $1 and not coalesce(value->'entries' ? $2::text, false)`;
-const SET = `update app_state set value = jsonb_set(${ENTRIES}, array['entries', $2::text], $3::jsonb, true), updated_at = now(), updated_by = $4
-  where key = $1`;
+const SET = `update app_state set value = jsonb_set(value, array['entries', $2::text], $3::jsonb), updated_at = now(), updated_by = $4
+  where key = $1 and value->'entries' ? $2::text`;
 const iso = (d: Date | string) => new Date(d).toISOString();
 
 /** Record one "no" at the person's LinkedIn address: true when it is new, false when the outbox has it already or the address has no
@@ -68,7 +69,14 @@ export async function readOutbox(db: Queryable) {
   return e && typeof e === "object" ? e : {};
 }
 
-/** Write one entry as given (its delivery moved). */
+/** Take the entry of a handle out: a person of the team lifted the "no". */
+export const forgetSaidNo = (db: Queryable, handle: string) =>
+  db.query("update app_state set value = value #- array['entries', $2::text], updated_at = now() where key = $1", [
+    OUTBOX_KEY,
+    handle
+  ]);
+
+/** Write one entry as given (its delivery moved); one lifted meanwhile stays out. */
 export async function setEntry(db: Queryable, handle: string, entry: Entry, by = "app") {
   await db.query(SET, [OUTBOX_KEY, handle, JSON.stringify(entry), by]);
 }

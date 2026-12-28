@@ -20,8 +20,8 @@ const SIM = await import(pathToFileURL(path.join(V3, "similar.ts")).href);
 const ROUTES = [...PS.routes, ...RUN.routes, ...SIM.routes];
 
 /* the fake state table, and the answers of the contact rules' statements (`rule` decides per profile address) */
-/** The six values of ALLOWED_SQL (similar.ts). */
-export type RuleParams = [string | null, string[], string, string, boolean, string | null];
+/** The five values of ALLOWED_SQL (similar.ts). */
+export type RuleParams = [string | null, string[], string, boolean, string | null];
 let rule: (params: RuleParams) => { [column: string]: boolean } = () => ({});
 function fakeDb() {
   const rows = new Map(),
@@ -44,7 +44,7 @@ function fakeDb() {
       }
       if (/^select to_regclass/.test(s)) return { rows: [{ crm: false, state: true }] };
       if (/^select exists/.test(s))
-        return { rows: [{ ...rule([params[0], params[1], params[2], params[3], params[4], params[5]]) }] };
+        return { rows: [{ ...rule([params[0], params[1], params[2], params[3], params[4]]) }] };
       /* the claim of a paid read (people-run.ts CLAIM_SQL, UNCLAIM_SQL): one holder a key */
       if (/^insert into app_state \(key, value\) values/.test(s) && /do nothing returning 1/.test(s)) {
         if (rows.has(params[0])) return { rows: [] };
@@ -178,7 +178,7 @@ test("a similar run calls the connector's similar(); the contact rules of the te
   /* the client rule: ps-1 works at the invented Talmerei, a client of the app; the window of the last contact is the team's 45 days */
   rule = params => {
     asked = params;
-    return { ownclient: params[1].includes("talmerei") && params[4] === false };
+    return { ownclient: params[1].includes("talmerei") && params[3] === false };
   };
   const t0 = Date.now();
   const a = await call("POST", "/api/v3/similar/run", { need: "need-1", seeds: [{ id: "ps-2" }], max: 10 });
@@ -191,7 +191,7 @@ test("a similar run calls the connector's similar(); the contact rules of the te
   assert.deepEqual(b.rules, { daysBetweenContacts: 45, contactOwnClientsPeople: false, from: "team" });
   assert.ok(asked);
   assert.ok(
-    Math.abs(Date.parse(asked[3]) - (t0 - 45 * 86400000)) < 60000,
+    Math.abs(Date.parse(asked[2]) - (t0 - 45 * 86400000)) < 60000,
     "the days between contacts are the team's 45"
   );
   rule = () => ({});

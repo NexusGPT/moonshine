@@ -14,7 +14,8 @@ import { saveCsv } from "../table/files.ts";
 import { BigTable } from "../table/table.tsx";
 import { APPBRAND, plural } from "../words.ts";
 import { ClientCard, drawClients } from "./cells.tsx";
-import { LIST, S, arrive, enter, figures, noneMine, on, reload, said, table } from "./list.ts";
+import { LIST, S, arrive, crmTable, enter, figures, noneMine, on, ownOnly, reload, said } from "./list.ts";
+import { OwnClients } from "./own.tsx";
 import { ClientPanel } from "./panel.tsx";
 import "./clients.css";
 
@@ -119,11 +120,17 @@ const ClientsPage: ScreenView = ({ K, state }) => {
   enter(K, state);
   useState(() => arrive());
   useEffect(() => LIST.follow());
-  const T = table(),
+  const T = crmTable(),
     beside = S.open == null ? undefined : S.rows.find(r => r.id === S.open),
     logos = copy.st?.logos,
     reading = S.phase === "reading" || S.phase === "",
     gone = blank();
+  if (ownOnly())
+    return (
+      <OwnClients K={K} due={figures().due}>
+        <Copy />
+      </OwnClients>
+    );
   return (
     <Beside className="cls" side={beside ? <ClientPanel key={beside.id} K={K} r={beside} /> : null}>
       <Head

@@ -2,7 +2,9 @@
    and guesses a title; it decides nothing. */
 import type { Needs } from "../../../../src/screen-types.ts";
 import type { NewNeedSearch } from "../../../../src/screen-types-answers.ts";
+import { eitherSaid } from "../search/sentence.ts";
 import { namedAfterIn, townOf } from "../searches/read-sentence.ts";
+import { placeEnd } from "../town-country.ts";
 import { clients } from "./state.ts";
 import { readSearchForm, same } from "./search.ts";
 
@@ -102,11 +104,18 @@ function placesIn(text: string): Hit[] {
     return name ? [{ from, said: name }] : [];
   });
 }
+/** each place with its country, and that country not as a place of its own */
+function whole(text: string, places: Hit[]): Hit[] {
+  const all = places.map(({ from, said }) => ({ from, to: placeEnd(text, from, from + said.length) }));
+  return all
+    .filter(p => !all.some(o => o.from < p.from && p.to <= o.to))
+    .map(({ from, to }) => ({ from, said: text.slice(from, to) }));
+}
 /** where a text says a field, in its order */
-const hits = (f: Field, text: string, re = f.re): Hit[] => [
-  ...(re ? [...text.matchAll(re)] : []).slice(0, f.max).map(m => ({ from: m.index, said: m[0] })),
-  ...(f.id === "loc" ? placesIn(text) : [])
-];
+function hits(f: Field, text: string, re = f.re): Hit[] {
+  const said = (re ? [...text.matchAll(re)] : []).slice(0, f.max).map(m => ({ from: m.index, said: m[0] }));
+  return f.id === "loc" ? whole(text, [...said, ...placesIn(text)]) : said;
+}
 
 /** the fields found in a text, in its order; where two overlap the longer one stays */
 export function marks(X: Needs, text: string): Mark[] {
@@ -149,6 +158,7 @@ export function localSearch(text: string, role = ""): NewNeedSearch | null {
   const s = readSearchForm({
     location: of("loc").map(w => ({ value: capital(w), from: w })),
     languages: of("lang").map(w => ({ value: capital(w), from: w })),
+    anyLanguage: eitherSaid(text, of("lang")),
     keywords: [
       ...(role ? [{ concept: role, en: [role], from: "" }] : []),
       ...of("key").map(w => ({ concept: capital(w), en: [w.toLowerCase()], from: w }))

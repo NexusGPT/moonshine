@@ -47,3 +47,17 @@ test("the people search is asked for a word of every group, not for any word of 
   assert.ok(s);
   assert.deepEqual(bodyOf(fieldsOf(s), null, "").criteria.fields.key.groups, [["Data engineer"], ["python"], ["sql"]]);
 });
+
+test("a text that asks for Dutch and English asks the people search for both; Dutch or English, for either", () => {
+  const asked = (text: string) => {
+    const s = localSearch(text);
+    return s && bodyOf(fieldsOf(s), null, "").criteria.fields.lang;
+  };
+  assert.deepEqual(asked("Fluent in Dutch and English"), {
+    inc: ["Dutch", "English"],
+    exc: [],
+    range: null,
+    when: "all"
+  });
+  assert.deepEqual(asked("Fluent in Dutch or English"), { inc: ["Dutch", "English"], exc: [], range: null });
+});

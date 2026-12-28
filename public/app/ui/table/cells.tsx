@@ -1,6 +1,7 @@
 /* The small cells the big tables share: a step, a mark, a text, two lines, a few tokens. */
 import { Badge } from "@astryxdesign/core/Badge";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { refusalOf, refusedNow, sourceOf } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { APPSERVICE } from "../words.ts";
@@ -20,11 +21,21 @@ export const StepPill = ({ v }: { v: string }) => {
   const i = P.STEPS.indexOf(v);
   return i < 0 ? <Pill tone="mute" icon="minus" label={v} /> : <Pill tone={P.STONE[i]} icon={P.SIC[i]} label={v} />;
 };
-export const NoContact = () => (
-  <span data-tip="Marked Do not contact in the CRM: no message, no sequence">
-    <Pill tone="bad" icon="ban" label="Do not contact" />
-  </span>
-);
+/** nobody writes to them: they asked it (their words on hover), or the CRM says so */
+export const NoContact = ({ p }: { p?: { linkedin?: string | null } | null }) => {
+  const r = refusedNow(p) ? refusalOf(p) : null;
+  return (
+    <span
+      data-tip={
+        r
+          ? [r.words && `“${r.words}”`, sourceOf(r)].filter(Boolean).join(" ")
+          : "Marked Do not contact in the CRM: no message, no sequence"
+      }
+    >
+      <Pill tone="bad" icon="ban" label={r ? "Asked us to stop" : "Do not contact"} />
+    </span>
+  );
+};
 
 export const None = ({ said = "Not stated" }: { said?: string }) => <span className="z">{said}</span>;
 export const Text = ({ children }: { children: string }) =>

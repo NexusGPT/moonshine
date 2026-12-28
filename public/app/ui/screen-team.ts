@@ -623,9 +623,9 @@ function model() {
   }
   /* ---------- the rules of contact ---------- */
   const WHO: [name: string, says: string][] = [
-    ["Only the member who wrote first", "Nobody else writes to the person."],
-    ["Another member, after asking the first", `${APPBRAND.name} asks the first member; a yes opens the contact.`],
-    ["Anyone, after a quiet time", "Free for all once the first contact is old enough."]
+    ["Only the member who wrote first", "A colleague's sequence never writes to the person."],
+    ["Anyone, after the wait before a second contact", "The wait of the team is enough."],
+    ["Anyone, after a longer quiet time", "A colleague's sequence waits the months below."]
   ];
   const now = (K: App, rule: Rule) => (UI.edit === rule ? UI.draft : draftNow(K));
   /** The days a wait can have; the one in force, which the settings can set, can be picked again. */
@@ -663,7 +663,7 @@ function model() {
     if (rule === "who")
       return d.who === R.who && d.free === R.free
         ? { stops: false, lines: ["No change yet: pick another choice"] }
-        : { stops: d.who === 0, lines: [`From the next message: ${whoSays(d)}`] };
+        : { stops: d.who !== 1, lines: [`From the next message: ${whoSays(d)}`] };
     if (rule === "cli") {
       const n = atClient(K, d.clients).length,
         was = atClient(K, clientList(K)).length;

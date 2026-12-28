@@ -5,6 +5,7 @@ import type { ReadNeedAnswer } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
 import { readSentence } from "../searches/read-sentence.ts";
 import { AppStore } from "../store.ts";
+import { placeEnd } from "../town-country.ts";
 import { EX, M, OV } from "./state.ts";
 import type { Det, DetSpan, Piece } from "./types.ts";
 
@@ -49,8 +50,11 @@ export const FROM: { [key: string]: string } = {
 export const spans = (s: string) => {
   const out: DetSpan[] = [];
   DET.forEach(([, , re, max], i) => {
-    for (const m of [...s.matchAll(re)].filter(x => x[0]).slice(0, max))
-      out.push({ i, a: m.index, b: m.index + m[0].length, v: m[0].trim() });
+    for (const m of [...s.matchAll(re)].filter(x => x[0]).slice(0, max)) {
+      const to = m.index + m[0].length,
+        b = i ? to : placeEnd(s, m.index, to); /* the first field is the location */
+      out.push({ i, a: m.index, b, v: s.slice(m.index, b).trim() });
+    }
   });
   out.sort((x, y) => x.a - y.a || y.b - x.b);
   const keep = [];

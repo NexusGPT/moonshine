@@ -1,5 +1,5 @@
 /* Use case: close a thread (close-thread). `refused: true` records the person's "no": status
-   `refused`, which blocks a new message to that person for SAID_NO_MONTHS after the no (outreach/block-sql.ts).
+   `refused`. What stops every later message to them is the record kept with their words (outreach/do-not-write.ts).
    Only the thread's owner, or the holder of its account, may close it. After the write: record.changed. A "no" of a person who is
    not a sample is also recorded in the do-not-contact outbox (usecases/outreach/opt-out-outbox.ts), in the same transaction as the
    status, so the two are written together or not at all; the entry stays even if the conversation is reopened. */
@@ -7,6 +7,7 @@ import type { Database, Queryable, Rows } from "../../db/database.ts";
 import type { Publish } from "../types.ts";
 import { InboxError } from "./receive-message.ts";
 import { NOT_YOURS_THREAD } from "./constants.ts";
+import { keepRefused } from "../outreach/do-not-write.ts";
 import { recordSaidNo } from "../outreach/opt-out-outbox.ts";
 
 export async function closeThread(
@@ -26,8 +27,10 @@ export async function closeThread(
       );
     if (rows.length === 0) throw new InboxError("not-found", `no thread ${threadId}`, "threadId");
     if (rows[0].done !== 1) throw new InboxError("forbidden", NOT_YOURS_THREAD, "threadId");
-    if (refused && rows[0].sample === false)
+    if (refused && rows[0].sample === false) {
       await recordSaidNo(tx, { url: rows[0].profileUrl, why: "said no in a conversation" });
+      await keepRefused(tx, new Date(), "app");
+    }
     return rows;
   });
   publish(memberId, {

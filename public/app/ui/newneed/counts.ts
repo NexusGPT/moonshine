@@ -22,6 +22,7 @@ const likeOf = (fields: Fields, at: number | null, place: string) => ({
   })),
   /* a person needs a word of every group, as the step Criteria shows them */
   kg: fields.key?.groups ?? null,
+  when: { lang: fields.lang?.when ?? "any" },
   ...(at == null ? {} : { at }),
   needPlace: place
 });

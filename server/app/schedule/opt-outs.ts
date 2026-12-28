@@ -16,7 +16,7 @@
       listOf() at the tick's start (a fingerprint of the key, never the key). When the
       key changes (test to live, another team), the list is another one: each person sent is sent again to the new list, once (the
       service keeps an entry already there as it is, and asks no credits for it). A parked entry stays parked.
-   Nothing is ever taken off the list, neither here nor at the service. */
+   This job takes nobody off the list: a person of the team lifts a "no" by name (usecases/outreach/do-not-write.ts). */
 
 import type { Queryable, Rows } from "../db/database.ts";
 import type { MessagingConnector } from "../../connectors/contracts/messaging.ts";
@@ -25,6 +25,7 @@ import { faultOf } from "../db/database.ts";
 import { handleOfValue } from "../found/identity.ts";
 import { crmMode } from "../../../src/contracts/crm-connector.ts";
 import { JOB_WRITER } from "./docs.ts";
+import { keepRefused } from "../usecases/outreach/do-not-write.ts";
 import { recordSaidNo, readOutbox, setEntry } from "../usecases/outreach/opt-out-outbox.ts";
 
 /** The most people asked a tick. */
@@ -64,6 +65,7 @@ export async function runOptOuts({
   crm?: { mode?: string };
   now?: Date;
 }): Promise<{ ok: boolean; note: string }> {
+  await keepRefused(db, now, JOB_WRITER);
   if (typeof messaging?.optOut !== "function")
     return { ok: true, note: "the messaging connector keeps no do-not-contact list" };
   const withCrm =

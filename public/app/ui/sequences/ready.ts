@@ -128,7 +128,7 @@ export function readySequences(
       id: "r1",
       name: "Specific mission",
       ic: "target",
-      best: "A client need with a precise profile. Warm first, email last.",
+      best: "A client need with a precise profile. An invitation first, then messages.",
       rate: 24,
       steps: [
         st("inv", 0, "inv1", { send: start }),

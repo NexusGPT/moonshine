@@ -74,7 +74,7 @@ function Seed({ K, z, i }: { K: App; z: SimSeed; i: number }) {
           </small>
         ) : null}
       </span>
-      {p && barred(K, p) ? <NoContact /> : null}
+      {p && barred(K, p) ? <NoContact p={p} /> : null}
       {p ? <Score of={p} /> : null}
       <IconButton
         size="sm"

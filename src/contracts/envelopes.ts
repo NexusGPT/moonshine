@@ -92,6 +92,19 @@ export const ACTIONS = {
         .regex(/^[\x21-\x7e]+$/)
     })
   ),
+  /* a person asked not to be written to again (stop, with what they said), or a teammate lifts it (with why) */
+  "stop-person": act(
+    "person",
+    ["inbox", "candidate-conversation"],
+    false,
+    null,
+    o({
+      person: filledTextSchema.max(300),
+      name: filledTextSchema.max(200).nullable(),
+      stop: z.boolean(),
+      why: filledTextSchema.max(1000)
+    })
+  ),
   "connect-connection": act(
     "connection",
     ["connections", "connect-signin"],

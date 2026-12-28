@@ -2,12 +2,15 @@
    where it stands and the one thing to do next; and the way to clear a sample agency that is on this installation. The order
    guides and locks nothing. A part is connected over Home (not-connected.ts) and the first copy is followed there
    (crm-copy-state.ts). What is set up is the server's answer (GET /api/v3/setup), read before the page is drawn (main.ts), so
-   Home never moves under a click. Gone once every part is done or done without. home/setup.tsx draws it. */
+   Home never moves under a click. Gone once every part is done or done without. Messages go out from each person's own account:
+   while theirs is not connected, or was signed out, the row says so to anybody, as Connections does. home/setup.tsx draws it. */
 import type { SetupAnswer, SetupPart, Skippable } from "../../../src/contracts/setup.ts";
 import { actOn, PARTS, partName } from "./connector-row.ts";
 import { copyFollower, copySaid, type CopySeen, copyView } from "./crm-copy-state.ts";
 import type { Act, Said } from "./not-connected.ts";
+import type { OwnSaid } from "./own-account.ts";
 import { answerOf, readAnew, SETUP_URL } from "./read-ahead.ts";
+import { CONN } from "./screen-connections.ts";
 import { APPBOOT, AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE } from "./words.ts";
 
@@ -60,13 +63,33 @@ export type Row = {
 };
 
 const isDone = ({ steps, copy: c }: Setup, step: keyof Setup["steps"]) =>
-  steps[step] || (step === "crm" && !!c && c !== "unread" && c.state === "whole");
+  step === "messaging"
+    ? steps[step] && !CONN?.ownToDo()
+    : steps[step] || (step === "crm" && !!c && c !== "unread" && c.state === "whole");
+
+/** The service works for the team, and the person has to sign in to their own account: Connections is where they do. */
+function ownRow({ state, does }: OwnSaid): Row {
+  const name = partName("messaging", APPSERVICE.networkHead);
+  return {
+    kind: "messaging",
+    icon: PARTS.messaging[0],
+    name,
+    done: false,
+    logos: [],
+    account: null,
+    said: { icon: "circle-alert", tone: "warn", words: `Your own account: ${state.toLowerCase()}` },
+    skip: null,
+    act: { says: does, name: `${does}: ${name}`, go: "o01-connections" }
+  };
+}
 
 function partRow(state: Setup, { kind, step, skip }: (typeof ORDER)[number]): Row {
   const { account, logo, logos } = state.parts[kind],
     network = APPSERVICE.networkHead,
     row = { kind, icon: PARTS[kind][0], name: partName(kind, network), account, said: null, skip: null, act: null };
   if (isDone(state, step)) return { ...row, done: true, logos: logo ? [logo] : [] };
+  const own = step === "messaging" && state.steps.messaging && CONN?.ownToDo();
+  if (own) return ownRow(own);
   /* a CRM whose key works and that was never copied whole: how its first copy stands */
   if (kind === "crm" && state.copy) {
     const { act = null, ...said } = copySaid(copyView(state.copy, APPBRAND.name), true, {
@@ -104,11 +127,15 @@ const NEED: Row = {
 };
 
 /**
- * The rows, and whether a sample is still there; null when there is nothing left to set up or the person is not the administrator.
+ * The rows, and whether a sample is still there; null when there is nothing left to set up. A person who is not the administrator
+ * sees their own account at most.
  * @param o empty: Home has no need yet, so the card is the page: what is done stays, with its check
  */
 export function setup({ empty = false }: { empty?: boolean } = {}, state: Seen = seen()) {
-  if (!state.admin) return null;
+  if (!state.admin) {
+    const own = CONN?.ownToDo();
+    return own ? { rows: [ownRow(own)], sample: false } : null;
+  }
   const { steps, skipped, sample } = state;
   const rows = ORDER.filter(p => !skipped.some(s => s === p.kind) && (empty || !isDone(state, p.step))).map(p =>
     partRow(state, p)
@@ -154,8 +181,14 @@ export function openHome(K: Page, ended: () => void): () => void {
     if ("detail" in e && e.detail === "crm") followAnew(K, ended);
     if (onHome()) K.redraw();
   };
+  const own = () => void (onHome() && K.redraw());
   document.addEventListener("app:connected", connected);
-  return () => document.removeEventListener("app:connected", connected);
+  window.addEventListener("o01conn", own);
+  CONN?.askOwn();
+  return () => {
+    document.removeEventListener("app:connected", connected);
+    window.removeEventListener("o01conn", own);
+  };
 }
 /** Each time Home is drawn: a first copy under way is followed. One that ended is told by the server's answer. */
 export function followCopy() {

@@ -87,10 +87,12 @@ export function Steps({ K, empty = false }: { K: App; empty?: boolean }) {
   useEffect(followCopy);
   if (!left) return null;
   const { rows, sample } = left,
-    main = SETUP.sure ? undefined : rows.find(r => r.act);
+    main = SETUP.sure ? undefined : rows.find(r => r.act),
+    /* all is set up, and the person's own account waits for them */
+    signIn = !sample && rows.length === 1 && rows[0].act?.go === "o01-connections";
   return (
     <Card className="o01hm-setup" data-setup="">
-      <Title>{rows.length ? "Get set up" : "Ready for your own work"}</Title>
+      <Title>{signIn ? "Sign in to send messages" : rows.length ? "Get set up" : "Ready for your own work"}</Title>
       {rows.length ? (
         <List className="o01hm-steps" hasDividers>
           {rows.map((r, i) => (
@@ -109,7 +111,7 @@ export function Steps({ K, empty = false }: { K: App; empty?: boolean }) {
             onClick={() => change(K, { sure: true, failed: false })}
           />
         </div>
-      ) : (
+      ) : signIn ? null : (
         <p className="o01hm-demo">
           <a href={DEMO_URL}>Explore the demo</a> The people and clients in it are invented. Nothing is saved.
         </p>
@@ -155,7 +157,8 @@ export function First({ K }: { K: App }) {
   }, [K]);
   const crm = O01MODE?.available === true,
     here = already(),
-    card = setup({ empty: true });
+    /* anybody else has their own account to connect in it at most */
+    card = setup({ empty: true })?.rows.some(r => r.kind === "need");
   return (
     <Blank
       className="o01hm"

@@ -7,6 +7,7 @@ import { Token } from "@astryxdesign/core/Token";
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
+import { DoNotWrite } from "../do-not-write.tsx";
 import { Jobs } from "../person/parts.tsx";
 import { NoContact, Pill, StepPill } from "../table/cells.tsx";
 import { saidOf } from "../verdicts.ts";
@@ -332,7 +333,7 @@ export function PersonPanel({ K, S, p }: Of) {
           ) : (
             <Pill tone="info" icon="search" label="In this search" />
           )}
-          {noContact(K, p) ? <NoContact /> : null}
+          {noContact(K, p) ? <NoContact p={p} /> : null}
           <small className="ms-ic">
             <Icon name="map-pin" size={12} />
             {K.city(p)}
@@ -353,6 +354,7 @@ export function PersonPanel({ K, S, p }: Of) {
       footer={<Answers K={K} p={p} />}
     >
       <div className="nd-sidebody">
+        <DoNotWrite K={K} p={p} />
         {sc(K, p) != null && p.reason ? <p>{p.reason}</p> : null}
         <p className="srs-found">
           Found by {nameOf(S)}, {S.foundAt(p)}

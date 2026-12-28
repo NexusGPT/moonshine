@@ -199,8 +199,10 @@ const ownSignIn = (service: string, page: ConnectPage) => {
     service,
     signIn: async () => {
       const to = await signInPage(mine?.product, page.say);
-      if ("problem" in to) APP?.toast(to.problem);
-      else if (!signInWindow(to.url)) APP?.toast("The sign-in page could not open here. Sign in from Connections.");
+      if ("problem" in to) return APP?.toast(to.problem);
+      if (!signInWindow(to.url)) return APP?.toast("The sign-in page could not open here. Sign in from Connections.");
+      /* screen-connections.ts asks until the account is connected, and tells the screens */
+      document.dispatchEvent(new CustomEvent("app:signing-in", { detail: to.until }));
     }
   });
 };

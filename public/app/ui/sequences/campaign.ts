@@ -2,7 +2,7 @@
    app.messaging.campaigns): an invitation first, with no note (a message reaches only people already connected), then messages
    only, no approval before each send, and the steps of a started sequence stay as they are. */
 import type { APPSERVICE } from "../words.ts";
-import type { Channel, Step } from "./ready.ts";
+import type { Channel, Ready, Step } from "./ready.ts";
 import type { Seq } from "./types.ts";
 
 export function campaignRules(service: typeof APPSERVICE, CH: { [ch: string]: Channel }) {
@@ -34,10 +34,16 @@ export function campaignRules(service: typeof APPSERVICE, CH: { [ch: string]: Ch
         );
     });
     if (out.length < 2) {
-      out.push({ ch: "msg", d: 3, b: "Hello {first}, ", subj: "", cond: "Once the invitation is accepted" });
-      notes.push("a message was added after the invitation: a campaign sends at least one");
+      /* no text: it cannot be checked, nor sent, before someone writes it */
+      out.push({ ch: "msg", d: 3, b: "", subj: "", cond: "Once the invitation is accepted" });
+      notes.push("an empty message was added after the invitation, for you to write: a campaign sends at least one");
     }
     return out;
   };
-  return { campaigns, kinds, locked, FIRST, LOCKED, fit };
+  /** The ready sequences to start from, as they will run: one with no step a campaign can send is not offered. */
+  const offers = (ready: Ready[]) =>
+    campaigns()
+      ? ready.filter(r => r.steps.some(x => x.ch === "inv" || x.ch === "msg")).map(r => ({ ...r, steps: fit(r.steps) }))
+      : ready;
+  return { campaigns, kinds, locked, FIRST, LOCKED, fit, offers };
 }

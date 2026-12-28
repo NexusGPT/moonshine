@@ -9,7 +9,7 @@ import { Title } from "../../_kit/react/page.tsx";
 import { CritRows } from "../search/rows.tsx";
 import { APPBRAND } from "../words.ts";
 import { R, again, data, str } from "./base.ts";
-import { WHEN, dfltPlace, whenOf } from "./body.ts";
+import { WHEN, dfltPlace, everyLang, whenOf } from "./body.ts";
 import { answerUnsure, anyPlace, dropEmployer, editCrit, setWhen } from "./edit.ts";
 import { groups } from "./facts.ts";
 import { labOf, order } from "./keywords.ts";
@@ -226,7 +226,12 @@ function bits(K: App, S: SearchRec): Bit[] {
         name,
         whole: words
           ? kg.map((w, i) => `${i ? "and any of" : "any of"} ${w.join(", ")}`).join("; ")
-          : [...c.inc, ...c.exc.map(v => `not ${v}`)].join(", "),
+          : [
+              c.id === "lang" ? c.inc.join(everyLang(S) ? " and " : " or ") : c.inc.join(", "),
+              ...c.exc.map(v => `not ${v}`)
+            ]
+              .filter(Boolean)
+              .join(", "),
         body: words ? (
           kg.map((w, i) => (
             <span key={w.join()}>

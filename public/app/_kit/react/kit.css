@@ -49,6 +49,10 @@
   height: auto;
   background: none;
 }
+/* its icon, or a client's logo */
+.astryx-token:not(button, :has(button)) > :first-child:not(:last-child) {
+  margin-inline-end: 6px;
+}
 .astryx-token:not(button, :has(button)):has(+ .astryx-token)::after {
   content: ",";
 }

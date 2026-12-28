@@ -272,6 +272,7 @@
     "J32#3": "opens the Inbox and the client's conversations again, the people now in another order",
     "J32#4": "writes a note on a person's page and opens it again, the people now in another order",
     "J32#5": "opens the Inbox, the client, a person and Home once the person has gone",
+    "J32#6": "notes that a person asked not to be written to again, reads it in the People list and the team's rules with the people in another order, then lifts it with a reason",
     "J33#1": "reads every screen with the settings' own role, stage and service names",
     "J33#2": "reads every screen when the settings name no service",
     "J33#3": "reads the labels of Clients, a client nobody holds, a client, Team and the Dashboard",
@@ -341,6 +342,7 @@
     "J39#8": "connects messages again with the box left empty",
     "J39#9": "makes a need, runs its first search, then a second one",
     "J39#10": "makes the first sequence",
-    "J39#11": "opens the need once its sequence wrote to people"
+    "J39#11": "opens the need once its sequence wrote to people",
+    "J39#12": "opens Clients, then one of them"
   }
 }

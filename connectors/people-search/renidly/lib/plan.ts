@@ -144,6 +144,7 @@ const REASON = {
   noFilter: "renidly's search has no filter this value can fill with certainty",
   place: "renidly's search takes a town or one country, no state, region or continent",
   wider: "asked by the town and its country: renidly's search has no filter for the state",
+  everyLang: "every one of these is asked for: renidly's search cannot ask for any one of them",
   exclude: "renidly's search cannot leave this out",
   employer: "renidly's search has no filter for the employer kind of a role",
   size: "the company sizes do not make one unbroken range",
@@ -191,6 +192,7 @@ export function renidlyPlan(c: Partial<Criteria>) {
   /* c. languages: the first is a filter, the others are checked after reading */
   const langs = uniqi([...arr(c.languages), ...inc("lang")]).map(languageName);
   if (langs.length) base.speaks_language = langs[0];
+  if (langs.length > 1 && F.lang?.when !== "all") ns("lang", langs, REASON.everyLang);
   if (exc("lang").length) ns("lang", exc("lang"), REASON.exclude);
 
   /* e. years: never sent */

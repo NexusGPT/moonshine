@@ -1,5 +1,6 @@
 import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import { DET } from "../search/marks.ts";
+import { placeEnd } from "../town-country.ts";
 import { str } from "./base.ts";
 
 const NAMED = /\bin ([A-Z][\p{L}-]+(?: [A-Z][\p{L}-]+)?)/gu;
@@ -37,10 +38,22 @@ export function readSentence(X: Needs, text: unknown) {
   const places = [...new Set((LS.loc?.values || []).map(x => townOf(x.v)).filter(x => x.length > 2))].sort(
     (a, b) => b.length - a.length
   );
-  let place = places.find(n => wd(n).test(lo));
-  place ||= namedAfterIn(t)[0]?.said;
+  const listed = places.filter(n => wd(n).test(lo)),
+    /* the longest name, a town's country included: "Antwerp, Belgium" is one place, in Antwerp */
+    place = (
+      listed.length
+        ? listed
+        : namedAfterIn(t)
+            .map(x => x.said)
+            .slice(0, 1)
+    )
+      .map(n => {
+        const from = lo.indexOf(n.toLowerCase());
+        return t.slice(from, placeEnd(t, from, from + n.length));
+      })
+      .sort((a, b) => b.length - a.length)[0];
   if (place) {
-    add("loc", t.match(new RegExp(place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"))?.[0]);
+    add("loc", place);
     cut(new RegExp("\\b(in|around|near|from|at)?\\s*" + place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"));
   }
   /* years */

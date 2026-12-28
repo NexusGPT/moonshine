@@ -70,12 +70,12 @@ export function memoryDb({ "@members": members = {}, "@sectors": sectors = {}, .
     if (/from connection where member_id/.test(sql)) return { rows: byId.get(key)?.accounts ?? [] };
     if (/from crm_opportunity o join crm_company c/.test(sql))
       return { rows: Object.hasOwn(sectors, key) ? [{ sector: sectors[key] }] : [] };
-    /* the contact rules' one read per person (routes/v3/similar.ts ALLOWED_SQL): "dnc" in their handle ($1) or their e-mail address ($6)
+    /* the contact rules' one read per person (routes/v3/similar.ts ALLOWED_SQL): "dnc" in their handle ($1) or their e-mail address ($5)
          reads as do not contact in the CRM */
     if (/as crmdnc/.test(sql))
       return {
         rows: [
-          { crmdnc: String(key).includes("dnc") || db.dnc.has(key), crmdncmail: String(params[5]).includes("dnc") }
+          { crmdnc: String(key).includes("dnc") || db.dnc.has(key), crmdncmail: String(params[4]).includes("dnc") }
         ]
       };
     return { rows: [] };

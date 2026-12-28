@@ -1,6 +1,6 @@
 /* SQL pieces of the inbox read. The read is ONE statement that returns one row
    with one json column `data`; keys inside are the wire (camelCase) names of the payload schema.
-   Its parameters: $1 the caller's member id, $2 now (ISO), $3 silenceCount, $4 noBlockMonths. */
+   Its parameters: $1 the caller's member id, $2 silenceCount. */
 import { MESSAGE_STATE } from "./reply-message.ts";
 
 /** A timestamptz as ISO UTC with Z (the contract's moment). */
@@ -29,16 +29,9 @@ export const VISIBLE_THREADS = `
     select distinct on (m.thread_id) m.thread_id, m.id, m.text, m.at, m.direction, m.send_mode
       from message m join vt on vt.id = m.thread_id order by m.thread_id, m.at desc, m.id desc)`;
 
-/** The end of a refusal's block: the "no" plus $4 months, counted in UTC, so a summer or winter time change between the two never moves the end by an hour. */
-export const blockEnd = (noAt: string) =>
-  `(((${noAt}) at time zone 'UTC') + make_interval(months => $4::int)) at time zone 'UTC'`;
-
-/** The contact state of thread alias `vt` with stats alias `s`: the messages without an answer, the warning and the end of a refusal's block. */
+/** The contact state of thread alias `vt` with stats alias `s`: the messages without an answer and the warning. */
 export const contactJson = `json_build_object('unanswered', coalesce(s.unanswered, 0),
-  'silenceWarning', coalesce(s.unanswered, 0) >= $3::int,
-  'blockedUntil', case when vt.status = 'refused' and s.last_in_at is not null
-                        and ${blockEnd("s.last_in_at")} > $2::timestamptz
-                       then ${iso(blockEnd("s.last_in_at"))} end)`;
+  'silenceWarning', coalesce(s.unanswered, 0) >= $2::int)`;
 
 /** A taker object for member alias `b` and a time expression. */
 export const takerJson = (b: string, at = "null") =>
@@ -80,4 +73,4 @@ export const openThreadJson = `json_build_object(
 export const meJson = `json_build_object('memberId', me.id, 'name', me.name, 'role', (select ms.role from membership ms
   where ms.member_id = me.id and ms.effective_from <= current_date order by ms.effective_from desc, ms.id desc limit 1))`;
 
-export const limitsJson = `json_build_object('silenceCount', $3::int, 'noBlockMonths', $4::int)`;
+export const limitsJson = `json_build_object('silenceCount', $2::int)`;

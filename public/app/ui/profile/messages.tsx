@@ -11,6 +11,8 @@ import "../inbox/inbox.css";
 import { noAiLine, notReached } from "../ai-draft.ts";
 import { SaidLine } from "../missing.tsx";
 import { held, notReady, nothingConnected } from "../not-connected.ts";
+import { refusedNow } from "../do-not-write.ts";
+import { DoNotWrite } from "../do-not-write.tsx";
 import { isReal, noContact } from "../people/members.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { closed, openSequences } from "./actions.ts";
@@ -130,7 +132,8 @@ export function Messages({ K, p }: Of) {
   }, [p, said.length]);
   return (
     <div ref={end}>
-      {stop ? (
+      <DoNotWrite K={K} p={p} />
+      {stop && !refusedNow(p) ? (
         <EmptyState
           isCompact
           headingLevel={2}

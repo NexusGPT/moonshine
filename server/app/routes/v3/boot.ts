@@ -15,7 +15,7 @@
    - app (only with ?with=app, so the answer without it is unchanged): the settings part, appPart() below:
      { words: { roles, stages }, brand: { name, logo, colour, accent, chart? },
        connectors: { <kind>: { name, label, state, sample? } }, skipped, admin, crm: { views },
-       messaging: { channels, live, campaigns, replies }, search: { defaultPlace, contact, feedback, typedPlaces },
+       messaging: { channels, live, campaigns, replies, keepsNo }, search: { defaultPlace, contact, feedback, typedPlaces },
        sending: { start, end, zone, place } }
      brand.chart only when the settings name one; with none the pages draw #0078d7. All but words and brand only for a caller with a
      session. state: "ready", "waiting" or "none" (usecases/connections/service-states.ts); sample: true only when the sample agency
@@ -230,9 +230,10 @@ async function appPart({ db, caller }: { db: Database; caller: Caller }) {
       channels: channels.list,
       live: live.list?.live === true,
       campaigns: typeof connectors.messaging.connector.startCampaign === "function",
+      keepsNo: typeof connectors.messaging.connector.allowAgain === "function",
       replies: typeof connectors.messaging.connector.reply === "function",
       ...(channels.error ? { error: channels.error } : {})
-    } /* live: the connector sends for real now; one without live() never does; campaigns: it runs a sequence as its own campaign; replies: it answers a conversation of the Inbox */,
+    } /* live: the connector sends for real now; one without live() never does; campaigns: it runs a sequence as its own campaign; replies: it answers a conversation of the Inbox; keepsNo: it has a list of its own of who asked not to be written to */,
     search: {
       defaultPlace: settings.search?.defaultPlace ?? "",
       contact: typeof connectors["people-search"].connector.contact === "function",

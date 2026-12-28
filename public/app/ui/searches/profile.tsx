@@ -180,7 +180,7 @@ export function FullProfile({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
         <div>
           <div className="srs-who">
             <Html html={K.av(p, 64)} />
-            {noContact(K, p) ? <NoContact /> : null}
+            {noContact(K, p) ? <NoContact p={p} /> : null}
             {p.open_to_work === true ? <span data-otw="">Open to work</span> : null}
             <Free p={p} />
           </div>

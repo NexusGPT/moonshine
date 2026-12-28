@@ -157,3 +157,63 @@ describe("the wait between contacts counts what a sequence sent", () => {
     }
   });
 });
+
+describe("who may write next, once a colleague's sequence wrote to a person", () => {
+  let s;
+  before(async () => {
+    s = await scratch();
+  });
+  after(async () => {
+    if (s) assert.equal(await s.drop(), 0, "0 scratch databases left");
+  });
+  const COLLEAGUE = "a colleague wrote to them first, and the team's rules keep others from writing";
+  const day = (n: number) => new Date(NOW.getTime() - n * 864e5).toISOString();
+  const doc = (key: string, d: object) =>
+    s.db.query(
+      `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, 'test')
+    on conflict (key) do update set value = excluded.value`,
+      [key, JSON.stringify({ v: 1, d })]
+    );
+  /** Ines wrote to Olga `ago` days ago, Lena after her (never when null); the team's choice is `rules`. Answers why each may not write. */
+  async function asked(rules: object, ago: number, lena: number | null = null) {
+    const wrote = (n: number) => ({
+      "roster-olga": {
+        to: at("olga-next-invented"),
+        steps: { 0: { ch: "inv", on: day(n), by: "campaign", dry: false } }
+      }
+    });
+    await doc("x.team", { rules: { wait: 10, ...rules } });
+    await doc("x.sequences", {
+      list: [
+        { id: "seq-ines", owner: "user-ines" },
+        { id: "seq-ines-2", owner: "user-ines" },
+        { id: "seq-lena", owner: "user-lena" },
+        { id: "seq-old" }
+      ],
+      runs: { "seq-ines": wrote(ago), ...(lena == null ? {} : { "seq-lena": wrote(lena) }) }
+    });
+    const { refusal } = await contactRules(s.db, NOW),
+      ask = (seq: string | null) => refusal({ url: at("olga-next-invented") }, seq);
+    return { ines: await ask("seq-ines-2"), lena: await ask("seq-lena"), nobody: await ask("seq-old") };
+  }
+
+  it("only the member who wrote first: the colleague never writes, the first one does after the wait", async () => {
+    assert.deepEqual(await asked({ who: 0 }, 200), { ines: null, lena: COLLEAGUE, nobody: null });
+    assert.deepEqual(await asked({ who: 0 }, 5), { ines: WAIT, lena: COLLEAGUE, nobody: WAIT });
+    assert.equal(
+      (await asked({ who: 0 }, 200, 100)).ines,
+      null,
+      "Ines was first: Lena's later message changes nothing"
+    );
+  });
+
+  it("anyone after a longer quiet time: the colleague waits the months, the first one only the wait", async () => {
+    assert.deepEqual(await asked({ who: 2, free: 2 }, 40), { ines: null, lena: COLLEAGUE, nobody: null });
+    assert.deepEqual(await asked({ who: 2, free: 1 }, 40), { ines: null, lena: null, nobody: null });
+  });
+
+  it("anyone after the wait, the choice of a team that saved none: the wait alone counts", async () => {
+    for (const rules of [{ who: 1 }, {}])
+      assert.deepEqual(await asked(rules, 40), { ines: null, lena: null, nobody: null });
+  });
+});

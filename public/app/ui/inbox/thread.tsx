@@ -1,5 +1,5 @@
 /* The open conversation, and another one of the same person read beside it. */
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
@@ -9,6 +9,8 @@ import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Side } from "../../_kit/react/side.tsx";
+import { refusedNow } from "../do-not-write.ts";
+import { askedOf, DoNotWrite, DoNotWriteWindow } from "../do-not-write.tsx";
 import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
 import { asleep } from "./times.ts";
@@ -70,7 +72,9 @@ function Top({ K, t }: Of) {
   const { Q } = INBOX,
     p = K.P[t.p],
     c = INBOX.entry(t),
-    others = INBOX.threadsOf(t.p).filter(x => x.id !== t.id);
+    others = INBOX.threadsOf(t.p).filter(x => x.id !== t.id),
+    stops = t.real && !refusedNow(p) ? askedOf(K, p) : null,
+    [asks, setAsks] = useState(false);
   return (
     <header className="o01ib-top" data-ib-top="">
       <Button
@@ -170,9 +174,19 @@ function Top({ K, t }: Of) {
               label: c.archived ? "Back to the inbox" : "Archive",
               icon: <Icon name={c.archived ? "archive-restore" : "archive"} />,
               onClick: () => INBOX.archive(K, t)
-            }
+            },
+            ...(stops
+              ? [
+                  {
+                    label: "They asked us to stop writing",
+                    icon: <Icon name="ban" />,
+                    onClick: () => setAsks(true)
+                  }
+                ]
+              : [])
           ]}
         />
+        {asks && stops ? <DoNotWriteWindow K={K} who={stops} r={null} onClose={() => setAsks(false)} /> : null}
       </div>
     </header>
   );
@@ -206,7 +220,8 @@ export function Conversation({ K, t }: Of) {
           />
         )}
       </div>
-      <Composer K={K} t={t} />
+      <DoNotWrite K={K} p={K.P[t.p]} className="o01ib-stop" />
+      {refusedNow(K.P[t.p]) ? null : <Composer K={K} t={t} />}
     </section>
   );
 }

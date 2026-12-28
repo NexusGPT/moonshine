@@ -196,6 +196,27 @@ test("when the messaging connection runs each sequence as a campaign: an invitat
     ["inv", "msg"],
     "never an empty sequence, nor one without a message"
   );
+  assert.equal(
+    js(C.fit([{ ch: "out", d: 0, b: "Mail." }]))[1].b,
+    "",
+    "the message put in has no text yet: it cannot be sent"
+  );
+  const offered = c => js(c.READY).map(r => r.name),
+    all = [
+      "Specific mission",
+      "Young graduate",
+      "Open to work",
+      "General screening",
+      "Paid message first",
+      "E-mail only"
+    ];
+  assert.deepEqual(offered(plain), all);
+  assert.deepEqual(offered(C), all.slice(0, 4), "a sequence of e-mails or paid messages only is not offered");
+  assert.deepEqual(
+    js(C.READY[0].steps).map(x => x.ch),
+    ["inv", "msg", "msg"],
+    "each is shown with the steps that will run"
+  );
   assert.equal(plain.fit(ready), ready, "the own setup keeps the steps as they are");
 });
 
@@ -509,12 +530,13 @@ test("adding to a sequence puts the people in it and says what follows: never a 
   assert.match(shared(false, [seqOf("run", "active")]).api.join("run", ["7"]), /in dry run\. Nothing is sent\./);
 });
 
-test("Add people offers the need's own first, ticks only the selected ones, and never one marked Do not contact", () => {
+test("Add people offers the need's own first, ticks only the selected ones, and never one marked Do not contact or skipped for the need", () => {
   const people = [
       { id: "far", score: 99 },
       { id: "found", score: 60, step: 0 },
       { id: "yes", score: 40, step: 1 },
-      { id: "never", score: 90, step: 1, no: true }
+      { id: "never", score: 90, step: 1, no: true },
+      { id: "skipped", score: 95, step: -1 }
     ],
     of = (need: object | null) =>
       joining
@@ -534,10 +556,21 @@ test("Add people offers the need's own first, ticks only the selected ones, and 
     of(null),
     [
       ["far", false],
+      ["skipped", false],
       ["found", false],
       ["yes", false]
     ],
-    "for no need, nobody is ticked"
+    "for no need, nobody is ticked, and a skip for one need says nothing"
+  );
+});
+
+test("Add people leaves out those who are in the sequence already", () => {
+  const screen = sequences(true, false, BRUSSELS, undefined, { O01: () => ({ canContact: () => true }) });
+  Object.assign(screen.Q, { D: { list: [], enrolled: { run: ["7"] }, runs: {}, tests: [] } });
+  const offered: Iterable<{ p: { id: number } }> = Object(screen.offered({ P: [{ id: 7 }, { id: 8 }] }, { id: "run" }));
+  assert.deepEqual(
+    Array.from(offered, x => x.p.id),
+    [8]
   );
 });
 

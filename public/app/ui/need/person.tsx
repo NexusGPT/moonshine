@@ -4,6 +4,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
+import { DoNotWrite } from "../do-not-write.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
 import type { Reason } from "../reason.ts";
@@ -120,7 +121,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       bar={
         <>
           {skip ? <Pill tone="mute" icon="minus" label="Skipped" /> : <StepPill v={P.STEPS[P.stepOf(p)]} />}
-          {dnc ? <NoContact /> : null}
+          {dnc ? <NoContact p={p} /> : null}
           <small className="ms-ic">
             <Icon name="map-pin" size={12} />
             {K.city(p)}
@@ -182,7 +183,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
                 onPick={s => P.addToSequence([i], s)}
                 button={{
                   isDisabled: dnc || P.stepOf(p) >= 2 || !!P.seqOf(p),
-                  "data-tip": dnc ? "Marked Do not contact in the CRM" : undefined
+                  "data-tip": dnc ? "Nobody writes to them: see why above" : undefined
                 }}
               />
             </span>
@@ -200,6 +201,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       }
     >
       <div className="nd-sidebody">
+        <DoNotWrite K={K} p={p} />
         {P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
         <h3>Assessment criteria</h3>
         <Criteria K={K} p={p} reason={asked?.reason} onReason={setReason} />

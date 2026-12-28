@@ -108,7 +108,7 @@ const criteriaField = z
     inc: words,
     exc: words,
     range: z.tuple([z.number().nullable(), z.number().nullable()]).nullable(),
-    when: z.string().optional(),
+    when: z.string().optional() /* titles and comp: past or any, else current; lang: all, else any one of them */,
     employer: z.object({ concept: z.string() }).strict().optional(),
     groups: z.array(words).optional()
   })

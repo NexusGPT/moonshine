@@ -1,0 +1,32 @@
+/* "Ada asked not to be written to again": their words, who said it and when, and the way back. */
+.dnw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 10px;
+}
+:where(.dnw) > .ic {
+  margin-top: 2px;
+}
+:where(.dnw) > div {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 2px;
+}
+:where(.dnw) q {
+  overflow-wrap: anywhere;
+}
+:where(.dnw) small {
+  color: var(--sub);
+}
+.dnw-ask {
+  display: grid;
+  gap: 12px;
+}
+.dnw-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

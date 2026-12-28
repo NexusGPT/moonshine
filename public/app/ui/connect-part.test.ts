@@ -26,6 +26,7 @@ registerHooks({
     name.startsWith("/connectors/") ? { url: WINDOW, shortCircuit: true } : next(name, context)
 });
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../_kit");
+const UNTIL = "2026-03-02T09:30:00.000Z";
 const settle = () => new Promise(ok => setTimeout(ok, 50));
 
 const boot = (kind: string, sample: boolean) => ({
@@ -74,7 +75,11 @@ async function home(kind: string, { typed = "", agency = true, cards = 200 } = {
     }),
     "/api/v3/boot/app": () => boot(kind, !connected),
     "/api/v3/setup": () => ({ admin: true, sample: agency }),
-    "/api/screens/connect-signin?a=li": () => ({ data: { state: "not connected", ready: true, product: "Harbour" } })
+    "/api/screens/connect-signin?a=li": () => ({ data: { state: "not connected", ready: true, product: "Harbour" } }),
+    "/api/actions/connect-connection": () => ({
+      ok: true,
+      changes: [{ field: "signInLink", after: { url: "https://sign-in.example.com/invented", expiresAt: UNTIL } }]
+    })
   };
   const put = {
     window: dom.window,
@@ -211,6 +216,13 @@ test("messaging: the person's own sign-in is offered over the screen they are on
     assert.match(h.windowText(), /Folio is connected for your team/);
     assert.match(h.windowText(), /sign in to your own Harbour account/);
     assert.equal(APPSERVICE.live, true, "a sequence no longer says that its messages are only written down");
+    Object.defineProperty(window, "open", { value: () => ({}) });
+    let until = 0;
+    h.document.addEventListener("app:signing-in", e => {
+      if ("detail" in e) until = Number(e.detail);
+    });
+    await h.press("Sign in to Harbour");
+    assert.equal(until, Date.parse(UNTIL), "the account is asked for until the sign-in ends");
   } finally {
     h.restore();
   }

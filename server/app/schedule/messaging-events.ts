@@ -11,8 +11,8 @@
               The service's thread is kept with the conversation (usecases/inbox/reply-message.ts keepServiceThread), so
               the Inbox answers into that thread, from that account only. What the service sent into it (sent: the steps of a
               campaign) joins the conversation as the member's own messages, once each.
-              A reply that asks not to be contacted again also closes its thread as refused
-              (usecases/inbox/close-thread.ts): the "said no" every send checks (usecases/outreach/block-sql.ts). It also
+              A reply that asks not to be contacted again is kept with its words (usecases/outreach/do-not-write.ts): the record
+              every send checks, until a person of the team lifts it. It closes its thread as refused (usecases/inbox/close-thread.ts). It also
               stops, as said no, each sequence's run record whose person joined its campaign at that
               handle, the people of the found lists included, and takes them out of the campaign (saidNo); the service
               itself never adds them again (recipient_opted_out).
@@ -57,6 +57,7 @@ import { faultOf } from "../db/database.ts";
 import { messageIdFor } from "../usecases/inbox/ids.ts";
 import { receiveMessage } from "../usecases/inbox/receive-message.ts";
 import { closeThread } from "../usecases/inbox/close-thread.ts";
+import { keepRefusal } from "../usecases/outreach/do-not-write.ts";
 import { keepSendState, keepServiceThread } from "../usecases/inbox/reply-message.ts";
 import { applyStateReport } from "../usecases/connections/apply-state-report.ts";
 import { linkUsed, resumeSignIns } from "../usecases/connections/request-sign-in.ts";
@@ -196,7 +197,7 @@ const own: <O extends object, K extends keyof O>(o: O | null | undefined, k: K) 
 /** An opt-out from this handle: each run record of a sequence whose person joined its campaign at it is stopped as said no and
     taken out of the campaign; the sequences job takes out anyone else the campaign holds at it, reading its list
     (sequence-campaigns.ts). How many records were stopped. */
-async function saidNo(db: Queryable, messaging: EventsMessaging, handle: string | null) {
+export async function saidNo(db: Queryable, messaging: Pick<EventsMessaging, "removePerson">, handle: string | null) {
   if (!handle) return 0;
   let stopped = 0,
     out: { seq: string; id: string; campaign: string; enrolment: string }[] = [];
@@ -315,7 +316,11 @@ export async function runMessagingEvents({
           )
         ).changed.length;
       } else if (e.type === "reply") {
-        if (e.optOut) await saidNo(db, messaging, handleOfValue(e.from?.profileUrl));
+        if (e.optOut) {
+          const h = handleOfValue(e.from.profileUrl);
+          if (h) await keepRefusal(db, h, { name: e.from.name, at: e.at, words: e.text });
+          await saidNo(db, messaging, h);
+        }
         const r = await reply(db, publish, e, docs, now);
         if (r.left) leave(e, r.left);
         if (r.written) n.replies++;

@@ -68,7 +68,7 @@ export const Points = ({ of: { sc, nc }, size = 28 }: { of: Pick<Place, "sc" | "
 
 export function State({ K, r }: { K: App; r: Row }) {
   if (r.line?.removedAt) return <span className="z">Gone since {dayOf(r.line.removedAt)}</span>;
-  if (about.blocked(K, r)) return <NoContact />;
+  if (about.blocked(K, r)) return <NoContact p={r.line ?? r.p} />;
   const state = about.state(r);
   if (state) return <Pill tone={stateTone(state)} icon="circle-dot" label={state} />;
   return r.line ? <None /> : <None said="Not in the CRM" />;
@@ -205,16 +205,19 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
         <Press label={name} className="ms-open" data-tip={name} onClick={() => page.T?.spec.open(r.id)}>
           <Found>{name}</Found>
         </Press>
-        <small>
-          <Found>{about.title(r) || about.city(K, r)}</Found>
-        </small>
+        {!mode.copy && r.p && noContact(K, r.p) ? (
+          <NoContact p={r.p} />
+        ) : (
+          <small>
+            <Found>{about.title(r) || about.city(K, r)}</Found>
+          </small>
+        )}
       </span>
       {mode.copy && !r.line ? (
         <span className="ms-tdb" role="img" aria-label={HERE()} data-tip={HERE()}>
           <Icon name="cloud-off" />
         </span>
       ) : null}
-      {!mode.copy && r.p && noContact(K, r.p) ? <NoContact /> : null}
       <Profile
         of={name}
         href={r.line ? r.line.linkedin : r.p?.linkedin}

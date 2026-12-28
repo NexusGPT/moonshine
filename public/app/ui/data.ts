@@ -31,6 +31,7 @@ import { TEAM } from "../_kit/team.ts";
 import { O01LOGOS } from "./logos/index.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { foundFields } from "./found-fields.ts";
+import { refusedNow } from "./do-not-write.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { APP } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
@@ -296,7 +297,7 @@ export function start() {
     T.other = [];
   }
   /* REAL: the invented people of the data file leave before the kit reads them at its load (its AI panel draws a sample chat from them);
-   a person from CRM or from People Data Labs stays. Window.O01 does the same on the same array (K.P). */
+   a person from CRM or from People Data Labs stays. Here only: later the People screen adds the people a person typed in (joinAdded). */
   /* They
    leave too; a real need's criteria are the ones added to the model (New need, the Criteria screen, X.addCrit), kept in spec._add. */
   if (O01MODE.mode === "real" && !O01OWN() && shared.DATA && Array.isArray(shared.DATA.criteria))
@@ -390,11 +391,6 @@ export function start() {
       CRM = REAL && MODE.available === true;
     const NOCRM = "The CRM is not connected",
       noCrmWhy = () => (REAL ? (MODE.reason ? String(MODE.reason) : NOCRM) : MODE.reason || null);
-    if (REAL && !O01OWN()) {
-      const keepP = K.P.filter(p => p && (p.src === "crm" || p.pdl));
-      K.P.length = 0;
-      keepP.forEach(p => K.P.push(p));
-    } /* K.P is the kit's D.people: emptied in place of its invented people */
     /* The sample agency's own people (the seed's lines of "data": id "sample-<n>" with a roster id) and its need (marked seed "sample" by
      scripts/seed-sample.ts) show only while the settings name the sample CRM connector. Under another CRM they are kept aside: shown in
      no list, the people written back as read at every save of "data" (SASIDE, added by the people list's toJSON), never deleted. */
@@ -2333,7 +2329,7 @@ export function start() {
     }
     X.hideSequences = L => (!REAL || !HIDE_SAMPLE || !Array.isArray(L) ? L : hideList(L, s => sampleSeq(s)));
     X.real = REAL;
-    X.canContact = p => !(p && p.bo && p.bo.doNotContact === true);
+    X.canContact = p => !(p && ((p.bo && p.bo.doNotContact === true) || refusedNow(p)));
     return X;
   };
   /* The icon lies over the letter tile (edge = the width of its border), hidden until it has loaded; a failed icon is
@@ -2676,14 +2672,8 @@ export function start() {
         const X = DX();
         return !!n && !!X && !!X.needOpen && !X.needOpen(n);
       },
-      label: n => {
-        const c = cl(n);
-        return c ? c.text : "";
-      },
-      tone: n => {
-        const c = cl(n);
-        return c ? c.tone : "mute";
-      }
+      label: n => cl(n)?.text ?? "",
+      tone: n => cl(n)?.tone ?? "mute"
     };
   })();
   /* Any other name, a person's own words included, shows as stored. The store is never rewritten. */

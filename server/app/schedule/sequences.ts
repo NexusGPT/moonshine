@@ -21,7 +21,7 @@
        connection row): a step goes only from its owner's own account, passed to the connector as account; a later step goes
        only from the account the person's earlier steps of that product went from (their run record keeps it), never another;
      - the sequence is for a need that is not the one need of x.needs with its uid (needId, written by the screen),
-       or that need is closed;
+       or that need is paused, filled or closed;
      - the person is not one person of the documents "data", "x.found" and "x.found.<k>", or added on the People screen
        ("ui.people"), by their own id (peopleOf), or was removed on the People screen;
      - the connector offers none of the step's channel ids (CHANNEL_OF): never another channel instead;
@@ -460,7 +460,10 @@ export function needOf(
     return {
       why: s.needId == null ? "its need is not linked for certain: make the sequence again" : "its need is not found"
     };
-  return m[0].state === "closed" ? { why: "its need is closed" } : { need: m[0] };
+  const { state } = m[0];
+  return state === "paused" || state === "filled" || state === "closed"
+    ? { why: `its need is ${state}` }
+    : { need: m[0] };
 }
 
 /** Where a step goes: the person's first e-mail address as the screens list them (searches/people-table.ts), else their profile link. */

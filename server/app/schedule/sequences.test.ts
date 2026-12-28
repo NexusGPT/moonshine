@@ -241,14 +241,14 @@ test("a channel the connector does not offer holds the step: no other channel in
   assert.equal(runOf(db).held, "the messaging connector offers no channel for msg steps");
 });
 
-test("a need closed, or known by its place only, holds the step", async () => {
-  const needs = { "x.needs": { v: "1.1", d: [{ uid: "n-1", need: "Planner", state: "closed" }] } };
-  const cases: [Partial<Sequence>, string][] = [
-    [{ need: 0, needId: "n-1" }, "its need is closed"],
-    [{ need: 0 }, "its need is not linked for certain: make the sequence again"]
+test("a need paused or closed, or known by its place only, holds the step", async () => {
+  const cases: [Partial<Sequence>, string, string][] = [
+    [{ need: 0, needId: "n-1" }, "paused", "its need is paused"],
+    [{ need: 0, needId: "n-1" }, "closed", "its need is closed"],
+    [{ need: 0 }, "running", "its need is not linked for certain: make the sequence again"]
   ];
-  for (const [seq, why] of cases) {
-    const db = world(seq, needs),
+  for (const [seq, state, why] of cases) {
+    const db = world(seq, { "x.needs": { v: "1.1", d: [{ uid: "n-1", need: "Planner", state }] } }),
       m = messaging();
     await run(db, m);
     assert.equal(m.sends.length, 0);

@@ -10,6 +10,9 @@ import type { App, ScreenView } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Blank, Head } from "../../_kit/react/page.tsx";
 import { Beside, Side, Walk } from "../../_kit/react/side.tsx";
+import { ownClient } from "../clients/own.ts";
+import { OwnClientPage } from "../clients/own.tsx";
+import { notReady } from "../not-connected.ts";
 import { CP, byRecord } from "../people/copy.ts";
 import { PersonPanel } from "../people/panel.tsx";
 import { beside } from "../people/state.ts";
@@ -84,13 +87,17 @@ const Wait = ({ lines }: { lines: number }) => (
   </div>
 );
 
+/** what the copy says of a record it does not hold, or of no copy at all; any other reason is a read that failed */
+const unread = (a: ClientMissing) => !a.empty && !!a.reason && !/does not hold/.test(a.reason);
+
 /** no record of the client: two clients of the name to pick from, or the whole page says why there is none */
 function Gone({ K, a }: { K: App; a: ClientMissing }) {
   const X = data(K),
     here = needsOf(X, nameSaid()),
     go = (id: string) => K.go("o01-client", `client=${encodeURIComponent(id)}`),
-    /* what the copy says of a record it does not hold; any other reason is a read that failed */
-    failed = !!a.reason && !/does not hold/.test(a.reason);
+    noCrm = notReady("crm"),
+    failed = unread(a),
+    empty = !noCrm && a.empty;
   if (a.matches?.length)
     return (
       <section data-cl2-state="pick">
@@ -111,16 +118,18 @@ function Gone({ K, a }: { K: App; a: ClientMissing }) {
     );
   return (
     <Blank
-      data-cl2-state={a.empty ? "empty" : "missing"}
-      title={a.empty ? "The CRM copy is empty" : failed ? "This client could not be read" : "This client was not found"}
+      data-cl2-state={empty ? "empty" : "missing"}
+      title={empty ? "The CRM copy is empty" : failed ? "This client could not be read" : "This client was not found"}
       said={
         a.unnamed
           ? "Pick a client from the Clients list."
-          : a.empty
+          : empty
             ? "Clients come with the first import from the CRM."
             : failed
               ? a.reason
-              : `There is no client named ${nameSaid()} in the CRM.`
+              : noCrm
+                ? `No need here is for a client named ${nameSaid()}.`
+                : `There is no client named ${nameSaid()} in the CRM.`
       }
       does={
         <>
@@ -191,7 +200,10 @@ const ClientPage: ScreenView = ({ K }) => {
     tab = tabNow(),
     View = VIEWS[tab],
     counts = v && countsOf(v);
-  if (!v && Q.gone && !Q.gone.matches?.length) return <Gone K={K} a={Q.gone} />;
+  if (!v && Q.gone && !Q.gone.matches?.length) {
+    const own = unread(Q.gone) ? undefined : ownClient(K, nameSaid());
+    return own ? <OwnClientPage K={K} c={own} /> : <Gone K={K} a={Q.gone} />;
+  }
   return (
     <Beside className="cl-page" side={Q.person ? <Person key={Q.person} K={K} id={Q.person} /> : null}>
       <Header K={K} v={v} />

@@ -42,6 +42,7 @@ export type Service = {
   messagingHead: string;
   live: boolean | null;
   campaigns: boolean;
+  keepsNo: boolean;
   replies: boolean;
   searchContact: boolean;
   searchFeedback: boolean;
@@ -236,6 +237,7 @@ export function start() {
       messagingHead: "",
       live: null,
       campaigns: false,
+      keepsNo: false,
       replies: false,
       searchContact: false,
       searchFeedback: false
@@ -257,6 +259,8 @@ export function start() {
     )?.logo;
     /* whether the messaging connection runs each sequence as its own campaign (boot.ts app.messaging.campaigns) */
     APPSERVICE.campaigns = !!(app.messaging && app.messaging.campaigns === true);
+    /* whether it keeps its own list of who asked not to be written to (boot.ts app.messaging.keepsNo) */
+    APPSERVICE.keepsNo = app.messaging?.keepsNo === true;
     /* whether the messaging connection answers a conversation of the Inbox itself (boot.ts app.messaging.replies) */
     APPSERVICE.replies = !!(app.messaging && app.messaging.replies === true);
     /* whether the people search gives a found person's e-mail and phone on a click (boot.ts app.search.contact) */

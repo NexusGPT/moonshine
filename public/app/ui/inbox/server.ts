@@ -1,4 +1,5 @@
 /* What the Inbox asks the app's server: the signed-in member's conversations, and a real answer. */
+import { readRefusals } from "../do-not-write.ts";
 import type { ServerMessage, ServerThread } from "./types.ts";
 
 type Read = {
@@ -9,7 +10,8 @@ type Read = {
 
 /** the conversations of the app's database (GET /api/screens/inbox); only one on the reader's own accounts can be answered from here */
 export async function readThreads(): Promise<ServerThread[]> {
-  const r = await fetch("/api/screens/inbox");
+  /* a conversation that ends with "do not write again" says so, whatever the page read at its start */
+  const [r] = await Promise.all([fetch("/api/screens/inbox"), readRefusals()]);
   if (!r.ok) throw new Error(`the server answered ${r.status}`);
   const j: { data?: Read } | null = await r.json(),
     { items = [], accounts = [] } = j?.data ?? {},

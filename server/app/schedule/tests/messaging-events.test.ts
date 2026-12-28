@@ -46,6 +46,15 @@ function tables() {
     if (s.startsWith("create table if not exists app_state")) return { rows: [] };
     if (s.startsWith("select value, updated_at"))
       return { rows: t.state.has(p[0]) ? [{ value: t.state.get(p[0]), at: "x" }] : [] };
+    /* who asked not to be written to (usecases/outreach/do-not-write.ts): one record a handle */
+    if (s.startsWith("select value->'d'->($2::text) as r"))
+      return { rows: t.state.has(p[0]) ? [{ r: t.state.get(p[0]).d[String(p[1])] ?? null }] : [] };
+    if (/jsonb_build_object\('v', 1/.test(s)) {
+      const doc = t.state.get(p[0]) ?? { v: 1, d: {} };
+      doc.d[String(p[1])] = JSON.parse(String(p[2]));
+      t.state.set(p[0], doc);
+      return { rowCount: 1 };
+    }
     if (s.startsWith("insert into app_state") || s.startsWith("update app_state")) {
       t.state.set(p[0], JSON.parse(String(p[1])));
       return { rowCount: 1 };
@@ -325,6 +334,17 @@ test("the cursor: each page goes on from the last, it is kept, and the next tick
   assert.deepEqual(c.asked, [null, "evt_1"]);
   assert.match(first.note, /^2 replies in the Inbox \(1 asked not to be contacted\)/);
   assert.equal([...db.threads.values()][0].status, "refused", "the person's no is the thread's");
+  assert.deepEqual(
+    Object.values(db.state.get("x.refusals").d),
+    [
+      {
+        name: said("", "").from.name,
+        at: "2026-12-18T10:00:00.000Z",
+        words: "Invented: please do not write to me again."
+      }
+    ],
+    "who asked, when and in which words"
+  );
   await runMessagingEvents({ db, messaging: c, publish: () => {}, now: NOW });
   assert.deepEqual(c.asked, [null, "evt_1", "evt_2"], "the next tick starts after the last event read");
   db.state.delete(CURSOR_KEY);

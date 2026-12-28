@@ -15,6 +15,7 @@ import { postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
+import { refusedNow } from "./do-not-write.ts";
 import { messagesIn, needAt } from "./last-contact.ts";
 import { notReady } from "./not-connected.ts";
 import { AppStore } from "./store.ts";
@@ -329,12 +330,10 @@ function model() {
   /** the place of the need a conversation was about at a time: the one picked for it, else the one a sequence last wrote for by then */
   const placeOf = (t: Thread, at = newest([t])) => C(t).need ?? (t.who ? needAt(O01SEQ.wrote(t.who), at) : null);
   const needOf = (t: Thread) => XX.needs[placeOf(t) ?? -1] || null;
-  /** a dry run sends nothing: the person still waits after it */
-  const waits = (t: Thread) => C(t).status === "waiting" && !asleep(C(t), t.since) && !Q.done.has(t.id);
-  const turnOf = (t: Thread) => {
-    if (!waits(t)) return "cand";
-    return holder(t) == null || isMe(holder(t)) ? "me" : "col";
-  };
+  /** a dry run sends nothing: the person still waits after it; one who asked not to be written to waits on nobody */
+  const owed = (t: Thread) => C(t).status === "waiting" && !asleep(C(t), t.since) && !refusedNow(APP.P[t.p]);
+  const waits = (t: Thread) => owed(t) && !Q.done.has(t.id);
+  const turnOf = (t: Thread) => (!waits(t) ? "cand" : holder(t) == null || isMe(holder(t)) ? "me" : "col");
   /** how many minutes the person has waited; undefined when nobody waits, or since an unknown time */
   const waited = (t: Thread) => (!waits(t) ? undefined : t.since ? (Date.now() - t.since) / 6e4 : t.ago);
   const longest = () => Math.max(0, ...inbox().map(t => waited(t) ?? 0));
@@ -343,6 +342,7 @@ function model() {
       whose = turnOf(t);
     if (whose === "me") return holder(t) == null ? "Nobody yet" : "Your turn";
     if (whose === "col") return `${firstOf(K, holder(t))}'s turn`;
+    if (refusedNow(K.P[t.p])) return "Asked to stop";
     return t.fresh && !c.replies?.length ? "New" : c.status === "done" ? "Done" : "Their turn";
   };
   const saidIn = (K: App, t: Thread) =>
@@ -860,10 +860,7 @@ function model() {
       relist(() => K.redraw());
     },
     myTurn: (K: App) => all(K).filter(t => turnOf(t) === "me" && !C(t).archived).length,
-    waitingIds: (K: App) =>
-      all(K)
-        .filter(t => C(t).status === "waiting" && !asleep(C(t), t.since) && !C(t).archived)
-        .map(t => t.id),
+    waitingIds: (K: App) => all(K).flatMap(t => (owed(t) && !C(t).archived ? [t.id] : [])),
     /** what another screen may read of every conversation, the archived ones included; read fresh at each call */
     lines: (K: App): InboxLine[] =>
       all(K).map(t => {
@@ -881,7 +878,7 @@ function model() {
           time: t.time || "",
           last: l?.text || "",
           lastBy: l?.by || "",
-          wait: c.status === "waiting" && !asleep(c, t.since),
+          wait: owed(t),
           mine: isMe(holder(t)),
           myTurn: turnOf(t) === "me",
           unread: !!c.unread,

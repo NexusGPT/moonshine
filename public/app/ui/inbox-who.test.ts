@@ -73,6 +73,10 @@ function page(
     postReply,
     readMessages,
     readThreads,
+    refusedNow: (p?: { id: string }) => p?.id === "asked-to-stop",
+    get APP() {
+      return K;
+    },
     sampleThreads,
     sayings,
     storedThreads,
@@ -127,6 +131,17 @@ const entry = (o: object) => ({
 test("a conversation with a stored person id is named after that person, wherever the person stands", () => {
   const T = inbox({ c: { a: entry({ who: "id:sample-2", person: 0 }) } }).threads(K);
   assert.deepEqual(JSON.parse(JSON.stringify(T.map(t => [t.id, t.name]))), [["a", "Orla Vennick"]]);
+});
+
+test("a conversation with somebody who asked not to be written to waits on nobody", () => {
+  const I = inbox({ c: { a: entry({ who: "id:asked-to-stop" }) } }),
+    was = K.P.splice(0, K.P.length, { id: "asked-to-stop", name: "Cato Verlinde" });
+  try {
+    assert.equal(I.threads(K).length, 1);
+    assert.deepEqual([I.waiting(K), I.waitingIds(K).length], [0, 0]);
+  } finally {
+    K.P.splice(0, K.P.length, ...was);
+  }
 });
 
 test("a conversation with only a stored place names nobody", () => {

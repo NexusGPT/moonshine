@@ -53,7 +53,7 @@ function Top({ K, p }: { K: App; p: Person }) {
       said={decode(p.headline)}
     >
       {p.open_to_work ? <Pill tone="good" icon="circle-check" label="Open to work" /> : null}
-      {noContact(K, p) ? <NoContact /> : null}
+      {noContact(K, p) ? <NoContact p={p} /> : null}
       <span className="pe-facts">
         {[place, company, !p.years_total ? "" : `${p.years_total} years of experience`].filter(Boolean).join(" · ") ||
           "Location not stated"}

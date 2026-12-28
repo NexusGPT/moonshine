@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { balanced, parseB } from "./lists.ts";
-import { groupsSaid } from "./sentence.ts";
+import { eitherSaid, groupsSaid } from "./sentence.ts";
 
 test("a Boolean is read as groups joined by AND, any of the words in a group, and what is left out", () => {
   assert.deepEqual(parseB('("data engineer" OR ETL) AND Python NOT "account manager"'), [
@@ -31,4 +31,13 @@ test('"and" asks for both words, "or" for either one, and a list is read by the 
   ]);
   assert.deepEqual(read("Python, SQL", "Python", "SQL"), [["Python"], ["SQL"]]);
   assert.deepEqual(read("a planner"), []);
+});
+
+test("languages: a text asks for them all, and for any one of them only where it puts or between two of them", () => {
+  const either = (text: string) => eitherSaid(text, ["Dutch", "English", "French"]);
+  assert.equal(either("planners who speak Dutch and English"), false);
+  assert.equal(either("Dutch, English, French"), false);
+  assert.equal(either("Fluent in dutch.\nFive years or more.\nEnglish is a plus"), false);
+  assert.equal(either("planners who speak Dutch or English"), true);
+  assert.equal(either("Dutch (fluent), English or French"), true);
 });
