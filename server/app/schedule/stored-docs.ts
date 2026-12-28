@@ -1,7 +1,7 @@
 /* The documents of app_state the scheduled jobs read and write, by their key (docs.ts readDoc and updateDoc). Types only.
    Each holds what the jobs read of it; the page or the job that writes it keeps more. */
 import type { Need, Person, Position } from "../../../src/screen-types.ts";
-import type { CritSpec } from "../../../src/screen-types-answers.ts";
+import type { BoRef, CritSpec } from "../../../src/screen-types-answers.ts";
 import type { personOf } from "../found/people-connector.ts";
 import type { MessagingInput } from "../../connectors/contracts/messaging.ts";
 import type { StepRecord } from "./when.ts";
@@ -89,6 +89,7 @@ export type JobPerson = Partial<
   Pick<Person, "name" | "short" | "firstName" | "linkedin" | "email" | "contact" | "stage" | "xf" | "o01st" | "o01skip">
 > & {
   id?: string | number | null;
+  bo?: Pick<BoRef, "id"> | null;
   positions?: Partial<Position>[];
   emails?: (string | { address?: string })[];
   handle?: string | null;

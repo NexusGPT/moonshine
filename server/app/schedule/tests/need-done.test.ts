@@ -11,7 +11,10 @@ const CASES: [Parameters<typeof campaignWorld>[2], string | undefined][] = [
   [{ person: { o01skip: { "0": null } } }, undefined],
   [{ person: { o01st: { "0": 4 } } }, "already at the interview or further in the need"],
   [{ person: { o01st: { "0": 2, "1": 5 } } }, undefined],
-  [{ need: { gone: ["id:roster-1"] } }, "taken out of the need"]
+  [{ need: { gone: ["id:roster-1"] } }, "taken out of the need"],
+  // one linked to the CRM is taken out under the CRM's id
+  [{ person: { bo: { id: "crm-7" } }, need: { gone: ["bo:crm-7"] } }, "taken out of the need"],
+  [{ person: { bo: { id: "crm-7" } }, need: { gone: ["bo:crm-8"] } }, undefined]
 ];
 const URL = String(YSOLDE.linkedin);
 

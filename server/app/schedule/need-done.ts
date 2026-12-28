@@ -8,6 +8,6 @@ export function doneWith(p: JobPerson, need: JobNeed | null | undefined, needs: 
   if (!need) return null;
   const key = String(need.id ?? needs.indexOf(need));
   if (p.o01skip?.[key]) return "skipped in the need";
-  if (need.gone?.includes(`id:${p.id}`)) return "taken out of the need";
+  if (need.gone?.some(who => who === `id:${p.id}` || who === `bo:${p.bo?.id}`)) return "taken out of the need";
   return Number(p.o01st?.[key]) >= INTERVIEWED ? "already at the interview or further in the need" : null;
 }
