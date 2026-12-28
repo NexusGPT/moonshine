@@ -24,9 +24,9 @@ export function addedOf(n: Pick<Need, "added">, p: Known) {
 }
 
 type Fit = NonNullable<NeedAdded["fit"]>;
-const MARKS = new WeakMap<object, { n: number; at: Map<string, NeedAdded> }>();
+const MARKS = new WeakMap<object, { n: number; at: Map<string, Partial<NeedAdded>> }>();
 /** what a need keeps of a person it was given: a table asks it of every line, so a need's list is read once */
-function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): NeedAdded | undefined {
+function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): Partial<NeedAdded> | undefined {
   const added = n?.added;
   if (!Array.isArray(added)) return;
   let kept = MARKS.get(added);
