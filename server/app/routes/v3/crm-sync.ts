@@ -2,7 +2,8 @@
 
      GET  /api/v3/crm-sync        { mode, available, copy, run, last, counts }
             copy   how the copy stands, for a screen to draw: { state: "none" | "copying" | "whole" | "partial" | "stopped" | "refused",
-                   people, at } (crm-copy/copy-state.ts). A run that ended "done" with a page not read is "partial", not "whole"
+                   people, at, hold?, empty? } (crm-copy/copy-state.ts). A run that ended "done" with a page not read is "partial",
+                   not "whole". hold and empty: who was kept although the CRM no longer lists them (crm-copy/hold.ts)
             run    the running run, or null: { id, kind, state, startedAt, endedAt, heartbeatAt, progress }
             last   the last run that ended (done, failed or stopped), same fields, or null
             counts the lines of the copy not marked removed: { company, contact, opportunity, candidate, resource, positioning, action }
@@ -11,6 +12,10 @@
             When the last run was stopped, or a restart left it behind, start resumes THAT run at its cursor (same id).
      POST /api/v3/crm-sync/stop   -> { stopped: true } (the run ends its current step and takes the state "stopped"), or
             { stopped: false, reason: "not-running" }
+     GET  /api/v3/crm-sync/held   -> { people, clients, names, token }: who a much shorter list left on hold (crm-copy/hold.ts), the
+            names three at most. An administrator's, like the next one: 403 otherwise
+     POST /api/v3/crm-sync/held/remove  body { token } -> { removed: { people, clients } }; 409 with the answer of GET held when the
+            token stands for others than those on hold now, and nobody is removed
      POST /api/v3/crm-sync/tick   body { nightly?: true } -> { resumed: <run id>|null, started: <run id>|null }
             the scheduler's call: it resumes a run whose heartbeat is older than 60 s; with { nightly: true } it starts a nightly run when no run
             started in the last 20 hours. While the CRM waits for its key it does neither, and writes nothing. Guarded like routes/_tick-guard.ts (the app token + the tick secret; else the router's 404).
@@ -29,11 +34,13 @@ import type { Ctx } from "../../router.ts";
 import { resolveCaller } from "../../identity/caller.ts";
 import { BUILT_IN, copyStateOf } from "../../crm-copy/copy-state.ts";
 import { copySource, engineFor, type Wired } from "../../crm-copy/engine.ts";
+import { heldNames, holdOf, removeHeld } from "../../crm-copy/hold.ts";
 import { ensureCrmCopy } from "../../crm-copy/schema.ts";
 import { onceWhole } from "../../crm-copy/whole-copy.ts";
 import { tickAllowed } from "../_tick-guard.ts";
 import { z } from "zod";
 import { bodyOf, objectOf } from "../_body.ts";
+import { writer } from "./connections.ts";
 
 /** The body of a copy started by hand: the first copy, or a manual one. */
 export const syncStartBodySchema = z.preprocess(
@@ -49,6 +56,12 @@ export const syncTickBodySchema = z.preprocess(
       .optional()
       .transform(n => n === true)
   })
+);
+
+/** The body of a removal: the token of the question that was read. */
+export const removeHeldBodySchema = z.preprocess(
+  objectOf,
+  z.strictObject({ token: z.string().length(32) }, { error: "send { token }, and nothing else" })
 );
 
 const BASE = "/api/v3/crm-sync";
@@ -67,7 +80,8 @@ async function statusOf(ctx: Ctx, s: Wired) {
     ctx.db
   ); /* housekeeping on a GET: create-if-not-exists of the copy's tables; no row, no sync, no call */
   const { run, last, counts } = await engineFor(ctx.db, s).status();
-  return { copy: copyStateOf({ run, last }, s.crm?.name ?? BUILT_IN, new Date()), run, last, counts };
+  const copy = copyStateOf({ run, last }, s.crm?.name ?? BUILT_IN, new Date());
+  return { copy: s.crm ? { ...copy, ...(await holdOf(ctx.db, s.crm.name)) } : copy, run, last, counts };
 }
 /** How the copy of the CRM in use stands now, and whether it was whole once, for a route that answers it among other things; null
     when no CRM can be copied. */
@@ -118,6 +132,38 @@ export const routes = [
       const s = await copySource();
       if (s.stop) return s.stop;
       return engineFor(ctx.db, s).stop();
+    }
+  },
+  {
+    method: "GET",
+    path: `${BASE}/held`,
+    handler: async (ctx: Ctx) => {
+      await writer(ctx);
+      const s = await copySource();
+      if (s.stop) return s.stop;
+      await ensureCrmCopy(ctx.db);
+      return heldNames(ctx.db, s.crm?.name ?? BUILT_IN);
+    }
+  },
+  {
+    method: "POST",
+    path: `${BASE}/held/remove`,
+    handler: async (ctx: Ctx) => {
+      const who = await writer(ctx);
+      const s = await copySource();
+      if (s.stop) return s.stop;
+      const { token } = await bodyOf(ctx, removeHeldBodySchema);
+      await ensureCrmCopy(ctx.db);
+      const done = await removeHeld(ctx.db, s.crm?.name ?? BUILT_IN, token);
+      if (done.kind === "changed") {
+        ctx.json(409, done.now);
+        return null;
+      }
+      const { people, clients } = done;
+      console.log(
+        `[crm-copy] req=${ctx.requestId} user=${who} removed who was on hold: people=${people} clients=${clients}`
+      );
+      return { removed: { people, clients } };
     }
   },
   {

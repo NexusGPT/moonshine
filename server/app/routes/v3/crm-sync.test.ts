@@ -7,6 +7,8 @@ import { Socket } from "node:net";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import type { Ctx } from "../../router.ts";
 import path from "node:path";
+import { createFixtureCrm } from "../../../connectors/fixtures/crm/index.mjs";
+import { ensureCrmCopy } from "../../crm-copy/schema.ts";
 import { createFakeCrm } from "../../crm-copy/tests/fake-crm.ts";
 import { makeScratch, captureConsole } from "../../crm-copy/tests/scratch-db.ts";
 import { copyCounts, OBJECTS, virtualClock } from "../../crm-copy/tests/_helpers.ts";
@@ -76,6 +78,7 @@ after(async () => {
 });
 
 const PERSON = { "x-vibe-auth-via": "session", "x-vibe-user-id": "u-invented" };
+const ADMIN = { ...PERSON, "x-vibe-user-id": "u-invented-admin" };
 const TICK = { "x-vibe-auth-via": "app-token", "x-app-tick-secret": SECRET };
 /** The answer as the page reads it (JSON). */
 async function call(
@@ -86,6 +89,7 @@ async function call(
   const r = route(method, p);
   if (!r) throw new Error(`no route ${method} ${p}`);
   const req = Object.assign(new IncomingMessage(new Socket()), { method, headers });
+  let other: { status: number; sent: unknown } | null = null;
   const ctx: Ctx = {
     req,
     url: new URL("http://x" + p),
@@ -96,12 +100,15 @@ async function call(
     query: new URLSearchParams(),
     db,
     readJson: async () => body,
-    json: () => {},
+    json: (status, sent) => {
+      other = { status, sent };
+    },
     fail: (c, m, f = null) => {
       throw new ApiError(c, m, f);
     }
   };
-  return JSON.parse(JSON.stringify(await r.handler(ctx)));
+  const answer = await r.handler(ctx);
+  return JSON.parse(JSON.stringify(other ?? answer));
 }
 const refused = async fn => {
   try {
@@ -347,4 +354,44 @@ test("T11 tick: only with the app token and the tick secret (else the router's 4
   await until(async () => (await call("GET", BASE)).run === null);
   const g = await call("GET", BASE);
   assert.deepEqual([g.last.id, g.last.kind, g.last.state], [n.started, "nightly", "done"]);
+});
+
+test("who is on hold is an administrator's to read and to remove; another token answers 409 with the new figures", async () => {
+  await scratch.empty();
+  await ensureCrmCopy(db);
+  const { CRM_MODE: mode, APP_ADMIN_USERS: admins } = process.env;
+  delete process.env.CRM_MODE;
+  process.env.APP_ADMIN_USERS = "u-invented-admin";
+  const { connector } = createFixtureCrm();
+  wireCrmSyncConnector(async () => ({ name: "fixture", connector: async () => connector }));
+  try {
+    const held = (id: string, missing: string) =>
+      db.query(
+        `insert into crm_person (id, kind, crm_id, first_name, last_name, raw_list, missing_since)
+         values ('candidate:' || $1, 'candidate', $1, 'Ada', 'Invented', '{"connector":"fixture"}', ${missing})`,
+        [id]
+      );
+    await held("h1", "now()");
+    await held("h2", "null");
+    assert.deepEqual((await call("GET", BASE)).copy.hold, { people: 1, clients: 0 }, "a member reads the figures");
+    const token = "0".repeat(32);
+    for (const headers of [PERSON, { "x-vibe-auth-via": "app-token" }]) {
+      assert.equal(await refused(() => call("GET", `${BASE}/held`, { headers })), "forbidden");
+      assert.equal(await refused(() => call("POST", `${BASE}/held/remove`, { headers, body: { token } })), "forbidden");
+    }
+    const asked = await call("GET", `${BASE}/held`, { headers: ADMIN });
+    assert.deepEqual({ ...asked, token: "" }, { people: 1, clients: 0, names: ["Ada Invented"], token: "" });
+    const remove = (body: object) => call("POST", `${BASE}/held/remove`, { headers: ADMIN, body });
+    for (const body of [{}, { token: "short" }, { token, all: true }])
+      assert.equal(await refused(() => remove(body)), "invalid");
+    assert.deepEqual(await remove({ token }), { status: 409, sent: asked });
+    assert.deepEqual(await remove({ token: asked.token }), { removed: { people: 1, clients: 0 } });
+    assert.equal((await call("GET", BASE)).copy.hold, undefined);
+    assert.equal((await db.query("select count(*)::int as n from crm_person where removed_at is null")).rows[0].n, 1);
+  } finally {
+    wireCrmSyncConnector(async () => null);
+    if (mode !== undefined) process.env.CRM_MODE = mode;
+    if (admins === undefined) delete process.env.APP_ADMIN_USERS;
+    else process.env.APP_ADMIN_USERS = admins;
+  }
 });
