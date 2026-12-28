@@ -818,6 +818,8 @@ export interface NeedAdded {
   sx?: number;
   /** the score a sample person was added with */
   sc?: number | null;
+  /** what the people search said of them for this need when it found them, apart from the app's score */
+  fit?: Pick<SearchFit, "score" | "reason">;
 }
 
 /** What is kept apart from a found person: the whole record and what the rule engine never reads. */

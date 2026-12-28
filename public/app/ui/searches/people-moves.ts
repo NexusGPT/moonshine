@@ -1,7 +1,8 @@
 /* What is done to the people of the open search: put in the need, skipped, walked through, looked up. */
 import type { App, Person } from "../../../../src/screen-types.ts";
-import { R, again, per, personOf, pid } from "./base.ts";
-import { addMsg, askYes, keepAdded } from "./need-add.ts";
+import { R, again, data, per, personOf, pid } from "./base.ts";
+import { skipIn } from "../need-join.ts";
+import { addMsg, askYes, heldOf, keepAdded, needAsk } from "./need-add.ts";
 import { model } from "./model.ts";
 import { ticked, untick, walk } from "./people-table.ts";
 import { isOut } from "./rows.ts";
@@ -53,13 +54,16 @@ export function step(K: App, d: number) {
   R.person = ids[Math.max(0, Math.min(ids.length - 1, i + d))] ?? R.person;
   again(K);
 }
-export function skip(K: App) {
-  const p = personOf(K);
-  if (!p) return;
-  tellFits(K, [pid(K, p)], false);
-  K.toast(`${p.short} skipped in this search`);
+/** Skipped in the need of the search, where the next person opens, or back in it. */
+export function skip(K: App, skipped = true) {
+  const p = personOf(K),
+    n = needAsk(K, R.sel == null ? null : model(K).L[R.sel]);
+  if (!p || !n) return;
   const ids = walk();
-  R.person = ids[ids.indexOf(pid(K, p)) + 1] ?? null;
+  skipIn(data(K), n, heldOf(K, p), skipped);
+  tellFits(K, [pid(K, p)], skipped ? false : null);
+  K.toast(skipped ? `${p.short} is skipped in this need` : `${p.short} is back in this need`);
+  if (skipped) R.person = ids[ids.indexOf(pid(K, p)) + 1] ?? null;
   again(K);
 }
 export function closePerson(K: App) {

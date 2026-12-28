@@ -90,7 +90,7 @@ import { APP } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
+import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { stepSince } from "./replies-waiting.ts";
@@ -854,7 +854,7 @@ function build() {
      record names a search of this need with no run and no list of its own, as the Searches screen counts it (searches/model.ts) */
   const newIn = (K: App, n: Need, p: Person) => {
     const a = addedOf(n, p);
-    if (!a || typeof a !== "object" || stepN(K, n, p) !== 0) return false;
+    if (!a || typeof a !== "object" || stepN(K, n, p) !== 0 || skipN(K, n, p, keyN(n))) return false;
     const X = data(K),
       L = X.searches || [];
     if (a.run) {
@@ -1697,10 +1697,9 @@ function build() {
     const sk = mm.filter(p => skipOf(K, p)),
       r = mm.filter(p => !skipOf(K, p));
     const fg = new Map();
-    if (ok) {
-      r.forEach(p => fg.set(p, mustRankOf(K, p)));
-      r.sort((a, b) => fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0));
-    }
+    if (ok) r.forEach(p => fg.set(p, mustRankOf(K, p)));
+    /* people of one score, or of none yet, stand by what the people search said of them */
+    r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || byFit(n, a, b));
     const pos = new Map(r.map((p, i) => [p, i])),
       lp = new Map();
     r.filter((p, i) => i % 3 !== 1).forEach((p, i) => lp.set(p, i));
@@ -1777,6 +1776,7 @@ function build() {
         group: true,
         v: p => String(job(p).company || "").trim()
       },
+      ...fitCol(mine(APP), p => fitIn(X.open, p)),
       { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 196 : 84, t: "num", v: p => X.scoreOf(p) },
       ...M.crit.map(
         (c): Col<Person> => ({

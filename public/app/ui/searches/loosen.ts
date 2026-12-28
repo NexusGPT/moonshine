@@ -159,7 +159,7 @@ export function lzGo(K: App, X: Needs, i: number) {
   S.pdlMiss = null;
   put(K, S, ["fields", "loosened", "pdlMiss"]);
   R.person = null;
-  startRun(K, i, 0);
+  startRun(K, i);
   askPDL(K, i);
   K.toast(`Running with ${chs.length} change${chs.length > 1 ? "s" : ""}`);
 }

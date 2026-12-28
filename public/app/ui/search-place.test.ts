@@ -498,6 +498,10 @@ test("how many more a run can read: the rest of a known total, a hundred of an u
   const left = (o, runId: string | undefined = "run-invented") => toRead(part({ runId, runP: { done: true, ...o } }));
   assert.equal(left({ taken: 100, found: 130 }), 30);
   assert.equal(left({ taken: 25, found: null, more: true }), 100, "the people search gives no total, and has more");
+  assert.equal(
+    toRead(part({ runId: "run-invented", max: 6, runP: { done: true, taken: 6, found: null, more: true } })),
+    6
+  );
   assert.equal(left({ taken: 9950, found: null, more: true }), 50, "never past the most a run takes");
   assert.equal(left({ taken: 25, found: null }), 0, "read to its end");
   assert.equal(left({ taken: 25, found: null, more: true, done: false }), 0, "still reading");

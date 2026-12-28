@@ -23,3 +23,9 @@ export function putAt(K: App, X: Needs, n: Need, people: Person[], step: number)
   X.save("data");
   if (step > 0) tellFits(K, moved.map(K.idx), true);
 }
+
+/** Skipped in this need, or back in it: the mark the need's own page reads. */
+export function skipIn(X: Needs, n: Need, p: Person, skipped: boolean) {
+  p.o01skip = { ...p.o01skip, [String(n.id ?? X.needs.indexOf(n))]: skipped ? { reason: "", at: Date.now() } : null };
+  X.save("data");
+}

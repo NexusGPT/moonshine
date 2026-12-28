@@ -91,6 +91,8 @@ export async function firstRun(K: App, n: Need) {
     runCrit: criteria
   });
   X.save("searches");
+  /* the answer can take half a minute */
+  again();
   let done = S.frun;
   back = true;
   try {
@@ -149,11 +151,11 @@ async function person(K: App, X: Needs, p: ServicePerson, search: string): Promi
   return keepOnce(K, X, pdlPerson(p, String(p.id)), { search }).catch(() => null);
 }
 
-/** "the sample people search", "the people search": what the run went to, in the words of the screens */
+/** "the sample people search", "the people search", or its name: what the run went to, in the words of the screens */
 export function ranOn(source: string) {
   const name = APPSERVICE.searchName,
     own = source && !/\s/.test(source) && source === source.toLowerCase() && !name.toLowerCase().includes(source);
-  return `the ${own ? `${source} ` : ""}${name}`;
+  return own ? `the ${source} ${name}` : APPSERVICE.search;
 }
 
 /** how the first search stands, in one word and in a line: "Running" only while its pages are read */

@@ -29,7 +29,6 @@ const LOC = {
   "results:panelNav": "aside.ms-side [data-ms-walk]", // previous and next
   "results:panelSkip": "aside.ms-side [data-sr-skip]", // "Skip": searches/person.tsx
   "results:stop": "[data-sr-stop], [data-run-stop]", // "Stop" while a run goes: searches/one.tsx
-  "results:count": "[data-sr-count]", // "<n> of <total> read": searches/results.tsx
   "loosen:go": "[data-sr-loosego]", // "Loosen n and run": searches/loosen.tsx
   "loosen:total": "[data-sr-tot]" // the total shown
 };
@@ -273,8 +272,8 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     ).toBe("function");
     const before = await runDocs();
     await rowOf(page, GHENT).locator(LOC["searches:runNow"]).click();
-    await expect(sel(page, "results:stop").first(), M).toBeVisible(); // the run line
-    await expect(sel(page, "results:count").first(), M).toContainText("3"); // 3 rows read
+    // the stand-in answers with people the search holds: the page says that nobody is new, and counts no row it had as read
+    await expect(page.locator("#toast"), M).toContainText("0 new, 24 people in this search");
     await app.restart?.();
     await expect(sel(page, "results:stop"), M).toHaveCount(0, { timeout: 40000 }); // it ends by itself
     expect(await runDocs(), M).toBe(before + 1); // one click, one run

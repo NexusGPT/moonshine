@@ -7,7 +7,9 @@ import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
 import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { O01CO } from "../data.ts";
+import { fitIn } from "../need-people.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { Said } from "../searches/person.tsx";
 import { NoContact, None, Pill, Profile, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
@@ -220,6 +222,8 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
       return <Text>{P.job(p).title || ""}</Text>;
     case "company":
       return <Company K={K} p={p} />;
+    case "fit":
+      return <Said fit={fitIn(P.data(K).open, p)} />;
     case "score":
       return <Match K={K} p={p} />;
     case "exp": {

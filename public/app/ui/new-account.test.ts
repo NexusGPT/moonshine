@@ -298,3 +298,107 @@ test("a team whose name ends in team is not called one twice", async () => {
   Object.assign(O01ME, { role: "Team lead", team: "Harbour team" });
   assert.equal(who(APP, true).sub, "Team lead · Harbour team");
 });
+
+test("a first search says it starts the moment it is asked, and the need keeps what the people search said of each person", async () => {
+  const { firstRun } = await import("./newneed/run.ts"),
+    { S } = await import("./newneed/state.ts"),
+    { fitIn } = await import("./need-people.ts"),
+    X = data(APP),
+    n = X.needs[2],
+    seen: (boolean | undefined)[] = [],
+    draw = mock.method(APP, "redraw", () => seen.push(S.frun?.busy)),
+    fit = { score: 92, reason: "Builds quays and speaks French." };
+  answers["/api/v3/people-search/run"] = {
+    ...{ runId: "run-invented", status: "done", at: "2026-12-10T09:00:00.000Z", source: "prism" },
+    people: [
+      { id: "per_1", name: "Orsolya Fenwick", fit: { score: 21, reason: null, checks: [] } },
+      { id: "per_2", name: "Tamsin Okoro", fit: { ...fit, checks: [] } },
+      { id: "per_3", name: "Leopold Quist" }
+    ]
+  };
+  X.searches.push(JSON.parse(JSON.stringify({ name: "Quay foreman", need: 2, max: 6, state: "Not run yet" })));
+  Object.assign(S, { first: "now", madeAt: X.searches.length - 1, frun: null, srch: null });
+  document.body.dataset.cur = "o01-newneed";
+  const run = firstRun(APP, n);
+  assert.deepEqual(seen, [true], "drawn before the people search answers");
+  await run;
+  draw.mock.restore();
+  const found = (n.added ?? []).map(a => APP.P.find(p => typeof a === "object" && p.id === a.id));
+  assert.deepEqual(
+    found.map(p => p && fitIn(n, p)?.score),
+    [21, 92, undefined]
+  );
+  const [, best] = JSON.parse(JSON.stringify(n.added));
+  assert.deepEqual(best.fit, fit, "saved with the need, so it is there after a reload");
+});
+
+test("a search run twice keeps the people of both runs after a reload, and only those of the last one are new; Skip puts a person out of its need", async () => {
+  const { HELD, R, pid } = await import("./searches/base.ts"),
+    { model } = await import("./searches/model.ts"),
+    { addPeople } = await import("./searches/need-add.ts"),
+    { skip } = await import("./searches/people-moves.ts"),
+    { peopleTable } = await import("./searches/people-table.ts"),
+    { settle } = await import("./searches/visit.ts"),
+    { O01NEEDPPL } = await import("./screen-need.ts"),
+    X = data(APP),
+    at = "2026-12-11T09:00:00.000Z",
+    [first, second, third] = ["first", "second", "third"].map(id => ({
+      ...APP.P[0],
+      id,
+      name: id,
+      short: id,
+      xf: 1,
+      pdl: true
+    })),
+    n = X.needs[3];
+  APP.P.push(first, second, third);
+  X.searches.push(
+    JSON.parse(
+      JSON.stringify({
+        ...{ name: "Bridge planner", need: 3, src: "LinkedIn", at, runIn: true, ok: { at, by: "Ada Quill" } },
+        run: { id: "run-late", prev: ["run-early"], status: "done", taken: 1, total: 1 }
+      })
+    )
+  );
+  const sx = X.searches.length - 1;
+  n.added = [first, second, third].map((p, i) => ({
+    id: p.id,
+    s: 0,
+    sc: null,
+    at,
+    sx,
+    run: i < 2 ? "run-early" : "run-late"
+  }));
+  HELD.m = undefined;
+  const S = model(APP).L[sx],
+    names = (view: string) => {
+      const T = peopleTable(APP, S);
+      T.view(view);
+      return T.look().shown.map(p => p.id);
+    };
+  assert.deepEqual(
+    S.people.map(p => p.id),
+    ["first", "second", "third"]
+  );
+  assert.deepEqual([S.people.filter(S.isNew).map(p => p.id), S.fresh], [["third"], 1]);
+  Object.assign(R, { sel: sx, person: pid(APP, first) });
+  assert.equal(new Set(S.people.map(p => pid(APP, p))).size, 3, "each line opens its own person");
+  X.open = X.needs[2];
+  settle(APP, true);
+  assert.equal(X.open, n, "the search opened from another need opens its own");
+  names("all");
+  skip(APP);
+  assert.equal(R.person, pid(APP, second), "the next person opens");
+  assert.deepEqual([names("all"), names("skipped")], [["second", "third"], ["first"]]);
+  assert.deepEqual(
+    O01NEEDPPL.of(n).people.map(p => p.id),
+    ["second", "third"],
+    "out of the people of the need too"
+  );
+  R.person = pid(APP, first);
+  skip(APP, false);
+  assert.deepEqual(names("review"), ["first", "second", "third"]);
+  skip(APP);
+  addPeople(APP, n, [first], { s: 1 });
+  assert.deepEqual([names("skipped"), names("review")], [[], ["second", "third"]], "selected, so no longer skipped");
+});
