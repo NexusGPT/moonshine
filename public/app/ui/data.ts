@@ -40,7 +40,7 @@ import { NOAI, UNREAD, mustRank, noScore, profileReader, verdictOf } from "./ver
 import { nothingConnected, notReady } from "./not-connected.ts";
 import { emptyFields } from "./search-fields.ts";
 import { qsa } from "./dom.ts";
-import { callMe } from "./shell/who.ts";
+import { callMe, who } from "./shell/who.ts";
 import { initials } from "./people/said.ts";
 
 export type ModeAnswer = { mode: string; available: boolean; reason: string | null; unread?: boolean; part?: string };
@@ -2210,11 +2210,7 @@ export function start() {
                 e.textContent = (M.name || "?")[0];
               }),
               qsa(document, "[data-me-sub]").forEach(e => {
-                e.textContent = M.team
-                  ? `${M.role || RW("recruiter")} · ${M.team} team`
-                  : M.role
-                    ? `${M.role} · No team yet`
-                    : "No team yet";
+                e.textContent = who(APP, true).sub;
                 e.title = e.textContent;
               });
           try {

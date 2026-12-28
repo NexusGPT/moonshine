@@ -6,6 +6,7 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { TextArea } from "@astryxdesign/core/TextArea";
+import { teamCalled } from "../shell/who.ts";
 import type { App, Need, ScreenView } from "../../../../src/screen-types.ts";
 import { Faces, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Head, Title, plus } from "../../_kit/react/page.tsx";
@@ -232,7 +233,7 @@ function Settings({ K, n }: { K: App; n: Need }) {
           {!X.real || n.bo?.id ? `Linked${n.bo?.reference ? ` · ${n.bo.reference}` : ""}` : "Not linked to the CRM"}
         </MetadataListItem>
         <MetadataListItem label="Closes">{n.closes || "No date"}</MetadataListItem>
-        <MetadataListItem label="Visible to">{n.team ? `${n.team} team` : none}</MetadataListItem>
+        <MetadataListItem label="Visible to">{n.team ? teamCalled(n.team) : none}</MetadataListItem>
         <MetadataListItem label="Intake notes">
           {!X.real || notes ? (
             <Press className="ms-lnk" label="Intake notes" data-go="o01-need" data-arg="tab=notes">

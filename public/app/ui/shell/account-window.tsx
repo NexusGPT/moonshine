@@ -25,14 +25,15 @@ export function MyAccount({ K, onClose }: { K: App; onClose: () => void }) {
   const save = async () => {
     if (!ready || busy) return;
     setBusy(true);
-    const refused = {
-      name: renamed ? await saveName(K, name.trim()) : null,
-      password: password ? await savePassword(now, next) : null
-    };
+    /* the password first: a wrong one saves nothing, so nothing is kept unsaid */
+    const noPassword = password ? await savePassword(now, next) : null,
+      noName = renamed && !noPassword ? await saveName(K, name.trim()) : null;
     setBusy(false);
-    setNo(refused);
-    if (refused.name || refused.password) return;
-    K.toast(password ? "Saved. You are signed out everywhere else." : "Your name is saved");
+    setNo({ name: noName, password: noPassword });
+    if (noPassword) return;
+    if (password) for (const empty of [setNow, setNext, setAgain]) empty("");
+    if (password || !noName) K.toast(password ? "Saved. You are signed out everywhere else." : "Your name is saved");
+    if (noName) return;
     onClose();
   };
   return (

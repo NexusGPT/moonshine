@@ -262,3 +262,11 @@ test("with no CRM nobody is offered a place in one; with one they are", async ()
   assert.equal(crmHere(APP), true);
   Object.assign(crm, { state: "none" });
 });
+
+test("a team whose name ends in team is not called one twice", async () => {
+  const { teamCalled, who } = await import("./shell/who.ts"),
+    { O01ME } = await import("./data.ts");
+  assert.deepEqual(["Harbour", "Harbour team"].map(teamCalled), ["Harbour team", "Harbour team"]);
+  Object.assign(O01ME, { role: "Team lead", team: "Harbour team" });
+  assert.equal(who(APP, true).sub, "Team lead · Harbour team");
+});
