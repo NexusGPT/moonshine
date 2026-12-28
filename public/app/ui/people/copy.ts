@@ -380,7 +380,8 @@ export const remote: Remote<Row> = {
   found: () => (CP.ready ? CP.own.length + CP.total : null),
   all: () => all(APP),
   viewCount(id) {
-    const v = CP.views ?? {};
+    const v = CP.views;
+    if (!v) return null;
     if (id === "all") return (v.all || 0) + only(APP).length;
     if (id === "inneed") return inNeed(APP).length;
     if (id === "notcontacted") return (v.notcontacted || 0) + only(APP).filter(p => furthest(APP, p) < 2).length;

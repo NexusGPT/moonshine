@@ -63,10 +63,15 @@ function Menu<R>(props: {
   );
 }
 
+/** many views, or a phone: a list with every view in it, the empty ones too */
+const listed = <R,>(T: Model<R>) => T.state.saved.length > 6 || matchMedia("(max-width:760px)").matches;
+
 function Views<R>({ T, now }: Of<R>) {
-  const { saved, view } = T.state,
-    label = (v: (typeof saved)[number]) => `${v.name} ${fmt(T.countOf(v, now.C, now.all))}`;
-  if (saved.length > 6 || matchMedia("(max-width:760px)").matches)
+  const { view } = T.state,
+    all = T.views(now.C, now.all),
+    tabs = all.filter(v => !v.away),
+    label = (v: (typeof all)[number]) => (v.n === null ? v.name : `${v.name} ${fmt(v.n)}`);
+  if (listed(T))
     return (
       <Selector
         size="sm"
@@ -74,13 +79,15 @@ function Views<R>({ T, now }: Of<R>) {
         label="View"
         isLabelHidden
         value={view}
-        options={saved.map(v => ({ value: v.id, label: label(v) }))}
+        options={all.map(v => ({ value: v.id, label: label(v) }))}
         onChange={T.view}
       />
     );
+  /* one tab is no choice */
+  if (tabs.length < 2) return null;
   return (
     <SegmentedControl size="sm" label="View" value={view} onChange={T.view}>
-      {saved.map(v => (
+      {tabs.map(v => (
         <SegmentedControlItem key={v.id} value={v.id} label={label(v)} data-t-view={v.id} />
       ))}
     </SegmentedControl>
@@ -398,8 +405,9 @@ function FilterLine<R>({ T, now, f, i }: Of<R> & { f: TFilter; i: number }) {
 }
 
 function Filters<R>(of: Of<R>) {
-  const { T } = of,
-    { f } = T.state;
+  const { T, now } = of,
+    { f } = T.state,
+    away = T.state.menu === "filter" && !listed(T) ? T.views(now.C, now.all).filter(v => v.away) : [];
   return (
     <Menu
       T={T}
@@ -425,6 +433,26 @@ function Filters<R>(of: Of<R>) {
         />
         {f.length ? <Button size="sm" variant="ghost" label="Clear all" onClick={T.clear} /> : null}
       </div>
+      {away.length ? (
+        <>
+          <small>Views with no {T.spec.noun[0]} in them now</small>
+          <div className="ms-tend">
+            {away.map(v => (
+              <Button
+                key={v.id}
+                size="sm"
+                variant="ghost"
+                label={v.name}
+                onClick={() => {
+                  T.view(v.id);
+                  T.menu(null);
+                }}
+                data-t-view={v.id}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
     </Menu>
   );
 }

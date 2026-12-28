@@ -243,6 +243,35 @@ test("the keys move the line in focus, tick it and stop at both ends", () => {
   assert.ok(drawn);
 });
 
+test("a view that holds nothing leaves the tabs, but for the first one, the open one and one not counted yet", () => {
+  const none = {
+      id: "none",
+      name: "None",
+      st: { f: [{ c: "step", op: "in", v: ["Submitted"] }], sort: [], group: null, hide: [] }
+    },
+    t = model();
+  t.state.saved.push(none);
+  const tabs = () => {
+    const now = t.look();
+    return t.views(now.C, now.all).map(v => [v.id, v.n, v.away]);
+  };
+  assert.deepEqual(tabs(), [
+    ["all", 4, false],
+    ["best", 3, false],
+    ["none", 0, true]
+  ]);
+  t.view("none");
+  assert.deepEqual(tabs()[2], ["none", 0, false]);
+  for (const steps of [false, true]) {
+    const nobody = model({ rows: () => [], steps }),
+      now = nobody.look();
+    assert.deepEqual(
+      nobody.views(now.C, now.all).map(v => v.away),
+      [false, !steps]
+    );
+  }
+});
+
 test("a table read from a server asks each question once, and shows the answer as it came", () => {
   const asked: string[] = [];
   let ready = false;
@@ -251,7 +280,7 @@ test("a table read from a server asks each question once, and shows the answer a
       rows: () => (ready ? PEOPLE.slice(1, 3) : []),
       found: () => (ready ? 2 : null),
       all: () => 40,
-      viewCount: () => 7,
+      viewCount: id => (id === "all" ? 40 : null),
       failed: () => "",
       ask: s => void asked.push(JSON.stringify([s.q, s.f, s.view])),
       more: () => {},
@@ -267,6 +296,13 @@ test("a table read from a server asks each question once, and shows the answer a
   ready = true;
   const now = t.look();
   assert.deepEqual([now.wait, now.found, now.total], [false, 2, 40]);
+  assert.deepEqual(
+    t.views(now.C, now.all).map(v => [v.n, v.away]),
+    [
+      [40, false],
+      [null, false]
+    ]
+  );
   /* the order is the server's, not the one of the view */
   assert.deepEqual(names(t), ["Bo", "Cy"]);
   assert.deepEqual(
