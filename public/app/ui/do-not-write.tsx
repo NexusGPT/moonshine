@@ -7,7 +7,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import type { App, Person } from "../../../src/screen-types.ts";
 import { Icon } from "../_kit/react/kit.tsx";
 import { Window } from "../_kit/react/window.tsx";
-import { handleAt, liftOf, type Refusal, refusalOf, refusedNow, setDoNotWrite, sourceOf } from "./do-not-write.ts";
+import { handleAt, liftOf, type Refusal, refusalOf, refusedNow, stopPerson, sourceOf } from "./do-not-write.ts";
 import { partState } from "./not-connected.ts";
 import { INBOX } from "./screen-inbox.ts";
 import { APPSERVICE } from "./words.ts";
@@ -37,7 +37,7 @@ export function DoNotWriteWindow({
     service = partState("messaging")?.label || "the messaging service";
   const save = async () => {
     setBusy(true);
-    const out = await setDoNotWrite(who, !lifts, why.trim());
+    const out = await stopPerson(who, !lifts, why.trim());
     setBusy(false);
     if ("refused" in out) return setRefused(out.refused);
     K.toast(
