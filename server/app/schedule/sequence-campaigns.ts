@@ -37,6 +37,7 @@ import type { Queryable, Rows } from "../db/database.ts";
 import type { MessagingInput } from "../../connectors/contracts/messaging.ts";
 import { roleCriteria } from "./role-criteria.ts";
 import type { PlanCtx, Owner, SequenceMessaging } from "./sequences.ts";
+import { doneWith } from "./need-done.ts";
 import type {
   CampaignRecord,
   JobNeed,
@@ -219,13 +220,13 @@ function holdOf(s: Sequence, ctx: Pick<PlanCtx, "needs" | "owners">): Waits | Go
 const own: <O extends object, K extends keyof O>(o: O | null | undefined, k: K) => O[K] | undefined = (o, k) =>
   o && typeof o === "object" && Object.hasOwn(o, k) ? o[k] : undefined;
 /** The campaign was started from another account than the owner's own one now: the sequence waits, saying what happened. */
-const rebound: (rec: CampaignRecord, s: Sequence, h: Goes) => Why | null = (rec, s, h) => {
-  if (!rec.campaign) return null;
+const rebound = (rec: CampaignRecord, s: Sequence, h: Waits | Goes, name: string | undefined): Why | null => {
+  if (!rec.campaign || s.owner == null) return null;
   const from = rec.ownerName || "another member",
-    who = str(h.owner?.name).split(/\s+/)[0] || "a teammate";
+    who = str(name).split(/\s+/)[0] || "a teammate";
   if (rec.owner !== String(s.owner))
     return `${who} changed or started this sequence, but its campaign can only send from ${from}'s LinkedIn, the account it started from: ${from} can take it back by pausing it and starting it again, or start a new sequence to send from ${who}'s`;
-  return rec.account !== h.account
+  return h.account && rec.account !== h.account
     ? `${from}'s LinkedIn is signed in as another account than the one its campaign started from, and a campaign keeps its account: start a new sequence`
     : null;
 };
@@ -442,7 +443,7 @@ export async function runCampaigns({
 
   /**
    * The people wanted in a sequence's campaign on these records, by handle: enrolled, not stopped, one person with a profile
-   * link whose handle is theirs, allowed by the rules of contact on that link. A handle that any enrolled record (whatever its
+   * link whose handle is theirs, not done with in the sequence's need, allowed by the rules of contact on that link. A handle that any enrolled record (whatever its
    * person id) is not wanted at is not wanted, whatever another record says: a stop wins.
    */
   async function wantedOf(
@@ -454,7 +455,9 @@ export async function runCampaigns({
       list = own(D?.enrolled, seq),
       wanted: Map<string | null, Wanted> = new Map(),
       refused: Map<string | null, Why> = new Map(),
-      blocked: Set<string> = new Set();
+      blocked: Set<string> = new Set(),
+      s = listed.get(seq),
+      need = s && needOf(s, ctx.needs).need;
     for (const id of (Array.isArray(list) ? list : []).map(String).filter(safeKey)) {
       const p = ctx.people.get(id),
         r = own(runs, id),
@@ -474,7 +477,7 @@ export async function runCampaigns({
                 ? "who this is is unknown, so the rules of contact cannot be checked"
                 : k !== handleOf(p)
                   ? "this person's LinkedIn details don't agree"
-                  : await rules.refusal(ruleOf(p, k, addressOf(p, "email")), seq);
+                  : doneWith(p, need, ctx.needs) || (await rules.refusal(ruleOf(p, k, addressOf(p, "email")), seq));
       if (!x) {
         if (k && p && to) wanted.set(k, { id, p, to });
         continue;
@@ -530,7 +533,8 @@ export async function runCampaigns({
       );
     }
     for (const c of theirs) if (c.id !== rec.campaign) await setStatus(seq, c.id, "stopped");
-    let h = s && h0 && !h0.why ? { ...h0, why: rebound(rec, s, h0) } : h0,
+    const moved = s && h0 && rebound(rec, s, h0, ctx.owners.get(String(s.owner))?.name);
+    let h: Settled["h"] = moved ? { why: moved } : h0,
       want: CampaignStatus = !s ? "stopped" : live && s.state === "active" && h && !h.why ? "active" : "paused";
     let status: string | null = null;
     if (typeof rec.campaign === "string") {

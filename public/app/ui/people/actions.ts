@@ -190,7 +190,8 @@ export async function addToSequence(K: App, ps: Person[], { id, name }: { id: st
   if (can.length < ps.length) K.toast(`${people(ps.length - can.length)} marked Do not contact left out`);
   if (!can.length) return again();
   /* the reasons are asked first for those who have none */
-  if (await O01REASON.askSequence(K, X, can, name)) {
+  const at = O01SEQ.all().find(s => s.id === id)?.need;
+  if (await O01REASON.askSequence(K, X, can, name, at == null ? null : X.needs[at])) {
     const said = O01SEQ.join(
       id,
       can.map(p => p.id)

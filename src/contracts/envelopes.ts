@@ -92,6 +92,14 @@ export const ACTIONS = {
         .regex(/^[\x21-\x7e]+$/)
     })
   ),
+  /* a conversation handed to a colleague, by their member id */
+  "hand-thread": act(
+    "thread",
+    ["inbox", "candidate-conversation"],
+    false,
+    null,
+    o({ threadId: idSchema, to: idSchema })
+  ),
   /* a person asked not to be written to again (stop, with what they said), or a teammate lifts it (with why) */
   "stop-person": act(
     "person",

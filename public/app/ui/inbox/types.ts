@@ -101,7 +101,7 @@ export type ServerThread = {
   meaning?: string | null;
   product?: string;
   ownedByMe?: boolean;
-  owner?: { id: string } | null;
+  owner?: { memberId: string } | null;
 };
 export type Reply = { t: string; ch: string; day: string; note: string; on?: string; by?: Who };
 export type Entry = {

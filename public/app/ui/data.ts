@@ -30,6 +30,7 @@ import { APPSERVICE, APPWORDS } from "./words.ts";
 import { TEAM } from "../_kit/team.ts";
 import { O01LOGOS } from "./logos/index.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
+import { setAside, writeBack } from "./found-aside.ts";
 import { foundFields } from "./found-fields.ts";
 import { refusedNow } from "./do-not-write.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
@@ -406,17 +407,16 @@ export function start() {
         })();
       return otherCrm;
     };
-    const SASIDE: Person[] = [];
+    /* N1: a found person's line of "data" whose record is missing is kept aside, byte for byte as read, and written back at every save of "data"
+     (found-aside.ts); such a person is shown in no list and counted nowhere. A load never drops a stored line. */
+    const SASIDE: Person[] = [],
+      FASIDE: Person[] = [],
+      FKEEP: Person[] =
+        []; /* a second line of one id whose marks differ from the first line's: written back as read, so no mark is lost */
+    writeBack(K.P, FASIDE, FKEEP, SASIDE);
+    AppStore.rule("data", () => () => setAside(K.P, FASIDE, SASIDE));
     if (REAL && O01OWN() && K.P.some(sampleP) && OTHERCRM())
       for (let i = K.P.length - 1; i >= 0; i--) if (sampleP(K.P[i])) SASIDE.unshift(K.P.splice(i, 1)[0]);
-    if (SASIDE.length)
-      Object.defineProperty(K.P, "toJSON", {
-        enumerable: false,
-        configurable: true,
-        value: function () {
-          return [...this, ...SASIDE];
-        }
-      });
     let needs: Need[] = (REAL ? [] : K.NEEDS()).map((n, i) => ({
       ...n,
       i,
@@ -1820,12 +1820,6 @@ export function start() {
       }
       return q;
     };
-    /* N1: a found person's line of "data" whose record is missing is kept aside, byte for byte as read, and written back at every save of "data"
-     (the people list's toJSON adds them at its end); such a person is shown in no list and counted nowhere. A load never drops a stored line. */
-    const FASIDE: Person[] = [],
-      FEXTRA: Person[] = [];
-    const FKEEP: Person[] =
-      []; /* a second line of one id whose marks differ from the first line's: written back as read, so no mark is lost */
     if (REAL && FOUND) {
       /* the j-th line of an id from the end takes the j-th text of that id from the end (each line its own text) */
       const rawFrom: Map<string, number> = new Map(),
@@ -1843,17 +1837,6 @@ export function start() {
           FASIDE.unshift(raw ? JSON.parse(raw) : p);
         }
       }
-      const backJSON = () => {
-        if (FASIDE.length || FKEEP.length)
-          Object.defineProperty(K.P, "toJSON", {
-            enumerable: false,
-            configurable: true,
-            value: function () {
-              return [...this, ...FASIDE, ...FKEEP, ...SASIDE];
-            }
-          });
-      };
-      backJSON();
       /* two or more lines of one id give ONE person: the first line, the others' marks laid over where it has none, a mark kept per need
        (a key per need) merged key by key; a line whose marks differ from the first's is also written back as read (FKEEP) */
       {
@@ -1893,12 +1876,10 @@ export function start() {
               });
           });
           const raw = rawOfX(id);
-          FEXTRA.push(raw ? JSON.parse(raw) : p);
           if (clash) FKEEP.push(raw ? JSON.parse(raw) : p);
           K.P.splice(i, 1);
           i--;
         }
-        backJSON();
       }
       const at = new Map();
       K.P.forEach((p, i) => {

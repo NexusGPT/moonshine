@@ -46,6 +46,9 @@ export function clockOf(time: Date, zone: string) {
   const p = localParts(time.getTime(), zone);
   return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second));
 }
+/** Whether a day of the zone's clock is the `dom`-th of its month: the last day, in a month that has no such day. */
+export const isDayOfMonth = (day: Date, dom: number) =>
+  day.getUTCDate() === Math.min(dom, new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate());
 /** The time at which the zone's clock shows `clock`. An hour the change to summer time leaves out is the one after it. */
 export function timeOf(clock: Date, zone: string) {
   if (Number.isNaN(clock.getTime())) return clock;

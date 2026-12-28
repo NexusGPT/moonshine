@@ -11,7 +11,7 @@ import { askNeed, askReply } from "./inbox/ask.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { channels } from "./inbox/channels.ts";
 import { dayOf, meansOf, sayings } from "./inbox/said.ts";
-import { postReply, readMessages, readThreads } from "./inbox/server.ts";
+import { postHand, postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
@@ -71,11 +71,8 @@ function model() {
     return XX;
   };
   const here = () => document.body?.dataset.cur === VIEW,
-    /* the screens that show a conversation or a colleague's name */
-    redraw = () => {
-      if (/^o01-(inbox|people|person|profile|need|needs|dash|home)$/.test(document.body?.dataset.cur || ""))
-        APP?.redraw();
-    };
+    /* on every screen: the menu beside it holds the number of the Inbox */
+    redraw = () => APP?.redraw();
   /* in real mode the page holds the reader only, so the colleagues come from the Team screen's read, asked once */
   let mates: Team | null = null;
   const folk = (K: App): Team => {
@@ -318,12 +315,14 @@ function model() {
   };
 
   /* ---------- what is said of a conversation ---------- */
-  /** who holds it; a 0 of an older page names nobody here, so anyone may take it */
+  /** who holds it, by the server for one of the app's database; a 0 of an older page names nobody here, so anyone may take it */
   const holder = (t: Thread) => {
-    const o = C(t).own ?? null;
+    const o = (t.srv ? t.own : C(t).own) ?? null;
     return o === 0 && ME !== 0 ? null : o;
   };
   const isMe = (who: Who | null | undefined) => who === ME;
+  /** the reader cannot answer in it: only the account a conversation of the app's database is on can, whoever holds it */
+  const locked = (t: Thread) => (t.srv ? !t.mine : holder(t) != null && !isMe(holder(t)));
   const held = (K: App, t: Thread) => {
     const who = holder(t);
     return who == null ? "Nobody took it yet" : isMe(who) ? "Held by you" : `Held by ${nameOf(K, who)}`;
@@ -606,10 +605,14 @@ function model() {
     K.redraw();
     K.toast(`${K.P[t.p].short}: ${said}`);
   };
-  const handOver = (K: App, t: Thread, id: string) => {
+  const handOver = async (K: App, t: Thread, id: string) => {
     const who = folk(K).find(([x]) => String(x) === id)?.[0];
     if (who == null || who === holder(t)) return;
-    change(K, t, { own: who }, isMe(who) ? "assigned to you." : `handed over to ${nameOf(K, who)}. Nothing was sent.`);
+    const refused = t.srv ? await postHand(SRV.items, t.id, String(who), isMe(who)) : null,
+      then = t.srv && t.mine ? "Answers still go from your account" : "Nothing was sent";
+    if (refused) return K.toast(refused);
+    if (t.srv) relist(() => all(K));
+    change(K, t, { own: who }, isMe(who) ? "assigned to you." : `handed over to ${nameOf(K, who)}. ${then}.`);
   };
   const snooze = (K: App, t: Thread) =>
     asleep(C(t), t.since)
@@ -664,7 +667,7 @@ function model() {
 
   /* ---------- a new conversation with a person: another channel or another need, held by the reader ---------- */
   const taken = (p: number, ch: string, need: number | null) =>
-    threadsOf(p).some(t => t.ch === ch && (needOf(t)?.i ?? null) === need && isMe(holder(t)));
+    threadsOf(p).some(t => t.ch === ch && (needOf(t)?.i ?? null) === need && isMe(holder(t)) && !locked(t));
   const newThread = (K: App, p: number) => {
     const cur = tOf(Q.sel),
       base = cur?.p === p && isMe(holder(cur)) ? cur : threadsOf(p).find(t => isMe(holder(t))),
@@ -774,7 +777,7 @@ function model() {
         const other = threadsOf(t.p).find(x => x.id !== t.id);
         if (!other) return;
         set(K, { beside: Q.beside ? null : other.id, prof: false });
-      } else if (k === "u" && (t.draft || t.real) && (holder(t) == null || isMe(holder(t)))) {
+      } else if (k === "u" && (t.draft || t.real) && !locked(t)) {
         e.preventDefault(); /* the key puts the draft in the box; it is not typed into it */
         draft(K, t, true);
       } else if (k === "a" && t.kind && !needOf(t)) addTo(K);
@@ -800,6 +803,7 @@ function model() {
     myName,
     isMe,
     holder,
+    locked,
     held,
     needOf,
     waits,

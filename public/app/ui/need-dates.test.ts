@@ -101,6 +101,7 @@ test("the runs the screens list are the runs the server makes", () => {
       { rep: "day", n: 3, at: "07:00", only: [0, 2, 4] },
       { rep: "hour", n: 4, at: "07:00", only: [0, 1, 2, 3, 4] },
       { rep: "month", n: 1, at: "07:00", dom: 23 },
+      { rep: "month", n: 1, at: "07:00", dom: 31 },
       { rep: "week", n: 1, at: "07:00", days: [0], first: "2027-03-13T07:00" },
       { rep: "hour", n: 5, at: "07:00", first: "2027-03-13T07:00" }
     ];
