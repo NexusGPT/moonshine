@@ -564,6 +564,16 @@ test("Add people offers the need's own first, ticks only the selected ones, and 
   );
 });
 
+test("Add people leaves out those who are in the sequence already", () => {
+  const screen = sequences(true, false, BRUSSELS, undefined, { O01: () => ({ canContact: () => true }) });
+  Object.assign(screen.Q, { D: { list: [], enrolled: { run: ["7"] }, runs: {}, tests: [] } });
+  const offered: Iterable<{ p: { id: number } }> = Object(screen.offered({ P: [{ id: 7 }, { id: 8 }] }, { id: "run" }));
+  assert.deepEqual(
+    Array.from(offered, x => x.p.id),
+    [8]
+  );
+});
+
 test("a ready sequence states nothing about the job, the client or a date that the member did not write", () => {
   const { texts, sampleTexts, variables } = readySequences(
     { emailHead: "E-mail", email: "e-mail", networkHead: "The network", network: "the network" },

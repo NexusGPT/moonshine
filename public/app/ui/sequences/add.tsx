@@ -67,6 +67,7 @@ export function AddPeople({ K, s }: { K: App; s: Seq }) {
         </>
       }
     >
+      {all.length ? null : <p>Everyone you can contact is in it already.</p>}
       <ul className="o01sq-ticks" data-sq-add="">
         {all.map(({ p, step }) => {
           const i = K.idx(p),

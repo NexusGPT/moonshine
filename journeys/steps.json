@@ -272,6 +272,7 @@
     "J32#3": "opens the Inbox and the client's conversations again, the people now in another order",
     "J32#4": "writes a note on a person's page and opens it again, the people now in another order",
     "J32#5": "opens the Inbox, the client, a person and Home once the person has gone",
+    "J32#6": "notes that a person asked not to be written to again, reads it in the People list and the team's rules with the people in another order, then lifts it with a reason",
     "J33#1": "reads every screen with the settings' own role, stage and service names",
     "J33#2": "reads every screen when the settings name no service",
     "J33#3": "reads the labels of Clients, a client nobody holds, a client, Team and the Dashboard",

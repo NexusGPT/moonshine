@@ -528,7 +528,7 @@ function model() {
     const n = needOf(K, s),
       of = new Set(n ? O01NEEDPPL.of(n).people : []);
     const at = (x: Need, p: Person) => (O01NEEDPPL.out(x, p) ? -1 : of.has(p) ? O01NEEDPPL.step(x, p) : undefined);
-    return offeredOf(K.P, n, at, data(K).canContact);
+    return offeredOf(K.P, n, at, p => !Q.D.enrolled[s.id]?.includes(String(p.id)) && data(K).canContact(p));
   };
   /** ticked at first: only those already selected for the need of the sequence, never the whole pool */
   const tickSelected = (K: App, s: Seq) =>

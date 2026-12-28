@@ -13,7 +13,7 @@ import { Head, Title } from "../../_kit/react/page.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { O01TLIST } from "../team-list.ts";
-import { APPWORDS } from "../words.ts";
+import { APPWORDS, plural } from "../words.ts";
 import { change, newTeam, rename, rights, setRole, setTarget, setTeam, toggleActive } from "./edits.ts";
 import { Accounts, MemberWeek, NeedsOf, Sample } from "./parts.tsx";
 
@@ -214,7 +214,7 @@ export function MemberPage({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[]
               </MetadataListItem>
               <MetadataListItem label="Second contact">after {CREW.waitOf()} days without a reply</MetadataListItem>
               <MetadataListItem label="People at a client">
-                ruled out, {CREW.clientList(K).length} clients
+                ruled out, {plural(CREW.clientList(K).length, "client")}
               </MetadataListItem>
               <MetadataListItem label="Already contacted by a colleague">{CREW.WHO[who][0]}</MetadataListItem>
             </MetadataList>

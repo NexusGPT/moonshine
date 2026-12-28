@@ -1,5 +1,5 @@
 /* J32: What was stored stays with its person, and a document that cannot be read never blanks a page. Real mode, invented people.
-   A conversation, a client's list of conversations and a note are opened again with the people in another order (as after a new
+   A conversation, a client's list of conversations, a note and a wish not to be written to are opened again with the people in another order (as after a new
    search or a merge): each shows under the person it was written for, or under nobody when that person is gone. It took over
    drive-inbox-made.mjs, drive-stored-places.mjs and the page half of check-page-store.mjs of journeys/seed-drives. The rules without
    a browser are in public/app/ui/inbox-who.test.ts and public/app/ui/store-read.test.ts. */
@@ -22,7 +22,14 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
   /** The people document, in this order. */
   const plantPeople = (people: typeof roster) =>
     plant.data({
-      people: people.map(p => ({ id: p.id, name: p.name, headline: p.headline, stage: "Contacted", kept: true }))
+      people: people.map(p => ({
+        id: p.id,
+        name: p.name,
+        headline: p.headline,
+        linkedin: `https://www.linkedin.com/in/invented-${p.id}`,
+        stage: "Contacted",
+        kept: true
+      }))
     });
   const reversed = [...roster].reverse();
 
@@ -189,6 +196,47 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     await expect(notes, msg).toHaveCount(0);
     await open("view=o01-home");
     expect(writes, msg).toEqual([]);
+    expect(errs, "J32: expected: no page error on the way").toEqual([]);
+  });
+
+  await step("J32#6", async () => {
+    const msg = "J32: expected: who said it, their words and who lifted it stay with the person, for the whole team";
+    const SAID = "On the phone: no more messages, please (invented)";
+    const WHY = "They wrote on Monday that they want to talk after all (invented)";
+    const openTalks = async (place: number) => {
+      await open(`view=o01-person&p=${place}`);
+      await page.locator('#view [data-pn-tab="conv"]').click();
+    };
+    const answer = async (words: string) => {
+      await expect(page.locator("[data-dnw-save]"), `${msg} (never without a reason)`).toBeDisabled();
+      await page.locator("[data-dnw-why]").fill(words);
+      await page.locator("[data-dnw-save]").click();
+      await expect(page.locator("[data-dnw-ask]"), msg).toHaveCount(0);
+    };
+    const record = page.locator("#view [data-dnw]");
+    await plantPeople(roster);
+    await openTalks(0);
+    await page.locator("#view [data-dnw-stop]").click();
+    await answer(SAID);
+    await expect(record, msg).toHaveAttribute("data-dnw", "holds");
+    await plantPeople(reversed);
+    await openTalks(0); // another person stands at the first place now
+    await expect(page.locator("#view [data-dnw-stop]"), msg).toBeVisible();
+    await expect(record, msg).toHaveCount(0);
+    await open("view=o01-people");
+    await expect(page.locator("#view tr", { hasText: "Asked us to stop" }), msg).toContainText([first.name]);
+    await open("view=o01-team");
+    await page.locator("#view").getByText("Rules of contact", { exact: true }).click();
+    await expect(record, msg).toContainText([first.name]);
+    await expect(record, msg).toContainText([SAID]);
+    await expect(record, msg).toContainText([/Noted by .+, \d/]);
+    await page.locator("#view [data-dnw-lift]").click();
+    await answer(WHY);
+    await openTalks(roster.length - 1);
+    await expect(record, msg).toHaveAttribute("data-dnw", "lifted");
+    await expect(record, msg).toContainText(SAID);
+    await expect(record, msg).toContainText(WHY);
+    await expect(record, msg).toContainText(/Lifted by .+, \d/);
     expect(errs, "J32: expected: no page error on the way").toEqual([]);
   });
   await plant.close();
