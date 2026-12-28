@@ -46,6 +46,8 @@ type Given = {
   plain?: boolean;
   fields?: WindowField[];
   stillMissing?: string;
+  /** the window's words for what the service keeps from the key */
+  hidden?: { [name: string]: string };
   state?: WindowCtx["state"];
   brand?: object;
   mayType?: boolean;
@@ -94,7 +96,10 @@ function page(answers: (Partial<WindowAnswer> | Error)[], given: Given = {}) {
       if (steps) frame.body.prepend(steps.el);
       frame.side.append(boxes.el, failed?.el ?? line.el);
       const reached = (answer: Partial<WindowAnswer>) => {
-        const panel = kit.connected(answer, { again: () => frame.body.replaceChildren(...whole) });
+        const panel = kit.connected(answer, {
+          again: () => frame.body.replaceChildren(...whole),
+          hidden: given.hidden
+        });
         frame.body.replaceChildren(panel.el);
         panel.focus();
       };
@@ -584,4 +589,29 @@ test("a key that connected is not kept for a visit to another service, though it
   assert.equal(input(doc, ".ck-key").value, "");
   pick("three");
   assert.equal(doc.querySelector(".ck-key"), null, "the kit adds no box of its own to the panel");
+});
+
+test("what the service keeps from the key is said above Copy now, in the window's words, and read with it", async () => {
+  const words = "Invented hides <b>Opt-out</b>, so nobody can tell.";
+  const p = page([{ state: "connected", account: "Invented Agency", hidden: ["Opt-out"] }], {
+    hidden: { "Opt-out": words, Phone: "Another line." }
+  });
+  p.fill();
+  await p.connect();
+  assert.equal(el(p.doc, ".ck-hidden").textContent, words);
+  const copy = el(p.doc, ".ck-actions .ck-leads");
+  assert.equal(copy.getAttribute("aria-describedby"), "ck-whose ck-hidden");
+  assert.equal(p.doc.activeElement, copy);
+  copy.click();
+  await wait();
+  assert.deepEqual(p.done, [{ result: "connected", next: "copy" }], "it can be copied all the same");
+  const later = page([], { hidden: { "Opt-out": words }, state: { state: "connected", hidden: ["Opt-out"] } });
+  assert.equal(el(later.doc, ".ck-hidden").textContent, words, "said again when the window opens on it");
+});
+
+test("a thing kept from the key that the window has no words for is named; nothing kept, or a member: no line", () => {
+  const state = { state: "connected", hidden: ["Phone"] };
+  assert.equal(el(page([], { state }).doc, ".ck-hidden").textContent, "Invented hides Phone from this key.");
+  for (const given of [{ state: { state: "connected" } }, { state, mayType: false }])
+    assert.equal(page([], { ...given, hidden: { Phone: "Words." } }).doc.querySelector(".ck-hidden"), null);
 });

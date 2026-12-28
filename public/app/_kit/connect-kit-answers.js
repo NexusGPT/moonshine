@@ -5,9 +5,10 @@
                     one of four failures, told apart by its icon and by what it marks: a wrong key marks its box, a missing
                     permission its line in the steps; no answer and too many requests are nobody's fault and mark nothing.
                     -> { el, set(answer), clear() }
-     connected({ account, testAccount }, { again })
+     connected({ account, testAccount, hidden }, { again, hidden })
                     the account that was reached, in place of the steps and the boxes, and "Copy now". A real account has no
-                    mark of its own: the service may not say. -> { el, focus() }
+                    mark of its own: the service may not say. hidden: the names of what the service keeps from this key, and
+                    by name the window's words for it, said above "Copy now". -> { el, focus() }
    The sentences are here and come from the code of the answer, never from the service's own words. */
 /**
  * @typedef {import("../../../server/connectors/contracts/_shapes.ts").KitTools} Tools
@@ -111,8 +112,12 @@
     }
 
     /** @type {WindowKit["connected"]} */
-    function connected({ account, testAccount }, { again }) {
+    function connected({ account, testAccount, hidden = [] }, { again, hidden: words = {} }) {
       const mine = ctx.services?.find(s => s.name === ctx.name);
+      /* a member copies nothing, and is told nothing */
+      const kept = (ctx.mayType === false ? [] : hidden).map(name =>
+        Object.hasOwn(words, name) ? words[name] : `${mine?.label ?? ctx.name} hides ${name} from this key.`
+      );
       const copy = action("Copy now", () => ctx.done?.({ result: "connected", next: "copy" }), true).el;
       const other = action("Use another key", () => {
         again();
@@ -130,9 +135,13 @@
         el("div", { class: "ck-face" }, mine?.logo ? logoOf(mine.logo) : letter(mine?.label ?? ctx.name)),
         account ? el("b", { class: "ck-whose", id: "ck-whose", title: account, text: account }) : null,
         testAccount ? el("span", { class: "ck-pill" }, icon("flask"), "Test account") : null,
+        kept.length
+          ? el("p", { class: "ck-hidden", id: "ck-hidden" }, icon("alert"), el("span", { text: kept.join(" ") }))
+          : null,
         actions.length ? el("div", { class: "ck-actions" }, ...actions) : null
       );
-      if (account) copy.setAttribute("aria-describedby", "ck-whose");
+      const described = [account && "ck-whose", kept.length && "ck-hidden"].filter(Boolean).join(" ");
+      if (described) copy.setAttribute("aria-describedby", described);
       const focus = () => {
         const to = actions[0] ?? panel.closest(".ck-card")?.querySelector(".ck-close");
         if (to && "focus" in to && typeof to.focus === "function") to.focus();

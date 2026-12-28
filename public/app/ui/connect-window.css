@@ -693,6 +693,22 @@
   font-size: 22px;
   text-transform: uppercase;
 }
+/* what the service keeps from this key: a warning, never a failure */
+.ck-hidden {
+  display: flex;
+  gap: 8px;
+  max-width: 44ch;
+  margin: 0;
+  color: var(--warn);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.ck-hidden .ck-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
 /* two lines at most: the button stays in view, whatever the name */
 .ck-whose {
   display: -webkit-box;

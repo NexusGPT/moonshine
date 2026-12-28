@@ -130,7 +130,8 @@ async function draw(card: Card, d: WindowDeps): Promise<void> {
             read: card.read,
             mark: card.mark,
             retryAfter: card.retryAfter,
-            testAccount: card.testAccount
+            testAccount: card.testAccount,
+            hidden: card.hidden
           }
         : { state: "not-connected", last4: null },
       brand: d.brand,

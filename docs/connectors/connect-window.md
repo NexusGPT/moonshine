@@ -22,12 +22,12 @@ An ES module whose default export is `mount(kit, ctx)`:
   - `pick(question, options, onPick)`: one question first, its answers as tiles with a logo (`{ label, logo }`, the logo as SVG paths; without one, the first letter). Use it when the answer decides which boxes to draw.
   - `pack(values)`: several values as the one key the server keeps sealed. The connector opens it with `unpack` of `connectors/_lib/packed-key.ts`.
   - `testButton(onTest)`: the main button. It reads Connect, then Try again beside Cancel after a failure. A window with steps or with `failed` has no Cancel: the × closes it.
-  - `failed({ service, steps, boxes, marks, stillMissing })` and `connected(answer, { again })`: what the service answered (see "What the test answered" below).
+  - `failed({ service, steps, boxes, marks, stillMissing })` and `connected(answer, { again, hidden })`: what the service answered (see "What the test answered" below).
   - `stateLine(state, words)`: the state in words. `set("missing", words)` says what is still to be typed; `say(words, good)` writes your own words, green or red.
   - `good(text)`: what works now, with a tick. `action(text, onPress, leads)`: another button, black when it leads. `row(...els)`: buttons side by side.
   - `cost(text)`: one line above the button that says what a use of the service costs. A key is all a paid service needs: once it is connected, it may be used.
   - `help: { words, url }` on a box draws "Where do I find this?" under it. With `action`, the words and a button to that page stand above the box: for what a person has to do there first.
-- `ctx.state`: the connector's state as the core knows it (`{ state, last4, account, reason }`), with what its last test found: `code`, `missing`, `read`, `mark`, `retryAfter`, `testAccount`. Give it to `failed(...).set` and the window opens on the same mark.
+- `ctx.state`: the connector's state as the core knows it (`{ state, last4, account, reason }`), with what its last test found: `code`, `missing`, `read`, `mark`, `retryAfter`, `testAccount`, `hidden`. Give it to `failed(...).set` and the window opens on the same mark.
 - `ctx.kept`: true when it is set up already, here or on the server, so it can be tested as it is.
 - `ctx.brand`: the brand styles of the settings (`{ name, colour, accent }`).
 - `ctx.call(path, body)`: the only way to reach the server. It calls `/api/v3/connections/<kind>/<name>/<path>`; the core forwards it to the connector's connect functions (`connect.test` and the others the connector defines).
@@ -132,6 +132,13 @@ if (ctx.state.state === "connected") reached(ctx.state);
 `connected` shows the service's logo, the account's name, "Test account" only when the answer has `testAccount: true`, and "Copy now", which has the focus. It says nothing the service did not say: no name when there is none, and no word that an account is the real one. Opened on a service in use, it also has "Use another key", which calls `again`. A member gets no button.
 
 Such a window closes only from the panel's button or the ×. "Copy now" answers `{ result: "connected", next: "copy" }`: the page that opened the window starts the copy and shows how it goes. After the ×, the service stays connected and nothing is copied.
+
+A passed test may name in `hidden` what the service keeps from the key. `connected` then shows a warning above "Copy now", which stays. Give it your words by name: what is lost, and what to do.
+
+```js
+const hidden = { "Opt-out": "Invented CRM hides Opt-out, so nobody can tell who opted out. Show it to this key, then copy again." };
+kit.connected(answer, { again, hidden });
+```
 
 ## Who runs its code
 
