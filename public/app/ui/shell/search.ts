@@ -6,6 +6,7 @@ import { clients, NO_CLIENT, newNeed, openClient } from "./clients.ts";
 import { show } from "./frame.ts";
 import { O01NEED } from "../screen-need.ts";
 import { fold } from "../fold.ts";
+import { addressOf } from "../person/address.ts";
 
 /** the screens the search box and the keys G + letter go to */
 export const PAGES: [view: string, letter: string][] = [
@@ -55,7 +56,7 @@ function always(K: App, q: string): Found[] {
       row(ACT, "do:new", "New need", "plus", "N", () => K.go("o01-newneed")),
       row(ACT, "do:help", "Keyboard shortcuts", "keyboard", "?", () => show({ help: true })),
       ...K.P.map((person, i) => ({
-        ...row(PEOPLE, `p:${i}`, person.short, "user", "", () => K.go("o01-person", `p=${K.idx(person)}`)),
+        ...row(PEOPLE, `p:${i}`, person.short, "user", "", () => K.go("o01-person", addressOf(person))),
         person
       }))
     ];

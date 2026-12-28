@@ -6,6 +6,7 @@ import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { DoNotWriteWindow, Words } from "../do-not-write.tsx";
 import { handleAt, readRefusals, refusals } from "../do-not-write.ts";
+import { addressOf } from "../person/address.ts";
 
 export function Refusals({ K }: { K: App }) {
   const [asks, setAsks] = useState<string | null>(null),
@@ -22,16 +23,16 @@ export function Refusals({ K }: { K: App }) {
       {list.length ? (
         <ul className="dnw-list">
           {list.map(({ handle, r }) => {
-            const i = K.P.findIndex(p => handleAt(p.linkedin) === handle),
+            const p = K.P.find(x => handleAt(x.linkedin) === handle),
               name = r.name || handle;
             return (
               <li key={handle} className="dnw" data-dnw={r.lifted ? "lifted" : "holds"}>
                 <Icon name={r.lifted ? "history" : "ban"} size={16} />
                 <div>
-                  {i < 0 ? (
+                  {!p ? (
                     <b>{name}</b>
                   ) : (
-                    <a href={`?view=o01-person&p=${i}`} data-go="o01-person" data-arg={`p=${i}`}>
+                    <a href={`?view=o01-person&${addressOf(p)}`} data-go="o01-person" data-arg={addressOf(p)}>
                       <b>{name}</b>
                     </a>
                   )}

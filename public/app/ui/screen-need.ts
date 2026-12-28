@@ -93,8 +93,8 @@ import { reached, stageStep } from "./step-days.ts";
 import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, searchIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
-import { stepSince } from "./replies-waiting.ts";
-import { dayFull, daysLeft, lastRunAt } from "./need-dates.ts";
+import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
+import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { clockSaid, timeWords } from "./searches/schedule.ts";
 import { fromCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
 import { resetRequests } from "./need/requests.ts";
@@ -690,20 +690,6 @@ function build() {
       else (p[f] = p[f] && typeof p[f] === "object" && !Array.isArray(p[f]) ? p[f] : {})[nkey(K)] = v;
     });
     if (!OFF) data(K).save("data");
-  };
-  /* REAL: the last event the app stored for person p on need n (its add, its skip), with its date; a dash when none is stored.
-     Never a sentence of the built-in sample (LAST). */
-  const atDay = (v: string | number | null | undefined) => {
-    const d = typeof v === "number" || /^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? new Date(v ?? 0) : null;
-    return d && !isNaN(d.getTime()) ? `${d.getDate()} ${MONS[d.getMonth()]} ${d.getFullYear()}` : "";
-  };
-  const lastOf = (K: App, n: Need, p: Person) => {
-    const ev: [number, string][] = [],
-      a = addedOf(n, p),
-      s = skipOf(K, p);
-    if (a && typeof a === "object" && atDay(a.at)) ev.push([new Date(a.at ?? 0).getTime(), "Added " + atDay(a.at)]);
-    if (s?.at && atDay(s.at)) ev.push([new Date(s.at).getTime(), "Skipped " + atDay(s.at)]);
-    return ev.length ? ev.sort((x, y) => y[0] - x[0])[0][1] : "—";
   };
   const stp = (K: App, p: Person) =>
     stepN(
@@ -1742,8 +1728,9 @@ function build() {
     return name ? { n: name, i: meIni(name) } : undefined;
   };
   const addedDay = (p: Person) =>
-    REAL() ? dayFull(p.added) || "Not stated" : sampleCrm(p) ? "1 December" : isNew(p) ? RUN0 : "Yesterday 07:00";
-  const lastSaid = (p: Person) => (REAL() ? lastOf(APP, data(APP).open, p) : LAST[stp(APP, p)]);
+    REAL() ? joinedOn(data(APP).open, p) : sampleCrm(p) ? "1 December" : isNew(p) ? RUN0 : "Yesterday 07:00";
+  /* a real person's is what the app stored, never a sentence of the built-in sample (LAST) */
+  const lastSaid = (p: Person) => (REAL() ? lastEvent(APP, data(APP).open, p, skipOf(APP, p)?.at) : LAST[stp(APP, p)]);
   const education = (p: Person) => {
     const x = (p.education || [])[0] || {};
     return [x.school, [x.degree, x.field].filter(Boolean).join(", ")].filter(Boolean);
@@ -1987,8 +1974,9 @@ function build() {
       ids = order(),
       at = ids.indexOf(r.i);
     O01REASON.save(data(K).open, K.P[r.i], r.kind, reason);
-    if (r.kind === "yes") setStat(K, [r.i], 1);
-    else {
+    if (r.kind === "yes") {
+      if (stp(K, K.P[r.i]) < 1) setStat(K, [r.i], 1);
+    } else {
       skipPeople(K, [{ i: r.i, reason }], true);
       T.state.tick.delete(r.i);
     }
@@ -2413,7 +2401,7 @@ function build() {
       }
       if (Q.tab !== "people") return;
       const p = Q.person == null ? null : K.P[Q.person];
-      if (p && Q.person != null && (k === "s" || k === "x") && !skipOf(K, p)) {
+      if (p && Q.person != null && (k === "x" || (k === "s" && stp(K, p) < 1)) && !skipOf(K, p)) {
         e.preventDefault();
         askReason(Q.person, k === "s" ? "yes" : "no");
         return true;

@@ -1,5 +1,5 @@
 /* The page of one person in one need (view o01-profile). profile/person.tsx draws it; the state and the rules are in the files beside it.
-   Address: view=o01-profile&state=<loaded|evidence|messages|crm|notes|next>&p=<place of the person in the list>.
+   Address: view=o01-profile&state=<loaded|evidence|messages|crm|notes|next>&p=<id of the person, or their place in the list>.
    A signed-in person sees what the app and the copy of the CRM hold. The sample invents, and says so ("sample"), the CRM record, the
    messages, the team's earlier notes and the days of the activity. Every message is a dry run: nothing leaves. */
 import { APP } from "../_kit/app.ts";

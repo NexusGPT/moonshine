@@ -9,7 +9,8 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
-import { answered } from "./sequence-figures.ts";
+import { answered, dayAfter } from "./sequence-figures.ts";
+import { APPSERVICE } from "./words.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
 import * as said from "./sequences/said.ts";
@@ -587,4 +588,13 @@ test("a ready sequence states nothing about the job, the client or a date that t
     assert.doesNotMatch(text, /Belgium|Brussels|January|February|December/, text);
     for (const [, v] of text.matchAll(/\{(\w+)\}/g)) assert.ok(known.has(v), `${v} in: ${text}`);
   }
+});
+
+test("the next send is said with its own day: with nothing left today, tomorrow's first hour", () => {
+  const { nextAt } = sendingTimes(BRUSSELS, APPSERVICE, () => new Date("2026-12-28T13:59:00.000Z")),
+    days = Array.from({ length: 14 }, (_, i) => dayAfter("2026-12-21", i)),
+    due = (today: number, tomorrow: number) => days.map((_, i) => (i === 7 ? today : i === 8 ? tomorrow : 0));
+  assert.equal(nextAt({ days, due: due(0, 5) }), "next at 09:00 tomorrow");
+  assert.equal(nextAt({ days, due: due(2, 5) }), "next at 15:09");
+  assert.equal(nextAt({ days, due: due(0, 0) }), "");
 });

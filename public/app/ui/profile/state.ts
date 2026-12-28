@@ -1,8 +1,10 @@
 /* The page of a person in a need: who is on it, their place among the people of the need, and what is open on it. */
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { data, idx, isReal } from "../people/members.ts";
+import { addressOf, personAt } from "../person/address.ts";
 import { readRecord } from "../person/record.ts";
 import type { Reason } from "../reason.ts";
+import { O01INBOX } from "../screen-inbox.ts";
 import { O01NEEDPAGE as P, O01NEEDPPL } from "../screen-need.ts";
 import { quoteOf } from "./marks.ts";
 
@@ -39,11 +41,10 @@ export const people = (K: App) => {
   return open ? O01NEEDPPL.of(open).people : [];
 };
 
-/** ?p= is the place of the person in the list of all; without it the state of the address says who */
+/** the person the address names; without one its state says who */
 export function personOf(K: App): Person | null {
   if (!data(K).open) return null;
-  const asked = K.arg("p"),
-    given = asked == null ? null : K.P[Number(asked)];
+  const given = personAt(K, K.arg("p"));
   if (given) return given;
   const list = people(K),
     first = list.find(p => p === K.P[3]) ?? list[0],
@@ -64,6 +65,7 @@ export function around(K: App, p: Person) {
 const fresh = () => Object.assign(S, { pick: null, open: new Set(), ask: null, sheet: false, next: false });
 export function enter(K: App, state: string, p: Person) {
   void readRecord(K, p);
+  O01INBOX.read(K, idx(K, p));
   const now = `${state}:${idx(K, p)}`;
   if (now === S.last) return;
   fresh();
@@ -82,7 +84,7 @@ export function show(K: App, p: Person | undefined) {
   fresh();
   S.next = true;
   S.last = `${K.state()}:${i}`;
-  K.go("o01-profile", `p=${i}`);
+  K.go("o01-profile", addressOf(p));
   return true;
 }
 export function back(K: App, p: Person) {

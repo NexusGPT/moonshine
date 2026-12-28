@@ -39,6 +39,7 @@ export type WriteAnswer = {
 export type WriteOpts = { kind?: string; type?: string; text?: string; need?: string; to?: string };
 import { AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE, APPWORDS } from "./words.ts";
+import { personAt } from "./person/address.ts";
 import { APP } from "../_kit/app.ts";
 import { near } from "./dom.ts";
 
@@ -476,12 +477,7 @@ function personOfEl(el: HTMLElement) {
   const K = APP,
     a = el.getAttribute("data-crm-person");
   if (K && K.P && a != null && a !== "" && K.P[+a]) return K.P[+a];
-  if (K && K.P && typeof K.arg === "function") {
-    const i = K.arg("p");
-    const j = i == null || i === "" ? 0 : +i;
-    if (K.P[j]) return K.P[j];
-  }
-  return null;
+  return K?.P && typeof K.arg === "function" ? personAt(K, K.arg("p") || "0") : null;
 }
 
 export const AppCrmWrite = {

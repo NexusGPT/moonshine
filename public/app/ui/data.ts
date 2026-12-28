@@ -1644,18 +1644,14 @@ export function start() {
           }
         });
     }
-    /* X.critOf(n): the criteria of any need, without opening it. X.critNewId(): an id no need uses. X.critAdded(): every criterion a person
+    /* X.critOf(n): the criteria of any need, without opening it. X.critNewId(): an id nobody else gives, a colleague who adds one at the same time neither. X.critAdded(): every criterion a person
      added that a need still holds (what spec._add keeps). X.critSample(): the open need shares the sample's criteria. */
     X.critOf = n => {
       const st = n === X.open ? (critUse(n), CUR) : stateOf(n);
       if (st === CUR) critBack();
       return (st?.ids || []).filter(id => POOL.has(id)).flatMap(id => POOL.get(id) ?? []);
     };
-    X.critNewId = () => {
-      let k = 1;
-      while (POOL.has("n" + k) || (Array.isArray(SPEC._add) && SPEC._add.some(o => o && o.id === "n" + k))) k++;
-      return "n" + k;
-    };
+    X.critNewId = () => "n" + AppStore.uid();
     X.critPool = c => {
       if (c && c.id && !POOL.has(c.id)) POOL.set(c.id, c);
       return c && POOL.get(c.id);
@@ -2528,16 +2524,13 @@ export function start() {
         list
           .filter(p => p && String(p.name || "").trim())
           .forEach(p => {
-            const nid = X.critNewId ? X.critNewId() : null;
-            let k = 1;
-            while (!nid && m.crit.some(x => x.id === "n" + k)) k++;
             /* crit-clear C3: a criterion drafted from the job text keeps its label uncut, what as its definition (else the quote sentence),
            its quote and origin; a hand-typed one is cut at 120 */
             const dr = !!p.drafted,
               what = dr ? String(p.what || "").trim() : "";
             const name = dr ? String(p.name).trim() : String(p.name).trim().slice(0, 120);
             const c: Criterion = {
-              id: nid || "n" + k,
+              id: X.critNewId(),
               name,
               ...(p.importance === "important" || p.importance === "nice" ? { importance: p.importance } : {}),
               def: what || String(p.source || name).trim() || name,

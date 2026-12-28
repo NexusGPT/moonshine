@@ -11,6 +11,7 @@ import { Side, Walk } from "../../_kit/react/side.tsx";
 import type { Reason } from "../reason.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { fitIn } from "../need-people.ts";
+import { addressOf } from "../person/address.ts";
 import { Fit, Past, pastOf } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
 import { NoContact, Pill, StepPill } from "../table/cells.tsx";
@@ -165,7 +166,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
               label="Open the full profile"
               icon={<Icon name="maximize-2" />}
               data-go="o01-profile"
-              data-arg={`p=${i}`}
+              data-arg={addressOf(p)}
             />
           </Walk>
         </>
@@ -218,15 +219,17 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
                 }}
               />
             </span>
-            <Button
-              size="sm"
-              variant="primary"
-              label="Select"
-              icon={<Icon name="bookmark" />}
-              data-tip="Select  S"
-              data-s-psel={i}
-              onClick={() => P.askReason(i, "yes")}
-            />
+            {P.stepOf(p) < 1 ? (
+              <Button
+                size="sm"
+                variant="primary"
+                label="Select"
+                icon={<Icon name="bookmark" />}
+                data-tip="Select  S"
+                data-s-psel={i}
+                onClick={() => P.askReason(i, "yes")}
+              />
+            ) : null}
           </>
         )
       }

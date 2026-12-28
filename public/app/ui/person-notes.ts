@@ -56,8 +56,10 @@ export function notesOf(K: App, p: Person, real: boolean, team: Member[]): Perso
   const D = kept(),
     key = personKey(K, p, real),
     seen = new Set<string>(),
+    /* written before the person joined the CRM, or by an older page */
+    keys = new Set([key, ...(p.id != null ? [`id:${p.id}`, p.id] : [])].map(String)),
     older: (UpNote | string)[] = Object.values(p.pf || {}).flatMap(r => r?.notes || []);
-  return [...(D[key] || []), ...(p.id != null && String(p.id) !== String(key) ? D[p.id] || [] : []), ...older]
+  return [...[...keys].flatMap(k => D[k] || []), ...older]
     .flatMap(x => {
       const n: UpNote = typeof x === "string" ? { t: x } : x || {},
         t = n.t || n.text,

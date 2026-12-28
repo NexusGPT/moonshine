@@ -319,7 +319,7 @@ test("J22: Give a reason with each Select and each Skip", async ({ page, app, id
     // one person: the pop-up draws that person's line only ("Same reason for all" comes with two or more, reason.ts:171)
     await hit(page.locator(sel("popupIn")), m, "fill", "Too junior for the team");
     await expect(page.locator(sel("popupSave")), m).toBeEnabled();
-    await page.keyboard.press("Enter"); // Save's key in the reason line (reason.ts:151); the menu of criteria covers the button
+    await hit(page.locator(sel("popupSave")), m + " (the list of criteria leaves the button free)", "click");
     await expect(popup(), m + " (the pop-up closes on Save)").toHaveCount(0);
     await expect(
       row(p10).locator('[data-t-menu^="st:"]'),
@@ -353,7 +353,7 @@ test("J22: Give a reason with each Select and each Skip", async ({ page, app, id
     await expect(page.locator(sel("popupToken")), m).toContainText("Cloud platforms");
     await hit(page.locator(sel("popupIn")), m, "fill", "Wants remote only");
     await expect(page.locator(sel("popupSave")), m).toBeEnabled();
-    await page.keyboard.press("Enter"); // Save's key in the reason line (reason.ts:151); the menu of criteria covers the button
+    await hit(page.locator(sel("popupSave")), m + " (the list of criteria leaves the button free)", "click");
     await expect(popup(), m + " (the pop-up closes on Save)").toHaveCount(0);
     await stored(4, m + " (the skip of P09 stored)");
     const mine = (await choices()).map(c => JSON.stringify(c.value)).find(t => t.includes("Wants remote only"));

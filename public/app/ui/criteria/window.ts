@@ -2,6 +2,7 @@
    criterion is picked or a new one written, then its name, its words, its kind and its weight. window.tsx draws it. */
 import type { SavedCriterion } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
+import { AppStore } from "../store.ts";
 import { nameOf } from "../verdicts.ts";
 import { fold } from "../fold.ts";
 
@@ -53,11 +54,7 @@ function keepMine(d: Draft) {
     old = list.find(c => c.name === d.name);
   if (old) Object.assign(old, { def: d.desc, must: d.must });
   else if (READY.some(c => c.name === d.name)) return;
-  else {
-    let u = 1;
-    while (list.some(c => c.id === `u${u}`)) u++;
-    O01X.spec._mine = [{ id: `u${u}`, mine: true, name: d.name, def: d.desc, must: d.must }, ...list];
-  }
+  else O01X.spec._mine = [{ id: `u${AppStore.uid()}`, mine: true, name: d.name, def: d.desc, must: d.must }, ...list];
   O01X.save("spec");
 }
 

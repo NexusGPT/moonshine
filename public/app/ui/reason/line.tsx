@@ -39,10 +39,12 @@ function offers(need: NeedRef, person: Person | null, kind: string, typed: strin
     .sort((a, b) => b.hit - a.hit || (kind === "no" ? a.s - b.s : b.s - a.s));
 }
 
-/** Puts the list under its line, or over it where there is more room, inside the window at every width. */
+/** Puts the list under its line, or over it where there is more room: on the screen at every width, and never on the buttons that save
+    or cancel in a window. */
 function place(list: HTMLElement, line: HTMLElement) {
   const b = line.getBoundingClientRect(),
-    under = innerHeight - b.bottom - 14,
+    end = line.closest("dialog")?.querySelector(".ms-win-f")?.getBoundingClientRect().top ?? innerHeight,
+    under = end - b.bottom - 14,
     over = b.top - 14,
     up = under < 240 && over > under,
     width = Math.min(Math.max(340, b.width), innerWidth - 32);

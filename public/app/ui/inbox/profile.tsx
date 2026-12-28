@@ -12,6 +12,7 @@ import { plus } from "../../_kit/react/page.tsx";
 import { Side } from "../../_kit/react/side.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import { Logo } from "../need-parts.tsx";
+import { addressOf } from "../person/address.ts";
 import { INBOX } from "../screen-inbox.ts";
 import { saidOf } from "../verdicts.ts";
 import { APPBRAND } from "../words.ts";
@@ -153,7 +154,7 @@ export function Profile({ K, t }: Of) {
             tooltip="Open the full profile"
             icon={<Icon name="user" />}
             data-go="o01-person"
-            data-arg={`p=${K.idx(p)}`}
+            data-arg={addressOf(p)}
           />
           {need ? (
             <Button variant="secondary" label="Open the need" icon={<Icon name="briefcase" />} data-go="o01-need" />

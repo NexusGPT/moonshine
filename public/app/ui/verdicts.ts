@@ -165,8 +165,13 @@ export const saidOf = (r: { status: Status; pending?: boolean; ev?: string }) =>
 export const mustRank = (musts: Array<Status | undefined>) =>
   musts.includes("not_met") ? 2 : musts.includes("not_stated") ? 1 : 0;
 
-/** A name for a criterion typed as a sentence: its first words. The sentence itself stays the description the AI reads. */
+/** A name for a criterion typed as a sentence: its first part, and a long one says that it was cut. The sentence itself stays the
+    description the AI reads. */
 export const nameOf = (text: string) => {
-  const w = String(text).split(/[,.;]/)[0].trim().split(/\s+/).slice(0, 5).join(" ");
-  return w ? w[0].toUpperCase() + w.slice(1) : "New criterion";
+  const w = text
+      .trim()
+      .split(/[,;]|\.(?=\s|$)/)[0]
+      .trim(),
+    name = w.length > 60 ? `${w.slice(0, 60).split(/\s+/).slice(0, -1).join(" ") || w.slice(0, 60)}…` : w;
+  return name ? name[0].toUpperCase() + name.slice(1) : "New criterion";
 };

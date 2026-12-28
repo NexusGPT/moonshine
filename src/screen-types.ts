@@ -183,8 +183,6 @@ export interface Person {
   o01skip?: { [needKey: string]: PersonMark };
   o01seq?: { [needKey: string]: PersonMark };
   o01bd?: { [needKey: string]: PersonMark };
-  /** the day the person was added to the CRM */
-  added?: string;
   first?: string;
   last?: string;
   title?: string;

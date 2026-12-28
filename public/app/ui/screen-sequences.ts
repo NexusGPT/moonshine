@@ -71,7 +71,7 @@ function model() {
 
   const { campaigns, kinds, locked, FIRST, LOCKED, fit, offers } = campaignRules(APPSERVICE, CH),
     times = sendingTimes(APPSENDING, APPSERVICE, () => new Date()),
-    { plan, dueDay, goesAt, clock, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
+    { plan, dueDay, goesAt, clock, nextAt, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
     { waitsFor, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote } = linesOf(
       campaigns,
       times,
@@ -378,7 +378,7 @@ function model() {
       weeks: S.map(weeksOf).reduce((a, by) => a.map((v, i) => v + by[i]), Array<number>(8).fill(0)),
       due: F.due[7] + (today ? 0 : F.due[8]),
       dueName: `Due ${plan().day.toLowerCase()}`,
-      next: F.due[7] || F.due[8] ? `next at ${clock(plan().l)}` : "",
+      next: nextAt(F),
       days: F.labels.map((label, i) => ({
         label,
         sent: F.sent[i] + (told[i] ?? 0),

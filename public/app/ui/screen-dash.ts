@@ -28,6 +28,7 @@ import { repliesByNeed } from "./replies-waiting.ts";
 import { O01INBOX } from "./screen-inbox.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM, ownsNeed } from "./screen-team.ts";
+import { addressOf } from "./person/address.ts";
 import { shared } from "./shared.ts";
 import { AppStore } from "./store.ts";
 import { APPWORDS } from "./words.ts";
@@ -300,7 +301,7 @@ function model() {
       persist();
       K.redraw();
     },
-    person: (K: App, i: number) => K.go("o01-person", `p=${i}`),
+    person: (K: App, i: number) => K.go("o01-person", addressOf(K.P[i])),
     need(K: App, n: Need) {
       O01NEED.open(data(K).needs.indexOf(n));
     }

@@ -15,6 +15,11 @@ export function sendingTimes(sending: typeof APPSENDING, service: typeof APPSERV
       : `${day === dayAfter(dayNow(), 1) ? "Tomorrow" : new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${sending.start}`;
   /** "Today 15:40" is said as "15:40", "Tomorrow 09:00" as "09:00 tomorrow" */
   const clock = (v: string) => v.replace(/^Today /, "").replace(/^Tomorrow (.*)$/, "$1 tomorrow");
+  /** when the next send of today or tomorrow goes, from what is due on each of `days` (figuresOf: today is the eighth); "" with nothing due */
+  const nextAt = ({ due, days }: { due: number[]; days: string[] }) => {
+    const i = [7, 8].find(x => due[x]);
+    return i ? `next at ${clock(goesAt(days[i]))}` : "";
+  };
   const goesFirst = (s: Pick<Seq, "rules">) => goesAt(sendDay(s, dueDay()));
   /* the screen says "dry run" of a step to come only when the messaging connection sends dry runs (words.ts APPSERVICE.live
      false), and one is connected; sending for real, or not known: queued, the next run sends it */
@@ -36,5 +41,5 @@ export function sendingTimes(sending: typeof APPSENDING, service: typeof APPSERV
   /** the sending hours of a sequence, as its rule "Weekdays only" has them */
   const hours = (s: Pick<Seq, "rules">) =>
     `${rule(s, 1) ? "Weekdays" : "Every day"}, ${sending.start} to ${sending.end}, ${sending.place} time`;
-  return { plan, dueDay, goesAt, clock, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours };
+  return { plan, dueDay, goesAt, clock, nextAt, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours };
 }
