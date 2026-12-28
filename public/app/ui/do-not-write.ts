@@ -43,7 +43,8 @@ const day = (iso: string) => {
   return Number.isNaN(+t) ? "" : t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 };
 /** where their words come from: their own reply, or a teammate who noted them */
-export const sourceOf = (r: Refusal) => (r.by ? `Noted by ${r.by}, ${day(r.at)}` : `Their reply, ${day(r.at)}`);
+export const sourceOf = (r: Refusal) =>
+  `${r.by ? `Noted by ${r.by}` : r.words ? "Their reply" : "Marked in the Inbox"}, ${day(r.at)}`;
 export const liftOf = (r: Refusal) => (r.lifted ? `Lifted by ${r.lifted.by}, ${day(r.lifted.at)}` : "");
 
 /** reads again who asked: a reply that landed while the page was open. A failed read keeps what the page holds */

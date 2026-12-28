@@ -393,6 +393,8 @@ export const routes = [
           !(await isLead(ctx.db, me.userId))
         )
           ctx.fail("forbidden", "Only a team lead changes the rules of contact", "rules");
+        /* the write goes on the very version this was checked against, also for a page that names none */
+        if (body.base === undefined) body.base = old?.at ?? null;
       }
       if (PERSONAL.includes(key) && me.email)
         await ctx.db.query(

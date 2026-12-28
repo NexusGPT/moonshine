@@ -4,6 +4,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
+import { DoNotWrite } from "../do-not-write.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
 import type { Reason } from "../reason.ts";
@@ -200,6 +201,7 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       }
     >
       <div className="nd-sidebody">
+        <DoNotWrite K={K} p={p} />
         {P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
         <h3>Assessment criteria</h3>
         <Criteria K={K} p={p} reason={asked?.reason} onReason={setReason} />

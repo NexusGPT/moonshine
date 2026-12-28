@@ -144,7 +144,9 @@ export async function replyMessage(
   if (typeof connector?.reply !== "function") throw new InboxError("refused", SAY_REPLY.noReply, null);
   if (t.sample) throw new InboxError("refused", SAY_REPLY.sample, "threadId");
   if (isSampleText(text)) throw new InboxError("refused", SAY_REPLY.sampleText, "text");
-  const block = blockOf(t.rule, await readRefusal(db, handleOfValue(t.profileUrl)), SAY);
+  /* closed as said no before the record was kept (outreach/do-not-write.ts keepRefused): refused all the same */
+  const unkept = t.status === "refused" ? { name: null, at: now.toISOString(), words: null } : null,
+    block = blockOf(t.rule, (await readRefusal(db, handleOfValue(t.profileUrl))) ?? unkept, SAY);
   if (block) throw new InboxError("refused", `Not sent: ${block.label}.`, "threadId");
   if (t.crmDoNotContact === true) throw new InboxError("refused", SAY_REPLY.crmDoNotContact, "threadId");
   /* the kept thread must be of this very account: a conversation never goes out through a thread another account holds */

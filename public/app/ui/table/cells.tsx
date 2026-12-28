@@ -32,7 +32,7 @@ export const NoContact = ({ p }: { p?: { linkedin?: string | null } | null }) =>
           : "Marked Do not contact in the CRM: no message, no sequence"
       }
     >
-      <Pill tone="bad" icon="ban" label={r ? "Asked us to stop writing" : "Do not contact"} />
+      <Pill tone="bad" icon="ban" label={r ? "Asked us to stop" : "Do not contact"} />
     </span>
   );
 };

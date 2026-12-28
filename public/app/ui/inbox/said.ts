@@ -47,7 +47,8 @@ export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => (
       since = theirs < 0 ? "" : ` since ${ms[theirs].at} ${whenIn(dayOf(t, theirs))}`.trimEnd(),
       out: string[] = [],
       reply = c.replies?.at(-1);
-    if (refusedNow(K.P[t.p])) out.push("Asked not to be written to again.");
+    const refused = refusedNow(K.P[t.p]);
+    if (refused) out.push("Asked not to be written to again.");
     if (c.archived) out.push("Archived.");
     else if (c.status === "done") out.push("Marked done.");
     else if (c.status === "declined") out.push("Not now. Nothing was sent.");
@@ -59,6 +60,7 @@ export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => (
           : `Waiting on ${isMe(holder(t)) ? "you" : firstOf(K, holder(t))}${since}.`
       );
     else if (ms[ours]?.note) out.push(`The last message here: ${ms[ours].note}`);
+    else if (theirs > ours) out.push(...(refused ? [] : [`They wrote last, ${whenIn(dayOf(t, theirs))}.`]));
     else if (ours >= 0)
       out.push(
         `Answered ${whenIn(dayOf(t, ours))} by ${isMe(ms[ours].by) ? "you" : firstOf(K, ms[ours].by)}.`.replace(

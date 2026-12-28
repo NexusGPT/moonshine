@@ -7,6 +7,7 @@ import type { Database, Queryable, Rows } from "../../db/database.ts";
 import type { Publish } from "../types.ts";
 import { InboxError } from "./receive-message.ts";
 import { NOT_YOURS_THREAD } from "./constants.ts";
+import { keepRefused } from "../outreach/do-not-write.ts";
 import { recordSaidNo } from "../outreach/opt-out-outbox.ts";
 
 export async function closeThread(
@@ -26,8 +27,10 @@ export async function closeThread(
       );
     if (rows.length === 0) throw new InboxError("not-found", `no thread ${threadId}`, "threadId");
     if (rows[0].done !== 1) throw new InboxError("forbidden", NOT_YOURS_THREAD, "threadId");
-    if (refused && rows[0].sample === false)
+    if (refused && rows[0].sample === false) {
       await recordSaidNo(tx, { url: rows[0].profileUrl, why: "said no in a conversation" });
+      await keepRefused(tx, new Date(), "app");
+    }
     return rows;
   });
   publish(memberId, {

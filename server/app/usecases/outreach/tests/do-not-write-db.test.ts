@@ -122,3 +122,57 @@ test("a conversation closed as said no before its words were kept: the next run 
   });
   assert.equal(await refused("dee-invented"), "asked not to be written to again");
 });
+
+/** One conversation of a person, closed as said no when `status` says so, with their last words or none. */
+async function conversation(id: string, status: string, text: string | null) {
+  await s.db.query(
+    "insert into person (id, first_name, last_name, headline, location, profile_url, languages, experiences, education, notice, fetched_at, sample) values ($1, 'Eve', 'Invented', null, null, $2, '[]', '[]', '[]', null, $3, false)",
+    [`p-${id}`, at(id), SAID.at]
+  );
+  await s.db.query(
+    "insert into thread (id, connection_id, person_id, channel, source_kind, owner_member_id, status, sample) select $1, c.id, $2, 'LinkedIn', null, c.member_id, $3, false from connection c limit 1",
+    [`t-${id}`, `p-${id}`, status]
+  );
+  if (text)
+    await s.db.query(
+      "insert into message (id, connection_id, thread_id, text, at, sample, direction, send_mode, provider_message_id) select $1, connection_id, id, $2, $3, false, 'in', null, $1 from thread where id = $4",
+      [`m-${id}`, text, SAID.at, `t-${id}`]
+    );
+}
+const statusOf = async (id: string) =>
+  (await s.db.query("select status from thread where id = $1", [`t-${id}`])).rows[0].status;
+
+test("a conversation closed as said no refuses at once, before any record is kept, and without a word of theirs", async () => {
+  await conversation("eve-invented", "refused", null);
+  assert.equal(await refused("eve-invented"), "asked not to be written to again");
+  await runOptOuts({ db: s.db, messaging: {}, crm: { mode: "sample" }, now: new Date("2026-12-28T09:00:00Z") });
+  assert.deepEqual(await readRefusal(s.db, "eve-invented"), {
+    name: "Eve Invented",
+    at: "2026-12-28T09:00:00.000Z",
+    words: null
+  });
+  assert.equal(await refused("eve-invented"), "asked not to be written to again");
+});
+
+test("noted by a teammate, their conversation waits on nobody; lifted, it is open again and the job tells the service nothing", async () => {
+  await conversation("flo-invented", "open", "Invented: can we talk on Thursday?");
+  await setDoNotWrite(
+    { db: s.db, messaging: service() },
+    { person: at("flo-invented"), name: "Flo", stop: true, why: "Invented: on the phone.", by: "Noor", at: SAID.at }
+  );
+  assert.equal(await statusOf("flo-invented"), "refused");
+  await lift("flo-invented");
+  assert.equal(await statusOf("flo-invented"), "open");
+  const told: string[] = [];
+  await runOptOuts({
+    db: s.db,
+    messaging: {
+      optOut: async ({ person }: { person: string }) => {
+        told.push(person);
+        return { state: "added", list: null };
+      }
+    },
+    crm: { mode: "sample" }
+  });
+  assert.ok(!told.some(x => x.includes("flo-invented")), "a lifted request is not sent to the service again");
+});

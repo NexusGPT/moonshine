@@ -13,6 +13,7 @@
    One reader for the Team screen (through route.ts, GET /api/v3/rules/contact) and the similar search. */
 
 import type { Queryable } from "../db/database.ts";
+import { inner } from "../schedule/sequences.ts"; /* used at call time only: sequences.ts reaches this file */
 /** The rules of the Team screen, as that document keeps them. */
 export type StoredRules = {
   wait?: unknown;
@@ -41,9 +42,10 @@ export async function storedRules(db: Queryable | null): Promise<StoredRules | n
   const v = rows && rows[0] ? rows[0].value : null;
   return rulesIn(v);
 }
-/** The rules a stored or saved x.team document holds, or null. */
+/** The rules a stored or saved x.team document holds, or null. The document is unwrapped as every job reads it (schedule/sequences.ts
+    inner): a second reading here would let a save hide a rule from this check that the job still takes. */
 export function rulesIn(v: unknown): StoredRules | null {
-  const d = v && typeof v === "object" && "d" in v ? v.d : v;
+  const d = inner(v && typeof v === "object" ? v : null);
   return d && typeof d === "object" && "rules" in d && d.rules && typeof d.rules === "object" ? d.rules : null;
 }
 

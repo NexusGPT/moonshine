@@ -370,9 +370,9 @@ export const Rules = (p: Props) => (
       <div>
         <Clients {...p} />
         <Who {...p} />
+        <Refusals K={p.K} />
       </div>
     </div>
-    <Refusals K={p.K} />
   </>
 );
 

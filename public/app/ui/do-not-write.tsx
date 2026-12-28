@@ -9,6 +9,7 @@ import { Icon } from "../_kit/react/kit.tsx";
 import { Window } from "../_kit/react/window.tsx";
 import { handleAt, liftOf, type Refusal, refusalOf, refusedNow, setDoNotWrite, sourceOf } from "./do-not-write.ts";
 import { partState } from "./not-connected.ts";
+import { INBOX } from "./screen-inbox.ts";
 import { APPSERVICE } from "./words.ts";
 
 type Asked = { linkedin: string; name: string | null; first: string };
@@ -31,6 +32,8 @@ export function DoNotWriteWindow({
     [busy, setBusy] = useState(false),
     [refused, setRefused] = useState(""),
     lifts = !!r && !r.lifted,
+    /* said in a reply, which the service heard too */
+    listed = lifts && !r.by && APPSERVICE.keepsNo,
     service = partState("messaging")?.label || "the messaging service";
   const save = async () => {
     setBusy(true);
@@ -45,7 +48,8 @@ export function DoNotWriteWindow({
           : `The team can write to ${who.first} again`
     );
     onClose();
-    K.redraw();
+    /* their conversations are refused, or open again: the Inbox reads them anew, and the page is drawn */
+    INBOX.readAgain(K);
   };
   return (
     <Window
@@ -53,7 +57,7 @@ export function DoNotWriteWindow({
       title={lifts ? `Write to ${who.first} again?` : `Stop writing to ${who.first}?`}
       sub={
         lifts
-          ? "The whole team can send messages to them again. Their request stays on record, with your name and reason."
+          ? `${listed ? "" : "The whole team can send messages to them again. "}Their request stays on record, with your name and reason.`
           : "Nobody in the team can message them, and they leave every sequence, until someone lifts this."
       }
       width={520}
@@ -82,10 +86,10 @@ export function DoNotWriteWindow({
           onChange={setWhy}
           data-dnw-why=""
         />
-        {lifts && !r.by ? (
+        {listed ? (
           <small>
-            They said it in a reply to {service}, which never lifts such a request: its messages and sequences still
-            leave {who.first} out. Write from {APPSERVICE.networkName} yourself.
+            {service} keeps its own list of what people answer: its messages and sequences still leave {who.first} out.
+            Write from {APPSERVICE.networkName} yourself.
           </small>
         ) : null}
         {refused ? <small role="alert">{refused}</small> : null}

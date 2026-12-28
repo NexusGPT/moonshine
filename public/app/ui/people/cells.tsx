@@ -205,16 +205,19 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
         <Press label={name} className="ms-open" data-tip={name} onClick={() => page.T?.spec.open(r.id)}>
           <Found>{name}</Found>
         </Press>
-        <small>
-          <Found>{about.title(r) || about.city(K, r)}</Found>
-        </small>
+        {!mode.copy && r.p && noContact(K, r.p) ? (
+          <NoContact p={r.p} />
+        ) : (
+          <small>
+            <Found>{about.title(r) || about.city(K, r)}</Found>
+          </small>
+        )}
       </span>
       {mode.copy && !r.line ? (
         <span className="ms-tdb" role="img" aria-label={HERE()} data-tip={HERE()}>
           <Icon name="cloud-off" />
         </span>
       ) : null}
-      {!mode.copy && r.p && noContact(K, r.p) ? <NoContact p={r.p} /> : null}
       <Profile
         of={name}
         href={r.line ? r.line.linkedin : r.p?.linkedin}

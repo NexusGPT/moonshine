@@ -6,7 +6,7 @@
 import type { MessagingConnector } from "../../../connectors/contracts/messaging.ts";
 import type { Database, Queryable, Rows } from "../../db/database.ts";
 import { faultOf } from "../../db/database.ts";
-import { handleOfValue } from "../../found/identity.ts";
+import { handleOfValue, handleSql } from "../../found/identity.ts";
 import { forgetSaidNo, recordSaidNo } from "./opt-out-outbox.ts";
 
 export const REFUSALS_KEY = "x.refusals";
@@ -20,9 +20,38 @@ export type Refusal = {
   by?: string;
   lifted?: { at: string; by: string; why: string };
 };
-/** SQL: the record of a handle holds now; `handle` is the placeholder of the calling statement. */
-export const refusedSql = (handle: string) => `exists (select 1 from app_state v where v.key = '${REFUSALS_KEY}'
-  and v.value->'d' ? ${handle}::text and not (v.value->'d'->(${handle}::text)) ? 'lifted')`;
+const recordSql = (handle: string, holds: string) =>
+  `exists (select 1 from app_state v where v.key = '${REFUSALS_KEY}' and v.value->'d' ? ${handle} ${holds})`;
+/** SQL: a handle is refused now: its record holds, or a conversation of theirs was closed as said no and has no record yet (one closed
+    before records were kept, until keepRefused ran). `handle` is the placeholder of the calling statement. */
+export const refusedSql = (
+  handle: string
+) => `(${recordSql(`${handle}::text`, `and not (v.value->'d'->(${handle}::text)) ? 'lifted'`)}
+  or (not ${recordSql(`${handle}::text`, "")} and exists (select 1 from thread t join person p on p.id = t.person_id
+    where t.status = 'refused' and not t.sample and ${handleSql("p.profile_url")} = ${handle}::text)))`;
+
+/* the conversations closed as said no that have no record: their last message is the "no" */
+const REFUSED_SQL = `select distinct on (p.id) p.profile_url as url, concat_ws(' ', p.first_name, p.last_name) as name, m.at, m.text
+  from thread t join person p on p.id = t.person_id left join message m on m.thread_id = t.id and m.direction = 'in'
+  where t.status = 'refused' and not t.sample and not p.sample and not ${recordSql(handleSql("p.profile_url"), "")}
+  order by p.id, m.at desc nulls last`;
+/** Keeps a record for each of them, with their words when a message holds them. */
+export async function keepRefused(db: Queryable, now: Date, by: string) {
+  const { rows }: Rows<{ url: string | null; name: string; at: string | null; text: string | null }> =
+    await db.query(REFUSED_SQL);
+  for (const r of rows) {
+    const h = handleOfValue(r.url);
+    if (h) await keepRefusal(db, h, { name: r.name || null, at: r.at ?? now.toISOString(), words: r.text }, by);
+  }
+}
+/* A person's conversations go with the record: refused, nobody is asked to answer one; lifted, they are open again (and the opt-outs
+   job, which reads the refused ones, does not send the person to the service's list once more). */
+const threadsTo = (db: Queryable, handle: string, from: "open" | "refused", to: "open" | "refused") =>
+  db.query(
+    `update thread t set status = $3 from person p
+      where p.id = t.person_id and ${handleSql("p.profile_url")} = $1 and t.status = $2 and not t.sample`,
+    [handle, from, to]
+  );
 
 const PUT = `insert into app_state (key, value, updated_by) values ($1, jsonb_build_object('v', 1, 'd', jsonb_build_object($2::text, $3::jsonb)), $4)
   on conflict (key) do update set value = jsonb_set(app_state.value, array['d', $2::text], $3::jsonb, true), updated_at = now(), updated_by = excluded.updated_by`;
@@ -52,6 +81,7 @@ export const refuseFor = (db: Pick<Database, "transaction">, url: string, r: Ref
   db.transaction(async tx => {
     const handle = handleOfValue(url);
     if (!handle || !(await keepRefusal(tx, handle, r, "app"))) return null;
+    await threadsTo(tx, handle, "open", "refused");
     await recordSaidNo(tx, { url, why: `said by ${r.by}`, at: r.at });
     return r;
   });
@@ -75,6 +105,7 @@ export async function liftRefusal(
   const record: Refusal = { ...was, lifted: { at, by, why } };
   await db.transaction(async tx => {
     await put(tx, handle, record, "app");
+    await threadsTo(tx, handle, "refused", "open");
     await forgetSaidNo(tx, handle);
   });
   return { record, service };

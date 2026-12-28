@@ -22,10 +22,10 @@ import type { Queryable, Rows } from "../db/database.ts";
 import type { MessagingConnector } from "../../connectors/contracts/messaging.ts";
 import type { Entry } from "../usecases/outreach/opt-out-outbox.ts";
 import { faultOf } from "../db/database.ts";
-import { handleOfValue, handleSql } from "../found/identity.ts";
+import { handleOfValue } from "../found/identity.ts";
 import { crmMode } from "../../../src/contracts/crm-connector.ts";
 import { JOB_WRITER } from "./docs.ts";
-import { REFUSALS_KEY, keepRefusal } from "../usecases/outreach/do-not-write.ts";
+import { keepRefused } from "../usecases/outreach/do-not-write.ts";
 import { recordSaidNo, readOutbox, setEntry } from "../usecases/outreach/opt-out-outbox.ts";
 
 /** The most people asked a tick. */
@@ -34,19 +34,6 @@ export const PER_TICK = 25;
 export const PARK_AFTER = 3;
 export const BACKOFF_MS = 3600e3;
 const LOG = "[app:schedule] opt-outs:";
-/* the conversations closed as said no before their words were kept (do-not-write.ts): their last message is the "no" */
-const REFUSED_SQL = `select distinct on (p.id) p.profile_url as url, concat_ws(' ', p.first_name, p.last_name) as name, m.at, m.text
-  from thread t join person p on p.id = t.person_id join message m on m.thread_id = t.id and m.direction = 'in'
-  where t.status = 'refused' and not t.sample and not p.sample
-    and not exists (select 1 from app_state v where v.key = '${REFUSALS_KEY}' and v.value->'d' ? ${handleSql("p.profile_url")})
-  order by p.id, m.at desc`;
-async function captureRefusals(db: Queryable) {
-  const { rows }: Rows<{ url: string | null; name: string; at: string; text: string }> = await db.query(REFUSED_SQL);
-  for (const r of rows) {
-    const h = handleOfValue(r.url);
-    if (h) await keepRefusal(db, h, { name: r.name || null, at: r.at, words: r.text }, JOB_WRITER);
-  }
-}
 const SAID_NO_SQL = (
   crm: boolean
 ) => `select p.profile_url as url, case when exists (select 1 from thread t where t.person_id = p.id and t.status = 'refused' and not t.sample)
@@ -78,7 +65,7 @@ export async function runOptOuts({
   crm?: { mode?: string };
   now?: Date;
 }): Promise<{ ok: boolean; note: string }> {
-  await captureRefusals(db);
+  await keepRefused(db, now, JOB_WRITER);
   if (typeof messaging?.optOut !== "function")
     return { ok: true, note: "the messaging connector keeps no do-not-contact list" };
   const withCrm =

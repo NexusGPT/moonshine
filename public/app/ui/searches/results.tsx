@@ -75,17 +75,20 @@ function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
             </span>
           ) : null}
         </span>
-        <small>
-          {wide ? <FoundBy S={S} p={p} /> : null}
-          {wide ? " · " : ""}
-          {/* a similar search checks the place and the languages: both are said whole */}
-          {simOf(K, S)
-            ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
-            : K.city(p)}
-          {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
-        </small>
+        {noContact(K, p) ? (
+          <NoContact p={p} />
+        ) : (
+          <small>
+            {wide ? <FoundBy S={S} p={p} /> : null}
+            {wide ? " · " : ""}
+            {/* a similar search checks the place and the languages: both are said whole */}
+            {simOf(K, S)
+              ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
+              : K.city(p)}
+            {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
+          </small>
+        )}
       </span>
-      {noContact(K, p) ? <NoContact p={p} /> : null}
       {isReading(p) ? <small data-reading="">reading</small> : null}
       {model(K).inB(p) ? (
         <span className="ms-tdb" role="img" aria-label="Also in the CRM" data-tip="Also in the CRM">

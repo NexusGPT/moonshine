@@ -220,7 +220,7 @@ export function Conversation({ K, t }: Of) {
           />
         )}
       </div>
-      <DoNotWrite K={K} p={K.P[t.p]} className="o01ib-box" />
+      <DoNotWrite K={K} p={K.P[t.p]} className="o01ib-stop" />
       {refusedNow(K.P[t.p]) ? null : <Composer K={K} t={t} />}
     </section>
   );
