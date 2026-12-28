@@ -16,7 +16,7 @@ import { NoContact, None, Pill, Profile, Text, Tokens, Two } from "../table/cell
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPSERVICE } from "../words.ts";
-import { R, again, data, nf, per, pid, pos, str } from "./base.ts";
+import { R, again, data, nf, per, pid, pl, pos, str } from "./base.ts";
 import { askBulk, bulkOf } from "./contact-bulk.ts";
 import { isReading, noContact } from "./crm.ts";
 import { code, found, inRole, mail, otw, tel, words } from "./facts.ts";

@@ -377,7 +377,7 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("#view"), msg).toContainText(`${planted.length} kept`);
     const { body } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
       heldIds = [...PAGE.results, ...recorded("search-more.json").results].map((r: { id: string }) => r.id);
-    expect(new Set(body?.exclude_person_ids), msg).toEqual(new Set(heldIds.filter(id => !planted.includes(id))));
+    expect(body, msg).toMatchObject({ exclude_person_ids: heldIds.filter(id => !planted.includes(id)) });
     await page.goto(at("o01-need&tab=people"));
     await expect(rows, msg).toHaveCount(ALL);
     await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(ALL));
