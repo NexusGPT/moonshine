@@ -14,7 +14,9 @@
                contract's shapes are stored: no gender, no birth date, no age, whatever a connector answers.
      one line  `insert ... on conflict do update`: a second copy of the same CRM changes only the times.
      removed   a line of this connector the CRM no longer lists gets removed_at, never deleted, and only when its whole list was read
-               in this run with no failed page; a line that comes back gets removed_at emptied. The lines of another CRM are marked
+               in this run with no failed page; a line that comes back gets removed_at emptied. closeList holds back the rest: an
+               empty list of people or clients removes nobody; those that go many at a time get missing_since and stay, until the CRM lists
+               them again or an administrator removes them (hold.ts); a record that does not hold still counts as listed. The lines of another CRM are marked
                once this one's whole list of that object was read and held somebody (and, with the clients, the sample contacts of
                the sample's clients): the pages show one CRM at a time, and a later copy of the other brings its lines back. The sample
                the start seeds is the sample connector's own lines (raw.connector "sample", scripts/seed-sample.ts). A copy deletes
@@ -40,12 +42,14 @@
      logs      the object, counts and a code (log.ts). Never a name, an e-mail, a phone or a text of the CRM. */
 
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { id as idShape } from "../../connectors/contracts/_shapes.ts";
 import { person as personShape, client as clientShape, need as needShape } from "../../connectors/contracts/crm.ts";
 import { ConnectorError } from "../../connectors/errors.ts";
 import { faultOf } from "../db/database.ts";
 import { loadRun } from "./run-state.ts";
 import { BEAT_MS, NIGHTLY_GAP_HOURS } from "./run.ts";
-import { ensureCrmCopy, countsOf } from "./schema.ts";
+import { ensureCrmCopy, countOf, countsOf } from "./schema.ts";
 import { makeLog, consoleLog } from "./log.ts";
 import { isObject, plain } from "./common.ts";
 import { searchSql } from "./upsert.ts";
@@ -54,6 +58,9 @@ export const STALE_HEARTBEAT_SECONDS = 60;
 export const OPEN_STATE = 5;
 export const OBJECTS: CopyObject[] = ["people", "clients", "needs"];
 export const SAMPLE_CONNECTOR = "sample"; /* the sample CRM connector's name in the settings (connectors/crm/sample) */
+/** People, or clients, wait when more than one in five would go in one copy, and at least ten: a mistake in the CRM looks like that. */
+const HOLD = { from: 10, oneIn: 5 };
+export const waits = (gone: number, before: number) => gone >= HOLD.from && gone * HOLD.oneIn > before;
 
 /** Each object: the connector's function, its input, the table, its key and the raw column that names the connector. */
 export const LISTS: Record<
@@ -80,7 +87,19 @@ export type ReadList = (input: {
 export type CrmLists = { listPeople: ReadList; listClients: ReadList; listNeeds: ReadList };
 /** Where a run is and its counters, as it saves them. */
 export type Cursor = { object: CopyObject | "end"; after: string | null; pages: number; tries?: number };
-export type Counts = { read: number; written: number; failed: number; pagesFailed: number; removed: number };
+export type Counts = {
+  read: number;
+  written: number;
+  failed: number;
+  pagesFailed: number;
+  removed: number;
+  /** this CRM's lines before the first page: new arrivals must not hide how many go */
+  before?: number;
+  /** the list was read to its end, with no failed page */
+  whole?: true;
+  /** a record had no number that could be read: who is not listed is not known */
+  unnamed?: true;
+};
 export type Progress = {
   engine: "connector";
   connector: string;
@@ -199,6 +218,16 @@ export async function linesOf(c: CrmLists, object: CopyObject, name: string) {
   return rows;
 }
 
+const numbered = z.object({ id: idShape });
+/** The key of a line whose record does not hold, when its number still does: the CRM lists it. */
+const keyOf = (object: CopyObject, item: unknown) => {
+  const { data } = numbered.safeParse(item);
+  if (!data) return null;
+  return object === "people"
+    ? `candidate:${bare("candidate", data.id)}`
+    : bare(object === "clients" ? "company" : "opportunity", data.id);
+};
+
 /** The columns each object writes (beside its key, synced_at and removed_at). */
 const COLS = {
   people: {
@@ -235,6 +264,7 @@ export function upsertSql(object: CopyObject) {
     ...cols.map(c => `${q(c)} = excluded.${q(c)}`),
     "synced_at = now()",
     "removed_at = null",
+    ...(object === "needs" ? [] : ["missing_since = null"]),
     ...(search ? [`search = ${personSearch("excluded")}`] : [])
   ].join(", ");
   return `insert into ${L.table} (${ins}) select ${sel} from jsonb_populate_recordset(null::${L.table}, $1::jsonb) x on conflict (${q(L.key)}) do update set ${upd}`;
@@ -331,15 +361,33 @@ export function createContractCopy({
     }
   }
 
-  /** Marks removed the lines of this connector the list no longer holds (its whole list was read in this run). */
-  async function markRemoved(tx: Queryable, object: CopyObject, runId: string) {
-    const L = LISTS[object];
+  /** This connector's lines of an object that are not removed. $1 is its name. */
+  const live = (object: CopyObject) =>
+    `removed_at is null and ${LISTS[object].raw} ->> 'connector' = $1${object === "people" ? " and kind = 'candidate'" : ""}`;
+
+  /** The whole list was read: decides about the lines of this connector it no longer names. In the last page's transaction. */
+  async function closeList(tx: Queryable, object: CopyObject, runId: string, p: Counts) {
+    const { table } = LISTS[object];
+    p.whole = true;
+    if (!p.read && object !== "needs") return lg(object, "list-empty", { before: p.before });
+    if (p.unnamed) return;
+    const gone = `${live(object)} and synced_at < (select started_at from crm_sync_run where id = $2)`;
+    if (object !== "needs") {
+      const n = await countOf(tx, `select count(*) as n from ${table} where ${gone}`, [name, runId]);
+      if (waits(n, p.before ?? 0)) {
+        await tx.query(`update ${table} set missing_since = coalesce(missing_since, now()) where ${gone}`, [
+          name,
+          runId
+        ]);
+        return lg(object, "removals-held", { gone: n, before: p.before });
+      }
+    }
+    /* whoever was held before stays held: only a press removes them */
     const r = await tx.query(
-      `update ${L.table} set removed_at = now() where removed_at is null and ${L.raw} ->> 'connector' = $2
-      and synced_at < (select started_at from crm_sync_run where id = $1)${object === "people" ? " and kind = 'candidate'" : ""}`,
-      [runId, name]
+      `update ${table} set removed_at = now() where ${gone}${object === "needs" ? "" : " and missing_since is null"}`,
+      [name, runId]
     );
-    return r.rowCount;
+    p.removed += r.rowCount;
   }
 
   /**
@@ -428,10 +476,14 @@ export function createContractCopy({
       await db.transaction(tx => save(tx, id, nextObject(), progress));
       return { ended: false, state: "running" };
     }
-    const rows: CopyRow[] = [];
+    const rows: CopyRow[] = [],
+      listed: string[] = [];
     for (const item of got.items) {
       const row = ROW[object](item, name);
       if (!row) {
+        const key = keyOf(object, item);
+        if (key) listed.push(key);
+        else p.unnamed = true;
         p.failed += 1;
         lg(object, "row-refused", {});
         continue;
@@ -443,13 +495,22 @@ export function createContractCopy({
     let stillRunning = true;
     await db
       .transaction(async tx => {
+        p.before ??= await countOf(tx, `select count(*) as n from ${LISTS[object].table} where ${live(object)}`, [
+          name
+        ]);
         if (rows.length) {
           await tx.query(upsertSql(object), [JSON.stringify(rows)]);
           p.written += rows.length;
         }
+        if (listed.length)
+          await tx.query(
+            `update ${LISTS[object].table} set synced_at = now(), removed_at = null${object === "needs" ? "" : ", missing_since = null"}
+             where ${LISTS[object].raw} ->> 'connector' = $1 and ${LISTS[object].key} = any($2::text[])`,
+            [name, listed]
+          );
         if (listDone) {
           if (p.pagesFailed === 0) {
-            p.removed += await markRemoved(tx, object, id);
+            await closeList(tx, object, id, p);
             if (p.written > 0) await hideOthers(tx, object);
           } else lg(object, "list-incomplete", { read: p.read });
         }

@@ -1,0 +1,184 @@
+/* Who a copy removes when a list of the CRM is suddenly shorter, or empty (contract-copy.ts closeList). Invented data only.
+   Makes a scratch database on the server DATABASE_URL names, and drops it at the end.
+   Run: DATABASE_URL=... node --test server/app/crm-copy/hold.test.ts */
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, beforeEach, test } from "node:test";
+import pg from "pg";
+import { createDatabase } from "../db/index.ts";
+import { testDatabaseUrl } from "../db/test-server.ts";
+import type { Rows } from "../db/database.ts";
+import { up as applyDatabaseSteps } from "../migrations/runner.ts";
+import { type CopyObject, type CrmLists, createContractCopy, waits } from "./contract-copy.ts";
+import { COPY_TABLES } from "./schema.ts";
+
+const NAME = `ms_scratch_hold_t${process.pid}_${randomBytes(3).toString("hex")}`;
+const admin = new pg.Client({ connectionString: testDatabaseUrl("postgres") });
+const db = createDatabase({ connectionString: testDatabaseUrl(NAME) });
+const CRM = "invented";
+
+before(async () => {
+  assert.ok(process.env.DATABASE_URL, "DATABASE_URL is not set: this test needs the local Postgres");
+  await admin.connect();
+  await admin.query(`create database ${NAME}`);
+  await applyDatabaseSteps({ connectionString: testDatabaseUrl(NAME) });
+});
+after(async () => {
+  await db.close();
+  await admin.query(`drop database if exists ${NAME} with (force)`);
+  await admin.end();
+});
+beforeEach(async () => {
+  await db.query(`truncate ${COPY_TABLES.join(", ")}`);
+});
+
+const upTo = <T>(n: number, one: (i: number) => T) => Array.from({ length: n }, (_, i) => one(i + 1));
+const person = (i: number) => ({
+  id: `p${i}`,
+  name: `Ada Invented-${String(i).padStart(4, "0")}`,
+  headline: null,
+  email: null,
+  location: null,
+  skills: [],
+  positions: [],
+  history: []
+});
+const client = (i: number) => ({ id: `c${i}`, name: `Client ${String(i).padStart(4, "0")}`, site: null, own: false });
+const need = (i: number) => ({
+  id: `n${i}`,
+  title: `Request ${i}`,
+  client: null,
+  state: "open",
+  openedOn: null,
+  owner: null,
+  description: null
+});
+type Lists = { people?: unknown[]; clients?: unknown[]; needs?: unknown[] };
+/** One whole copy of a CRM that lists these. */
+async function copied({ people = [], clients = [], needs = [] }: Lists, name = CRM) {
+  const list = (all: unknown[]) => async (input: { after?: string }) => {
+    const from = Number(input.after ?? 0),
+      to = from + 100;
+    return { items: all.slice(from, to), next: to < all.length ? String(to) : null };
+  };
+  const connector: CrmLists = { listPeople: list(people), listClients: list(clients), listNeeds: list(needs) };
+  const copy = createContractCopy({ db, name, connector, log: () => {}, sleep: async () => {} });
+  assert.ok((await copy.start({ kind: "manual" })).started);
+  await copy.idle();
+  assert.equal((await copy.status()).last?.state, "done");
+}
+const TABLES: { [list in CopyObject]: string } = {
+  people: "crm_person",
+  clients: "crm_company",
+  needs: "crm_opportunity"
+};
+/** The lines of one list: listed, on hold, removed. */
+async function lines(object: CopyObject) {
+  const missing = object === "needs" ? "null::timestamptz" : "missing_since";
+  const { rows }: Rows<{ live: number; held: number; gone: number }> = await db.query(
+    `select count(*) filter (where removed_at is null)::int as live,
+       count(*) filter (where removed_at is null and ${missing} is not null)::int as held,
+       count(*) filter (where removed_at is not null)::int as gone from ${TABLES[object]}`
+  );
+  return [rows[0].live, rows[0].held, rows[0].gone];
+}
+
+test("a list waits above one in five and from ten on", () => {
+  for (const [from, to, held] of [
+    [100, 80, false],
+    [100, 79, true],
+    [50, 41, false],
+    [50, 40, false],
+    [49, 39, true],
+    [12, 3, false],
+    [12, 2, true],
+    [248, 3, true]
+  ] as const)
+    assert.equal(waits(from - to, from), held, `${from} to ${to}`);
+});
+
+for (const object of ["people", "clients"] as const) {
+  const one: (i: number) => unknown = object === "people" ? person : client;
+  test(`${object}: a list a fifth shorter removes, one shorter still removes nobody, and new arrivals do not hide it`, async () => {
+    await copied({ [object]: upTo(100, one) });
+    await copied({ [object]: upTo(80, one) });
+    assert.deepEqual(await lines(object), [80, 0, 20]);
+
+    await copied({ [object]: upTo(100, one) });
+    await copied({ [object]: upTo(79, one) });
+    assert.deepEqual(await lines(object), [100, 21, 0]);
+
+    const others = upTo(500, i => one(i + 1000));
+    await copied({ [object]: [...upTo(79, one), ...others] });
+    assert.deepEqual(await lines(object), [600, 21, 0]);
+  });
+}
+
+test("people and clients are judged each on its own", async () => {
+  await copied({ people: upTo(100, person), clients: upTo(50, client) });
+  await copied({ people: upTo(3, person), clients: upTo(41, client) });
+  assert.deepEqual(
+    [await lines("people"), await lines("clients")],
+    [
+      [100, 97, 0],
+      [41, 0, 9]
+    ]
+  );
+});
+
+test("a list back to normal clears the hold; one that gives most back keeps the rest on hold, and removes nobody", async () => {
+  const all = upTo(248, person);
+  await copied({ people: all });
+  await copied({ people: all.slice(0, 3) });
+  assert.deepEqual(await lines("people"), [248, 245, 0]);
+  await copied({ people: all.slice(0, 203) });
+  assert.deepEqual(await lines("people"), [248, 45, 0], "45 is under the limit, and nobody pressed");
+  await copied({ people: all.slice(0, 200) });
+  assert.deepEqual(await lines("people"), [245, 45, 3], "three more go, as on any day");
+  await copied({ people: all });
+  assert.deepEqual(await lines("people"), [248, 0, 0]);
+});
+
+test("an empty list of people or clients removes nobody; the last open request may close, so an empty list of those is an answer", async () => {
+  await copied({ people: upTo(12, person), clients: upTo(4, client), needs: upTo(30, need) });
+  await copied({});
+  assert.deepEqual(await lines("people"), [12, 0, 0]);
+  assert.deepEqual(await lines("clients"), [4, 0, 0]);
+  assert.deepEqual(await lines("needs"), [0, 0, 30]);
+});
+
+test("another CRM's lines do not count: a short list of this one waits, however many the former CRM had", async () => {
+  await copied({ people: upTo(100, i => person(i + 5000)) }, "another");
+  await copied({ people: upTo(12, person) });
+  assert.deepEqual(
+    await lines("people"),
+    [12, 0, 100],
+    "the former CRM's people leave with the new one's list, as before"
+  );
+  await copied({ people: upTo(1, person) });
+  assert.deepEqual(await lines("people"), [12, 11, 100]);
+});
+
+test("a person whose record could not be read is still listed; when even its number could not be, nobody is judged", async () => {
+  const all = upTo(12, person);
+  await copied({ people: all, clients: upTo(2, client), needs: upTo(2, need) });
+  const wrong = <T extends object>(line: T) => ({ ...line, name: 7, title: 7 });
+  await copied({
+    people: [...all.slice(0, 10), wrong(person(11))],
+    clients: [client(1), wrong(client(2))],
+    needs: [need(1), wrong(need(2))]
+  });
+  assert.deepEqual(
+    [await lines("people"), await lines("clients"), await lines("needs")],
+    [
+      [11, 0, 1],
+      [2, 0, 0],
+      [2, 0, 0]
+    ],
+    "only who was not listed at all goes"
+  );
+  await copied({ people: [wrong(person(12)), ...all.slice(0, 11)] });
+  assert.deepEqual(await lines("people"), [12, 0, 0], "one that is listed again comes back, read or not");
+  await copied({ people: [...all.slice(0, 10), { ...person(11), id: 11 }] });
+  assert.deepEqual(await lines("people"), [12, 0, 0]);
+});

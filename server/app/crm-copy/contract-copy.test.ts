@@ -115,7 +115,7 @@ test("two pages of people are copied, a second run doubles nothing, a line gone 
   assert.equal(run.state, "done");
   assert.deepEqual(
     run.progress.objects.people,
-    { read: 4, written: 4, failed: 0, pagesFailed: 0, removed: 0 },
+    { read: 4, written: 4, failed: 0, pagesFailed: 0, removed: 0, before: 0, whole: true },
     "two pages of people"
   );
   assert.equal(run.progress.objects.clients.written, 2);
@@ -383,7 +383,15 @@ test("a page the CRM is too busy for is asked again after the wait the CRM named
   await copy.idle();
   const run = await lastRun();
   assert.equal(run.state, "done");
-  assert.deepEqual(run.progress.objects.people, { read: 3, written: 3, failed: 0, pagesFailed: 0, removed: 0 });
+  assert.deepEqual(run.progress.objects.people, {
+    read: 3,
+    written: 3,
+    failed: 0,
+    pagesFailed: 0,
+    removed: 0,
+    before: 0,
+    whole: true
+  });
   assert.equal(waited, 7000);
 });
 
