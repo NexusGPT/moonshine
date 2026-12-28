@@ -1,7 +1,7 @@
 /* Who asked not to be written to: one record per LinkedIn handle, in the shared document x.refusals, so every screen shows it and every
    send is checked against it (routes/v3/similar.ts contactRules, usecases/inbox/reply-message.ts). It holds for good, until a person of the
    team lifts it, and it keeps who said it, when and in which words, then who lifted it and why. Only the server writes it
-   (routes/v3/state.ts): the messaging events job from the person's own reply, a teammate through the action set-do-not-write. */
+   (routes/v3/state.ts): the messaging events job from the person's own reply, a teammate through the action stop-person. */
 
 import type { MessagingConnector } from "../../../connectors/contracts/messaging.ts";
 import type { Database, Queryable, Rows } from "../../db/database.ts";

@@ -1,4 +1,4 @@
-/* The actions of the Inbox part: reply-message and set-do-not-write. Thin: parse with the contract, who calls, one use case, then the
+/* The actions of the Inbox part: reply-message and stop-person. Thin: parse with the contract, who calls, one use case, then the
    ActionResult. The use case publishes after its write. It reads the messaging connector the settings name, as the server's start loaded it. */
 import type { Ctx } from "../../router.ts";
 import type { Database } from "../../db/database.ts";
@@ -8,7 +8,7 @@ export type Ports = { db: Database; publish: typeof publish };
 import { parseActionInput, ACTIONS } from "../../../../src/contracts/index.ts";
 import { publish } from "../../stream/index.ts";
 import { replyMessage } from "../../usecases/inbox/reply-message.ts";
-import { setDoNotWrite } from "../../usecases/inbox/set-do-not-write.ts";
+import { stopPerson } from "../../usecases/inbox/stop-person.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import { currentConnectors } from "../../../connectors/registry.ts";
 import { caller, nowIso, actionError, answerError } from "./_http.ts";
@@ -56,9 +56,9 @@ export const routes = [
   },
   {
     method: "POST",
-    path: "/api/actions/set-do-not-write",
-    handler: run("set-do-not-write", async ({ db }, me, input, at) =>
-      setDoNotWrite(
+    path: "/api/actions/stop-person",
+    handler: run("stop-person", async ({ db }, me, input, at) =>
+      stopPerson(
         { db, messaging: (await currentConnectors(loadSettings())).messaging.connector },
         { ...input, by: me.name, at }
       )

@@ -7,7 +7,7 @@ import { ConnectorError } from "../../../../connectors/errors.ts";
 import { contactRules } from "../../../routes/v3/similar.ts";
 import { runOptOuts } from "../../../schedule/opt-outs.ts";
 import { scratch } from "../../inbox/tests/_harness.ts";
-import { setDoNotWrite } from "../../inbox/set-do-not-write.ts";
+import { stopPerson } from "../../inbox/stop-person.ts";
 import { keepRefusal, readRefusal } from "../do-not-write.ts";
 import { readOutbox } from "../opt-out-outbox.ts";
 
@@ -23,8 +23,8 @@ after(() => s.drop());
 const refused = async (h: string) =>
   (await contactRules(s.db, new Date("2026-12-28T10:00:00Z"))).refusal({ url: at(h) });
 const service = (state: "allowed" | "kept" = "allowed") => ({ allowAgain: async () => ({ state }) });
-const lift = (h: string, messaging: Parameters<typeof setDoNotWrite>[0]["messaging"] = service()) =>
-  setDoNotWrite(
+const lift = (h: string, messaging: Parameters<typeof stopPerson>[0]["messaging"] = service()) =>
+  stopPerson(
     { db: s.db, messaging },
     {
       person: at(h),
@@ -63,7 +63,7 @@ test("words said before the lift change nothing; words said after it stop the me
 
 test("a teammate records it from a call: the messaging service is told, until it is lifted", async () => {
   const stop = () =>
-    setDoNotWrite(
+    stopPerson(
       { db: s.db, messaging: service() },
       {
         person: at("Bo-Invented"),
@@ -94,7 +94,7 @@ test("a messaging service that does not answer leaves everything as it was; a pe
   assert.equal(await refused("cy-invented"), "asked not to be written to again");
   await assert.rejects(lift("nobody-invented"), { code: "not-found" });
   await assert.rejects(
-    setDoNotWrite(
+    stopPerson(
       { db: s.db, messaging: service() },
       { person: "ada@example.test", name: null, stop: true, why: "Invented.", by: "Noor", at: SAID.at }
     ),
@@ -156,7 +156,7 @@ test("a conversation closed as said no refuses at once, before any record is kep
 
 test("noted by a teammate, their conversation waits on nobody; lifted, it is open again and the job tells the service nothing", async () => {
   await conversation("flo-invented", "open", "Invented: can we talk on Thursday?");
-  await setDoNotWrite(
+  await stopPerson(
     { db: s.db, messaging: service() },
     { person: at("flo-invented"), name: "Flo", stop: true, why: "Invented: on the phone.", by: "Noor", at: SAID.at }
   );

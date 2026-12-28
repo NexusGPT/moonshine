@@ -93,8 +93,8 @@ export const ACTIONS = {
     })
   ),
   /* a person asked not to be written to again (stop, with what they said), or a teammate lifts it (with why) */
-  "set-do-not-write": act(
-    "do-not-write",
+  "stop-person": act(
+    "person",
     ["inbox", "candidate-conversation"],
     false,
     null,

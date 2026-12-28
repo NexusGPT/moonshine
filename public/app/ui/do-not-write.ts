@@ -60,13 +60,13 @@ export async function readRefusals() {
 
 /** Notes that a person asked it (stop), or lifts it: "" when it is saved, "kept" when it is lifted here and the messaging service still
     does not write to them, else what went wrong in words */
-export async function setDoNotWrite(
+export async function stopPerson(
   who: { linkedin: string; name: string | null },
   stop: boolean,
   why: string
 ): Promise<{ kept: boolean } | { refused: string }> {
   try {
-    const r = await fetch("/api/actions/set-do-not-write", {
+    const r = await fetch("/api/actions/stop-person", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ person: who.linkedin, name: who.name, stop, why })

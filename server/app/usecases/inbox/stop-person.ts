@@ -7,7 +7,7 @@ import { saidNo } from "../../schedule/messaging-events.ts";
 import { liftRefusal, refuseFor } from "../outreach/do-not-write.ts";
 import { InboxError } from "./receive-message.ts";
 
-export async function setDoNotWrite(
+export async function stopPerson(
   { db, messaging }: { db: Database; messaging: Pick<MessagingConnector, "allowAgain" | "removePerson"> },
   {
     person,
@@ -20,7 +20,7 @@ export async function setDoNotWrite(
 ) {
   const id = handleOf({ url: person });
   if (!id) throw new InboxError("invalid", "Not saved: this person has no LinkedIn address here.", "person");
-  const change = (field: string, after: unknown) => ({ record: "do-not-write", id, field, before: null, after });
+  const change = (field: string, after: unknown) => ({ record: "person", id, field, before: null, after });
   if (stop) {
     const record = await refuseFor(db, person, { name, at, words: why, by });
     if (!record) throw new InboxError("conflict", "Nobody writes to this person already.", "person");
