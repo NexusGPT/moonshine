@@ -15,7 +15,7 @@ import { postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
-import { messagesIn } from "./last-contact.ts";
+import { messagesIn, needAt } from "./last-contact.ts";
 import { notReady } from "./not-connected.ts";
 import { AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE, APPWORDS } from "./words.ts";
@@ -23,6 +23,7 @@ import { O01CLOCK } from "./data.ts";
 import { O01CONN } from "./screen-connections.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
+import { O01SEQ } from "./screen-sequences.ts";
 import { O01PEOPLE } from "./screen-people.ts";
 import { APP } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
@@ -325,10 +326,9 @@ function model() {
     const who = holder(t);
     return who == null ? "Nobody took it yet" : isMe(who) ? "Held by you" : `Held by ${nameOf(K, who)}`;
   };
-  const needOf = (t: Thread) => {
-    const at = C(t).need;
-    return at != null ? XX.needs[at] || null : null;
-  };
+  /** the place of the need a conversation was about at a time: the one picked for it, else the one a sequence last wrote for by then */
+  const placeOf = (t: Thread, at = newest([t])) => C(t).need ?? (t.who ? needAt(O01SEQ.wrote(t.who), at) : null);
+  const needOf = (t: Thread) => XX.needs[placeOf(t) ?? -1] || null;
   /** a dry run sends nothing: the person still waits after it */
   const waits = (t: Thread) => C(t).status === "waiting" && !asleep(C(t), t.since) && !Q.done.has(t.id);
   const turnOf = (t: Thread) => {
@@ -873,9 +873,9 @@ function model() {
         return {
           id: t.id,
           p: t.p,
-          messages: said,
+          messages: said.map(m => ({ ...m, need: placeOf(t, m.at) })),
           name: K.P[t.p]?.short || K.P[t.p]?.name || "Someone",
-          need: needOf(t) ? (c.need ?? null) : null,
+          need: needOf(t) ? placeOf(t) : null,
           applied: !!t.kind,
           channel: CH[t.ch].name,
           time: t.time || "",

@@ -15,6 +15,7 @@ import { O01NEEDPPL } from "./screen-need.ts";
 import { O01CONN } from "./screen-connections.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { spread, weekdays } from "./needs/angles.ts";
+import { wroteTo, type Wrote } from "./last-contact.ts";
 import { figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
@@ -39,6 +40,8 @@ export type SeqApi = {
   of(personId: string | number): { id: string; name: string; state: string }[];
   /** what happened to a person in every sequence, a deleted one too */
   runs(personId: string | number): Run[];
+  /** the messages that went for real to a person for a need, the first one first */
+  wrote(personId: string | number): Wrote[];
 };
 
 export let O01SEQ: SeqApi;
@@ -169,15 +172,12 @@ function model() {
       }
       return joinedSaid(n, s, firstStep(s));
     },
-    of(personId) {
-      const D = doc();
-      return D
-        ? shownOf(D.list)
-            .filter(s => D.enrolled[s.id]?.includes(String(personId)))
-            .map(s => ({ id: s.id, name: s.name, state: s.state }))
-        : [];
-    },
-    runs: id => Object.values(doc()?.runs || {}).flatMap(r => r?.[String(id)] || [])
+    of: personId =>
+      shownOf(doc()?.list ?? [])
+        .filter(s => doc()?.enrolled[s.id]?.includes(String(personId)))
+        .map(s => ({ id: s.id, name: s.name, state: s.state })),
+    runs: id => Object.values(doc()?.runs || {}).flatMap(r => r?.[String(id)] || []),
+    wrote: id => (data(APP).real ? wroteTo(shownOf(doc()?.list ?? []), doc()?.runs ?? {}, String(id)) : [])
   };
 
   /* ---------- state of the screen ---------- */

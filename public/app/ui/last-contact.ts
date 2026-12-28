@@ -1,10 +1,35 @@
 /* What Moonshine wrote to a person and what they answered, read from the sequences' runs and the Inbox's conversations; never
    guessed from the person's status in a need. */
-import type { StepRecord } from "./sequence-figures.ts";
+import { left, type StepRecord } from "./sequence-figures.ts";
 
 /** One message of a conversation; at: its time, NaN when none was stored. */
 export type Message = { them: boolean; by: string; text: string; at: number; dry: boolean };
 type Contact = { what: string; at: number; them: boolean };
+
+/** A message of a sequence that went for real, by the need the sequence is for (its place); `answered`: the last one before an answer
+    that stopped the sequence for the person. */
+export type Wrote = { need: number; at: number; answered: boolean };
+/** What the sequences wrote to a person for a need, the first message first. */
+export function wroteTo(
+  list: { id: string; need: number | null }[],
+  runs: Record<string, Record<string, { steps?: Record<string, StepRecord>; stopped?: unknown }>>,
+  personId: string
+): Wrote[] {
+  return list
+    .flatMap(({ id, need }) => {
+      const r = runs[id]?.[personId],
+        at = Object.values(r?.steps ?? {})
+          .filter(left)
+          .map(x => Date.parse(x.on ?? ""))
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b),
+        answered = r?.stopped === "replied" || r?.stopped === "said no";
+      return need == null ? [] : at.map((t, i) => ({ need, at: t, answered: answered && i === at.length - 1 }));
+    })
+    .sort((a, b) => a.at - b.at);
+}
+/** The need a conversation was about at a time: the one a sequence last wrote for by then. */
+export const needAt = (wrote: Wrote[], at: number): number | null => wrote.findLast(w => w.at <= at)?.need ?? null;
 
 const KIND: Record<string, string> = { inv: "Invitation", msg: "Message", inm: "Paid message", out: "Email" };
 

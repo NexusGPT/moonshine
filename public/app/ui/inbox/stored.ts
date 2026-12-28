@@ -147,6 +147,7 @@ function received(K: App, it: ServerThread, me: Who): Thread | null {
     ch: PRODUCT[String(it.product || "").toLowerCase()] || "li",
     real: true,
     srv: true,
+    who: String(it.person.id),
     mine: !!it.mine,
     need: null,
     own,

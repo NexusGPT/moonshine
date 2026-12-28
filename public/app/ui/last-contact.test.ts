@@ -2,7 +2,7 @@
    Run: node --test public/app/ui/last-contact.test.ts */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayTime, historyOf, lastContact, messagesIn } from "./last-contact.ts";
+import { dayTime, historyOf, lastContact, messagesIn, needAt, wroteTo } from "./last-contact.ts";
 
 const step = { ch: "inv", on: "2026-12-03T08:00:00.000Z", dry: false };
 const message = (them: boolean, at: string) => ({ them, by: "", text: "Hello", at: Date.parse(at), dry: false });
@@ -52,4 +52,33 @@ test("Conversations hold the Inbox's messages beside the CRM's history, the late
     ["Thursday then.", "Yes.", "Called", "Open to a call?"]
   );
   assert.deepEqual([all[0].by, all[3].by], ["Not sent: dry run", "Sent by you"]);
+});
+
+test("a message of a need's sequence that went for real counts for that need; a conversation is about the need last written for", () => {
+  const on = (day: number) => `2026-12-${String(day).padStart(2, "0")}T08:00:00.000Z`,
+    at = (day: number) => Date.parse(on(day)),
+    sent = (day: number) => ({ ...step, on: on(day) }),
+    list = [
+      { id: "s1", need: 0 },
+      { id: "s2", need: 1 },
+      { id: "s3", need: null }
+    ],
+    runs = {
+      s1: { p1: { steps: { 0: sent(3), 1: sent(5) }, stopped: "replied" } },
+      s2: { p1: { steps: { 0: sent(9) } }, p2: { steps: { 0: { ...sent(9), dry: true } } } },
+      s3: { p1: { steps: { 0: sent(1) } } }
+    },
+    wrote = wroteTo(list, runs, "p1");
+  assert.deepEqual(wrote, [
+    { need: 0, at: at(3), answered: false },
+    { need: 0, at: at(5), answered: true },
+    { need: 1, at: at(9), answered: false }
+  ]);
+  assert.deepEqual(wroteTo(list, runs, "p2"), [], "a dry run wrote to nobody");
+  assert.deepEqual(
+    [2, 6, 10].map(day => needAt(wrote, at(day))),
+    [null, 0, 1],
+    "an answer to the first need stays with it"
+  );
+  assert.equal(needAt(wrote, Number.NaN), null);
 });

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { messagesIn } from "./last-contact.ts";
+import { messagesIn, needAt, type Wrote } from "./last-contact.ts";
 import { channels } from "./inbox/channels.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { dayOf, meansOf, sayings } from "./inbox/said.ts";
@@ -45,12 +45,15 @@ function page(
   saved: object,
   fetch: ((url: string) => Promise<object>) | undefined = undefined,
   needs: { need: string; client: string; i: number }[] = [],
-  memberId: string | undefined = undefined
+  memberId: string | undefined = undefined,
+  wrote: Wrote[] = []
 ) {
   const win: { [name: string]: unknown; O01INBOX?: Inbox; INBOX?: Desk } = {
     addEventListener() {},
     O01: () => ({ real: true, needs }),
     messagesIn,
+    needAt,
+    O01SEQ: { wrote: () => wrote },
     channels,
     colleagues,
     firstName,
@@ -184,6 +187,33 @@ test("in real mode a conversation of the app's database (a reply the messaging c
   assert.equal(I.waiting(K), 1, "the person waits on an answer");
   mock.restoreAll();
   assert.equal(T[0].mine, true, "the member's own conversation is theirs, as the server says");
+  assert.equal(T[0].need, null, "no sequence wrote to them");
+});
+
+test("a conversation a sequence started is about that sequence's need, message by message", async () => {
+  const day = (n: number) => `2026-01-0${n}T10:00:00Z`,
+    said = (n: number, direction: string) => ({ text: `Invented ${n}`, at: day(n), direction, sendMode: null }),
+    lastMessage = said(6, "in"),
+    items = [
+      {
+        ...{ kind: "thread", sample: false, threadId: "thr-1", person: { id: "sample-2" }, product: "LinkedIn" },
+        ...{ waiting: true, ownedByMe: true },
+        ...{ lastMessage, messages: [said(1, "in"), said(3, "in"), lastMessage] }
+      }
+    ],
+    needs = [0, 1].map(i => ({ need: `Need ${i}`, client: "Brivane Group", i })),
+    wrote = [0, 1].map(need => ({ need, at: Date.parse(day(2 + 3 * need)), answered: false })),
+    I = inbox({ c: {} }, async () => Response.json({ data: { items } }), needs, undefined, wrote);
+  I.threads(K);
+  await new Promise(r => setTimeout(r, 0));
+  const [T] = JSON.parse(JSON.stringify(I.threads(K)));
+  mock.restoreAll();
+  assert.equal(T.need, 1, "the need written for last");
+  assert.deepEqual(
+    T.messages.map(m => m.need),
+    [null, 0, 1],
+    "an answer to the first need stays with it"
+  );
 });
 
 /* a thread a person started on the page (`made`) stores the id of the person it is with, the mode and the need's place */

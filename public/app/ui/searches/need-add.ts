@@ -65,14 +65,19 @@ const needWho = (K: App, n: Need | null | undefined) => {
   NW = { n, k, set: w };
   return w;
 };
-/* the person of Moonshine for a person of a search: the person of the page with its id, else the sample agency's person whose roster id the
- sample people search answers (one person, never a second record of it); null when the page holds neither */
+/* the person of Moonshine for a person of a search: the person of the page with the search's id for them, else the sample agency's person whose
+ roster id the sample people search answers (one person, never a second record of it); null when the page holds neither */
 export const ownOf = (K: App, p: Person) => {
   const id = svcId(p);
-  return id ? K.P.find(q => q && !q.pdl && (String(q.id) === id || q.roster === id)) || null : null;
+  return id ? K.P.find(q => q && (!q.pdl || q.xf) && (svcId(q) === id || q.roster === id)) || null : null;
 };
-export const heldOf = (K: App, p: Person) =>
-  ownOf(K, p) || (p?.id != null ? K.P.find(q => q?.xf && String(q.id) === String(p.id)) : null) || p;
+export const heldOf = (K: App, p: Person) => ownOf(K, p) || p;
+/** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets
+ it, with what else the search read of them */
+export const keepOnce = async (K: App, X: Needs, p: Person, marks: Parameters<Needs["keepFound"]>[1]) => {
+  const own = ownOf(K, p);
+  return own && !own.xf ? own : X.keepFound(own ? { ...p, id: own.id } : p, marks);
+};
 /* "In the need": the need holds the person (any search brought it) at the step after found or further; a person a run found stands at the first step */
 const inNeedW = (K: App, p: Person) => {
   if (!HELD.m?.real || R.sel == null || !p) return false;
@@ -212,10 +217,8 @@ export function runToNeed(K: App, i: number, ps: ServicePerson[], times = 0) {
     rid = S.runId || S.run?.id || null;
   return Promise.all(
     mine.map(p => {
-      const own = ownOf(K, p);
-      if (own) return own;
       const pv: Partial<PersonPrivate> = privOf(p) || {};
-      return X.keepFound(p, { search: S.name, gender: pv.gender, birthYear: pv.birthYear }).catch(() => null);
+      return keepOnce(K, X, p, { search: S.name, gender: pv.gender, birthYear: pv.birthYear }).catch(() => null);
     })
   ).then(qs => {
     const unsaved = new Set(mine.filter((_, k) => !qs[k]).map(svcId));
@@ -300,10 +303,9 @@ export const keepAdded = (K: App, places: number[]) => {
         places.map(i => {
           const p = per(K, i);
           if (!p) return null;
-          if (p.pdl && ownOf(K, p)) return ownOf(K, p);
           if (p.pdl) {
             const pv: Partial<PersonPrivate> = privOf(p) || {};
-            return X.keepFound(p, { search: S?.name, gender: pv.gender, birthYear: pv.birthYear }).then(q => {
+            return keepOnce(K, X, p, { search: S?.name, gender: pv.gender, birthYear: pv.birthYear }).then(q => {
               if (!q) {
                 failed.push(p);
                 R.added.delete(i);

@@ -1,6 +1,7 @@
 /* J39: Prism, from the key to the way out, on an app of its own with an EMPTY database. One key connects the people search and the
    messages; the member signs in to their own account; nothing is sent before an administrator turns real sending on; a skip is told
-   to the search that found the person; and once messages are stopped, no campaign is left sending at the service.
+   to the search that found the person; once messages are stopped, no campaign is left sending at the service; and a new need's
+   people are kept once, with their profile address, and it counts who its sequence wrote to.
    Prism is a stand-in on 127.0.0.1 that answers in the shapes of its public description. Invented data only. */
 
 import { createServer } from "node:http";
@@ -22,6 +23,8 @@ const INSTALL = "invented-install";
 const TIME = "2026-12-01T09:00:00.000Z";
 const PAGE: { id: string; results: { id: string; name: string }[] } = recorded("search-page1.json");
 const [FOUND, ADDED] = PAGE.results;
+/** how many people a search reads to its end */
+const ALL = PAGE.results.length + recorded("search-more.json").results.length;
 /** A found person as the page keeps one. */
 const personOf = (p: { name: string }) => ({
   name: p.name,
@@ -334,6 +337,86 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await pickPrism("messaging");
     await win(page).locator(".ck-test").first().click();
     await expect(tile(page, "messaging"), msg).toHaveAttribute("data-state", "connected");
+  });
+
+  const TITLE = "Yard planner";
+  const linksKept = async () => {
+    const rows = await plant.sql(
+      `select p.kept->'person'->>'linkedin' as link from app_state, jsonb_each(value->'d') as p(id, kept)
+       where key like 'x.found.%' and p.id like $1`,
+      [`%${FOUND.id}`]
+    );
+    return rows.map(r => r.link);
+  };
+  await step("J39#9", async () => {
+    const msg =
+      "J39: expected: the people of a need's first search keep their profile address, one kept without it gets it, and a second search doubles nobody";
+    expect(await linksKept(), msg).toEqual([null]);
+    await page.goto(at("o01-newneed"));
+    await page.getByPlaceholder("Type the client's name").fill("Talmerei");
+    await page.getByRole("button", { name: /New client/ }).click();
+    const next = page.locator("[data-s-next]"),
+      open = page.getByRole("button", { name: /Open the need/ });
+    await next.click();
+    await page.locator("#view textarea").first().fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
+    await expect(async () => {
+      if (!(await open.isVisible())) await next.click({ timeout: 1000 });
+      await expect(open).toBeVisible({ timeout: 1500 });
+    }, msg).toPass({ timeout: 30_000 });
+    await expect(page.locator("[data-s-frun]"), msg).toContainText("is done");
+    await open.click();
+    const rows = page.locator('#view [data-tp="people"] [data-t-row]');
+    await expect(rows, msg).toHaveCount(ALL);
+    await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
+    await page.goto(at("o01-need&tab=searches"));
+    await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
+    await page.getByRole("button", { name: "Run search" }).click();
+    await page.getByRole("button", { name: /Run the search/ }).click();
+    await expect(page.locator("#view"), msg).toContainText(`${ALL} people found`);
+    await page.goto(at("o01-need&tab=people"));
+    await expect(rows, msg).toHaveCount(ALL);
+    await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(ALL));
+  });
+
+  await step("J39#10", async () => {
+    const msg = "J39: expected: the first sequence is made from the empty page";
+    await plant.sql("delete from app_state where key = 'x.sequences'");
+    await page.goto(at("o01-sequences"));
+    await page.locator("[data-sq-pick]").first().click();
+    await page.getByRole("button", { name: "Use this sequence" }).click();
+    await expect(page.getByRole("button", { name: /Check step 1/ }), msg).toBeVisible();
+  });
+
+  await step("J39#11", async () => {
+    const msg = "J39: expected: the need counts who its sequence wrote to and who replied";
+    const [{ place }] = await plant.sql(
+      "select n.ordinality - 1 as place from app_state, jsonb_array_elements(value->'d') with ordinality n where key = 'x.needs' and n.value->>'need' = $1",
+      [TITLE]
+    );
+    const [first, second] = (
+      await plant.sql(
+        `select a.value->>'id' as id from app_state, jsonb_array_elements(value->'d'->($1::int)->'added') a where key = 'x.needs'`,
+        [place]
+      )
+    ).map(r => r.id);
+    const went = { 0: { ch: "inv", at: "10:00", on: TIME, by: "campaign", dry: false } };
+    await doc("x.sequences", {
+      v: 1,
+      d: {
+        list: [
+          {
+            ...{ id: "s2", name: "Yard planners", need: Number(place), owner: IDLE, state: "active", sent: 0 },
+            steps: [{ ch: "inv", d: 0, b: "" }]
+          }
+        ],
+        enrolled: { s2: [first, second] },
+        runs: { s2: { [first]: { steps: went }, [second]: { steps: went, accepted: true, stopped: "replied" } } },
+        tests: []
+      }
+    });
+    await page.goto(at("o01-need&tab=people"));
+    await expect(page.locator('[data-s-step="2"]'), msg).toContainText("Contacted2");
+    await expect(page.locator('[data-s-step="3"]'), msg).toContainText("Replied1");
   });
   prism.stop();
 });

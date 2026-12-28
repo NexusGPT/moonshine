@@ -338,6 +338,9 @@
     "J39#5": "skips a person the search found",
     "J39#6": "adds another one to the need",
     "J39#7": "stops using Prism for messages while a sequence runs",
-    "J39#8": "connects messages again with the box left empty"
+    "J39#8": "connects messages again with the box left empty",
+    "J39#9": "makes a need, runs its first search, then a second one",
+    "J39#10": "makes the first sequence",
+    "J39#11": "opens the need once its sequence wrote to people"
   }
 }

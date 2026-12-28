@@ -18,7 +18,9 @@ for (const [name, value] of Object.entries({
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 const words = await import("../words.ts"),
   { pages, ranOn, runSaid, runsFirst } = await import("./run.ts"),
-  { S } = await import("./state.ts");
+  { S } = await import("./state.ts"),
+  { keepOnce } = await import("../searches/need-add.ts"),
+  { pdlPerson } = await import("../searches/person.ts");
 
 const page = (n: number, status: string, more: object = {}) => ({
   ...{ runId: "run-invented", status, at: `2026-12-01T09:00:0${n}.000Z` },
@@ -84,4 +86,26 @@ test("a first search runs only now, on a people search that is ready: the last b
   S.first = "now";
   S.src.delete("LinkedIn");
   assert.equal(runsFirst(), false, "only the CRM is searched");
+});
+
+test("a person a search finds again is the one kept before, under either id, and one kept without an address is read again", async () => {
+  const found = pdlPerson(
+      { id: "inv-1", name: "Invented Person", linkedin: "linkedin.com/in/invented-person", years: 7 },
+      0
+    ),
+    kept: { id: string; linkedin?: string }[] = [],
+    X = JSON.parse("{}"),
+    K = (...P: object[]) => JSON.parse(JSON.stringify({ P }));
+  X.keepFound = async (p: { id: string }) => {
+    kept.push(p);
+    return p;
+  };
+  for (const id of ["inv-1", "pdl-inv-1"]) await keepOnce(K({ id, xf: 1, pdl: true }), X, found, {});
+  await keepOnce(K(), X, found, {});
+  assert.deepEqual(
+    kept.map(p => [p.id, p.linkedin]),
+    ["inv-1", "pdl-inv-1", "pdl-inv-1"].map(id => [id, "https://linkedin.com/in/invented-person"])
+  );
+  const own = await keepOnce(K({ id: "own-1", roster: "inv-1" }), X, found, {});
+  assert.deepEqual([own?.id, kept.length], ["own-1", 3], "a person of the agency is never kept twice");
 });
