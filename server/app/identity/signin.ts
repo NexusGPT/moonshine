@@ -19,6 +19,7 @@ export type SignIn = {
   sessionOf?: (headers: import("node:http").IncomingHttpHeaders) => Promise<Account | null>;
   sessionCookie?: () => string | null | Promise<string | null>;
   endAccount?: (asked: { accountId: string }) => Promise<{ ended?: number } | null>;
+  resetCode?: (asked: { accountId: string; code: string; hours: number }) => Promise<boolean>;
   label?: string;
   start?: (asked: { returnTo: string }) => unknown;
 };

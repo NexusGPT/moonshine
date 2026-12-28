@@ -93,7 +93,7 @@ export function actionRoute<N extends keyof Inputs>(
         once?: unknown;
       } = { ok: true, action: name, at, changes: out.changes, undoId: out.undoId ?? null, screens };
       /* Hardening. ONE named part may be passed into the answer: once, the part meant to be shown once
-         (only add-member with an e-mail returns one: the invitation code). Nothing else of a use case's output is passed.
+         (a one-time code: of an invitation, add-member; of a new password, reset-password). Nothing else of a use case's output is passed.
          afterCommit: what a use case does once its transaction is committed (remove-member: the sign-in connector ends the
          sessions); its result is not passed into the answer. */
       if (out.once) result.once = out.once;

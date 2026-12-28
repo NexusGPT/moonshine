@@ -24,6 +24,7 @@
     "server/app/adapters/providers/fixtures/*.ts",
     "server/app/usecases/connections/tests/key-echo/index.ts",
     "server/app/migrations/run.ts",
+    "server/reset-password.ts",
     "server/app/crm-copy/tests/seed-team-dev.ts",
     "connectors/_lib/nexus-client/tests/key-scenario.ts",
     "connectors/ai-steps/nexus/cases-on-stub.ts",

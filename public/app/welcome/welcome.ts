@@ -2,11 +2,13 @@
    Plain script, no library, no file of the app's kit: it draws before any session exists.
 
    What it reads, all on this server:
-     GET /api/welcome         which state: firstAccountOpen, signUpCode ("setup" | "invitation" | null), signIn.start.kind, signUpClosed
+     GET /api/welcome         which state: firstAccountOpen, signUpCode ("setup" | "invitation" | null), signIn.start.kind, signUpClosed,
+                              resetMail (a forgotten password gets an e-mail; else a code of the team lead)
      GET /api/auth/get-session  a visitor who is signed in: to the app (here, in go() below), or to "Name your team" while the first team is missing
      GET /api/v3/boot/app     the brand of the settings file (name, logo)
      GET /api/healthz         the version of this installation
    What it sends: POST /api/auth/sign-in/email, POST /api/auth/sign-up/email, POST /api/welcome/first-team.
+              POST /api/auth/request-password-reset (when welcome says resetMail), POST /api/auth/reset-password.
    After a success the browser loads the app's first page again (/app/ui/index.html), so the app starts with the person's session. */
 (function () {
   "use strict";
@@ -15,11 +17,13 @@
   const DEMO = APP + "?nostore=1";
   const NO_ANSWER = () => W.product + "'s server does not answer. Check that it runs, then try again.";
   const WRONG = "The e-mail or the password is wrong.";
-  type Fault = { message?: string; error?: { message?: string } } | null;
+  const DEAD = "This code is wrong or no longer works. Check it, or ask for a new one.";
+  type Fault = { message?: string; code?: string; error?: { message?: string } } | null;
   type Reply = { status: number; body: Fault; retry?: string | null };
   type Answer = {
     firstAccountOpen?: boolean;
     signUpCode?: string | null;
+    resetMail?: boolean;
     signIn?: { label?: string; way?: string; start?: { kind?: string; url?: string } };
     brand?: { name?: string; logo?: string; accent?: string };
     words?: { roles?: { lead?: string } };
@@ -35,6 +39,8 @@
     note: string;
     /** a way to look around before anything is set up */
     demo?: boolean;
+    /** the link under the button */
+    under?: { link: string; to: string };
     top: { text: string; link: string; to: string } | null;
   };
   const RULES: { [key: string]: { ok(v: string): boolean; why(v: string): string } } = {
@@ -60,7 +66,19 @@
     refusal: string;
     product: string;
     lead: string;
-  } = { state: null, info: null, busy: false, refusal: "", product: "Moonshine", lead: "team lead" };
+    /** the token of an e-mailed link (#reset=...), taken out of the address */
+    token: string;
+    saved: boolean;
+  } = {
+    state: null,
+    info: null,
+    busy: false,
+    refusal: "",
+    product: "Moonshine",
+    lead: "team lead",
+    token: "",
+    saved: false
+  };
   /* the lead's role word of the settings (words.roles.lead of the boot read), with its article: "a team lead", "an account lead" */
   const aLead = () => (/^[aeiou]/i.test(W.lead) ? "an " : "a ") + W.lead;
   Object.assign(window, { MSWELCOME: W }); /* read by the page test */
@@ -106,8 +124,17 @@
         return "Your " + W.lead + " has it. It works once, for 7 days.";
       }
     },
+    resetCode: { key: "code", label: "Code", type: "text", auto: "off", ph: "" },
+    newPassword: {
+      key: "password",
+      label: "New password",
+      type: "password",
+      auto: "new-password",
+      ph: "At least 10 characters"
+    },
     team: { label: "Team name", type: "text", auto: "organization", ph: "" }
   };
+  const BACK = { text: "Remember it?", link: "Sign in", to: "signin" };
   const STATES: { [state: string]: () => State } = {
     first: () => ({
       title: "Create the first account",
@@ -119,10 +146,11 @@
     }),
     signin: () => ({
       title: "Sign in",
-      sub: "Welcome back.",
+      sub: W.saved ? "Your new password is saved. Sign in with it." : "Welcome back.",
       fields: ["email", "signinPassword"],
       button: "Sign in",
       note: "",
+      under: { link: "Forgot your password?", to: W.info?.resetMail ? "forgot" : "reset" },
       top: { text: "Invited by your " + W.lead + "?", link: "Create your account", to: "invited" }
     }),
     invited: () => ({
@@ -132,6 +160,35 @@
       button: "Create my account",
       note: "",
       top: { text: "Already have an account?", link: "Sign in", to: "signin" }
+    }),
+    forgot: () => ({
+      title: "Forgot your password?",
+      sub: "We e-mail you a link to choose a new one.",
+      fields: ["email"],
+      button: "Send the link",
+      note: "",
+      under: { link: `I have a code from my ${W.lead}`, to: "reset" },
+      top: BACK
+    }),
+    /* the same words whether the e-mail has an account or not */
+    sent: () => ({
+      title: "Look in your inbox",
+      sub: "If this e-mail has an account, a link is on its way. It works once, for 1 hour.",
+      fields: [],
+      button: "Back to sign in",
+      note: "",
+      under: { link: `No e-mail? Ask your ${W.lead} for a code`, to: "reset" },
+      top: null
+    }),
+    reset: () => ({
+      title: "Choose a new password",
+      sub: W.token
+        ? "You are then signed out everywhere else."
+        : `Your ${W.lead} makes a code for you on the Team screen.`,
+      fields: W.token ? ["newPassword"] : ["resetCode", "newPassword"],
+      button: "Save the new password",
+      note: "",
+      top: BACK
     }),
     team: () => ({
       title: "Name your team",
@@ -234,6 +291,9 @@
           esc(s.note) +
           "</div>"
         : "") +
+      (s.under
+        ? `<p class="demo in" style="animation-delay:.62s"><a href="#${s.under.to}" data-to="${s.under.to}">${esc(s.under.link)}</a></p>`
+        : "") +
       (s.demo
         ? `<p class="demo in" style="animation-delay:.62s"><a href="${DEMO}">Explore the demo</a> The people and clients in it are invented. Nothing is saved.</p>`
         : "");
@@ -241,6 +301,7 @@
       ? esc(s.top.text) + '<a href="#' + s.top.to + '" data-to="' + s.top.to + '">' + esc(s.top.link) + "</a>"
       : "";
     W.refusal = "";
+    W.saved = false;
   }
 
   /* ---- what the person types ---- */
@@ -292,6 +353,7 @@
       e.preventDefault();
       if (W.busy) return;
       history.replaceState(null, "", to.dataset.to === "invited" ? "#invited" : location.pathname);
+      W.token = "";
       draw(to.dataset.to);
       focusFirst();
     }
@@ -353,6 +415,7 @@
     if (a.status === 429)
       return (message(a.body) || "Too many requests. Please try again later.") + " " + later(a.retry);
     if (kind === "signin" && a.status === 401) return WRONG;
+    if (a.body?.code === "INVALID_TOKEN") return DEAD;
     return message(a.body) || NO_ANSWER();
   }
 
@@ -367,6 +430,10 @@
         location.assign(u);
       }
       return;
+    }
+    if (s === "sent") {
+      draw("signin");
+      return focusFirst();
     }
     if (s === "boot") {
       busy(true);
@@ -398,13 +465,29 @@
       body.password = v("password");
       if (keys.indexOf("code") >= 0) body.code = v("code").trim();
       a = await post("/api/auth/sign-up/email", body);
-    } else if (s === "team") a = await post("/api/welcome/first-team", { teamName: v("team").trim() });
+    } else if (s === "forgot") a = await post("/api/auth/request-password-reset", { email: v("email").trim() });
+    else if (s === "reset")
+      a = await post("/api/auth/reset-password", {
+        token:
+          W.token ||
+          v("code")
+            .toUpperCase()
+            .replace(/[\s-]+/g, ""),
+        newPassword: v("password")
+      });
+    else if (s === "team") a = await post("/api/welcome/first-team", { teamName: v("team").trim() });
     if (!a) return;
     if (a.status === 200) {
       if (s === "first") {
         draw("team");
         focusFirst();
         return;
+      }
+      if (s === "forgot" || s === "reset") {
+        W.token = "";
+        W.saved = s === "reset";
+        draw(s === "forgot" ? "sent" : "signin");
+        return focusFirst();
       }
       return go();
     }
@@ -468,6 +551,14 @@
       return;
     }
     W.info = wel.body;
+    /* the link of the e-mail opens for a visitor who is still signed in here too */
+    const link = /^#reset=(.+)$/.exec(location.hash);
+    if (link) {
+      W.token = link[1];
+      history.replaceState(null, "", location.pathname);
+      draw("reset");
+      return focusFirst();
+    }
     const signedIn = ses.status === 200 && ses.body && ses.body.user;
     /* a session with no team, sent here by the app's gate (#team): Name your team. Never back to the app from #team, so the two
        pages never send each other round; the server's own sentence answers a person who may not make the first team */
@@ -484,5 +575,9 @@
     if (wel.body.firstAccountOpen && wel.body.signUpCode !== "invitation") return draw("first");
     draw(location.hash === "#invited" ? "invited" : "signin");
   }
+  /* the link opened in a tab that shows this page already: only the part after # changes, and nothing loads by itself */
+  addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#reset=")) location.reload();
+  });
   start();
 })();

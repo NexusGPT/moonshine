@@ -24,6 +24,7 @@ const A = {
 };
 const B = { name: "Corwin Halbeck", email: "corwin.halbeck@agency.example", password: "jar-of-light-77" };
 const NEW = { name: "Ysolde Marrick", password: "jar-of-moons-0422", team: "Sorrel team" };
+const CHOSEN = "a-brighter-jar-78";
 const SIGN_IN_ANSWER = {
   signIn: { way: "local", start: { kind: "form" } },
   firstAccountOpen: false,
@@ -641,11 +642,13 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     const msg = "J31: expected: the invited person creates an account with the code and lands in the app";
     await page.goto(WEL());
     await expect(page.locator("body"), msg).toHaveAttribute("data-state", "signin");
-    // Sign in: Tab walks E-mail, Password, the button, then the link top right, each with a mark
+    // Sign in: Tab walks E-mail, Password, the button, the link under it, then the link top right, each with a mark
     await page.locator("#x-email").focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(page.locator("#go"), msg).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Forgot your password?" }), msg).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.locator("#top a"), msg).toBeFocused();
     expect(await marked(page.locator("#top a")), `${msg} (the link shows its focus)`).toBe(true);
@@ -774,6 +777,64 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await page.evaluate(() =>
       fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
     );
+  });
+
+  await step("J31#13", async () => {
+    const msg = "J31: expected: who forgot their password chooses a new one with a code of the team lead";
+    const signIn = async (email: string, password: string) => {
+      await page.goto(WEL());
+      await page.locator("#x-email").fill(email);
+      await page.locator("#x-password").fill(password);
+      await page.locator("#x-password").press("Enter");
+    };
+    await signIn(A.email, NEW.password);
+    await page.locator('.side .nav a.ni[data-go="o01-team"]').click();
+    await page.locator("[data-ta-row]").filter({ hasText: B.name }).click();
+    await page.getByRole("button", { name: "Reset password" }).click();
+    await expect(page.getByRole("alertdialog"), msg).toContainText(`Let ${B.name} choose a new password?`);
+    await page.getByRole("button", { name: "Make the code" }).click();
+    await expect(page.locator("[data-ta-code]"), msg).toContainText(`Give this code to ${B.name}`);
+    const code = await page.locator("[data-ta-codev]").innerText();
+    await page.evaluate(() =>
+      fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    );
+    // no e-mail service here: the link leads to the code
+    await page.goto(WEL());
+    await page.getByRole("link", { name: "Forgot your password?" }).click();
+    await expect(page.locator("#f h1"), msg).toHaveText("Choose a new password");
+    expect(await fieldNames(page), msg).toEqual(["code", "password"]);
+    await page.locator("#x-code").fill("WRONG-CODE");
+    await page.locator("#x-password").fill(CHOSEN);
+    await page.locator("#go").click();
+    await expect(page.locator("#refused"), msg).toHaveText(
+      "This code is wrong or no longer works. Check it, or ask for a new one."
+    );
+    await page.locator("#x-code").fill(code.toLowerCase());
+    await page.locator("#go").click();
+    await expect(page.locator("#f .sub"), msg).toHaveText("Your new password is saved. Sign in with it.");
+    await signIn(B.email, B.password);
+    await expect(page.locator("#refused"), msg).toHaveText(SENT.wrong);
+    await signIn(B.email, CHOSEN);
+    await expect(chip, msg).toHaveAttribute("aria-label", `Account of ${B.name}`);
+    await page.evaluate(() =>
+      fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    );
+    // with an e-mail service: a link is asked for, and the answer never says whether the e-mail has an account
+    const p = await another();
+    await plantAnswer(p, /^\/api\/welcome$/, 200, { ...SIGN_IN_ANSWER, resetMail: true });
+    await plantAnswer(p, /^\/api\/auth\/request-password-reset$/, 200, { status: true });
+    await p.goto(WEL());
+    await p.getByRole("link", { name: "Forgot your password?" }).click();
+    expect(await fieldNames(p), msg).toEqual(["email"]);
+    await p.locator("#x-email").fill(B.email);
+    await p.locator("#go").click();
+    await expect(p.locator("#f h1"), msg).toHaveText("Look in your inbox");
+    await expect(p.locator("#f .sub"), msg).toContainText("If this e-mail has an account");
+    await p.goto(`${WEL()}#reset=invented-token`);
+    await expect(p.locator("#f h1"), msg).toHaveText("Choose a new password");
+    expect(await fieldNames(p), msg).toEqual(["password"]);
+    expect(new URL(p.url()).hash, `${msg} (the token leaves the address)`).toBe("");
+    await p.close();
   });
 
   await step("J31#11", async () => {
