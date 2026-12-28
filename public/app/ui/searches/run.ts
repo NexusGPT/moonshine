@@ -4,6 +4,7 @@ import { R, again, noPDL, shown, svcId } from "./base.ts";
 import { pdlBody } from "./body.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
+import { boughtFor, needOfS } from "./need-add.ts";
 import { RD } from "./reads.ts";
 import { addRunPeople } from "./run-more.ts";
 import { askSim, simOf } from "./similar-run.ts";
@@ -33,9 +34,10 @@ export const waitOf = (j: RunAnswer | null | undefined) => {
   const t = Date.parse(j?.retryAt || "") - Date.now();
   return Number.isFinite(t) ? Math.min(Math.max(t + 250, 1000), 120000) : RUN_WAIT_MS;
 };
-/* more: "Read 100 more"
- asks the same run with a higher max, and its people join the list */
+/* more: "Read more" asks the same run with a higher max, and its people join the list */
 export const RUN_MAX = 100;
+/** how many more people one press of "Read more" asks: never more than the search may take in a run */
+export const atOnce = (S: SearchRec) => Math.min(RUN_MAX, Number(S.max) || RUN_MAX);
 /* the stored state of a search follows the end of its run. Before, a run wrote its run, people and count but never "state",
  so a search made "Running" (screen-newneed.ts, "Now, once") kept reading "Running" after its run ended. done: "Done" (or "Scheduled" for a
  search that repeats), failed: "Failed", stopped: "Stopped". */
@@ -76,15 +78,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
   };
   /* Each answer's people join the list (none twice); the run is kept with the search (it.run). */
   const mx = more
-    ? Math.min(O01RUNMAX, (Number(S.runP?.taken) || S.people.length) + 100)
+    ? Math.min(O01RUNMAX, (Number(S.runP?.taken) || S.people.length) + atOnce(S))
     : Math.max(
         1,
         Math.min(O01RUNMAX, Number(S.max) || RUN_MAX)
       ); /* the limit of screen-search-read.ts (the server's RUN_MAX_LIMIT) */
-  if (more) {
-    S.max = mx;
-    put(K, S, ["max"]);
-  }
   R.run.wait = true;
   if (!more) {
     S.runP = { taken: 0, total: null, done: false };
@@ -92,27 +90,22 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
   }
   S.runLine = more ? S.runLine : "";
   S.runLost = false;
+  S.pdlMiss = null; /* what the last run answered is not said of this one */
   /* one run of a search at a time (a click while it starts or runs starts nothing; the click key makes the server start one) */
   S.o01skGo = true;
   const ckey = key || (!more && S.runKey) || pressKey(); /* a press with no answer yet keeps its key */
   /* the click key is kept with the search before the server is asked: a page opened again before the answer asks with the same key and gets the same run */
   if (!more) {
     S.runKey = ckey;
-    put(K, S, ["runKey"]);
+    put(K, S, ["runKey", "pdlMiss"]);
     /* a new run clears the earlier reading round's counter; the run before it stays readable after a reload (prev) */
     RD.delete(S);
     if (S.runId) S.runPrev = [...new Set([...(S.runPrev || []), S.runId])].slice(-20);
   }
-  /* sent as already held: the people THIS search holds . A full record is never
-   paid twice by the server's store (people-run.ts STORE_PREFIX), not by this list; it only keeps the run from taking them again. */
-  const exclude = [
-    ...new Set(
-      (S.people || [])
-        .filter(p => p?.pdl)
-        .map(svcId)
-        .filter(Boolean)
-    )
-  ].slice(-1000);
+  /* sent as already held, so nobody is paid for twice: the found people of its need, whichever search brought them, then its own */
+  const exclude = [...new Set([...boughtFor(needOfS(K, S)), ...(S.people || []).filter(p => p?.pdl).map(svcId)])]
+    .filter(Boolean)
+    .slice(-1000);
   /* the request in flight, the ask waiting to be made, the deadline */
   let cur: AbortController | null = null;
   let wait: ReturnType<typeof setTimeout> | undefined;
@@ -295,7 +288,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     if (R.run && R.run.s === i) R.run.wait = false;
     S.o01skGo = false;
     {
-      const z = zeroOf(S.runP);
+      const z = zeroOf(S.runP, exclude.length);
       if (z) {
         S.pdlMiss = z;
         endState(S, "done");
@@ -308,7 +301,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
         return;
       }
     } /* nobody new; the list stays */
-    if (!S.people.length) return miss({ t: "none" });
+    if (!S.people.length) return miss({ t: "none", held: exclude.length });
     S.pdlMiss = null;
     endState(S, "done");
     put(K, S, ["pdlMiss", "found", "last", "state"]);

@@ -4,7 +4,7 @@ import { tellStop } from "../screen-search-read.ts";
 import { PDL, R, again, clock, noPDL, shown, str, svcId } from "./base.ts";
 import { decideAll, put } from "./keep.ts";
 import { model } from "./model.ts";
-import { runToNeed } from "./need-add.ts";
+import { countNew, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { RUN_FOLLOW_MS, RUN_POLL_MS, endState, waitOf } from "./run.ts";
 import { simRead } from "./similar-run.ts";
@@ -80,7 +80,7 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
       const next = from + j.people.length;
       if (j.people.length && next < (j.progress?.taken || 0)) return readOn(K, i, runId, next, news, first);
       if (j.status !== "running") {
-        const z = zeroOf(S.runP);
+        const z = zeroOf(S.runP, S.pdlMiss?.held ?? S.people.length);
         if (z && (!S.pdlMiss || S.pdlMiss.t === "none" || S.pdlMiss.t === "zero")) {
           S.pdlMiss = z;
           if (shown()) again(K);
@@ -134,7 +134,6 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
   PDL.push(...add);
   S.people = first ? add : [...S.people, ...add];
   S.found = S.people.length;
-  S.fresh = 0;
   const rp = S.runP;
   if (!rp) throw new Error("The run has no progress yet");
   S.pool = rp.total || S.found;
@@ -153,7 +152,7 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
       : {}),
     ...(S.runPrev?.length ? { prev: S.runPrev.slice() } : {})
   };
-  S.isNew = () => false;
+  countNew(K, S);
   S.foundAt = () => timeWords(S.last);
   S.last = clock();
   if (R.run && R.run.s === i) R.run.tot = Math.max(1, S.people.length);

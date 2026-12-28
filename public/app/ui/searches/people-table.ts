@@ -7,15 +7,17 @@ import { APPWORDS } from "../words.ts";
 import { MY, R, again, pid, pos, sc, str } from "./base.ts";
 import { noContact } from "./crm.ts";
 import { av, found, lastEdu, mail, otw, tel, words } from "./facts.ts";
-import { inNeed } from "./need-add.ts";
+import { fitHere, inNeed, isSkipped } from "./need-add.ts";
+import { fitCol } from "../need-people.ts";
 import { best, matchOf } from "./own.ts";
 import { nm, profOf } from "./person.ts";
 import { isOut, mustRankOf, rowsOf } from "./rows.ts";
 
-/** where a person stands: selected or not yet, out of the list, or kept though the full record misses a word asked for. A need holds the
+/** where a person stands: selected, skipped or not yet either, out of the list, or kept though the full record misses a word asked for. A need holds the
     people its searches found too, so its views count by the name of the step, as the rest of the app does */
 const kept = () => APPWORDS.stage(1),
-  NEW = "New";
+  NEW = "To review",
+  SKIPPED = "Skipped";
 export const OUT = "Out of the list",
   MISS = "Not matching";
 const STAND = "stand";
@@ -64,6 +66,7 @@ function cols(): Col<Person>[] {
   return [
     ...(best(K, S) ? [match] : []),
     ...(timed ? [status] : []),
+    ...fitCol(S.people, p => fitHere(K, S, p)),
     { id: "score", l: "Score", g: "Fit", w: 70, t: "num", v: p => sc(K, p) },
     {
       id: "role",
@@ -95,8 +98,11 @@ function cols(): Col<Person>[] {
       g: "In the need",
       w: 150,
       t: "enum",
-      opts: [NEW, kept(), OUT, MISS],
-      v: p => [inNeed(K, p) ? kept() : NEW, isOut(K, p) ? OUT : "", nm(p) ? MISS : ""].filter(Boolean)
+      opts: [NEW, kept(), SKIPPED, OUT, MISS],
+      v: p =>
+        [isSkipped(K, S, p) ? SKIPPED : inNeed(K, p) ? kept() : NEW, isOut(K, p) ? OUT : "", nm(p) ? MISS : ""].filter(
+          Boolean
+        )
     },
     { id: "found", l: "Found", g: "In the need", w: 150, t: "text", v: p => S.foundAt(p) }
   ];
@@ -136,11 +142,16 @@ export function peopleTable(K: App, S: SearchRec) {
     key: p => pid(now().K, p),
     last: { col: "score", is: p => mustRankOf(now().K, p) },
     always: p => noContact(now().K, p) || nm(p),
-    hidden: (p, f) => isOut(now().K, p) && !f.some(x => x.c === STAND && x.v.includes(OUT)),
+    hidden: (p, f) => {
+      const { K, S } = now(),
+        shows = (stand: string) => f.some(x => x.c === STAND && x.v.includes(stand));
+      return (isOut(K, p) && !shows(OUT) && !shows(SKIPPED)) || (isSkipped(K, S, p) && !shows(SKIPPED));
+    },
     views: [
       view("all", "All", hide),
-      view("new", "New", hide, NEW),
+      view("review", NEW, hide, NEW),
       view("need", kept(), hide, kept()),
+      view("skipped", SKIPPED, hide, SKIPPED),
       view("out", "Out", hide, OUT)
     ],
     open: id => {

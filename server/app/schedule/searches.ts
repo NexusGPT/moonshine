@@ -13,8 +13,8 @@
    Searches page lists them, puts them in the search's need at the first step with this run, and writes run back
    without people. People of an earlier scheduled run the page has not taken yet stay in run.people.
    The chain of a search is kept on the server only, never on the item a page writes, so no caller can hand the connector a
-   cursor: CHAIN_PREFIX + a hash of the item's id, name and need -> { search, of, next, held }. next: the cursor text the last
-   page named (the contract's page text); of: the input it was named for; held: the ids of the last HELD_MAX people the search
+   cursor: CHAIN_PREFIX + a hash of the item's id, name, need and the moment it was made -> { search, of, next, held }. next: the
+   cursor text the last page named (the contract's page text); of: the input it was named for; held: the ids of the last HELD_MAX people the search
    bought, given as exclude to every page, so a new chain (new criteria) pays for none of them again. A cursor the connector
    refuses for good (not-found, invalid) is dropped: the search is "Failed" for that time of its schedule, and the next time
    starts a new chain, never the same cursor again.
@@ -56,11 +56,13 @@ const PUT = `insert into app_state (key, value, updated_by) values ($1, $2::json
 export const CHAIN_PREFIX = "@server/search-chain.";
 /** The most ids of people bought a search keeps to leave out (the most one paid people search takes at once). */
 export const HELD_MAX = 1000;
-const chainKey: (item: StoredSearch) => `@server/search-chain.${string}` = item =>
-  `${CHAIN_PREFIX}${createHash("sha256")
-    .update(JSON.stringify([item.id ?? null, item.name ?? null, item.need ?? null]))
-    .digest("hex")
-    .slice(0, 40)}`;
+const chainOf = (parts: unknown[]): `@server/search-chain.${string}` =>
+  `${CHAIN_PREFIX}${createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 40)}`;
+/** The chain of an item of a list stored before it was told from another search of its name and need. */
+const sharedKey = (item: StoredSearch) => chainOf([item.id ?? null, item.name ?? null, item.need ?? null]);
+/** The search itself: two of one need can have one name, so when it was made is part of it. */
+const chainKey = (item: StoredSearch) =>
+  item.at ? chainOf([item.id ?? null, item.name ?? null, item.need ?? null, item.at]) : sharedKey(item);
 /** Writes the run document of one scheduled run and its people; answers the run's id. */
 async function saveRun(
   db: Queryable,
@@ -144,6 +146,12 @@ export function searchInput(item: Pick<StoredSearch, "fields" | "criteria">): Se
   if (!keywords && !Object.keys(sections).length) return null;
   return { sections, ...(keywords ? { keywords } : {}) };
 }
+
+/** The found people the need of a search holds, whichever search brought them, by the ids the people search gave them. */
+const boughtFor = (needs: (JobNeed | null)[], { need }: StoredSearch) =>
+  (need == null ? [] : (needs[Number(need)]?.added ?? [])).flatMap(a =>
+    a && typeof a === "object" && typeof a.id === "string" && a.id.startsWith("pdl-") ? [a.id.slice(4)] : []
+  );
 
 /** What a scheduled run asks: the criteria "Run now" sends (ask), or the fields of a search saved before they were kept. Null when
     there is nothing to search. */
@@ -248,10 +256,12 @@ export async function runSearches({
       /* Go on where the last run stopped; a new chain (the first page) only when the criteria changed since. A cursor is kept
          when a page names no next (nothing more now may be more next time); a page number is never kept, since a connector may
          need its own memory, which a restart loses, to read it. */
-      const chain = (await readDoc(db, ck))?.value || {},
+      const chain = ((await readDoc(db, ck)) ?? (await readDoc(db, sharedKey(item))))?.value || {},
         last = item.run?.id ? (await readDoc(db, `${RUN_PREFIX}${item.run.id}`))?.value : null,
-        /* the people a person's own run already bought are not bought again */
-        held = [...new Set([...(chain.held ?? []), ...(last?.ids ?? [])])].slice(-HELD_MAX);
+        /* the people the need holds, or a person's own run already bought, are not bought again */
+        held = [...new Set([...boughtFor(again.needs, item), ...(chain.held ?? []), ...(last?.ids ?? [])])].slice(
+          -HELD_MAX
+        );
       const of = JSON.stringify(input),
         goOn = chain.of === of && typeof chain.next === "string" ? chain.next : null,
         /* the most people the person lets one run take ("Take at most") */

@@ -4,7 +4,8 @@
 
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { runSearches } from "../searches.ts";
+import { createHash } from "node:crypto";
+import { CHAIN_PREFIX, runSearches } from "../searches.ts";
 import { runCampaigns } from "../sequence-campaigns.ts";
 import { scratchDatabase, putDoc, getDoc } from "./_scratch.ts";
 
@@ -112,6 +113,65 @@ describe("the jobs on the safe side", () => {
     });
     assert.equal(out.note, "2 searches run");
     assert.deepEqual(saved, [undefined, ["ps-1"]]);
+  });
+
+  it("two searches of one need with one name, one of them scheduled: it is asked for once, and its people land on it", async () => {
+    const { db } = scratch,
+      item = (day: number, more: object) => ({
+        ...{ name: "Planners", need: 0, src: "People search", fields: { key: { inc: ["planner"] } } },
+        at: new Date(+NOW - day * 864e5).toISOString(),
+        ...more
+      });
+    await putDoc(db, "x.needs", [{ state: "running" }]);
+    await putDoc(db, "x.searches", [item(3, { f: null }), item(1, { f: { rep: "day", n: 1, at: "12:00" } })]);
+    let asked = 0;
+    const tick = (minutes: number) =>
+      runSearches({
+        db,
+        peopleSearch: {
+          ...{ label: "Invented", connect: { test: never }, getProfile: never },
+          search: async () => {
+            asked++;
+            return { people: [PERSON], total: 1, next: null };
+          }
+        },
+        now: new Date(+NOW + minutes * 6e4),
+        periodMinutes: 5
+      });
+    await tick(0);
+    await tick(1);
+    assert.equal(asked, 1, "paid once");
+    const [byHand, scheduled] = (await getDoc(db, "x.searches"))?.value ?? [];
+    assert.deepEqual([byHand.ids, scheduled.ids], [undefined, ["ps-1"]]);
+  });
+
+  it("a scheduled run leaves out the people its need holds, whichever search found them, and those a list stored before says it bought", async () => {
+    const { db } = scratch,
+      item = {
+        ...{ id: "late", name: "Riggers", need: 0, src: "People search", fields: { key: { inc: ["rigger"] } } },
+        ...{ f: { rep: "day", n: 1, at: "12:00" }, at: new Date(+NOW - 864e5).toISOString() }
+      },
+      before = createHash("sha256")
+        .update(JSON.stringify(["late", "Riggers", 0]))
+        .digest("hex")
+        .slice(0, 40);
+    await putDoc(db, "x.needs", [{ state: "running", added: [{ id: "pdl-ps-7" }, { id: "crm-1" }, "app-2"] }]);
+    await putDoc(db, "x.searches", [item]);
+    await putDoc(db, `${CHAIN_PREFIX}${before}`, { held: ["ps-8"] });
+    const left: (string[] | undefined)[] = [];
+    await runSearches({
+      db,
+      peopleSearch: {
+        ...{ label: "Invented", connect: { test: never }, getProfile: never },
+        search: async ({ exclude }: { exclude?: string[] }) => {
+          left.push(exclude);
+          return { people: [PERSON], total: 1, next: null };
+        }
+      },
+      now: NOW,
+      periodMinutes: 5
+    });
+    assert.deepEqual(left, [["ps-7", "ps-8"]]);
   });
 
   it("a search archived, or of a need closed, paused, filled, gone or past its closing day, asks and pays nothing", async () => {

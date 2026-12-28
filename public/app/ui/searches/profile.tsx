@@ -15,6 +15,7 @@ import { bornOf } from "./judged.ts";
 import { Contact } from "./contact.tsx";
 import { noContact } from "./crm.ts";
 import { Free, Ring } from "./marks.tsx";
+import { fitHere } from "./need-add.ts";
 import { Answers, Fit, Languages, Record } from "./person.tsx";
 import { profOf, recent, spanOf } from "./person.ts";
 import { openPanel } from "./score.ts";
@@ -111,7 +112,7 @@ export function FullProfile({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
       width={980}
       className="srs-full"
       onClose={shut}
-      footer={<Answers K={K} p={p} />}
+      footer={<Answers K={K} S={S} p={p} />}
     >
       <div className="srs-whole" data-sr-fullbox="">
         <div>
@@ -213,7 +214,7 @@ export function FullProfile({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
               <Made K={K} p={p} v={v} />
             )}
           </section>
-          <Fit p={p} />
+          <Fit fit={fitHere(K, S, p)} />
           {p.lite && !p.vendor ? null : (
             <section data-sec="contact">
               <Title>Contact</Title>

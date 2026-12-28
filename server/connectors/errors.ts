@@ -28,6 +28,8 @@ export class ConnectorError extends Error {
   declare accepted?: boolean;
   /** with refused: the permissions the service did not give, in its own names; without them the key itself is wrong */
   declare missing?: string[];
+  /** with refused: what stands in the way of every request of the account, for the screen to say */
+  declare refusal?: "key" | "limit" | "account";
   /** the permissions that were read with success */
   declare read?: string[];
   /** the box or the step of the Connect window to mark */

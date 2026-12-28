@@ -1,11 +1,13 @@
 /* What happens as the page is drawn: a new state of the screen starts it afresh (enter, during the drawing), and once it stands the
    page takes up what waits: a run to start or to read back, full records, readings on the criteria (settle, before it is painted). */
 import type { App, Needs, SearchRec } from "../../../../src/screen-types.ts";
+import { O01NEEDLIST } from "../screen-need.ts";
 import { MY, R, ST, again, data, okOf, personOf, pid } from "./base.ts";
 import { askCost } from "./cost.ts";
 import { runCrm } from "./crm.ts";
 import { runApp } from "./in-app.ts";
 import { model } from "./model.ts";
+import { needOfS } from "./need-add.ts";
 import { peopleTable, fresh, isRunning } from "./people-table.ts";
 import { loadFull, rdAuto } from "./reads.ts";
 import { askPDL } from "./run.ts";
@@ -110,7 +112,7 @@ function start(K: App, S: SearchRec, i: number) {
   if (S.src === "Moonshine") runApp(K, S);
   else if (model(K).real && S.src === "CRM") runCrm(K, S);
   else if (!isGoing(S, i)) {
-    startRun(K, i, 0);
+    startRun(K, i);
     askPDL(K, i);
   }
 }
@@ -121,7 +123,7 @@ function takeUp(K: App, S: SearchRec, i: number) {
   const idle = !isGoing(S, i);
   if (S.run?.id && (!S.people.length || S.listCut || (S.run.status === "running" && !S.runLoad)) && idle) loadRun(K, i);
   else if (S.runKey && S.pdlMiss?.t !== "run" && !S.run?.id && !S.people.length && idle && okOf(K, S)) {
-    startRun(K, i, 0);
+    startRun(K, i);
     askPDL(K, i, false, S.runKey);
   } else if (S.readAt) readOn(K, i);
 }
@@ -153,7 +155,13 @@ function address(K: App, S: SearchRec | null) {
 export function settle(K: App, hosted: boolean) {
   const i = R.sel,
     S = openOne(K),
+    n = needOfS(K, S),
     was = R.run;
+  /* a search of another need opens that need: the path, the criteria and the scores are its own */
+  if (n && n !== data(K).open) {
+    O01NEEDLIST.open(K, data(K).needs.indexOf(n));
+    return queueMicrotask(() => again(K));
+  }
   if (S && i != null) {
     if (R.go != null) {
       R.go = null;

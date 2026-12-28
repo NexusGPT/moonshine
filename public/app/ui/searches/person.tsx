@@ -18,7 +18,7 @@ import { Contact } from "./contact.tsx";
 import { noContact } from "./crm.ts";
 import { Ring } from "./marks.tsx";
 import { fitOf } from "./judged.ts";
-import { inNeed } from "./need-add.ts";
+import { fitHere, inNeed, isSkipped } from "./need-add.ts";
 import { addPerson, closePerson, skip, step, widenBy } from "./people-moves.ts";
 import { walk } from "./people-table.ts";
 import { cap, profOf, recent, spanOf } from "./person.ts";
@@ -33,9 +33,17 @@ const Part = ({ id, name, children }: { id: string; name: string; children: Reac
   </section>
 );
 
+/** its score of a person as a line of a table shows it; its reason on hover */
+export const Said = ({ fit }: { fit: Person["fit"] }) =>
+  fit?.score == null ? null : (
+    <b className="num" data-fit-score="" data-tip={fit.reason || undefined}>
+      {fit.score}
+    </b>
+  );
+
 /** what the people search says of the person: never the app's score, never added to it */
-export function Fit({ p }: { p: Person }) {
-  const f = fitOf(p);
+export function Fit({ fit }: { fit: Person["fit"] }) {
+  const f = fitOf({ fit });
   if (!f) return null;
   return (
     <Part id="fit" name="Search fit">
@@ -49,18 +57,20 @@ export function Fit({ p }: { p: Person }) {
           </p>
         )}
         {f.reason ? <p data-search-fit-reason="">{f.reason}</p> : null}
-        <ul className="nd-reads">
-          {f.checks.map(c => (
-            <li key={c.label} data-search-fit-check={c.verdict} data-tip={c.hint}>
-              <span className={`nd-mk t-${c.tone}`}>
-                <Icon name={c.icon} size={12} />
-              </span>
-              <span>{c.label}</span>
-              <small>{c.text}</small>
-              {c.preferred ? <small>preferred</small> : null}
-            </li>
-          ))}
-        </ul>
+        {f.checks.length ? (
+          <ul className="nd-reads">
+            {f.checks.map(c => (
+              <li key={c.label} data-search-fit-check={c.verdict} data-tip={c.hint}>
+                <span className={`nd-mk t-${c.tone}`}>
+                  <Icon name={c.icon} size={12} />
+                </span>
+                <span>{c.label}</span>
+                <small>{c.text}</small>
+                {c.preferred ? <small>preferred</small> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </Part>
   );
@@ -271,7 +281,7 @@ export const Languages = ({ of }: { of: { name: string; level?: string }[] }) =>
 );
 
 /** the two answers to a person: skip them, or put them in the need; a must-have that fails is asked about first */
-export function Answers({ K, p }: Pick<Of, "K" | "p">) {
+export function Answers({ K, S, p }: Of) {
   const i = pid(K, p);
   if (R.askAdd === i)
     return (
@@ -295,6 +305,17 @@ export function Answers({ K, p }: Pick<Of, "K" | "p">) {
           onClick={() => addPerson(K, i, true)}
         />
       </span>
+    );
+  if (isSkipped(K, S, p))
+    return (
+      <Button
+        size="sm"
+        variant="secondary"
+        label="Undo skip"
+        icon={<Icon name="undo-2" />}
+        data-sr-unskip={i}
+        onClick={() => skip(K, false)}
+      />
     );
   return (
     <>
@@ -342,7 +363,9 @@ export function PersonPanel({ K, S, p }: Of) {
       onClose={() => closePerson(K)}
       bar={
         <>
-          {at >= 1 ? (
+          {isSkipped(K, S, p) ? (
+            <small>Skipped</small>
+          ) : at >= 1 ? (
             <StepPill v={APPWORDS.stages[at]} />
           ) : inNeed(K, p) ? (
             <StepPill v={APPWORDS.stage(1)} />
@@ -367,7 +390,7 @@ export function PersonPanel({ K, S, p }: Of) {
           </Walk>
         </>
       }
-      footer={<Answers K={K} p={p} />}
+      footer={<Answers K={K} S={S} p={p} />}
     >
       <div className="nd-sidebody">
         <DoNotWrite K={K} p={p} />
@@ -376,7 +399,7 @@ export function PersonPanel({ K, S, p }: Of) {
           Found by {nameOf(S)}, {S.foundAt(p)}
           {S.isNew(p) ? <Badge variant="info" label="New" /> : null}
         </p>
-        <Fit p={p} />
+        <Fit fit={fitHere(K, S, p)} />
         <Similar K={K} S={S} p={p} />
         <Readings K={K} p={p} />
         <Record K={K} S={S} p={p} />

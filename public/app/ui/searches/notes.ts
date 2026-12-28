@@ -6,6 +6,7 @@ import { data, nf, pl } from "./base.ts";
 import { notAsked } from "./body.ts";
 import { best } from "./own.ts";
 import { RD } from "./reads.ts";
+import { RUN_MAX, atOnce } from "./run.ts";
 import { RNFULL, lbText, missOf, rnOf } from "./why.ts";
 
 export type Note = { k: string; icon: string; text: string; tip?: string };
@@ -95,13 +96,14 @@ export function unsaid(S: SearchRec) {
     : `At least ${pl(n, "profile does", "profiles do")} not mention everything you asked for: ${all}.`;
 }
 
-/** how many more people "Read more" can ask of the run: of a known total what is left of it, of an unknown one a hundred while there is more */
+/** how many more people "Read more" can ask of the run: of a known total what is left of it, of an unknown one as many as it may take at
+    once while there is more */
 export function toRead(S: SearchRec) {
   const p = S.runP,
     read = Number(p?.taken) || 0;
   if (!p?.done || !S.runId) return 0;
-  const left = p.found == null ? (p.more ? 100 : 0) : Number(p.found) - read;
-  return Math.max(0, Math.min(100, left || 0, O01RUNMAX - read));
+  const left = p.found == null ? (p.more ? RUN_MAX : 0) : Number(p.found) - read;
+  return Math.max(0, Math.min(atOnce(S), left || 0, O01RUNMAX - read));
 }
 
 /** the counters of the last run */

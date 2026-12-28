@@ -1,7 +1,8 @@
 import type { Need, Person, PersonPrivate, RunToken, Sched, SearchRec, Widen } from "../../../../src/screen-types.ts";
 export type { KwState } from "./keywords.ts";
 export type Model = { L: SearchRec[]; top: Person[]; inB: (p: Person) => boolean; n: number; real: boolean };
-type RunNow = { s: number; read: number; tot: number; wait?: boolean };
+/** `held`: the people the search had before this run, which are not counted as read by it */
+type RunNow = { s: number; read: number; tot: number; held?: number; wait?: boolean };
 export type RdState = {
   all: Person[];
   q: Person[];

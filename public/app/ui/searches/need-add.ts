@@ -10,6 +10,8 @@ import type {
   ServicePerson
 } from "../../../../src/screen-types.ts";
 import { O01ME } from "../data.ts";
+import { skipIn } from "../need-join.ts";
+import { fitIn } from "../need-people.ts";
 import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { reached } from "../step-days.ts";
@@ -18,9 +20,16 @@ import { APPWORDS, plural } from "../words.ts";
 import { model } from "./model.ts";
 import { RNF, fillRn } from "./reads.ts";
 
-/** Whether the run put the person in the need. */
-export const inRun = (X: Needs, i: number | null | undefined, run: string | undefined, p: { id: unknown }) =>
-  !!X.needs[i ?? -1]?.added?.some(a => !!a && typeof a === "object" && a.run === run && str(a.id) === str(p.id));
+/** The found people a need holds, skipped and removed ones too, by the ids the people search gave them. */
+export const boughtFor = (n: Need | null) =>
+  (n?.added ?? []).flatMap(a =>
+    a && typeof a === "object" && str(a.id).startsWith("pdl-") ? [svcId({ id: str(a.id) })] : []
+  );
+/** Whether one of these runs put the person in the need. */
+export const inRuns = (X: Needs, i: number | null | undefined, runs: string[], p: { id: unknown }) =>
+  !!X.needs[i ?? -1]?.added?.some(
+    a => !!a && typeof a === "object" && runs.includes(a.run ?? "") && str(a.id) === str(p.id)
+  );
 /* One source for "new" and "already in the need" after a run: a person of the run is in the need when its stage is Selected or further,
  or when it was added from this screen; every other person of the run is new to the need. */
 /* in real mode a search's need is its own (the stored search's "need", its place in the list of needs). A person is "in the need"
@@ -72,11 +81,16 @@ export const ownOf = (K: App, p: Person) => {
   return id ? K.P.find(q => q && (!q.pdl || q.xf) && (svcId(q) === id || q.roster === id)) || null : null;
 };
 export const heldOf = (K: App, p: Person) => ownOf(K, p) || p;
+/** what the people search said of a person of this search: as it answered, else as the need it is for kept it */
+export const fitHere = (K: App, S: SearchRec, p: Person) => p.fit ?? fitIn(needOfS(K, S), heldOf(K, p));
 /** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets
  it, with what else the search read of them */
 export const keepOnce = async (K: App, X: Needs, p: Person, marks: Parameters<Needs["keepFound"]>[1]) => {
-  const own = ownOf(K, p);
-  return own && !own.xf ? own : X.keepFound(own ? { ...p, id: own.id } : p, marks);
+  const own = ownOf(K, p),
+    kept = own && !own.xf ? own : await X.keepFound(own ? { ...p, id: own.id } : p, marks);
+  /* what the search said of them is not in their record, which holds them across searches: the need they join keeps it (addPeople) */
+  if (kept && p.fit) kept.fit = p.fit;
+  return kept;
 };
 /* "In the need": the need holds the person (any search brought it) at the step after found or further; a person a run found stands at the first step */
 const inNeedW = (K: App, p: Person) => {
@@ -95,6 +109,26 @@ export const heldIn = (K: App, n: Need | null | undefined, p: Person) => {
     q = heldOf(K, p);
   return w.has(whoP(q)) || (q.id != null && w.has("id:" + q.id));
 };
+/** skipped in the need of this search */
+export const isSkipped = (K: App, S: SearchRec, p: Person) => {
+  const n = needAsk(K, S);
+  return !!n && O01NEEDPPL.out(n, heldOf(K, p));
+};
+/** New are the people the need holds at its first step through the last run of this search, as the need's page marks them: counted when read. */
+export function countNew(K: App, S: SearchRec) {
+  S.isNew = p => {
+    const n = needOfS(K, S);
+    return !!n && heldIn(K, n, p) && O01NEEDPPL.isNew(n, heldOf(K, p));
+  };
+  Object.defineProperty(S, "fresh", {
+    configurable: true,
+    enumerable: true,
+    get: () => S.people.filter(S.isNew).length,
+    set: value => {
+      Object.defineProperty(S, "fresh", { value, writable: true, configurable: true, enumerable: true });
+    }
+  });
+}
 export const inNeedOf = (K: App, S: SearchRec, p: Person) => {
   const n = HELD.m?.real ? needOfS(K, S) : null;
   return !!n && heldIn(K, n, p) && O01NEEDPPL.step(n, heldOf(K, p)) >= 1;
@@ -161,6 +195,7 @@ export function addPeople(K: App, n: Need, qs: Person[], meta: AddMeta | undefin
     const w = whoP(q);
     if (!q || !w) return;
     const fs = goneForms(q);
+    if (s >= 1 && q.o01skip?.[key]) skipIn(X, n, q, false);
     let back = false;
     if (Array.isArray(n.gone) && n.gone.some(v => fs.includes(v))) {
       n.gone = n.gone.filter(v => !fs.includes(v));
@@ -182,6 +217,7 @@ export function addPeople(K: App, n: Need, qs: Person[], meta: AddMeta | undefin
         search: meta.search || null,
         ...(meta.run ? { run: meta.run } : {}),
         ...(meta.sx != null ? { sx: meta.sx } : {}),
+        ...(q.fit ? { fit: { score: q.fit.score, reason: q.fit.reason } } : {}),
         at,
         by
       });
@@ -353,7 +389,7 @@ export const keepAdded = (K: App, places: number[]) => {
 /* After Save, go() adds them as before (keepAdded, unchanged, a Promise);
  then one choice a person is stored (O01REASON.save), none for a person keepAdded reports as failed. A person already in the need is not asked; a search with no need asks nothing. Cancel or Escape: nothing changes.
  The need of a search: its stored need; in sample mode the two seed searches (no need written) are the sample need's (screen-need.ts searchesOf). */
-const needAsk = (K: App, S: SearchRec | null) => {
+export const needAsk = (K: App, S: SearchRec | null) => {
   const n = needOfS(K, S);
   if (n || !S || S.at == null) return n;
   const X = data(K),

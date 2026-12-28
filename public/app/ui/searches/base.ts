@@ -58,7 +58,8 @@ export const at = (L: Person[], p: Person) => {
   i = e.m.get(p);
   return i === undefined ? -1 : i;
 };
-export const pid = (K: App, p: Person) => (p?.pdl ? -1 - at(PDL, p) : at(K.P, p));
+/* a found person kept in Moonshine (xf) stands among its people, not in the list of a paid search */
+export const pid = (K: App, p: Person) => (p?.pdl && !p.xf ? -1 - at(PDL, p) : at(K.P, p));
 export const per = (K: App, i: number) => (i < 0 ? PDL[-1 - i] : K.P[i]);
 export const noPDL = () => !!AppStore?.off || new URLSearchParams(location.search).get("nopdl") === "1";
 export const str = (v: unknown) => (v == null ? "" : String(v).trim());

@@ -16,18 +16,20 @@ import { NoContact, None, Pill, Profile, Text, Tokens, Two } from "../table/cell
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPSERVICE } from "../words.ts";
-import { R, again, data, nf, per, pid, pos, str } from "./base.ts";
+import { R, again, data, nf, per, pid, pl, pos, str } from "./base.ts";
 import { askBulk, bulkOf } from "./contact-bulk.ts";
 import { isReading, noContact } from "./crm.ts";
 import { code, found, inRole, mail, otw, tel, words } from "./facts.ts";
 import { Free, Ring } from "./marks.tsx";
 import { model } from "./model.ts";
 import { readMore } from "./moves.ts";
+import { fitHere } from "./need-add.ts";
 import { source, toRead } from "./notes.ts";
 import { REASONS, matchOf } from "./own.ts";
 import { addTicked, widenBy } from "./people-moves.ts";
 import { MISS, OUT, education, isRunning, peopleTable, ticked } from "./people-table.ts";
 import { nm, profOf } from "./person.ts";
+import { Said } from "./person.tsx";
 import { isOut, rowsOf } from "./rows.ts";
 import { openPanel } from "./score.ts";
 import { simOf } from "./similar-run.ts";
@@ -155,6 +157,8 @@ function Cell({ K, S, c, p }: { K: App; S: SearchRec; c: Col<Person>; p: Person 
           <Free p={p} />
         </span>
       );
+    case "fit":
+      return <Said fit={fitHere(K, S, p)} />;
     case "score":
       return <Ring K={K} p={p} size={30} of={S} />;
     case "role": {
@@ -333,18 +337,32 @@ function Beside({ K, S }: { K: App; S: SearchRec }) {
 function Running({ K, S }: { K: App; S: SearchRec }) {
   const run = R.run;
   if (!run) return null;
+  const held = run.held ?? 0,
+    [read, all] = [run.read - held, run.tot - held];
+  /* nobody new came back yet: who is listed was found by the runs before this one */
+  if (all < 1 || (run.wait && !S.runP?.taken))
+    return (
+      <div className="srs-going" role="status">
+        <span className="srs-read">
+          <b>Searching on {APPSERVICE.search}</b>
+          <ProgressBar label="Searching" isLabelHidden isIndeterminate />
+        </span>
+        <small>It can take half a minute. {S.people.length ? "The new people join the list below." : ""}</small>
+      </div>
+    );
   return (
     <div className="srs-going" role="status">
       <span className="srs-read">
         <b className="num">
-          <span data-sr-count="">{run.read}</span> of {run.tot} read
+          <span data-sr-count="">{read}</span> of {all} read
         </b>
-        <ProgressBar label="Reading the new profiles" isLabelHidden value={Math.round((run.read / run.tot) * 100)} />
+        <ProgressBar label="Reading the new profiles" isLabelHidden value={read} max={all} />
       </span>
       <ol className="srs-steps">
         <li className="done">
           <Icon name="circle-check" />
-          Search {S.src === "Crm" ? "CRM" : S.src} <small>{plus(S.people.length, "person", "people")} found</small>
+          Search {["CRM", "Moonshine"].includes(S.src ?? "") ? S.src : APPSERVICE.searchName}{" "}
+          <small>{plus(all, "person", "people")} found</small>
         </li>
         <li className="on">
           <Icon name="loader-circle" />
@@ -403,7 +421,7 @@ function Foot({ K, S }: { K: App; S: SearchRec }) {
             <Button
               size="sm"
               variant="secondary"
-              label={`Read ${next} more`}
+              label={`Read ${next} more${rnOf(S) || run.found != null ? "" : `, up to ${pl(next, "credit", "credits")}`}`}
               icon={<Icon name="plus" />}
               data-tip={rnOf(S) || run.found == null ? "It costs credits of the people search" : undefined}
               data-sr-more=""

@@ -331,6 +331,12 @@ const WORDS: { [code: string]: [ErrorCode, string] | undefined } = {
   "not-found": ["not-found", "The people search does not know this person."],
   invalid: ["invalid", "The people search cannot read these criteria."]
 };
+/** A refusal that a person has to clear at the account (ConnectorError.refusal). */
+const REFUSED: { [refusal: string]: string | undefined } = {
+  key: "The people search refused its key: it is wrong or revoked. Enter a new key on Connections.",
+  limit: "The people search's account reached its monthly spending limit. Raise it there, or wait for the next month.",
+  account: "The people search's account is switched off. Contact the service to open it again."
+};
 /** Out of credits has its own sentence, for every connector: a refusal whose own words name credits (renidly and pdl say "no credits left").
     The connector's words are only read for that one word, never shown. */
 export const OUT_OF_CREDITS =
@@ -342,7 +348,7 @@ export function failOf(error: unknown): { code: ErrorCode; message: string; outO
     return { code: "refused", message: OUT_OF_CREDITS, outOfCredits: true };
   const unanswered: [ErrorCode, string] = ["unavailable", "The people search could not answer. Try again."];
   const w = WORDS[err.name === "ConnectorError" ? (err.code ?? "") : ""] || unanswered;
-  return { code: w[0], message: w[1] };
+  return { code: w[0], message: (w[0] === "refused" && REFUSED[err.refusal ?? ""]) || w[1] };
 }
 
 export async function costOf(c: Door, action: "search" | "profile" | "similar") {
