@@ -133,7 +133,7 @@ test("Copy these steps: who can do it, the steps in HubSpot's words, the permiss
 });
 
 test("a typed key goes to the connector's own test and nowhere else; with an empty box nothing is sent", async () => {
-  const w = open([{ state: "connected" }]);
+  const w = open([{ state: "failed", code: "unavailable" }]);
   await w.connect("");
   assert.deepEqual(w.calls, []);
   assert.equal(w.key().getAttribute("aria-invalid"), "true");
@@ -219,4 +219,19 @@ test("the window draws through the kit only and names no route", () => {
   const source = read("./connect-window.js");
   assert.doesNotMatch(source, /document\.|innerHTML|fetch\(/);
   assert.doesNotMatch(source, /\/api\//);
+});
+
+test("all contacts, or one of HubSpot's lists; without the right to read them the copy goes on", async () => {
+  const groups = [{ id: "7", label: "Candidates", people: 180 }];
+  const w = open([{ state: "connected", groups, group: null }], { state: { state: "connected" } });
+  await w.press(".ck-choice");
+  assert.deepEqual(w.texts(".ck-list option"), ["All contacts", "Candidates (180)"]);
+  const lacks = open([{ state: "failed", code: "refused", missing: ["crm.lists.read"] }], {
+    state: { state: "connected" }
+  });
+  await lacks.press(".ck-actions button");
+  assert.deepEqual(lacks.texts(".ck-choice .ck-hint"), [
+    "To copy one list instead, add crm.lists.read to the key in HubSpot."
+  ]);
+  assert.deepEqual(lacks.done, [{ result: "connected", next: "copy" }]);
 });

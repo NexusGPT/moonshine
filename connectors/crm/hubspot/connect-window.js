@@ -58,7 +58,17 @@ export default function mount(kit, ctx) {
   const whole = [...frame.body.children];
   /** @param {Parameters<typeof kit.connected>[0]} answer */
   function reached(answer) {
-    const panel = kit.connected(answer, { again: () => frame.body.replaceChildren(...whole) });
+    const panel = kit.connected(answer, {
+      again: () => frame.body.replaceChildren(...whole),
+      choice: {
+        label: "Contacts to copy",
+        all: "All contacts",
+        narrower: "Contacts outside this list leave Moonshine, except those in a need or a conversation.",
+        permission: name => `To copy one list instead, add ${name} to the key in HubSpot.`,
+        read: () => ctx.call("groups", {}),
+        save: id => ctx.call("group", { id })
+      }
+    });
     frame.body.replaceChildren(panel.el);
     panel.focus();
   }
