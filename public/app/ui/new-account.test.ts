@@ -243,6 +243,7 @@ test("skipped after they were found, a person stays found; put into a sequence t
     n = X.needs[3],
     at = new Date().toISOString(),
     [found, skipped, written, other] = ["found", "skipped", "written", "other"].map(id => ({
+      ...APP.P[0],
       id,
       name: id,
       short: id

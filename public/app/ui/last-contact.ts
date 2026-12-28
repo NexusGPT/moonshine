@@ -50,7 +50,7 @@ export function messagesIn(
 }
 
 /* every contact with a person, the latest first; one with no stored time comes last */
-function contactsOf(runs: { steps?: Record<string, StepRecord>; stopped?: unknown }[], messages: Message[]): Contact[] {
+function contactsOf(runs: Run[], messages: Message[]): Contact[] {
   const ours = (kind: string, dry: boolean) => (dry ? `${kind} not sent: dry run` : `${kind} sent`),
     out: Contact[] = [
       ...runs.flatMap(r =>
