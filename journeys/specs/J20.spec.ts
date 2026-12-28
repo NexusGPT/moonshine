@@ -239,9 +239,13 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
 
   await step("J20#4", async () => {
     const m = M('the view "All people"');
-    // signed J20.4: the views bar as it is (screen-people.ts:224); no grouping per need
+    // signed J20.4: the views bar as it is (screen-people.ts:224); no grouping per need. A view that holds nobody stands in
+    // the Filter menu instead of among the tabs (table/bar.tsx)
+    await expect(page.getByRole("radio", { name: "Consultants" }), m).toHaveCount(0);
+    await page.locator('[data-t-menu="filter"]').click();
     for (const v of ["All people", "Consultants", "On the bench", "Free within 60 days", "In a need", "Not contacted"])
       await expect(page.locator("[data-t-view]").filter({ hasText: v }).first(), m + " (" + v + ")").toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(L("viewByNeed"), m).toHaveCount(0);
     await expect(L("row"), m).toHaveCount(10);
     await expect(L("viewAll"), m).toHaveAttribute("aria-checked", "true");

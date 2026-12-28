@@ -204,8 +204,11 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
 
   await step("J24#3", async () => {
     const m = M("the view and filters kept for the person");
+    // the tabs that hold somebody, and in the Filter menu the others
+    await page.locator('[data-t-menu="filter"]').click();
     for (const v of ["viewAll", "viewConsultants", "viewBench", "viewFree", "viewInNeed", "viewNotContacted"])
       await expect(L(v), `${m} (${v})`).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(rowOf(TOMAS), m).toBeVisible();
     await L("viewBench").click();
     await expect(L("viewBench"), m).toHaveAttribute("aria-checked", "true");

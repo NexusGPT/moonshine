@@ -147,6 +147,7 @@ export function peopleTable(K: App, S: SearchRec) {
         shows = (stand: string) => f.some(x => x.c === STAND && x.v.includes(stand));
       return (isOut(K, p) && !shows(OUT) && !shows(SKIPPED)) || (isSkipped(K, S, p) && !shows(SKIPPED));
     },
+    steps: true,
     views: [
       view("all", "All", hide),
       view("review", NEW, hide, NEW),

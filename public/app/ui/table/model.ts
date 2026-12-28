@@ -43,7 +43,7 @@ export type Remote<R> = {
   /** how many lines match; null before the first answer */
   found(): number | null;
   all(): number;
-  viewCount(id: string): number;
+  viewCount(id: string): number | null;
   /** why the last question has no answer; "" when it has one */
   failed(): string;
   ask(s: Question): void;
@@ -81,6 +81,8 @@ export type Spec<R> = {
   /** counted, and shown only when a filter asks for it */
   hidden?(r: R, f: TFilter[]): boolean;
   views: [TSaved, ...TSaved[]];
+  /** the views are the steps a line goes through on this page: each keeps its tab, also with nothing in it */
+  steps?: boolean;
   /** the column that can be changed in place and for every ticked line */
   edits?: string;
   edit?(ids: Id[], value: string, bulk: boolean): string | undefined;
@@ -376,7 +378,13 @@ export function tableModel<R>(spec: Spec<R>) {
     many,
     state: S,
     look,
-    countOf,
+    /** the views with how many lines each holds (null: not known yet). An empty one is offered in the Filter menu instead
+       of as a tab, but for the first view and the one that is open. */
+    views: (C: Col<R>[], all: R[]) =>
+      S.saved.map((v, i) => {
+        const n = countOf(v, C, all);
+        return { id: v.id, name: v.name, n, away: !spec.steps && n === 0 && i > 0 && v.id !== S.view };
+      }),
     quick,
     suggest,
     setFilter,
