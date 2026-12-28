@@ -57,15 +57,22 @@ const need = (i: number) => ({
   description: null
 });
 type Lists = { people?: unknown[]; clients?: unknown[]; needs?: unknown[] };
-/** One whole copy of a CRM that lists these. */
-async function copied({ people = [], clients = [], needs = [] }: Lists, name = CRM) {
+/** One whole copy of a CRM that lists these. group: the people are those of this group, chosen by the agency. */
+async function copied({ people = [], clients = [], needs = [] }: Lists, name = CRM, group: string | null = null) {
   const list = (all: unknown[]) => async (input: { after?: string }) => {
     const from = Number(input.after ?? 0),
       to = from + 100;
     return { items: all.slice(from, to), next: to < all.length ? String(to) : null };
   };
   const connector: CrmLists = { listPeople: list(people), listClients: list(clients), listNeeds: list(needs) };
-  const copy = createContractCopy({ db, name, connector, log: () => {}, sleep: async () => {} });
+  const copy = createContractCopy({
+    db,
+    name,
+    connector,
+    log: () => {},
+    sleep: async () => {},
+    group: async () => group
+  });
   assert.ok((await copy.start({ kind: "manual" })).started);
   await copy.idle();
   assert.equal((await copy.status()).last?.state, "done");
@@ -317,4 +324,37 @@ test("a CRM that never listed anybody says nothing, and neither do another CRM's
   await copied({});
   assert.deepEqual(await holdOf(db, CRM), {});
   assert.equal((await heldNames(db, CRM)).people, 0);
+});
+
+test("a newly chosen group does not wait, whoever was on hold included; the same group getting shorter does", async () => {
+  const all = upTo(248, person),
+    people = all.slice(0, 40);
+  await copied({ people: all, clients: upTo(50, client) });
+  await copied({ people: all.slice(0, 3), clients: upTo(50, client) });
+  assert.deepEqual(await lines("people"), [248, 245, 0]);
+  await copied({ people, clients: upTo(12, client) }, CRM, "7");
+  assert.deepEqual(await lines("people"), [40, 0, 208]);
+  assert.deepEqual(await lines("clients"), [50, 38, 0], "the clients were not chosen: they wait as before");
+
+  await copied({ people: people.slice(0, 5) }, CRM, "7");
+  assert.deepEqual(await lines("people"), [40, 35, 208]);
+  await copied({ people: people.slice(0, 5) }, CRM, "8");
+  assert.deepEqual(await lines("people"), [5, 0, 243], "another group");
+});
+
+test("back to everybody waits: whoever was in the group is among them, so a short list is a fault", async () => {
+  const all = upTo(248, person);
+  await copied({ people: all.slice(0, 40) }, CRM, "7");
+  await copied({ people: all.slice(0, 3) });
+  assert.deepEqual(await lines("people"), [40, 37, 0]);
+  await copied({ people: all });
+  assert.deepEqual(await lines("people"), [248, 0, 0]);
+});
+
+test("a chosen group with nobody in it removes nobody; once it holds people, whoever is outside leaves", async () => {
+  await copied({ people: upTo(248, person) });
+  await copied({}, CRM, "7");
+  assert.deepEqual(await lines("people"), [248, 0, 0]);
+  await copied({ people: upTo(40, person) }, CRM, "7");
+  assert.deepEqual(await lines("people"), [40, 0, 208]);
 });

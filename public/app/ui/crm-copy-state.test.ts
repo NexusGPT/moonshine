@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mock, test, type TestContext } from "node:test";
 import { JSDOM } from "jsdom";
 import type { CopyState } from "../../../src/contracts/setup.ts";
-import { copyFollower, copySaid, copySince, copyView, keepRefusedStart, lineView } from "./crm-copy-state.ts";
+import { copyFollower, copySaid, copySince, copyView, homeSaid, keepRefusedStart, lineView } from "./crm-copy-state.ts";
 
 const copyIs = (state: CopyState["state"], people = 0): CopyState => ({ state, people, at: null });
 const seen = (copy: CopyState | "unread" | null) => {
@@ -24,6 +24,17 @@ test("each state of a copy has its icon, its tone, its words and the one thing t
   assert.deepEqual(seen(copyIs("refused", 900)), ["key-round", "bad", "Key refused", "reconnect", true]);
   assert.deepEqual(seen("unread"), ["cloud-off", "warn", "The app did not answer.", "read", true]);
   assert.deepEqual(seen(null), ["database", "", "", null, false], "nothing known yet");
+});
+
+test("a list that is gone from the CRM is said before who was kept, and an administrator changes it", () => {
+  const gone = { ...copyIs("group-gone"), hold: { people: 12, clients: 0 } };
+  const said = copySaid(lineView(gone, "The app"), true, does);
+  assert.deepEqual(
+    [said.words, said.tone, said.act?.says, said.act?.connect],
+    ["The list to copy is no longer in the CRM.", "bad", "Change", "crm"]
+  );
+  assert.equal(copySaid(lineView(gone, "The app"), false, does).act, undefined, "a member reads it");
+  assert.equal(homeSaid(gone, does)?.words, "The list to copy is no longer in the CRM.");
 });
 
 test("who the copy kept is one line on the CRM's row, with an administrator's button; a list says only how its copy went", () => {

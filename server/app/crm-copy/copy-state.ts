@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import type { CopyState } from "../../../src/contracts/setup.ts";
-import { STALE_HEARTBEAT_SECONDS } from "./contract-copy.ts";
+import { GROUP_GONE, STALE_HEARTBEAT_SECONDS } from "./contract-copy.ts";
 import type { SyncRunRow } from "./schema.ts";
 
 export type Run = Pick<SyncRunRow, "state" | "endedAt" | "heartbeatAt" | "progress">;
@@ -63,6 +63,7 @@ function stateOf(run: Run, kept: Kept, now: Date): CopyState["state"] {
   const alive = now.getTime() - Date.parse(run.heartbeatAt) <= STALE_HEARTBEAT_SECONDS * 1000;
   if (run.state === "running" && alive) return "copying";
   if ((kept.lastCode ?? kept.error) === "refused") return "refused";
+  if (kept.error === GROUP_GONE) return GROUP_GONE;
   if (run.state !== "done") return "stopped";
   return readWhole(kept) ? "whole" : "partial";
 }

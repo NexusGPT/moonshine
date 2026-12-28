@@ -7,7 +7,7 @@ import type { ConnectorError } from "../../connectors/errors.ts";
 import { currentConnectors } from "../../connectors/registry.ts";
 import { loadSettings } from "../../settings/load.ts";
 import type { Database } from "../db/database.ts";
-import { idOf, readDoc } from "../usecases/connections/connector-keys.ts";
+import { groupIn, idOf, readDoc } from "../usecases/connections/connector-keys.ts";
 import { createContractCopy } from "./contract-copy.ts";
 import { ensureState } from "./schema.ts";
 import { createSyncEngine } from "./run.ts";
@@ -93,6 +93,10 @@ export function engineFor(
         keyedAt: async () => {
           await ensureState(db);
           return (await readDoc(db))[idOf("crm", s.crm.name)]?.at;
+        },
+        group: async () => {
+          await ensureState(db);
+          return groupIn(await readDoc(db), "crm", s.crm.name)?.id ?? null;
         },
         ...(syncClock ? { sleep: syncClock.sleep } : {})
       });

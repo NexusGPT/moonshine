@@ -4,8 +4,9 @@
 /** How the copy of the CRM in use stands (server/app/crm-copy/copy-state.ts). */
 export type CopyState = {
   /** none: never copied; whole: every page of every list was read; partial: it ended and a page could not be read;
-      stopped: it ended before its lists did, or a restart left it behind; refused: the CRM refused the key */
-  state: "none" | "copying" | "whole" | "partial" | "stopped" | "refused";
+      stopped: it ended before its lists did, or a restart left it behind; refused: the CRM refused the key;
+      group-gone: the list of people to copy is no longer in the CRM */
+  state: "none" | "copying" | "whole" | "partial" | "stopped" | "refused" | "group-gone";
   /** the people read by the run now, else by the last one */
   people: number;
   /** when it ended, null while it has not */

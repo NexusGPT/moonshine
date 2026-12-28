@@ -22,7 +22,7 @@ export type CopyView = {
   said: string;
   /** a copy runs: its button waits, and keeps the focus */
   busy: boolean;
-  act: "copy" | "reconnect" | "remove" | "read" | null;
+  act: "copy" | "reconnect" | "change" | "remove" | "read" | null;
   /** the act is an administrator's: a member reads the words, with no button */
   admins?: boolean;
   /** with remove: who would go */
@@ -32,7 +32,13 @@ export type CopyView = {
 };
 
 /** The words of the button of each act. */
-export const COPY_ACTS = { copy: "Copy now", reconnect: "Reconnect", remove: "Remove them", read: "Try again" };
+export const COPY_ACTS = {
+  copy: "Copy now",
+  reconnect: "Reconnect",
+  change: "Change",
+  remove: "Remove them",
+  read: "Try again"
+};
 const counted = (n: number, one: string, many: string) =>
   n ? `${n.toLocaleString("en")} ${n === 1 ? one : many}` : "";
 const peopleWords = (n: number) => counted(n, "person", "people");
@@ -66,6 +72,12 @@ export function copyView(copy: CopySeen, product: string): CopyView {
       return wait("circle-alert", "The copy stopped.", "copy");
     case "refused":
       return { ...wait("key-round", "Key refused", "reconnect"), tone: "bad", admins: true };
+    case "group-gone":
+      return {
+        ...wait("circle-alert", "The list to copy is no longer in the CRM.", "change"),
+        tone: "bad",
+        admins: true
+      };
   }
 }
 
@@ -93,9 +105,9 @@ function keptView({ hold, empty }: CopyState): CopyView | null {
     act: "copy"
   };
 }
-/** A copy that ended with a key that works. While one runs, or the key is refused, that comes before who was kept. */
+/** A copy that ended and could read its lists. While one runs, or its key is refused or its list gone, that comes before who was kept. */
 const ended = (copy: CopySeen) =>
-  copy && copy !== "unread" && copy.state !== "copying" && copy.state !== "refused" ? copy : null;
+  copy && copy !== "unread" && !["copying", "refused", "group-gone"].includes(copy.state) ? copy : null;
 /** The one line about the copy, where it is drawn once: the first cause that is true. A list of people or clients says
     only how its copy went (copyView). */
 export function lineView(copy: CopySeen, product: string): CopyView {
@@ -111,7 +123,8 @@ export function copySaid(v: CopyView, admin: boolean, does: { start: () => void;
   /* the other way out is to mend the list in the CRM, and then to copy again */
   if (v.act === "remove") return { ...said, hold: v.hold, act: { says: COPY_ACTS.copy, press: does.start } };
   const says = COPY_ACTS[v.act];
-  if (v.act === "reconnect") return { ...said, act: { says, name: "Reconnect CRM", connect: "crm" } };
+  if (v.act === "reconnect" || v.act === "change")
+    return { ...said, act: { says, name: `${says} CRM`, connect: "crm" } };
   return { ...said, act: { says, busy: v.busy, press: v.act === "read" ? does.again : does.start } };
 }
 
@@ -131,7 +144,7 @@ export function homeSaid(
     const said = copySaid(kept, true, does);
     return said.hold ? { ...said, act: undefined } : said;
   }
-  return mine && (copy === "unread" || copy.state !== "whole")
+  return (mine && (copy === "unread" || copy.state !== "whole")) || (copy !== "unread" && copy.state === "group-gone")
     ? copySaid(copyView(copy, APPBRAND?.name ?? "The app"), true, does)
     : null;
 }
@@ -154,7 +167,7 @@ type LastCopy = { at: string; how: string; lists: string };
 const HOW: { [state: string]: string } = { whole: "copied", partial: "copied in part" };
 
 const COPY_URL = "/api/v3/crm-sync";
-const COPY_STATES = ["none", "copying", "whole", "partial", "stopped", "refused"] as const;
+const COPY_STATES = ["none", "copying", "whole", "partial", "stopped", "refused", "group-gone"] as const;
 /** The state in an answer; undefined when the answer is not one. */
 function stateIn(j: CopyAnswer): CopyState | null | undefined {
   if (j?.available === false) return null;

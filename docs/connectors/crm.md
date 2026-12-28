@@ -45,9 +45,9 @@ one need by its id; an unknown id throws ConnectorError not-found.
 
 ### listPeople()
 
-the people of the CRM, a page at a time; query filters by name.
+the people of the CRM, a page at a time; query filters by name; group, only with groups(): the people of one group, and a group that is gone throws ConnectorError not-found.
 
-- input: `{ query: text (optional), after: text (optional) }`
+- input: `{ query: text (optional), group: text (optional), after: text (optional) }`
 - answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional) }, next: cursor or null }`
 
 ### getPerson()
@@ -77,6 +77,26 @@ optional, with views(): the people of one view, a page at a time (after: the nex
 
 - input: `{ id: text, after: text (optional) }`
 - answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional) }, next: cursor or null }`
+
+### groups() (optional)
+
+optional: the groups of people the agency can copy instead of everybody.
+
+- input: `{  }`
+- answer: `array of { id: text, label: text, people: number or null }`
+
+## The optional groups
+
+Some agencies keep candidates and client contacts in one place. A connector with `groups()` lets an administrator copy one group of people (a list, a segment) instead of everybody. Each group has an `id`, a `label` and how many `people` it holds (null when your CRM does not say). `listPeople({ group, after? })` then answers the people of that group only, a page at a time.
+
+- Order the pages by something that does not move, such as the number of the record.
+- A group that was deleted throws `not-found`: the copy ends there, removes nobody, and Connections says that the list is gone. It never copies everybody instead.
+- A group whose people are not all known yet throws `unavailable`: read half full, it would remove the others.
+- A choice made during a copy ends it, and the next one starts from the first page.
+- When the choice changed, the people outside the new group leave at once: that shorter list was chosen. A group with nobody in it removes nobody.
+- A permission that only the groups need is not part of `connect.test()`: throw `refused` with its name in `missing`.
+
+The Connect window asks for the choice after a good key (`choice` in docs/connectors/connect-window.md); its calls `groups` and `group` are answered by the core, so your `connect` needs no function for them.
 
 ## The optional views
 

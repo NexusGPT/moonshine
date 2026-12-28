@@ -118,6 +118,11 @@ const CASES: Case[] = [
     { run: null, last: ended("stopped", kept(PEOPLE, { lastCode: "not-connected" })) },
     { state: "stopped", people: 1240, at: ENDED }
   ],
+  [
+    "the list it copies is gone",
+    { run: null, last: ended("failed", kept({}, { error: "group-gone" })) },
+    { state: "group-gone", people: 0, at: ENDED }
+  ],
   ...(["done", "failed", "stopped"] as const).map(
     (end): Case => [
       `the key refused, then ${end}`,

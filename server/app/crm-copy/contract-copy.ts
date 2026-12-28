@@ -29,10 +29,13 @@
                code counts as a failed page.
      nightly   tick({ nightly: true }) goes on with a run a rate limit stopped, and copies again a CRM whose last run started more than
                20 hours ago. It never starts a CRM's first copy: a person does.
+     group     the people of one group of the CRM, when the agency chose one (progress.group; null: everybody). Another choice made
+               meanwhile ends the run like another key does. Whoever is outside a newly chosen group leaves without a wait. A
+               group that is gone from the CRM ends the run "failed" (GROUP_GONE): nobody is removed, no other list is asked.
      no key    a page that answers not-connected ends the run "stopped" before anything is counted: no other list is asked, no line is
                marked removed, and the cursor stays where it is for the next start. A connector that answers null (another CRM
                was picked) ends it the same way.
-     progress  crm_sync_run.progress = { engine: "connector", connector, objects: { people, clients, needs: { read, written, failed,
+     progress  crm_sync_run.progress = { engine: "connector", connector, group, objects: { people, clients, needs: { read, written, failed,
                pagesFailed, removed } }, error?, reason? }; cursor = { object, after, pages }.
      steps     one step = one page: its lines, the cursor and the progress are written in ONE transaction, so a stop or a crash never
                loses or repeats a page. start resumes a stopped run at its cursor; start and tick take up a run of this CRM whose
@@ -82,6 +85,7 @@ export type CopyObject = "people" | "clients" | "needs";
    connector is outside code: each page and each line is checked where it is read. */
 export type ReadList = (input: {
   state?: "open" | "all";
+  group?: string;
   after?: string;
 }) => Promise<{ items: unknown[]; next?: unknown }>;
 export type CrmLists = { listPeople: ReadList; listClients: ReadList; listNeeds: ReadList };
@@ -103,6 +107,8 @@ export type Counts = {
 export type Progress = {
   engine: "connector";
   connector: string;
+  /** the group of people it reads; null, or absent in a run of before: everybody */
+  group?: string | null;
   objects: Record<CopyObject, Counts>;
   lastCode?: string;
   error?: string;
@@ -277,9 +283,10 @@ export function upsertSql(object: CopyObject) {
 
 const firstCursor = (): Cursor => ({ object: OBJECTS[0], after: null, pages: 0 });
 const noCounts = (): Counts => ({ read: 0, written: 0, failed: 0, pagesFailed: 0, removed: 0 });
-const firstProgress = (connector: string): Progress => ({
+const firstProgress = (connector: string, group: string | null = null): Progress => ({
   engine: "connector",
   connector,
+  group,
   objects: { people: noCounts(), clients: noCounts(), needs: noCounts() }
 });
 /** The cursor a run saved, or null when it saved none of this engine's. */
@@ -299,8 +306,11 @@ const REASON: Record<string, string> = {
   internal: "the CRM connector failed",
   "rate-limited": "the CRM asks to wait before the next call",
   "not-wired": "the CRM of this copy is not in use now",
-  "new-key": "the CRM's key was changed: the copy starts again from the first page"
+  "new-key": "the CRM's key, or the list to copy, was changed: the copy starts again from the first page",
+  "group-gone": "the list to copy is no longer in the CRM"
 };
+/** The end of a run whose group of people is no longer in the CRM. */
+export const GROUP_GONE = "group-gone";
 
 /** How long a page waits before it is asked again when the CRM names no time, one a try; a longer wait than MAX_WAIT is not sat out. */
 const WAITS = [2_000, 10_000, 30_000];
@@ -312,6 +322,7 @@ export function createContractCopy({
   connector,
   name,
   keyedAt = async () => undefined,
+  group = async () => null,
   log: sink = consoleLog,
   sleep = ms => new Promise(done => setTimeout(done, ms))
 }: {
@@ -319,6 +330,8 @@ export function createContractCopy({
   connector: Partial<CrmLists> | null | (() => Partial<CrmLists> | null | Promise<Partial<CrmLists> | null>);
   name: string;
   keyedAt?: () => Promise<string | undefined>;
+  /** the group of people chosen now, by its id; null: everybody */
+  group?: () => Promise<string | null>;
   log?: import("./log.ts").Sink;
   sleep?: (ms: number) => Promise<unknown>;
 }) {
@@ -351,10 +364,15 @@ export function createContractCopy({
   async function readPage(
     read: ReadList,
     object: CopyObject,
-    after: string | null
+    after: string | null,
+    only?: string | null
   ): Promise<{ items: unknown[]; next: string | null; code?: undefined } | { code: string; retryAfter?: number }> {
     try {
-      const answer = await read({ ...LISTS[object].args, ...(after ? { after } : {}) });
+      const answer = await read({
+        ...LISTS[object].args,
+        ...(object === "people" && only ? { group: only } : {}),
+        ...(after ? { after } : {})
+      });
       const page = answer && typeof answer === "object" && Array.isArray(answer.items) ? answer : null;
       if (!page) return { code: "invalid" };
       return { items: page.items, next: typeof page.next === "string" && page.next ? page.next : null };
@@ -370,14 +388,32 @@ export function createContractCopy({
   const live = (object: CopyObject) =>
     `removed_at is null and ${LISTS[object].raw} ->> 'connector' = $1${object === "people" ? " and kind = 'candidate'" : ""}`;
 
+  /**
+   * Whether this run reads another group than the last one that read its people whole: whoever is outside was left out on purpose.
+   * Never for everybody: whoever was in a group is among them.
+   */
+  async function choseOthers(tx: Queryable, runId: string, now: Progress["group"]) {
+    if (!now) return false;
+    const { rows }: Rows<{ group: string | null }> = await tx.query(
+      `select progress ->> 'group' as "group" from crm_sync_run
+       where id <> $1 and progress ->> 'connector' = $2 and progress #>> '{objects,people,whole}' = 'true'
+         and progress #>> '{objects,people,read}' <> '0' and progress #> '{objects,people,unnamed}' is null
+       order by started_at desc limit 1`,
+      [runId, name]
+    );
+    return (rows[0]?.group ?? null) !== now;
+  }
+
   /** The whole list was read: decides about the lines of this connector it no longer names. In the last page's transaction. */
-  async function closeList(tx: Queryable, object: CopyObject, runId: string, p: Counts) {
-    const { table } = LISTS[object];
+  async function closeList(tx: Queryable, object: CopyObject, runId: string, progress: Progress) {
+    const { table } = LISTS[object],
+      p = progress.objects[object];
     p.whole = true;
     if (!p.read && object !== "needs") return lg(object, "list-empty", { before: p.before });
     if (p.unnamed) return;
     const gone = `${live(object)} and synced_at < (select started_at from crm_sync_run where id = $2)`;
-    if (object !== "needs") {
+    const chosen = object === "people" && (await choseOthers(tx, runId, progress.group));
+    if (object !== "needs" && !chosen) {
       const n = await countOf(tx, `select count(*) as n from ${table} where ${gone}`, [name, runId]);
       if (waits(n, p.before ?? 0)) {
         await tx.query(`update ${table} set missing_since = coalesce(missing_since, now()) where ${gone}`, [
@@ -387,9 +423,9 @@ export function createContractCopy({
         return lg(object, "removals-held", { gone: n, before: p.before });
       }
     }
-    /* whoever was held before stays held: only a press removes them */
+    /* whoever was held before stays held: only a press removes them, or the choice of a group they are not in */
     const r = await tx.query(
-      `update ${table} set removed_at = now() where ${gone}${object === "needs" ? "" : " and missing_since is null"}`,
+      `update ${table} set removed_at = now() where ${gone}${object === "needs" || chosen ? "" : " and missing_since is null"}`,
       [name, runId]
     );
     p.removed += r.rowCount;
@@ -413,9 +449,9 @@ export function createContractCopy({
     );
   }
 
-  /** Whether a run started before the key last changed. */
-  const beforeKey = async (run: Pick<SyncRunRow, "startedAt">) =>
-    Date.parse(run.startedAt) < Date.parse((await keyedAt()) ?? "");
+  /** Whether a run started before the key last changed, or reads other people than those chosen now. */
+  const outdated = async (run: Pick<SyncRunRow, "startedAt">, progress: Progress) =>
+    Date.parse(run.startedAt) < Date.parse((await keyedAt()) ?? "") || (progress.group ?? null) !== (await group());
 
   /** One step: one page of the cursor's object, or the end. Answers { ended, state }. */
   async function step(id: string): Promise<StepEnd & { wait?: number }> {
@@ -435,7 +471,7 @@ export function createContractCopy({
       await finish(id, "done", progress);
       return { ended: true, state: "done" };
     }
-    if (await beforeKey(run)) {
+    if (await outdated(run, progress)) {
       await finish(id, "stopped", { ...progress, lastCode: "new-key", reason: REASON["new-key"] });
       return { ended: true, state: "stopped" };
     }
@@ -455,11 +491,15 @@ export function createContractCopy({
     const read = c[LISTS[object].fn];
     const got =
       typeof read === "function"
-        ? await readPage(input => read.call(c, input), object, cursor.after)
+        ? await readPage(input => read.call(c, input), object, cursor.after, progress.group)
         : { code: "internal" };
     if (got.code === "not-connected") {
       await finish(id, "stopped", { ...progress, lastCode: got.code, reason: REASON[got.code] });
       return { ended: true, state: "stopped" };
+    }
+    if (got.code === "not-found" && object === "people" && progress.group) {
+      await finish(id, "failed", { ...progress, error: GROUP_GONE, reason: REASON[GROUP_GONE] });
+      return { ended: true, state: "failed" };
     }
     if (got.code !== undefined) {
       const tries = cursor.tries ?? 0,
@@ -517,7 +557,7 @@ export function createContractCopy({
           );
         if (listDone) {
           if (p.pagesFailed === 0) {
-            await closeList(tx, object, id, p);
+            await closeList(tx, object, id, progress);
             if (p.written > 0) await hideOthers(tx, object);
           } else lg(object, "list-incomplete", { read: p.read });
         }
@@ -597,7 +637,7 @@ export function createContractCopy({
 
   /** Whether a run's place is one in this CRM's lists, read with the key in use. */
   const isOwn = async (run: Pick<SyncRunRow, "progress" | "startedAt">) =>
-    isProgress(run.progress) && run.progress.connector === name && !(await beforeKey(run));
+    isProgress(run.progress) && run.progress.connector === name && !(await outdated(run, run.progress));
   type Live = Pick<SyncRunRow, "id" | "progress" | "startedAt"> & { stale: boolean };
   async function liveRun() {
     const { rows }: Rows<Live> = await db.query(
@@ -637,9 +677,16 @@ export function createContractCopy({
     let id: string | null = null;
     try {
       const live = await liveRun();
-      if (live) {
+      if (live && !(await isOwn(live))) {
+        /* its loop, here or in another process, writes nothing more once its run is stopped */
+        await db.query(
+          "update crm_sync_run set state = 'stopped', ended_at = now() where id = $1 and state = 'running'",
+          [live.id]
+        );
+        lg("run", "run-stopped");
+      } else if (live) {
         if (!(await takeUp(live))) return { started: false, reason: "already-running" };
-        if (await isOwn(live)) id = live.id;
+        id = live.id;
       }
       const {
         rows: [last]
@@ -661,7 +708,7 @@ export function createContractCopy({
         id = randomUUID();
         await db.query(
           "insert into crm_sync_run (id, kind, started_by, state, cursor, progress) values ($1, $2, $3, 'running', $4::jsonb, $5::jsonb)",
-          [id, kind, by, JSON.stringify(firstCursor()), JSON.stringify(firstProgress(name))]
+          [id, kind, by, JSON.stringify(firstCursor()), JSON.stringify(firstProgress(name, await group()))]
         );
         lg("run", "run-started");
       }

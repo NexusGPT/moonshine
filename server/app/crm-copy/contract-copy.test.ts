@@ -217,6 +217,103 @@ test("an e-mail opt-out stays when the CRM stops saying it, leaves when it says 
   await db.query("delete from crm_person where raw_list ->> 'connector' = 'optout'");
 });
 
+/** A fixture CRM with two groups, "a" of the first two people and "b" of the last, one person a page. */
+function groupedCrm(name: string) {
+  const fx = createFixtureCrm({ people: PEOPLE, pageSize: 1 }),
+    asked: (string | undefined)[] = [],
+    groups = new Map([
+      ["a", PEOPLE.slice(0, 2)],
+      ["b", PEOPLE.slice(2)]
+    ]);
+  const chosen: { group: string | null } = { group: null };
+  const listPeople: typeof fx.connector.listPeople = async input => {
+    asked.push(input.group);
+    const people = input.group ? groups.get(input.group) : PEOPLE;
+    if (!people) throw new ConnectorError("not-found");
+    return createFixtureCrm({ people, pageSize: 1 }).connector.listPeople({ after: input.after });
+  };
+  const connector = { ...fx.connector, listPeople };
+  const copy = createContractCopy({ db, name, connector, log: () => {}, group: async () => chosen.group });
+  return { copy, asked, chosen, groups, connector };
+}
+
+test("a copy reads the chosen group; another choice made meanwhile ends it, and the next one starts anew", async () => {
+  const { copy, asked, chosen } = groupedCrm("grouped");
+  chosen.group = "a";
+  const first = await copy.start({ kind: "manual", autorun: false });
+  assert.ok(first.started);
+  await copy.runLoop(first.id, { maxSteps: 1 });
+  chosen.group = "b";
+  assert.equal((await copy.runLoop(first.id)).state, "stopped");
+  assert.deepEqual(asked, ["a"], "no page of the other group under the first one's place");
+  const second = await copy.start({ kind: "manual" });
+  assert.ok(second.started && second.id !== first.id);
+  await copy.idle();
+  const { state, progress } = await lastRun();
+  assert.deepEqual([state, progress.group, progress.objects.people.read], ["done", "b", 1]);
+  await db.query("delete from crm_person where raw_list ->> 'connector' = 'grouped'");
+});
+
+test("a copy asked for after another choice starts at once, though the one before still waits for a page", async () => {
+  const { copy, chosen, groups, connector } = groupedCrm("switched");
+  const list = connector.listPeople;
+  let answer = () => {},
+    asked = () => {};
+  const waiting = new Promise<void>(done => {
+      asked = done;
+    }),
+    late = new Promise<void>(done => {
+      answer = done;
+    });
+  connector.listPeople = async input => {
+    if (input.group === "a") {
+      asked();
+      await late;
+    }
+    return list(input);
+  };
+  chosen.group = "a";
+  const first = await copy.start({ kind: "manual", autorun: false });
+  assert.ok(first.started);
+  const before = copy.runLoop(first.id);
+  await waiting;
+  assert.deepEqual(await copy.start({ kind: "manual" }), { started: false, reason: "already-running" }, "the same one");
+  chosen.group = "b";
+  const second = await copy.start({ kind: "manual" });
+  assert.ok(second.started && second.id !== first.id);
+  await copy.idle();
+  answer();
+  assert.equal((await before).state, "stopped");
+  const { rows } = await db.query(
+    "select crm_id from crm_person where raw_list ->> 'connector' = 'switched' and removed_at is null"
+  );
+  assert.deepEqual(
+    rows.map(r => r.crmId),
+    groups.get("b")?.map(p => p.id),
+    "nobody of the group before"
+  );
+  await db.query("delete from crm_person where raw_list ->> 'connector' = 'switched'");
+});
+
+test("a group that is gone from the CRM ends the copy: nobody is removed, nothing else is asked", async () => {
+  const { copy, chosen, groups, connector } = groupedCrm("gone");
+  const here = async () =>
+    (await db.query("select id from crm_person where raw_list ->> 'connector' = 'gone' and removed_at is null")).rows
+      .length;
+  chosen.group = "a";
+  await copy.start({ kind: "manual" });
+  await copy.idle();
+  assert.equal(await here(), 2);
+  groups.delete("a");
+  connector.listClients = async () => assert.fail("the clients were asked");
+  await copy.start({ kind: "manual" });
+  await copy.idle();
+  const run = await lastRun();
+  assert.deepEqual([run.state, run.progress.error], ["failed", "group-gone"]);
+  assert.equal(await here(), 2);
+  await db.query("delete from crm_person where raw_list ->> 'connector' = 'gone'");
+});
+
 test("the seeded sample and a copy over the sample connector are one line each: the counts stay, no line is marked removed", async () => {
   const name = `${NAME}_seed`;
   await admin(`drop database if exists ${name} with (force)`);
