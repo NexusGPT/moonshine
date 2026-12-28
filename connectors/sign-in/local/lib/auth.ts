@@ -121,8 +121,9 @@ export const PASSWORD_MIN = 10;
 export const PASSWORD_SHORT = `The password must have at least ${PASSWORD_MIN} characters.`;
 const NEW_PASSWORD_PATHS = new Set(["/change-password", "/reset-password"]);
 /** Every code and link of an account to choose a new password stops working: its row's value is the account's id. */
-export const dropResets = (pool: Db, accountId: string) =>
-  pool.query("delete from verification where value = $1", [accountId]);
+export async function dropResets(pool: Db, accountId: string) {
+  await pool.query("delete from verification where value = $1", [accountId]);
+}
 const tooShort = () => new APIError("BAD_REQUEST", { message: PASSWORD_SHORT, code: "PASSWORD_TOO_SHORT" });
 const SIGN_IN = "/sign-in/email";
 const mailOf = (v: unknown) =>

@@ -4,6 +4,7 @@
 
 import { env } from "./env.ts";
 import { createDatabase } from "./app/db/index.ts";
+import type { Rows } from "./app/db/database.ts";
 import { useSignIn } from "./app/identity/signin.ts";
 import { resetCode } from "./app/identity/team-access.ts";
 import { loadConnector } from "./connectors/registry.ts";
@@ -12,7 +13,9 @@ import { loadSettings } from "./settings/load.ts";
 const email = process.argv[2] ?? "",
   settings = loadSettings(),
   db = createDatabase({ connectionString: env.DATABASE_URL }),
-  { rows } = await db.query('select id from "user" where lower(email) = lower($1)', [email.trim()]);
+  { rows }: Rows<{ id: string }> = await db.query('select id from "user" where lower(email) = lower($1)', [
+    email.trim()
+  ]);
 if (rows.length) {
   const { connector, name } = await loadConnector("sign-in", settings.connectors["sign-in"], { settings, db });
   useSignIn(connector, name);
