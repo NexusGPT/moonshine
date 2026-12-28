@@ -13,7 +13,8 @@ import { fresh } from "./people-table.ts";
 import { RD, RNF, rdLite, rdNext, rdStart } from "./reads.ts";
 import { askPDL } from "./run.ts";
 import { runStop } from "./run-more.ts";
-import { doneOf, draftOf, nextOf, schedText } from "./schedule.ts";
+import { nextOf } from "./overview.ts";
+import { doneOf, draftOf, schedText } from "./schedule.ts";
 import { startRun, stopTimer } from "./timer.ts";
 import { isGoing, openAt, openOne, toList } from "./visit.ts";
 
@@ -121,7 +122,7 @@ export function pause(K: App, S: SearchRec) {
   put(K, S, ["paused"]);
   flush();
   K.toast(
-    `${nameOf(S)}: ${S.paused ? "paused. It runs again when you resume it" : `resumed, next run ${nextOf(S.f, S.created || 0)}`}`
+    `${nameOf(S)}: ${S.paused ? "paused. It runs again when you resume it" : `resumed, next run ${nextOf(K, S)}`}`
   );
   again(K);
 }

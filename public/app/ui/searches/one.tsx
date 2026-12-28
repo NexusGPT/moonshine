@@ -33,7 +33,7 @@ function Moves({ K, S, i }: { K: App; S: SearchRec; i: number }) {
     );
   return (
     <>
-      <State S={S} i={i} />
+      <State K={K} S={S} i={i} />
       <span className="ms-end srs-moves">
         {S.at == null ? null : (
           <>

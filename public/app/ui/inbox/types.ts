@@ -76,12 +76,12 @@ export type LastMessage = {
   sendMode?: string | null;
   /** what the messaging service said later of one that did not go */
   undelivered?: { state: string; reason: string | null } | null;
+  /** the member whose account sent it */
+  author?: { memberId: string } | null;
 };
 export type ServerMessage = LastMessage & {
   /** on the reader's own account */
   mine?: boolean;
-  /** the member whose account sent it */
-  author?: { memberId: string } | null;
 };
 /** a conversation of GET /api/screens/inbox */
 export type ServerThread = {

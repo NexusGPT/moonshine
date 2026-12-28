@@ -3,10 +3,11 @@
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { shared } from "../shared.ts";
+import { start } from "../words.ts";
 import { HELD, HERE, R, data } from "./base.ts";
 import { model } from "./model.ts";
 import { runToNeed } from "./need-add.ts";
-import { stateOf } from "./overview.ts";
+import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
 import { loadRun } from "./run-more.ts";
 import { missText } from "./why.ts";
@@ -196,10 +197,35 @@ test("a run leaves out everybody its need holds, and says that nobody is new; wh
 
 test("a search that failed, was stopped or has not run says so, not that it is scheduled", () => {
   R.run = null;
+  const K = part({}),
+    f = { rep: "day", n: 1, at: "07:00" };
+  Object.assign(data(K), { searches: [], needs: [] });
   assert.deepEqual(
-    ["Failed", "Stopped", "Not run yet", "Scheduled"].map(state => stateOf(part({ state }), 0).label),
+    ["Failed", "Stopped", "Not run yet", "Scheduled"].map(state => stateOf(K, part({ state, f }), 0).label),
     ["Failed", "Stopped", "Not run yet", "Scheduled"]
   );
+});
+
+test("a search its need stopped, or booked for a time that is past, does not say it is scheduled or runs again", () => {
+  start();
+  R.run = null;
+  const K = part({}),
+    daily = { rep: "day", n: 1, at: "07:00" },
+    past = { rep: "once", n: 1, at: "07:00", date: "2020-01-06" },
+    of = (need: object, f: object, last = "2020-01-06T07:00:00Z") => {
+      Object.assign(data(K), { searches: [{ need: 0 }], needs: [need] });
+      const S = part({ at: 0, state: "Scheduled", f, last });
+      return [stateOf(K, S, 0).label, nextOf(K, S)];
+    };
+  assert.equal(of({ state: "running" }, daily)[0], "Scheduled");
+  assert.notEqual(of({ state: "running" }, daily)[1], "None");
+  assert.deepEqual(of({ state: "paused" }, daily), ["Need paused", "None"]);
+  assert.deepEqual(of({ state: "closed" }, daily), ["Need closed", "None"]);
+  const late = { state: "running", closes: "2020-01-06" };
+  assert.equal(of(late, daily)[0], "Scheduled", "it goes on past the closing day unless told to stop there");
+  assert.deepEqual(of(late, { ...daily, until: "close" }), ["Past the closing day", "None"]);
+  assert.deepEqual(of({ state: "running" }, past), ["Done", "None"]);
+  assert.deepEqual(of({ state: "running" }, past, "Not run yet"), ["Not run yet", "None"]);
 });
 
 test("Read more takes no more at once than the search may take in a run, and leaves that limit as it was for the next runs", async t => {

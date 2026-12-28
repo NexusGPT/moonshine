@@ -113,7 +113,7 @@ export function counters(S: SearchRec): Note[] {
   const cut = cutWords(S);
   return [
     { k: "read", n: p.read, icon: "database", text: "read", tip: "Lines read from the people search" },
-    { k: "kept", n: p.taken, icon: "circle-check", text: "kept", tip: "New people kept by this run" },
+    { k: "kept", n: p.taken, icon: "circle-check", text: "new", tip: "New people this run brought" },
     { k: "held", n: p.excluded, icon: "users", text: "already here", tip: "Already in this search" },
     {
       k: "filtered",

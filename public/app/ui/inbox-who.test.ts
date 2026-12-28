@@ -364,6 +364,16 @@ test("a conversation handed to a colleague is theirs on the server, and only its
     owner: { memberId: "m-jodie", name: "Jodie Varn", at: null }
   });
   assert.equal(again.desk.held(again.k, again.t()), "Held by Jodie Varn", "after a reload too");
+  const at = "2026-01-02T09:00:00Z",
+    lastMessage = { text: "Thursday? (invented)", at, direction: "out", author: { memberId: "m-ilse" } },
+    wrote = async (memberId: string, item: object) =>
+      (await load(memberId, { ...item, waiting: false, lastMessage })).t().msgs.flatMap(m => m.by ?? []);
+  assert.deepEqual(
+    await wrote("m-jodie", { ownedByMe: true }),
+    ["m-ilse"],
+    "the one who sent it, not who holds it now"
+  );
+  assert.deepEqual(await wrote("m-ilse", { owner: { memberId: "m-jodie" } }), ["m-ilse"]);
   mock.restoreAll();
 });
 
