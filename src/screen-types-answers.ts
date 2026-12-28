@@ -294,7 +294,7 @@ export interface RawSearch {
   currentCompanies?: (string | { value?: string; from?: string })[] | null;
   schools?: (string | { value?: string; from?: string })[] | null;
   fieldsOfStudy?: (string | { value?: string; from?: string })[] | null;
-  years?: { min?: number | string; max?: number | string; from?: string } | null;
+  years?: { min?: number | string | null; max?: number | string | null; from?: string } | null;
   notes?: (string | number)[] | null;
 }
 

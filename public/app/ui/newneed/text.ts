@@ -3,7 +3,7 @@
 import type { Needs } from "../../../../src/screen-types.ts";
 import type { NewNeedSearch } from "../../../../src/screen-types-answers.ts";
 import { eitherSaid } from "../search/sentence.ts";
-import { namedAfterIn, townOf } from "../searches/read-sentence.ts";
+import { namedAfterIn, townOf, yearsOf } from "../searches/read-sentence.ts";
 import { placeEnd } from "../town-country.ts";
 import { clients } from "./state.ts";
 import { readSearchForm, same } from "./search.ts";
@@ -36,7 +36,7 @@ const FIELDS: Field[] = [
     label: "Years of experience",
     icon: "clock",
     to: "Years of experience",
-    re: new RegExp(`\\b((?:at least |minimum )?${NUM}\\+? (?:to ${NUM} )?years?(?: or more)?)`, "gi"),
+    re: new RegExp(`\\b((?:at least |minimum )?(?:${NUM} ?(?:to|-|–) ?)?${NUM}\\+? years?(?: or more)?)`, "gi"),
     add: ["5+ years"]
   },
   {
@@ -148,8 +148,21 @@ export const guessTitle = (X: Needs, text: string) => found(X, text).find(f => f
 export const labelOf = (id: string) => FIELDS.find(f => f.id === id)?.label ?? "";
 export const wordsIn = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
-/** the places, languages and keywords of a text as a search, each with its own words; null when it has none. `role`: the name of the
-    role, the first of its keywords */
+/* above this many a text speaks of the firm ("over 40 years of experience"), not of the person */
+const FIRM_YEARS = 20;
+/** the years a text asks of the person: the first said with the word experience, else the first said as a least ("5+ years in rail").
+    They leave people out, so any other years (of a contract, of a project) ask for nothing */
+function yearsIn(text: string) {
+  const said = text.split(/[\n;]|[.!?]\s+(?=\p{Lu})/u).flatMap(line => {
+    const y = yearsOf(line);
+    return y && y.min < FIRM_YEARS ? [{ ...y, line }] : [];
+  });
+  const y = said.find(y => /exp[eé]rience|ervaring/i.test(y.line)) ?? said.find(y => /\+|least|min|more/i.test(y.said));
+  return y && { min: y.min, max: y.max, from: y.said };
+}
+
+/** the places, languages, years and keywords of a text as a search, each with its own words; null when it has none, or years alone.
+    `role`: the name of the role, the first of its keywords */
 export function localSearch(text: string, role = ""): NewNeedSearch | null {
   const of = (id: string) => {
     const said = FIELDS.filter(f => f.id === id).flatMap(f => hits(f, text).map(h => h.said.trim()));
@@ -159,6 +172,7 @@ export function localSearch(text: string, role = ""): NewNeedSearch | null {
     location: of("loc").map(w => ({ value: capital(w), from: w })),
     languages: of("lang").map(w => ({ value: capital(w), from: w })),
     anyLanguage: eitherSaid(text, of("lang")),
+    years: yearsIn(text),
     keywords: [
       ...(role ? [{ concept: role, en: [role], from: "" }] : []),
       ...of("key").map(w => ({ concept: capital(w), en: [w.toLowerCase()], from: w }))

@@ -13,6 +13,32 @@ export const townOf = (place: unknown) =>
     .split(",")[0]
     .replace(/ Area$/, "");
 
+const NUMBERS = "one two three four five six seven eight nine ten".split(" ");
+/** the years a sentence says: a range ("8 to 12 years", "8-12 years", "between 5 and 10 years"), a most ("up to 5 years") or a least
+    ("5+ years", "at least five years", "5 years"); `max` null is no most, `raw` the words with the "with" before them */
+export function yearsOf(sentence: string) {
+  const N = `\\b(\\d{1,2}|${NUMBERS.join("|")})`,
+    YU = "\\s*(?:years?|yrs?|ans|jaar)\\b",
+    XP = "(?:\\s+of experience|\\s+experience)?",
+    say = (re: string) => sentence.match(new RegExp(`(?:\\b(?:with|of|and|avec|met|de)\\s+)?${re}`, "i"));
+  const range = say(`(?:\\b(?:between|from)\\s+)?${N}\\s*(?:to|-|–|and|à|a)\\s*${N}\\s*\\+?${YU}${XP}`),
+    most = range ? null : say(`\\b(?:up to|at most|max(?:imum)?\\.?|no more than|less than)\\s+${N}${YU}${XP}`),
+    m =
+      range ??
+      most ??
+      say(
+        `(?:\\b(?:at least|minimum|min\\.?|over|more than)\\s+)?${N}\\s*\\+?\\s*(?:or more\\s+)?${YU}(?:\\s+or more)?${XP}`
+      );
+  if (!m) return null;
+  const said = m.slice(1).map(n => NUMBERS.indexOf(n.toLowerCase()) + 1 || Number(n));
+  return {
+    min: most ? 0 : Math.min(...said),
+    max: range || most ? Math.max(...said) : null,
+    said: m[0].replace(/^\s*(?:with|of|and|avec|met|de)\s+/i, "").trim(),
+    raw: m[0]
+  };
+}
+
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,
  the languages named, the job title words before "in" or "with", every other part as a skill (when the skills list knows it) or a keyword. */
 export function readSentence(X: Needs, text: unknown) {
@@ -56,61 +82,8 @@ export function readSentence(X: Needs, text: unknown) {
     add("loc", place);
     cut(new RegExp("\\b(in|around|near|from|at)?\\s*" + place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"));
   }
-  /* years */
-  /* years: a range ("8 to 12 years", "8-12 years", "between 5 and 10 years", "from 5 to 10 years") or a minimum ("5+ years", "at least 5 years", "5 years") */
-  const YU = "(?:years?|yrs?|ans|jaar)",
-    lead = "(?:\\b(?:with|of|and|avec|met|de)\\s+)?";
-  const yr2 = t.match(
-    new RegExp(
-      lead +
-        "(?:\\b(?:between|from)\\s+)?(\\d{1,2})\\s*(?:to|-|–|and|à|a)\\s*(\\d{1,2})\\s*\\+?\\s*" +
-        YU +
-        "(?:\\s+of experience|\\s+experience)?",
-      "i"
-    )
-  );
-  const yr0 = yr2
-    ? null
-    : t.match(
-        new RegExp(
-          lead +
-            "\\b(?:up to|at most|max(?:imum)?\\.?|no more than)\\s+(\\d{1,2})\\s*" +
-            YU +
-            "(?:\\s+of experience|\\s+experience)?",
-          "i"
-        )
-      );
-  const yr1 =
-    yr2 || yr0
-      ? null
-      : t.match(
-          new RegExp(
-            lead +
-              "(?:\\b(?:at least|minimum|min\\.?|over|more than)\\s+)?(\\d{1,2})\\s*\\+?\\s*(?:or more\\s+)?" +
-              YU +
-              "(?:\\s+or more)?(?:\\s+of experience|\\s+experience)?",
-            "i"
-          )
-        );
-  let yrs = null,
-    yrsTo = null;
-  const ysaid = (yr2 || yr0 || yr1 || [""])[0]
-    .replace(/^\s*(?:with|of|and|avec|met|de)\s+/i, "")
-    .trim(); /* the phrase read, for the marks of New search */
-  if (yr2) {
-    const a = +yr2[1],
-      c = +yr2[2];
-    yrs = Math.min(a, c);
-    yrsTo = Math.max(a, c);
-    rest = rest.replace(yr2[0], " , ");
-  } else if (yr0) {
-    yrs = 0;
-    yrsTo = +yr0[1];
-    rest = rest.replace(yr0[0], " , ");
-  } else if (yr1) {
-    yrs = +yr1[1];
-    rest = rest.replace(yr1[0], " , ");
-  }
+  const years = yearsOf(t);
+  if (years) rest = rest.replace(years.raw, " , ");
   /* languages: the words that say it ("speaks", "speaking", "fluent in") go with the language */
   (LS.lang?.values || [])
     .map(x => str(x.v))
@@ -164,30 +137,20 @@ export function readSentence(X: Needs, text: unknown) {
       add(known.has(x.toLowerCase()) ? "skills" : "key", x);
     });
   const crit = ["titles", "loc", "years", "ind", "lang", "skills", "key"]
-    .filter(id => (id === "years" ? yrs != null : out[id]))
+    .filter(id => (id === "years" ? years : out[id]))
     .map(id => {
       const g = G(id);
-      return id === "years"
-        ? yrsTo != null
-          ? {
-              id,
-              l: g.l,
-              ic: g.ic,
-              inc: [yrs === 0 ? `up to ${yrsTo} years` : `${yrs} to ${yrsTo} years`],
-              exc: [],
-              range: [yrs, yrsTo],
-              said: ysaid
-            }
-          : {
-              id,
-              l: g.l,
-              ic: g.ic,
-              inc: [`${yrs} years or more`],
-              exc: [],
-              range: [yrs, Math.max(Number(yrs), g.max || 30)],
-              said: ysaid
-            }
-        : { id, l: g.l, ic: g.ic, inc: out[id], exc: [] };
+      if (id !== "years" || !years) return { id, l: g.l, ic: g.ic, inc: out[id], exc: [] };
+      const { min, max, said } = years;
+      return {
+        id,
+        l: g.l,
+        ic: g.ic,
+        inc: [max == null ? `${min} years or more` : min === 0 ? `up to ${max} years` : `${min} to ${max} years`],
+        exc: [],
+        range: [min, max ?? Math.max(min, g.max || 30)],
+        said
+      };
     });
   return crit;
 }
