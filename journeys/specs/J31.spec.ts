@@ -743,12 +743,13 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await expect(save, msg).toBeDisabled();
     await win.getByLabel("New password again").fill(NEW.password);
     await save.click();
-    // the name is saved; the password waits for the right one of now
+    // a wrong password saves nothing, the name neither
     await expect(win, msg).toContainText("The current password is wrong.");
-    await expect(chip, msg).toHaveAttribute("aria-label", `Account of ${NEW.name}`);
+    await expect(chip, msg).toHaveAttribute("aria-label", `Account of ${A.name}`);
     await win.getByLabel("Current password").fill(A.password);
     await save.click();
     await expect(win, msg).toHaveCount(0);
+    await expect(chip, msg).toHaveAttribute("aria-label", `Account of ${NEW.name}`);
     await expect(page.locator("#toast"), msg).toContainText("Saved. You are signed out everywhere else.");
     // signed out elsewhere, signed in here
     await other.goto(APP());
