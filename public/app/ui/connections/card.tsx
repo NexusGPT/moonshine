@@ -7,7 +7,8 @@ import { Item } from "@astryxdesign/core/Item";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { CONN, type Card } from "../screen-connections.ts";
 import { copySaid } from "../crm-copy-state.ts";
-import { SaidLine } from "../missing.tsx";
+import { CopyLine } from "../held.tsx";
+import { readAnew, SETUP_URL } from "../read-ahead.ts";
 import { ServiceMark } from "../service-mark.tsx";
 import { Sending } from "./sending.tsx";
 import { connect, leave, stopUsing, tryAgain } from "./run.ts";
@@ -95,6 +96,11 @@ const Offers = ({ kind }: { kind: string }) => (
 /** @param quiet another row of its group is the next step
     @param said its state in words: the heading of its group does not say it */
 export function Row({ c, quiet, said }: { c: Card; quiet?: boolean; said?: boolean }) {
+  const again = () => {
+    COPY.leave(); /* asked about again at the next draw */
+    void readAnew(SETUP_URL); /* Home draws what was read last while it asks */
+    CONN.redraw();
+  };
   const r = CONN.rowOf(c),
     k = CONN.keyOf(c),
     says = [r.why, N.says[k]].filter(Boolean),
@@ -162,7 +168,11 @@ export function Row({ c, quiet, said }: { c: Card; quiet?: boolean; said?: boole
           {/* how its copy stands: the row above keeps its own state, for the key works */}
           {copy ? (
             <div data-cx-copy="">
-              <SaidLine said={copySaid(copy, !!N.me?.admin, { start: COPY.start, again: COPY.again })} />
+              <CopyLine
+                said={copySaid(copy, !!N.me?.admin, { start: COPY.start, again: COPY.again })}
+                done={again}
+                place={`[data-cx-tile="${k}"]`}
+              />
             </div>
           ) : null}
         </div>

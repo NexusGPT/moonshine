@@ -54,14 +54,18 @@
   align-items: center;
   gap: 5px;
 }
-:where(.o01hm-said.good) .ic {
-  color: var(--good);
+.o01hm-copy {
+  animation: o01hm-copy 180ms ease-out;
 }
-:where(.o01hm-said.warn) .ic {
-  color: var(--warn);
+@keyframes o01hm-copy {
+  from {
+    opacity: 0;
+  }
 }
-:where(.o01hm-said.bad) .ic {
-  color: var(--bad);
+@media (prefers-reduced-motion: reduce) {
+  .o01hm-copy {
+    animation: none;
+  }
 }
 .o01hm-demo {
   margin-top: 8px;
@@ -78,6 +82,16 @@
 }
 :where(.o01hm-steps) .done .ic {
   color: var(--good);
+}
+/* over the check mark's green of a row that is done */
+.o01hm-said.good .ic {
+  color: var(--good);
+}
+.o01hm-said.warn .ic {
+  color: var(--warn);
+}
+.o01hm-said.bad .ic {
+  color: var(--bad);
 }
 .o01hm-clear {
   display: flex;

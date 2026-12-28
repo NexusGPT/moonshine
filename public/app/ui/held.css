@@ -1,0 +1,14 @@
+/* the words wrap beside their icon, and the button goes under them */
+:where(.o01-held) .nc-line > span {
+  max-width: calc(100% - 24px);
+}
+/* two buttons stay side by side, under the words */
+:where(.o01-held) .nc-line:has(> button ~ button) > span {
+  flex: 1 0 calc(100% - 24px);
+}
+@media (max-width: 760px) {
+  :where(.o01-held) .nc-line > button {
+    flex: 1 0 100%;
+    min-height: 44px;
+  }
+}
