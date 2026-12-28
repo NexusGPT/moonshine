@@ -257,11 +257,13 @@ function Tweak() {
 
 export const Counts = () => {
   recount();
-  const said = (n: number | null) => (n == null ? (N.busy ? "…" : "–") : many(n)),
+  const said = (n: number | null) => (n == null ? "…" : many(n)),
     where = APPSERVICE.search,
     crmOnly = notReady("people-search"),
-    noCrm = notReady("crm");
-  if (real() && (!S.srch || isEmpty(S.srch) || (crmOnly && noCrm))) return null;
+    /* one that gave no count is left out: the step Schedule says what it can cost */
+    people = !crmOnly && (N.busy || N.people != null),
+    crm = !notReady("crm") && (N.busy || N.crm != null);
+  if ((real() && (!S.srch || isEmpty(S.srch))) || !(people || crm)) return null;
   return (
     <span
       data-s-counts=""
@@ -269,26 +271,26 @@ export const Counts = () => {
       data-tip={
         crmOnly
           ? "People who match in the CRM. A count spends nothing."
-          : N.why || `People who match in ${where}${noCrm ? "" : ", then in the CRM"}. A count spends nothing.`
+          : N.why || `People who match in ${where}${crm ? ", then in the CRM" : ""}. A count spends nothing.`
       }
     >
-      {crmOnly ? null : (
+      {people ? (
         <>
           <b className="num" data-s-count-ps="">
             {said(N.people)}
           </b>{" "}
           in {where}
-          {noCrm ? null : ", "}
+          {crm ? ", " : null}
         </>
-      )}
-      {noCrm ? null : (
+      ) : null}
+      {crm ? (
         <>
           <b className="num" data-s-count-crm="">
             {said(N.crm)}
           </b>{" "}
           in the CRM
         </>
-      )}
+      ) : null}
     </span>
   );
 };

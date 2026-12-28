@@ -6,11 +6,10 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Head } from "../../_kit/react/page.tsx";
-import { timeWords } from "../need-dates.ts";
 import { APPSERVICE } from "../words.ts";
 import { R, again, nameOf } from "./base.ts";
 import { rename } from "./moves.ts";
-import { nextOf } from "./schedule.ts";
+import { clockSaid, nextOf, timeWords } from "./schedule.ts";
 import { simOf } from "./similar-run.ts";
 
 /** where it looks, by the name of the service: a search keeps the people search as "LinkedIn" */
@@ -42,7 +41,8 @@ function similar(K: App, S: SearchRec) {
   ];
 }
 function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
-  const last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last),
+  const zone = clockSaid(),
+    last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last),
     next = nextOf(S.f, S.created || 0);
   return [
     ...(S.sentence && !S.named
@@ -60,7 +60,8 @@ function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
           <span key="last" data-lastrun="">
             {last ? `Last run ${last.replace(/^(Today|Yesterday|Earlier)\b/, w => w.toLowerCase())}` : "Not run yet"}
           </span>,
-          ...(next !== "None" && !S.paused && !S.draft ? [<span key="next">Next run {next}</span>] : [])
+          ...(next !== "None" && !S.paused && !S.draft ? [<span key="next">Next run {next}</span>] : []),
+          ...(zone && (last || next !== "None") ? [<span key="zone">{zone}</span>] : [])
         ]
       : [])
   ];

@@ -9,7 +9,7 @@ import { searchOK } from "../data.ts";
 import { priceOf } from "./cost.ts";
 import { editCrit } from "./edit.ts";
 import { addMsg } from "./need-add.ts";
-import { nextOfNeed, nextRuns, readSched, schedSaid, schedText, withRep } from "./schedule.ts";
+import { clockSaid, nextOfNeed, nextRuns, readSched, schedSaid, schedText, timeWords, withRep } from "./schedule.ts";
 
 start(); /* the sending hours, whose zone the runs are read in */
 /* the few parts of a page's object that a test needs */
@@ -85,6 +85,23 @@ test("the next run is said in the hour that was chosen, whatever the clock of th
       zone
     );
   }
+});
+
+test("a run is said as the day it is read, never Today for ever, on the clock of the next run whatever the browser's", () => {
+  const on = (day: string) => new Date(`2026-12-${day}:00.000Z`),
+    ran = "2026-12-23T23:30:00.000Z"; /* 00:30 on the 24th in Brussels */
+  for (const zone of ["Asia/Tokyo", "America/New_York"]) {
+    process.env.TZ = zone;
+    assert.equal(timeWords(ran, on("24T22:00")), "Today 00:30", zone);
+    assert.equal(timeWords(ran, on("24T23:30")), "Yesterday 00:30", zone);
+    assert.equal(timeWords(ran, on("30T09:00")), "24 December 00:30", zone);
+    assert.equal(timeWords("2026-12-23 07:00", on("30T09:00")), "23 December 07:00", "as the job wrote it before");
+    assert.equal(timeWords("2026-12-28", on("28T09:00")), "28 December");
+    assert.equal(clockSaid(), "Brussels time", zone);
+  }
+  assert.equal(timeWords("Not run yet"), "Not run yet");
+  process.env.TZ = "Europe/Paris";
+  assert.equal(clockSaid(), "", "a browser on the same hour is told nothing");
 });
 
 test("a change of the criteria is kept with the search once, and nothing runs by itself", () => {

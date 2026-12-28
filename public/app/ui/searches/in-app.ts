@@ -1,9 +1,9 @@
 import type { App, Needs, Person, SearchCrit, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
-import { timeWords } from "../need-dates.ts";
 import { APPBRAND } from "../words.ts";
 import { RUNS, clock, data, has, pos } from "./base.ts";
 import { put } from "./keep.ts";
+import { timeWords } from "./schedule.ts";
 
 /* The fields Moonshine can read on a profile of a person already in Moonshine. The other fields need the people search. */
 export const rng = (c: SearchCrit, v: number | null | undefined) => {

@@ -1,5 +1,5 @@
 import type { App, Person, Search, SearchFieldState, SearchRec } from "../../../../src/screen-types.ts";
-import { storedRun, timeWords } from "../need-dates.ts";
+import { storedRun } from "../need-dates.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { HELD, PDL, PRIV, RUNS, ST, again, data, shown, str, svcId } from "./base.ts";
 import { askedOf } from "../search-asked.ts";
@@ -11,7 +11,7 @@ import { critFrom, critSig, decideAll, moveOut, put, savePdl } from "./keep.ts";
 import { heldIn, heldOf, inRun, needOfS, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { readSentence } from "./read-sentence.ts";
-import { readSched, schedOf, schedText } from "./schedule.ts";
+import { readSched, schedOf, schedText, timeWords } from "./schedule.ts";
 import { samples } from "./samples.ts";
 import { lbOf, saidOf } from "./why.ts";
 

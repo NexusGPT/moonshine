@@ -1,5 +1,4 @@
 import type { App, RunAnswer, SearchRec, ServicePerson } from "../../../../src/screen-types.ts";
-import { timeWords } from "../need-dates.ts";
 import { closed } from "../search-asked.ts";
 import { tellStop } from "../screen-search-read.ts";
 import { PDL, R, again, clock, noPDL, shown, str, svcId } from "./base.ts";
@@ -11,6 +10,7 @@ import { RUN_FOLLOW_MS, RUN_POLL_MS, endState, waitOf } from "./run.ts";
 import { simRead } from "./similar-run.ts";
 import { stopTimer } from "./timer.ts";
 import { rnRun, saidOf, zeroOf } from "./why.ts";
+import { timeWords } from "./schedule.ts";
 
 /** the body of an answer; undefined when the server may answer later, null when it refuses */
 const bodyOf = async (r: Response): Promise<RunAnswer | null | undefined> =>

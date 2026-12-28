@@ -1,6 +1,6 @@
 import type { Need, Needs, Sched, Search } from "../../../../src/screen-types.ts";
 import { clockOf, shownIn, timeOf } from "../../../../src/zone-clock.ts";
-import { dayNth, nextDay, timeWords } from "../need-dates.ts";
+import { dayNth, dayWords, daysLeft, nextDay } from "../need-dates.ts";
 import { APPSENDING } from "../words.ts";
 
 export const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -113,6 +113,21 @@ export function nextDates(f: Sched, k: number, made: Date | number, zone: string
 
 /** A time, or now, on the clock searches run by: the one of the sending hours. */
 export const onClock = (t: Date = new Date()) => shownIn(t, APPSENDING.zone);
+/** Whose clock the times of the searches are on, where the browser's shows another hour; else "". */
+export const clockSaid = (now: Date = new Date()) =>
+  Math.abs(onClock(now).getTime() - now.getTime()) < 6e4 ? "" : `${APPSENDING.place} time`;
+/** A stored time in words on the day it is read ("Today 14:05", "Yesterday 14:05", "7 December 14:05"), on the clock searches run by; a
+    stored day as its day; any other text as it is. */
+export function timeWords(v: string, now: Date = new Date()): string {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:([T ])\d{2}:\d{2})?/.exec(v);
+  if (!m) return v;
+  const today = onClock(now);
+  if (!m[2]) return dayWords(new Date(`${m[1]}T00:00`), today);
+  /* a time with a space is one the job wrote before, on that clock already */
+  const d = m[2] === "T" ? onClock(new Date(v)) : new Date(v.replace(" ", "T")),
+    ago = -(daysLeft(d.toLocaleDateString("en-CA"), today) ?? NaN);
+  return `${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : dayWords(d, today)} ${d.toTimeString().slice(0, 5)}`;
+}
 /** The next `k` runs of a schedule. */
 const runsOf = (f: Sched, k: number, made: number) => nextDates(f, k, made, APPSENDING.zone);
 /** the one time a search booked for a day runs; undefined once that time is past */
