@@ -296,7 +296,8 @@ export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
               <th>Needs</th>
               <th>Accounts</th>
               <th>
-                Sends this week <Sample />
+                Sends this week{CREW.signedIn() ? null : " · "}
+                <Sample />
               </th>
               <th className="r">Replies</th>
               <th>Interviews this week</th>

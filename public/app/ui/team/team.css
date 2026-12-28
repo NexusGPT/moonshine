@@ -112,46 +112,22 @@
   min-width: 0;
 }
 :where(.o01cw-needs) [data-tm-title] {
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o01cw-list {
-  table-layout: fixed;
-}
-:where(.o01cw-list) th:nth-child(1) {
-  width: 19%;
-}
-:where(.o01cw-list) th:nth-child(2) {
-  width: 107px;
-}
-/* the names of two accounts, and one line under them */
-:where(.o01cw-list) th:nth-child(4) {
-  width: 184px;
-}
-:where(.o01cw-list) th:nth-child(5) {
-  width: 12%;
-}
-:where(.o01cw-list) th:nth-child(6) {
-  width: 5%;
-}
-:where(.o01cw-list) th:nth-child(7) {
-  width: 11%;
-}
-:where(.o01cw-list) th:nth-child(8) {
-  width: 11%;
-}
-:where(.o01cw-list [data-ta-rolew]) small {
   white-space: nowrap;
 }
 :where(.o01cw-list) [data-ta-rolew] {
   display: grid;
   justify-items: start;
   gap: 2px;
+  white-space: nowrap;
 }
 .o01cw-acc {
   display: grid;
   gap: 2px;
+  min-width: 164px;
+  max-width: 212px;
 }
 :where(.o01cw-acc) > span {
   display: flex;
@@ -214,13 +190,24 @@
   padding-top: 12px;
   border-top: 1px solid var(--line-2);
 }
-/* the panel is open: the last columns are in it */
-.ms-beside .o01cw-list .o01cw-sample,
+/* where the table has no room for them, the last columns are in the member's panel alone */
+@media (min-width: 761px) {
+  @container (max-width: 960px) {
+    .o01cw-list :is(th, td):nth-child(n + 7) {
+      display: none;
+    }
+  }
+  @container (max-width: 760px) {
+    .o01cw-list :is(th, td):nth-child(n + 6) {
+      display: none;
+    }
+    .o01cw-acc {
+      min-width: 0;
+    }
+  }
+}
 .ms-beside .o01cw-list :is(th, td):nth-child(n + 6) {
   display: none;
-}
-.ms-beside .o01cw-list :is(th:nth-child(1), th:nth-child(3)) {
-  width: 28%;
 }
 .ms-beside .o01cw-figs .ms-figs {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

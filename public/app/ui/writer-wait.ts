@@ -182,7 +182,7 @@ export function start() {
         );
         const pill = el(
           "rect",
-          { x: 0, y: 0, width: 10, height: 22, rx: 11, fill: C.soft, stroke: C.bl, opacity: 0 },
+          { x: 0, y: 0, width: 10, height: 22, rx: 5, fill: C.soft, stroke: C.bl, opacity: 0 },
           svg
         );
         const tx = el("text", { x: x1 + pw / 2, y: y1 + 15, "text-anchor": "middle", class: "ww-pt", opacity: 0 }, svg);
@@ -283,7 +283,6 @@ export function start() {
           p.pill.setAttribute("y", String(y + (22 - hh) / 2 - (hh * pop - hh) / 2));
           p.pill.setAttribute("width", String(w * pop));
           p.pill.setAttribute("height", String(hh * pop));
-          p.pill.setAttribute("rx", String((hh * pop) / 2));
           const gone =
             h >= 0 && !R
               ? clamp(1 - h / HO.word, 0, 1)
@@ -335,7 +334,7 @@ export function start() {
       let x = 344;
       const P = [78, 60, 96, 70, 84].map((w, i) => {
         const src = words[[1, 3, 5, 2, 7][i]],
-          r = el("rect", { x: 0, y: 0, width: 10, height: 26, rx: 13, fill: C.soft, stroke: C.bl, opacity: 0 }, svg),
+          r = el("rect", { x: 0, y: 0, width: 10, height: 26, rx: 5, fill: C.soft, stroke: C.bl, opacity: 0 }, svg),
           hl = el(
             "rect",
             { x: 6 + src[0], y: 18 + src[1] * 20, width: src[2], height: 8, rx: 4, fill: C.blue, opacity: 0 },
@@ -370,7 +369,6 @@ export function start() {
           p.r.setAttribute("y", String(py + (26 - h) / 2));
           p.r.setAttribute("width", String(w));
           p.r.setAttribute("height", String(h));
-          p.r.setAttribute("rx", String(h / 2));
           p.r.setAttribute(
             "opacity",
             String(
