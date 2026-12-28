@@ -89,7 +89,7 @@ export function model(K: App) {
     s.hasF =
       !!it.f ||
       (RL && !!readSched(it.sched)); /* a schedule set by a person (not the default), or read from its stored words */
-    if (it.f && it.sched) s.sched0 = it.sched;
+    if (it.f) s.sched0 = schedText(it.f);
     if (it.name) s.name = it.name;
     s.sentence = it.way === "sentence" && str(it.text) ? str(it.text) : "";
     s.named = !!it.named;

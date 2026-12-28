@@ -15,7 +15,7 @@ import { Title, plus } from "../../_kit/react/page.tsx";
 import { valuesSaid } from "../criteria/values.ts";
 import { SaidLine } from "../missing.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
-import { needNext } from "../searches/schedule.ts";
+import { needNext, schedSaid } from "../searches/schedule.ts";
 import { cwConfirm, cwPropose } from "../search/crit.ts";
 import { saveCsv } from "../table/files.ts";
 import { BigTable } from "../table/table.tsx";
@@ -124,7 +124,7 @@ function Setup({ K, n }: { K: App; n: Need }) {
                     key={X.searches.indexOf(s)}
                     startContent={<Icon name={s.ic || "search"} />}
                     label={P.nameOf(s)}
-                    description={[s.sched, plus(mine, "person", "people")].filter(Boolean).join(" · ")}
+                    description={[schedSaid(s), plus(mine, "person", "people")].filter(Boolean).join(" · ")}
                     endContent={fresh ? <Badge variant="info" label={`${fresh} new`} /> : <Badge label={st.t} />}
                   />
                 );

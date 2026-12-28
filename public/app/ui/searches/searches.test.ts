@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { shared } from "../shared.ts";
 import { start } from "../words.ts";
 import { dayAhead } from "../need-dates.ts";
+import { searchOK } from "../data.ts";
 import { priceOf } from "./cost.ts";
 import { editCrit } from "./edit.ts";
 import { addMsg } from "./need-add.ts";
-import { nextOfNeed, nextRuns, readSched, schedText, withRep } from "./schedule.ts";
+import { nextOfNeed, nextRuns, readSched, schedSaid, schedText, withRep } from "./schedule.ts";
 
 start(); /* the sending hours, whose zone the runs are read in */
 /* the few parts of a page's object that a test needs */
@@ -22,6 +23,19 @@ test("a schedule reads back from its own words", () => {
   ])
     assert.deepEqual(readSched(schedText(f)), f, schedText(f));
   assert.equal(readSched("soon"), null, "words that name no time to run at");
+});
+
+test("a search says its schedule from the schedule, not from words kept before it ran", () => {
+  const f = { rep: "once", n: 1, date: "2026-12-02", at: "07:00" };
+  assert.equal(schedSaid(part({ sched: "Tomorrow 07:00, once", f })), "Once, 2 December");
+  assert.equal(schedSaid(part({ sched: "Weekly Monday 09:00" })), "Weekly Monday 09:00", "one kept with words only");
+});
+
+test("a search that ran shows its people, also when it was made before its criteria were confirmed with the need", () => {
+  const at = "2026-12-02T06:00:00.000Z";
+  assert.equal(searchOK(part({ at, run: { id: "run-invented" } }))?.at, at);
+  assert.equal(searchOK(part({ at })), null, "one that never ran waits for the person");
+  assert.equal(searchOK(part({ at, ok: null, run: { id: "run-invented" } })), null);
 });
 
 test("another way to repeat brings what it needs, and drops the days that window does not show", () => {

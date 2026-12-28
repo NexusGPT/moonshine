@@ -17,8 +17,8 @@ import { many } from "../need/parts.tsx";
 import { APPBRAND, APPSENDING, APPSERVICE } from "../words.ts";
 import { notReady } from "../not-connected.ts";
 import { askedOf } from "../search-asked.ts";
+import { O01RUNMAX } from "../screen-search-read.ts";
 import { priceOf } from "../searches/cost.ts";
-import { RUN_MAX } from "../searches/run.ts";
 import { onClock } from "../searches/schedule.ts";
 import { PSV, psVendor } from "../searches/why.ts";
 import { N, recount } from "./counts.ts";
@@ -267,7 +267,22 @@ function Price() {
   return (
     <section data-s-price="">
       <Title>What it can cost</Title>
-      <p>{waits ? "The cost shows when the people search answers." : priceOf(N.busy ? null : N.people, RUN_MAX)}</p>
+      <Row label="Take at most">
+        <NumberInput
+          size="sm"
+          width={96}
+          label="The most people one run takes"
+          isLabelHidden
+          isIntegerOnly
+          min={1}
+          max={O01RUNMAX}
+          value={S.most}
+          onChange={n => set({ most: Math.min(O01RUNMAX, Math.max(1, Math.round(n ?? 1))) })}
+          data-s-most=""
+        />
+        <span>people a run</span>
+      </Row>
+      <p>{waits ? "The cost shows when the people search answers." : priceOf(N.busy ? null : N.people, S.most)}</p>
       {S.rep ? <small>Each repeat takes only new people, and never more than that.</small> : null}
     </section>
   );

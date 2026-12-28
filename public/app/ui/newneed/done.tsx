@@ -35,7 +35,6 @@ function runNow(K: App, X: Needs) {
   const s = made(X),
     at = S.madeAt;
   if (!s || at == null) return K.toast("The first search was not found");
-  if (!X.searchOK(s)) X.confirmSearch(s, X.needs[s.need ?? -1]);
   O01SRGO(at);
   K.go("o01-searches", `s=${at}`);
   K.setState("one");

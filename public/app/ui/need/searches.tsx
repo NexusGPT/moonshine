@@ -20,6 +20,7 @@ import { run as runWay } from "../search/run.ts";
 import { readText } from "../search/service.ts";
 import { M, setDraft } from "../search/state.ts";
 import { WayWindow } from "../search/ways.tsx";
+import { schedSaid } from "../searches/schedule.ts";
 import { APPSERVICE } from "../words.ts";
 import { Pill } from "../table/cells.tsx";
 import { isReal } from "./facts.ts";
@@ -165,7 +166,7 @@ function Lines({ K, n }: PartOf) {
               data-s-sline={j}
               startContent={<Icon name={s.ic || "search"} size={16} />}
               label={P.nameOf(s)}
-              description={s.sched}
+              description={schedSaid(s)}
               onClick={() => O01NSX.open(X.searches.indexOf(s))}
               endContent={
                 <span className="nd-line">
