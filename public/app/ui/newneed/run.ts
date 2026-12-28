@@ -6,6 +6,7 @@ import { APP } from "../../_kit/app.ts";
 import { O01X } from "../data.ts";
 import { notReady } from "../not-connected.ts";
 import { O01NEEDADD } from "../screen-searches.ts";
+import { keepOnce } from "../searches/need-add.ts";
 import { pdlPerson } from "../searches/person.ts";
 import { AppStore } from "../store.ts";
 import { APPSERVICE } from "../words.ts";
@@ -142,35 +143,10 @@ export async function readRun(K: App) {
   again();
 }
 
-/** a person the page holds already is that person; anyone else is kept as a found record */
+/** a person the page holds already is that person; anyone else is kept as a found record, the same one the Searches page keeps */
 async function person(K: App, X: Needs, p: ServicePerson, search: string): Promise<Person | null> {
   if (p?.id == null) return null;
-  const id = String(p.id),
-    had = K.P.find(q => String(q.id) === id || (p.source === "sample" && q.roster === id));
-  if (had) return had;
-  const name = p.name || "";
-  return X.keepFound(
-    {
-      id,
-      pdl: true,
-      name,
-      short: name,
-      initials: name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map(w => w[0].toUpperCase())
-        .join(""),
-      headline: p.headline || "",
-      location: p.location || "",
-      current: [p.title, p.company].filter(Boolean).join(" at ") || p.headline || "",
-      skills: p.skills ?? [],
-      languages: (p.languages ?? []).map(l => ({ name: l })),
-      positions: pdlPerson(p, id).positions,
-      education: p.education ?? []
-    },
-    { search }
-  ).catch(() => null);
+  return keepOnce(K, X, pdlPerson(p, String(p.id)), { search }).catch(() => null);
 }
 
 /** "the sample people search", "the people search": what the run went to, in the words of the screens */

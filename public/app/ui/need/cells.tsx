@@ -252,7 +252,7 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
       const s = P.sourceOf(p);
       return (
         <span className="ms-ic" title={P.nameOf(s)}>
-          <Icon name={s.ic} />
+          <Icon name={s.ic || "search"} />
           <span>{P.nameOf(s)}</span>
         </span>
       );

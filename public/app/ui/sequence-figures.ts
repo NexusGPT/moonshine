@@ -63,7 +63,7 @@ export function nextStep(s: Sequence, r: Run | undefined, zone: string, now: Dat
 }
 
 /** A step that left for real: a dry run, a failure and a step that was already sent elsewhere did not. */
-const left = (x: StepRecord | undefined) => x?.dry === false && !x.failed && !x.already;
+export const left = (x: StepRecord | undefined) => x?.dry === false && !x.failed && !x.already;
 /** How many steps went for real in each of the last weeks of seven days, the newest last. */
 export function sentByWeek(runs: Record<string, Run>, now = Date.now(), weeks = 8): number[] {
   const by: number[] = Array(weeks).fill(0);

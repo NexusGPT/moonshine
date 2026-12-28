@@ -63,11 +63,10 @@ const Sequences: ScreenView = ({ K, state }) => {
   useLayoutEffect(() => {
     top.current?.closest(".scr")?.scrollTo(0, 0);
   }, [page]);
-  if (Q.mode === "list" && SEQ.isEmpty(K)) return <First />;
   return (
     <>
       <div ref={top} />
-      {one ? <One K={K} s={one} /> : <Listed K={K} beside={s} />}
+      {one ? <One K={K} s={one} /> : SEQ.isEmpty(K) ? <First /> : <Listed K={K} beside={s} />}
       {Q.over === "new" ? <NewSequence K={K} /> : null}
       {Q.over === "add" && one ? <AddPeople K={K} s={one} /> : null}
       {Q.over === "preview" && one ? <Preview K={K} s={one} /> : null}

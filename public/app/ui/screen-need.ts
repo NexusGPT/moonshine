@@ -89,10 +89,10 @@ import { O01FIG } from "./screen-dash.ts";
 import { APP } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
-import { reached, stageStep, withReply } from "./step-days.ts";
+import { reached, stageStep } from "./step-days.ts";
 import { addedOf, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
 import { removedHere } from "./people/members.ts";
-import { repliedAt } from "./replies-waiting.ts";
+import { stepSince } from "./replies-waiting.ts";
 import { dayFull, daysLeft, lastRunAt } from "./need-dates.ts";
 import { clockSaid, timeWords } from "./searches/schedule.ts";
 import { fromCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
@@ -843,12 +843,12 @@ function build() {
     if (a && typeof a === "object" && a.s != null && !isNaN(+a.s)) return Math.max(0, Math.min(5, +a.s));
     return stageStep(K, p);
   };
-  /* the step they stand at: the stored one, moved up by a reply that came after it */
+  /* the step they stand at: the stored one, moved up by a message of a sequence of the need, and by a reply, that came after it */
   const stepN = (K: App, n: Need, p: Person, key?: string) => {
     if (!p) return 0;
     const step = storedStep(K, n, p, key);
     if (step > 2 || (OFF && Q.mem["o01st:" + K.idx(p)] != null)) return step;
-    return withReply(step, p.o01on?.[key ?? keyN(n)]?.[step], repliedAt(K, K.idx(p), n.i));
+    return stepSince(K, p, n.i, step, p.o01on?.[key ?? keyN(n)]?.[step]);
   };
   /* New: a person still at the first step whom the last run of a search of need n found (its add carries that run), or a found person whose
      record names a search of this need with no run and no list of its own, as the Searches screen counts it (searches/model.ts) */
@@ -2236,12 +2236,12 @@ function build() {
       c = saved ? counts(n) : at(L),
       cb = at(crm),
       cl = c.map((v, i) => v - cb[i]),
-      /* in real mode the first figure is what the searches found: each one's own last count */
+      /* in real mode the first figure is everyone the need got, each of them once: two searches can find the same person, and a skip takes nobody off */
       ran = REAL() ? searchesOf(X, n).filter(s => s.run && typeof s.run === "object" && foundOfS(s) > 0) : [],
-      found = ran.reduce((a, s) => a + foundOfS(s), 0),
+      found = ran.length ? members(K, n).length : 0,
       time = (s: Search) => Date.parse(s.at || "") || 0,
       newest = [...ran].sort((a, b) => time(b) - time(a))[0];
-    if (found) c[0] = cl[0] = found;
+    if (found) [c[0], cl[0]] = [found, found - cb[0]];
     return { saved, c, cl, cb, found, by: ran.length, newest };
   }
   const setUrlTab = (t: string) => {

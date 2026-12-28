@@ -30,6 +30,7 @@ import { APPSERVICE, APPWORDS } from "./words.ts";
 import { TEAM } from "../_kit/team.ts";
 import { O01LOGOS } from "./logos/index.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
+import { foundFields } from "./found-fields.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { APP } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
@@ -1775,35 +1776,6 @@ export function start() {
         });
       }
     }
-    const FK: (keyof Person)[] = [
-      "name",
-      "short",
-      "initials",
-      "headline",
-      "current",
-      "location",
-      "linkedin",
-      "years_total",
-      "positions",
-      "languages",
-      "skills",
-      "summary",
-      "education",
-      "certifications",
-      "contact",
-      "firstName",
-      "lastName",
-      "place",
-      "company",
-      "open_to_work",
-      "interests",
-      "jobLastVerified",
-      "cm",
-      "ct",
-      "vendor",
-      "runId",
-      "lite"
-    ]; /* renidly-info (B5, B6): the source "renidly", the run that found the person (its "Get full info" asks that run), and lite (record not read) */
     const mkFound = (id: string, r: FoundRecord, marks?: Partial<Person>) => {
       const q = {
         ...JSON.parse(JSON.stringify(r.person || {})),
@@ -1997,10 +1969,15 @@ export function start() {
       id = String(id);
       const r = FOUND && FOUND[id];
       if (!r || !r.person || !c || typeof c !== "object") return Promise.resolve(false);
-      const r2 = {
-          ...r,
-          person: { ...r.person, contact: { ...(r.person.contact || {}), ...JSON.parse(JSON.stringify(c)) } }
-        },
+      const contact = { ...(r.person.contact || {}), ...JSON.parse(JSON.stringify(c)) },
+        saved = refile(id, { ...r, person: { ...r.person, contact } }),
+        q = K.P.find(x => x?.xf && String(x.id) === id);
+      if (q) q.contact = JSON.parse(JSON.stringify(contact));
+      return saved;
+    };
+    const refile = (id: string, r2: FoundRecord) => {
+      if (!FOUND) return Promise.resolve(false);
+      const r = FOUND[id],
         len = JSON.stringify({ [id]: r2 }).length;
       let k: "old" | number | null | undefined = FWHERE.get(id);
       if (
@@ -2027,8 +2004,6 @@ export function start() {
       FDOCS[k][id] = r2;
       FOUND[id] = r2;
       FWHERE.set(id, k);
-      const q = K.P.find(x => x && x.xf && String(x.id) === id);
-      if (q) q.contact = JSON.parse(JSON.stringify(r2.person.contact));
       return saveTold("x.found." + k);
     };
     X.foundDocs = () =>
@@ -2037,8 +2012,16 @@ export function start() {
     X.keepFound = (p, o) => {
       if (!REAL || !FOUND || !p || !p.id) return Promise.resolve(null);
       const id = String(p.id),
-        had = K.P.find(x => x && x.xf && String(x.id) === id);
-      if (had) return Promise.resolve(had);
+        i = K.P.findIndex(x => x?.xf && String(x.id) === id),
+        r0 = FOUND[id];
+      /* one kept without a profile address, so nothing could be sent to them, that a search read again with it */
+      if (i >= 0 && r0?.person && !r0.person.linkedin && p.linkedin) {
+        const { contact } = r0.person,
+          r = { ...r0, person: { ...r0.person, ...foundFields(p), ...(contact ? { contact } : {}) } };
+        K.P[i] = mkFound(id, r, K.P[i]);
+        return refile(id, r).then(() => K.P.find(x => x?.xf && String(x.id) === id) ?? null);
+      }
+      if (i >= 0) return Promise.resolve(K.P[i]);
       /* run-chips job 3 (found-marks r4 cause-paths.md, paths 1 and 2): the people list is read again AT the push, not only at the call's start: a line
        of this id pushed meanwhile (two adds that overlapped the record's save), or an older People Data Labs line of it (pdl, no xf; the load leaves
        it too, see above), is the person: no second line of one id */
@@ -2069,12 +2052,8 @@ export function start() {
       };
       if (FOUND[id]) return Promise.resolve(show());
       o = o || {};
-      const person: Partial<Person> = {};
-      FK.forEach(k => {
-        if (p[k] !== undefined) Object.assign(person, { [k]: JSON.parse(JSON.stringify(p[k])) });
-      });
       const r: FoundRecord = {
-        person,
+        person: foundFields(p),
         search: o.search || null,
         at: new Date().toISOString(),
         by: (O01ME && O01ME.name) || null

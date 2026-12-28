@@ -18,11 +18,11 @@ export function stageStep(K: App, p: Person) {
   return s === KEY.replied ? 3 : s === KEY.contacted ? 2 : s === "Kept" ? 1 : 0;
 }
 
-/** The step a person stands at once their replies are counted: a reply brings them to Replied (3), unless their step was set by hand
-    after it. repliedAt: the time of their last reply, NaN when none was stored, undefined when they never replied. */
-export function withReply(step: number, setOn: string | undefined, repliedAt: number | undefined) {
-  if (repliedAt === undefined || (setOn && !(repliedAt > Date.parse(setOn)))) return step;
-  return Math.max(step, 3);
+/** The step a person stands at once what happened is counted: a message that went brings them to Contacted (2), a reply to Replied (3),
+    unless their step was set by hand after it. at: when it happened, NaN when no time was stored, undefined when it never did. */
+export function raised(step: number, to: 2 | 3, setOn: string | undefined, at: number | undefined) {
+  if (at === undefined || (setOn && !(at > Date.parse(setOn)))) return step;
+  return Math.max(step, to);
 }
 
 /** The day a person was first selected for a need, or moved further at once; a person put in as selected before the days were kept has

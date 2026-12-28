@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { assignmentsOf } from "../../scripts/lib/source-text.ts";
 import { untypedText, withImports } from "../../scripts/lib/module-as-script.ts";
+import { foundFields } from "../../public/app/ui/found-fields.ts";
 const here = path.dirname(fileURLToPath(import.meta.url)),
   F = process.argv[2] || path.join(here, "../../public/app/ui/data.ts");
 const src = untypedText(F);
@@ -51,7 +52,7 @@ async function keep(people, aside, found, adds) {
     mkFound: (id, r, marks) => ({ ...(marks || {}), id, xf: 1, pdl: true, name: r && r.person ? r.person.name : "?" }),
     saveTold: () => new Promise(res => setTimeout(() => res(true), 20)),
     ST: { set: (k, v) => v, save() {} },
-    window: {},
+    window: { foundFields },
     JSON,
     Object,
     String,

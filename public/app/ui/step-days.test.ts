@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Person } from "../../../src/screen-types.ts";
-import { interviewedThisWeek, reached, selectedOn, withReply } from "./step-days.ts";
+import { interviewedThisWeek, raised, reached, selectedOn } from "./step-days.ts";
 
 const day = (d: number) => new Date(Date.UTC(2026, 11, d));
 const iso = (d: number) => day(d).toISOString();
@@ -39,13 +39,15 @@ test("a person counts as selected on the day they were, not on the day a search 
 
 test("a reply moves a person up to Replied, unless their step was set by hand after it", () => {
   const at = day(5).getTime();
-  assert.equal(withReply(0, undefined, undefined), 0, "no reply: nothing moves");
-  assert.equal(withReply(0, undefined, at), 3);
-  assert.equal(withReply(2, iso(4), at), 3, "contacted, then they replied");
-  assert.equal(withReply(1, iso(6), at), 1, "put back to Selected after the reply: it stays");
-  assert.equal(withReply(4, iso(4), at), 4, "a reply never moves anyone back");
-  assert.equal(withReply(0, undefined, Number.NaN), 3, "a reply with no time still counts");
-  assert.equal(withReply(1, iso(6), Number.NaN), 1, "a step set by hand wins over a reply with no time");
+  assert.equal(raised(0, 3, undefined, undefined), 0, "no reply: nothing moves");
+  assert.equal(raised(0, 3, undefined, at), 3);
+  assert.equal(raised(2, 3, iso(4), at), 3, "contacted, then they replied");
+  assert.equal(raised(1, 3, iso(6), at), 1, "put back to Selected after the reply: it stays");
+  assert.equal(raised(4, 3, iso(4), at), 4, "a reply never moves anyone back");
+  assert.equal(raised(0, 3, undefined, Number.NaN), 3, "a reply with no time still counts");
+  assert.equal(raised(1, 3, iso(6), Number.NaN), 1, "a step set by hand wins over a reply with no time");
+  assert.equal(raised(1, 2, iso(4), at), 2, "a message went to a selected person");
+  assert.equal(raised(3, 2, undefined, at), 3, "a message never moves anyone back");
 });
 
 test("the interviews of a week are those that came since its Monday, for that need", () => {

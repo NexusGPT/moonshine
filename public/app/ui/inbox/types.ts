@@ -51,6 +51,8 @@ export type Thread = {
   real?: boolean;
   /** read from the app's database, where the messaging connection writes */
   srv?: boolean;
+  /** its person's id, of one the app's database holds */
+  who?: string;
   /** on an account of the reader */
   mine?: boolean;
   /** started here, nothing written yet */
@@ -173,7 +175,7 @@ export type InboxLine = {
   id: string;
   /** the person, a place in K.P */
   p: number;
-  messages: Message[];
+  messages: (Message & { need: number | null })[];
   name: string;
   need: number | null;
   /** the person wrote first, to apply */
