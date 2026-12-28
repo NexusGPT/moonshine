@@ -90,7 +90,7 @@ import { APP } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, whoOf } from "./need-people.ts";
+import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, searchIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { stepSince } from "./replies-waiting.ts";
@@ -2145,31 +2145,26 @@ function build() {
   };
   /* A search line counts the people of the need's own list, the list the People tab, the six counters and the side bar count:
      a stored figure of the search (s.found, s.fresh) is never shown as people, so a search whose people are not in this mode's list says 0 people. */
-  const srcOfP = (K: App, X: Needs, p: Person) =>
+  const srcOfP = (K: App, X: Needs, p: Person, n = X.open) =>
     REAL()
       ? p.src === "crm" || p.bo
         ? { name: "CRM", ic: "database" }
-        : X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
+        : searchIn(n, p, X.searches) ||
+          X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
       : X.searches[(rankOf(K).pos.get(p) || 0) % 3 === 1 ? 1 : 0];
   function SN(s: Search | { name: string; ic: string }): string;
   function SN(s: null | undefined): null | undefined;
   function SN(s: Search | { name: string; ic: string } | null | undefined) {
     return O01SNAME ? O01SNAME(s) : s && s.name;
   } /* the name a stored search shows (data.ts O01SNAME) */
-  const srcIs = (nm: string, s: Search) => nm === s.name || (nm === "CRM" && s.name === "CRM");
-  const peopleOfSearch = (K: App, X: Needs, s: Search) =>
-    s ? ranked(K).filter((p: Person) => srcIs(srcOfP(K, X, p).name, s)).length : 0;
-  /* r12: the same count for a need that is not open (its list of people, the sample's every-third-person-in-CRM in list order), and the two for
-     New search's list "Searches of this need" (screen.ts): O01NEEDSRCH.of(n), .people(n, s) */
-  /* lane need-people (M2): the people of a need that is not open come from the one function (by identity, the added ones and removals read), the same list as its People tab */
-  const peopleOfSearchN = (K: App, X: Needs, n: Need, s: Search) => {
-    if (!s || !n) return 0;
-    if (n === X.open) return peopleOfSearch(K, X, s);
-    const NP = needPeople(K, n);
-    const L = REAL() ? NP.people : NP.all;
-    return REAL()
-      ? L.filter((p: Person) => srcIs(srcOfP(K, X, p).name, s)).length
-      : L.filter((p: Person, j: number) => X.searches[j % 3 === 1 ? 1 : 0] === s).length;
+  /** how many people of a need a search brought: the list its People tab shows, for one that is not open too (New search asks it through O01NEEDSRCH) */
+  const peopleOfSearch = (K: App, X: Needs, s: Search, n = X.open) => {
+    const list = n === X.open ? null : needPeople(K, n);
+    if (list && !REAL()) return list.all.filter((_, j) => X.searches[j % 3 === 1 ? 1 : 0] === s).length;
+    return (list?.people ?? ranked(K)).filter((p: Person) => {
+      const from = srcOfP(K, X, p, n);
+      return from === s || (from.name === "CRM" && s.name === "CRM");
+    }).length;
   };
   O01NEEDSRCH = {
     of: (n: Need) => {
@@ -2178,7 +2173,7 @@ function build() {
     },
     people: (n: Need, s: Search) => {
       const K = APP;
-      return K ? peopleOfSearchN(K, data(K), n, s) : 0;
+      return K && n && s ? peopleOfSearch(K, data(K), s, n) : 0;
     }
   };
   /** no person and no search yet */

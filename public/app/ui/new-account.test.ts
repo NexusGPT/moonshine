@@ -403,6 +403,28 @@ test("a search run twice keeps the people of both runs after a reload, and only 
   assert.deepEqual([names("skipped"), names("review")], [[], ["second", "third"]], "selected, so no longer skipped");
 });
 
+test("two searches of one name each count the people they brought, in the need that is open and in another", async () => {
+  const { O01NEEDSRCH } = await import("./screen-need.ts"),
+    X = data(APP),
+    n = X.needs[3],
+    one = X.searches.find(s => s.name === "Bridge planner"),
+    two = JSON.parse(JSON.stringify({ ...one, run: { id: "run-twin", status: "done", taken: 1, total: 1 } })),
+    last = n.added?.at(-1);
+  assert.ok(one && last);
+  X.searches.push(two);
+  Object.assign(last, { sx: X.searches.length - 1, run: "run-twin", search: "Bridge planner" });
+  for (const p of APP.P) if (["first", "second", "third"].includes(String(p.id))) p.search = "Bridge planner";
+  const counts = () => [one, two].map(s => O01NEEDSRCH.people(n, s));
+  X.open = n;
+  assert.deepEqual(counts(), [2, 1]);
+  X.open = X.needs[2];
+  assert.deepEqual(counts(), [2, 1]);
+  // a draft taken out of the list moved another search to that place: the name says who found them
+  X.searches.splice(X.searches.length - 1, 0, { ...two, name: "Other", run: undefined });
+  Object.assign(last, { run: undefined });
+  assert.deepEqual(counts(), [3, 0]);
+});
+
 test("a later search of a need, its criteria picked by hand, still asks for all of what the job text asked for", async () => {
   const { S } = await import("./newneed/state.ts"),
     { create } = await import("./newneed/create.ts"),

@@ -1,5 +1,5 @@
 /* Who is in a need, by the identities it stores: "bo:" + the CRM's id of a person, else "id:" + their own id. A place in the list of people counts in the sample only, where that list never changes. */
-import type { Need, NeedAdded, Person } from "../../../src/screen-types.ts";
+import type { Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
 import type { Col } from "./table/model.ts";
 import { APPSERVICE } from "./words.ts";
 
@@ -24,21 +24,32 @@ export function addedOf(n: Pick<Need, "added">, p: Known) {
 }
 
 type Fit = NonNullable<NeedAdded["fit"]>;
-const FITS = new WeakMap<object, { n: number; at: Map<string, Fit> }>();
-/** what the people search said of a person when it found them for this need: a table asks it of every line, so a need's list is read once */
-export function fitIn(n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined {
+const MARKS = new WeakMap<object, { n: number; at: Map<string, NeedAdded> }>();
+/** what a need keeps of a person it was given: a table asks it of every line, so a need's list is read once */
+function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): NeedAdded | undefined {
   const added = n?.added;
   if (!Array.isArray(added)) return;
-  let kept = FITS.get(added);
+  let kept = MARKS.get(added);
   if (kept?.n !== added.length) {
     kept = { n: added.length, at: new Map() };
-    for (const a of added) if (a && typeof a === "object" && a.fit) kept.at.set(String(nameIn(a)), a.fit);
-    FITS.set(added, kept);
+    for (const a of added) if (a && typeof a === "object") kept.at.set(String(nameIn(a)), a);
+    MARKS.set(added, kept);
   }
   for (const as of [...storedAs(p), p.id]) {
-    const fit = kept.at.get(String(as));
-    if (fit) return fit;
+    const mark = kept.at.get(String(as));
+    if (mark) return mark;
   }
+}
+/** what the people search said of a person when it found them for this need */
+export const fitIn = (n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined => markIn(n, p)?.fit;
+/** The search that found a person for this need: two may share a name, so the one at the place kept with them, while it still has that name
+    or that run (a draft taken out of the list moves the ones after it). */
+export function searchIn(n: Pick<Need, "added"> | null | undefined, p: Known, searches: Search[]) {
+  const m = markIn(n, p),
+    s = searches[m?.sx ?? -1];
+  return m && s && (s.name === m.search || (m.run && [s.run?.id, ...(s.run?.prev ?? [])].includes(m.run)))
+    ? s
+    : undefined;
 }
 /** the higher score of the people search first, and who has none last */
 export const byFit = (n: Pick<Need, "added">, a: Known, b: Known) =>
