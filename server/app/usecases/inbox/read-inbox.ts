@@ -38,7 +38,8 @@ with ${VISIBLE_THREADS},
              'source', coalesce(vt.source_kind, 'reply'), 'status', vt.status, 'owner', ${takerJson("ob")},
              'ownedByMe', vt.owner_member_id = $1, 'connectionId', vt.connection_id, 'product', vt.product,
              'lastMessage', case when l.thread_id is null then null else json_build_object('text', l.text, 'at', ${iso("l.at")},
-               'direction', l.direction, 'sendMode', l.send_mode, 'undelivered', ${undeliveredJson("l.id")}) end,
+               'direction', l.direction, 'sendMode', l.send_mode,
+               'author', case when l.direction = 'out' then ${takerJson("ab")} end, 'undelivered', ${undeliveredJson("l.id")}) end,
              'meaning', case when l.direction = 'in' then (select k.value ->> 'meaning' from app_state k where k.key = '${SERVICE_THREAD}' || vt.id) end,
              'waiting', coalesce(vt.status = 'open' and l.direction = 'in', false), 'contact', ${contactJson},
              'noMatchYet', not exists (select 1 from pipeline_entry pe where pe.person_id = vt.person_id),
@@ -46,6 +47,7 @@ with ${VISIBLE_THREADS},
              'sample', vt.sample) as item
       from vt join person p on p.id = vt.person_id left join tstat s on s.id = vt.id
       left join tlast l on l.thread_id = vt.id left join member ob on ob.id = vt.owner_member_id
+      left join member ab on ab.id = vt.account_member_id
     union all
     select a.arrived_at, a.source, false, ${applicationJson(true)}
       from application a join person p on p.id = a.person_id left join member tb on tb.id = a.taken ->> 'by')

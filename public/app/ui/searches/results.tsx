@@ -401,9 +401,11 @@ function Foot({ K, S }: { K: App; S: SearchRec }) {
       ) : from ? (
         <>
           <small data-tip={from.tip}>{from.text}</small>
-          <small>
-            {S.people.length} of {Math.max(S.pool || 0, S.people.length)} evaluated
-          </small>
+          {(S.pool || 0) > S.people.length ? (
+            <small>
+              {S.people.length} of {S.pool} listed
+            </small>
+          ) : null}
         </>
       ) : (
         <Miss K={K} S={S} over={false} />

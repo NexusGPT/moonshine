@@ -76,12 +76,12 @@ export type LastMessage = {
   sendMode?: string | null;
   /** what the messaging service said later of one that did not go */
   undelivered?: { state: string; reason: string | null } | null;
+  /** the member whose account sent it */
+  author?: { memberId: string } | null;
 };
 export type ServerMessage = LastMessage & {
   /** on the reader's own account */
   mine?: boolean;
-  /** the member whose account sent it */
-  author?: { memberId: string } | null;
 };
 /** a conversation of GET /api/screens/inbox */
 export type ServerThread = {
@@ -119,7 +119,7 @@ export type Entry = {
   ch?: string;
   msgs?: StoredMsg[];
   application?: { file?: string[]; via?: string } | null;
-  /** the person's last message when it was answered or done: a later one waits on an answer again */
+  /** the person's last message when it was answered, done or archived: a later one waits on an answer again */
   since?: number;
 };
 export type InboxDoc = { c: { [id: string]: Entry }; made?: Made[] };

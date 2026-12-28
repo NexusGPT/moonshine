@@ -5,13 +5,14 @@
    (POST /api/actions/reply-message). */
 import type { App, Needs, Person, Screen } from "../../../src/screen-types.ts";
 import type { Team, Who } from "./inbox-team.ts";
-import type { Entry, Fit, InboxDoc, InboxLine, Made, Reply, ServerThread, State, Thread } from "./inbox/types.ts";
+import type { Entry, Fit, InboxDoc, InboxLine, Made, Reply, State, Thread } from "./inbox/types.ts";
 import { colleagues, firstName, nameIn } from "./inbox-team.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { channels } from "./inbox/channels.ts";
 import { dayOf, meansOf, sayings } from "./inbox/said.ts";
-import { postHand, postReply, readMessages, readThreads } from "./inbox/server.ts";
+import { serverThreads } from "./inbox/received.ts";
+import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
@@ -123,23 +124,7 @@ function model() {
         : [];
     return TH;
   };
-  /* the signed-in member's conversations in the app's database (GET /api/screens/inbox): asked once a page, then the list is made again */
-  const SRV: { items: ServerThread[]; state: "" | "wait" | "ok" | "fail" } = { items: [], state: "" };
-  const received = () => {
-    if (SRV.state || typeof fetch !== "function") return SRV.items;
-    SRV.state = "wait";
-    readThreads()
-      .then(items => {
-        SRV.items = items;
-        SRV.state = "ok";
-      })
-      .catch(e => {
-        SRV.state = "fail";
-        console.info(`[app inbox] the conversations of the app: ${say(e)}`);
-      })
-      .then(() => relist());
-    return SRV.items;
-  };
+  const { SRV, received, readOn } = serverThreads(() => relist());
   const relist = (again = redraw) => {
     TH = null;
     DD = null;
@@ -183,8 +168,8 @@ function model() {
     if (!DD) throw new Error("the Inbox document is read before a thread is");
     const c = (DD.c[t.id] ??= entryOf(t, null)),
       since = t.since || 0;
-    if (c.since != null && c.status !== "waiting" && since > c.since) {
-      Object.assign(c, { since, unread: true, status: "waiting" });
+    if (c.since != null && (c.status !== "waiting" || c.archived) && since > c.since) {
+      Object.assign(c, { since, unread: true, status: "waiting", archived: false });
       Q.done.delete(t.id);
     }
     return c;
@@ -626,7 +611,13 @@ function model() {
   const archive = (K: App, t: Thread) => {
     const was = !!C(t).archived;
     if (was && archived().length === 1) Q.turn = "all";
-    change(K, t, { archived: !was }, was ? "back in the inbox." : "archived.", true);
+    change(
+      K,
+      t,
+      { archived: !was, since: t.since || 0 },
+      was ? "back in the inbox." : "archived, until they write again.",
+      true
+    );
   };
   const reopen = (K: App, t: Thread) => {
     Q.done.delete(t.id);
@@ -858,6 +849,7 @@ function model() {
     isEmpty: (K: App) => !all(K).length,
     /** "wait" while the app's own conversations are read, "fail" when that read did not answer */
     reading: () => SRV.state,
+    readOn,
     readAgain: (K: App) => {
       SRV.state = "";
       relist(() => K.redraw());

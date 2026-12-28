@@ -66,6 +66,8 @@ const lastMessageSchema = z
     at: isoTimeSchema,
     direction: z.enum(["in", "out"]),
     sendMode: sendModeSchema.nullable(),
+    /** The member whose account sent it, null for one that came in. */
+    author: inboxTakerSchema.nullable(),
     undelivered: undeliveredSchema
   })
   .strict();

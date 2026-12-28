@@ -374,7 +374,7 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.getByRole("button", { name: /Run the search/ }).click();
     /* the two planted above stand under ids the page never writes, so only they are found again */
     const planted = [FOUND.id, ADDED.id];
-    await expect(page.locator("#view"), msg).toContainText(`${planted.length} kept`);
+    await expect(page.locator("#view"), msg).toContainText(`${planted.length} new`);
     const { body } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
       heldIds = [...PAGE.results, ...recorded("search-more.json").results].map((r: { id: string }) => r.id);
     expect(body, msg).toMatchObject({ exclude_person_ids: heldIds.filter(id => !planted.includes(id)) });

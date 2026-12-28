@@ -11,11 +11,22 @@ import { R, RUNS, data, nameOf, pid } from "./base.ts";
 import { model } from "./model.ts";
 import { openSchedule, openSearch, pause, restoreAll, runNow } from "./moves.ts";
 import { Ring } from "./marks.tsx";
-import { type Row, figures, isLatest, lastRuns, looksFor, newPeople, ofOthers, rows, stateOf } from "./overview.ts";
-import { DAY, UNIT, clockSaid, nextOf, timeWords } from "./schedule.ts";
+import {
+  type Row,
+  figures,
+  isLatest,
+  lastRuns,
+  looksFor,
+  newPeople,
+  nextOf,
+  ofOthers,
+  rows,
+  stateOf
+} from "./overview.ts";
+import { DAY, UNIT, clockSaid, timeWords } from "./schedule.ts";
 
-export const State = ({ S, i }: { S: SearchRec; i: number }) => {
-  const { label, tone, icon } = stateOf(S, i);
+export const State = ({ K, S, i }: { K: App; S: SearchRec; i: number }) => {
+  const { label, tone, icon } = stateOf(K, S, i);
   return (
     <span data-sr-state="">
       <Pill tone={tone} icon={icon} label={label} />
@@ -77,7 +88,7 @@ function Runs({ S }: { S: SearchRec }) {
 
 function Line({ K, all, S, i }: { K: App; all: Row[] } & Row) {
   const once = S.f.rep === "once",
-    next = nextOf(S.f, S.created || 0),
+    next = nextOf(K, S),
     name = nameOf(S);
   return (
     <tr
@@ -127,7 +138,7 @@ function Line({ K, all, S, i }: { K: App; all: Row[] } & Row) {
         {S.fresh ? <Badge variant="info" label={`${S.fresh} new`} /> : <span className="z">None new</span>}
       </td>
       <td className="srs-t">
-        <State S={S} i={i} />
+        <State K={K} S={S} i={i} />
       </td>
       <td className="r srs-a">
         <Act label="Run now" icon="play" off={R.busy.has(i)} hook={{ "data-sr-runnow": i }} run={() => runNow(K, i)} />

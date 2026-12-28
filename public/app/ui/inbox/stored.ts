@@ -134,7 +134,8 @@ function received(K: App, it: ServerThread, me: Who): Thread | null {
       ...noteOf(m)
     })),
     msgs: Msg[] = [];
-  if (!said.length && lm) said.push({ by: theirs ? "them" : (own ?? 0), at: hhmm(ms), ms, t: lm.text, ...noteOf(lm) });
+  const by = it.mine ? me : (lm?.author?.memberId ?? 0);
+  if (!said.length && lm) said.push({ by: theirs ? "them" : by, at: hhmm(ms), ms, t: lm.text, ...noteOf(lm) });
   let day = "";
   for (const m of [...said, ...since]) {
     if (dayLabel(m.ms) !== day) msgs.push({ day: dayLabel(m.ms) });

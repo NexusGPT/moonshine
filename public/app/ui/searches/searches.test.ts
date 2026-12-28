@@ -51,6 +51,7 @@ test("a paused, an archived and an unfinished search have no next run", () => {
     "None"
   );
   assert.notEqual(nextOfNeed([part({ f })], null), "None");
+  assert.equal(nextOfNeed([part({ f })], null, part({ state: "paused" })), "None", "nor any of a paused need");
 });
 
 test("a search booked once for a day has that as its next run, and none once it is past", () => {

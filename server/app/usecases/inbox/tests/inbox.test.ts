@@ -198,6 +198,11 @@ describe("api-inbox", () => {
       { record: "thread", id: "thr-zz-hand", field: "ownerMemberId", before: LENA, after: RUBEN }
     ]);
     assert.equal((await seen(RUBEN)).ownedByMe, true);
+    const at = "2026-12-02T09:00:00Z";
+    await addMessage(s.db, {
+      ...{ id: "m-zz-hand", threadId: "thr-zz-hand", connectionId: LENA_MAIL, direction: "out", at }
+    });
+    assert.equal((await seen(RUBEN)).lastMessage.author.memberId, LENA, "sent from Lena's account");
     assert.deepEqual([(await seen(LENA)).ownedByMe, (await seen(LENA)).owner.memberId], [false, RUBEN]);
     assert.equal((await hand(RUBEN, LENA)).status, 200, "and back");
     assert.equal(await seen(RUBEN), undefined);

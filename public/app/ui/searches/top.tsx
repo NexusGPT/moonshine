@@ -9,7 +9,8 @@ import { Head } from "../../_kit/react/page.tsx";
 import { APPSERVICE } from "../words.ts";
 import { R, again, nameOf } from "./base.ts";
 import { rename } from "./moves.ts";
-import { clockSaid, nextOf, timeWords } from "./schedule.ts";
+import { nextOf } from "./overview.ts";
+import { clockSaid, timeWords } from "./schedule.ts";
 import { simOf } from "./similar-run.ts";
 
 /** where it looks, by the name of the service: a search keeps the people search as "LinkedIn" */
@@ -43,7 +44,7 @@ function similar(K: App, S: SearchRec) {
 function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
   const zone = clockSaid(),
     last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last),
-    next = nextOf(S.f, S.created || 0);
+    next = nextOf(K, S);
   return [
     ...(S.sentence && !S.named
       ? [

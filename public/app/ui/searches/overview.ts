@@ -3,8 +3,8 @@ import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { O01CLOCK } from "../data.ts";
 import { R, RUNS, data, nameOf, pst } from "./base.ts";
 import { model } from "./model.ts";
-import { inNeed, inNeedOf } from "./need-add.ts";
-import { nextOf, nextRun, shortText } from "./schedule.ts";
+import { inNeed, inNeedOf, needOfS } from "./need-add.ts";
+import { needStops, nextRun, shortText } from "./schedule.ts";
 import { ofNeed } from "./visit.ts";
 
 export type Row = { S: SearchRec; i: number };
@@ -22,6 +22,12 @@ export function newPeople(K: App): Person[] {
   if (!M.real) return M.top.filter(M.L[0].isNew);
   return [...new Set(rows(K).flatMap(({ S }) => S.people.filter(p => S.isNew(p))))];
 }
+/** when a search runs again by itself; undefined when it does not, or its need stopped it */
+const nextAt = (K: App, S: SearchRec) => (needStops(needOfS(K, S), S.f) ? undefined : nextRun(S.f, S.created || 0));
+export const nextOf = (K: App, S: SearchRec) => {
+  const t = nextAt(K, S);
+  return t ? shortText(t) : "None";
+};
 export function figures(K: App) {
   const M = model(K),
     all = rows(K),
@@ -32,13 +38,13 @@ export function figures(K: App) {
       crm: M.L[1].people.length,
       fresh: newPeople(K).length,
       put: M.top.filter(p => pst(K, p) >= 1).length,
-      next: first.paused ? "Paused" : nextOf(first.f, first.created || 0),
+      next: first.paused ? "Paused" : nextOf(K, first),
       of: nameOf(first)
     };
   const people = [...new Set(all.flatMap(({ S }) => S.people))],
     times = all
       .filter(({ S }) => !S.paused)
-      .map(({ S }) => nextRun(S.f, S.created || 0))
+      .map(({ S }) => nextAt(K, S))
       .filter(t => t !== undefined)
       .sort((a, b) => a.getTime() - b.getTime());
   return {
@@ -61,7 +67,7 @@ export const looksFor = (S: SearchRec) =>
     .join(" · ");
 
 /** the state of a search as its badge says it */
-export function stateOf(S: SearchRec, i: number): { label: string; tone: string; icon: string } {
+export function stateOf(K: App, S: SearchRec, i: number): { label: string; tone: string; icon: string } {
   if (R.busy.has(i) || (R.run && R.sel === i)) return { label: "Running", tone: "info", icon: "loader-circle" };
   if (S.paused) return { label: "Paused", tone: "mute", icon: "pause" };
   if (S.state === "No result") return { label: "No result", tone: "warn", icon: "circle-alert" };
@@ -69,9 +75,15 @@ export function stateOf(S: SearchRec, i: number): { label: string; tone: string;
   if (S.state === "Failed") return { label: "Failed", tone: "warn", icon: "circle-alert" };
   if (S.state === "Stopped") return { label: "Stopped", tone: "mute", icon: "circle-pause" };
   if (S.state === "Not run yet") return { label: "Not run yet", tone: "mute", icon: "clock" };
-  return S.state === "Running"
-    ? { label: "Running", tone: "good", icon: "loader-circle" }
-    : { label: "Scheduled", tone: "good", icon: "calendar-clock" };
+  if (S.state === "Running") return { label: "Running", tone: "good", icon: "loader-circle" };
+  const stops = needStops(needOfS(K, S), S.f);
+  if (stops) return { label: stops, tone: "mute", icon: "circle-pause" };
+  /* booked for one time that is past */
+  if (S.f.rep === "once" && !nextAt(K, S))
+    return /^not run/i.test(S.last || "Not run")
+      ? { label: "Not run yet", tone: "mute", icon: "clock" }
+      : { label: "Done", tone: "mute", icon: "circle-check" };
+  return { label: "Scheduled", tone: "good", icon: "calendar-clock" };
 }
 
 export type Run = { S: SearchRec; i: number; when: string; n: number };

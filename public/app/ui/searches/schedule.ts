@@ -164,19 +164,29 @@ export function shortText(at: Date) {
     ? `${DAY[wd(t)]} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`
     : `${t.getDate()} ${MONTH[t.getMonth()].slice(0, 3)}`;
 }
-export const nextOf = (f: Sched | null | undefined, made: number) => {
-  const t = f ? nextRun(f, made) : null;
-  return t ? shortText(t) : "None";
-};
+/** Why no search of a need runs by itself, as the server keeps it (needRuns of server/app/schedule/searches.ts); "" when they run. */
+export const needStops = (n: Need | null | undefined, f: Sched) =>
+  !n
+    ? ""
+    : ["closed", "paused", "filled"].includes(n.state)
+      ? `Need ${n.state}`
+      : f.until === "close" && (daysLeft(n.closes, onClock()) ?? 0) < 0
+        ? "Past the closing day"
+        : "";
 /* The schedule of a stored search: its own, else the one its words read as (readSched), else every Monday at 07:00 */
 export const schedOf = (it: Search | null | undefined) =>
   it?.f && typeof it.f === "object" ? it.f : readSched(it?.sched) || { rep: "week", n: 1, days: [0], at: "07:00" };
 /** The next run of the searches of a need, a place in the list of needs (of every search when null): the earliest of those that run
    again, as a line writes it; "None" when none does. The page of the searches and the side bar both read it. */
-export function nextOfNeed(items: Search[], n: number | null) {
+export function nextOfNeed(items: Search[], n: number | null, need?: Need) {
   const ts = items
     .filter(
-      it => !it.paused && !it.archived && it.draft !== true && (n == null || it.need == null || Number(it.need) === n)
+      it =>
+        !it.paused &&
+        !it.archived &&
+        it.draft !== true &&
+        (n == null || it.need == null || Number(it.need) === n) &&
+        !needStops(need, schedOf(it))
     )
     .map(it => nextRun(schedOf(it), Date.parse(it.at || "")))
     .filter(t => t !== undefined)
@@ -185,7 +195,7 @@ export function nextOfNeed(items: Search[], n: number | null) {
 }
 export const needNext = (X: Needs, need: Need) => {
   const i = X.needs.indexOf(need);
-  return nextOfNeed(X.searches, i < 0 ? null : i);
+  return nextOfNeed(X.searches, i < 0 ? null : i, need);
 };
 
 /* ---- a schedule while it is changed in its window ---- */
