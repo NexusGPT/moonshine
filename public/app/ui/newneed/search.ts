@@ -104,7 +104,7 @@ export function readSearchForm(o: RawSearch = {}): NewNeedSearch {
       y && Number.isFinite(Number(y.min))
         ? {
             min: Math.max(0, Number(y.min)),
-            max: Number.isFinite(Number(y.max)) ? Number(y.max) : MOST_YEARS,
+            max: Number(y.max) || MOST_YEARS,
             from: String(y.from ?? "")
           }
         : null,
@@ -187,7 +187,8 @@ export const booleanOf = (s: NewNeedSearch) =>
 export const valuesSaid = (s: NewNeedSearch) => [
   ...s.location.map(x => x.value),
   ...s.languages.map(x => x.value),
-  ...s.keywords.map(groupName)
+  ...s.keywords.map(groupName),
+  ...(s.years ? [`${yearsSaid(s.years)} years`] : [])
 ];
 
 /* ---- one search against another ---- */

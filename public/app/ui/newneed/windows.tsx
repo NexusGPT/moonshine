@@ -13,7 +13,7 @@ import { AiSampleLine } from "../ai-sample-line.ts";
 import { APPBRAND } from "../words.ts";
 import { asText, readSearch, takeSearch } from "./read.ts";
 import { BriefFile } from "./parts.tsx";
-import { booleanOf, readSearchForm, valuesSaid, yearsSaid, MORE } from "./search.ts";
+import { booleanOf, readSearchForm, valuesSaid, MORE } from "./search.ts";
 import { S, set } from "./state.ts";
 
 type Way = "jd" | "similar" | "boolean";
@@ -34,11 +34,7 @@ const use = (label: string, ready: boolean, busy: boolean, onClick: () => void) 
   />
 );
 
-const saidOf = (s: NewNeedSearch) => [
-  ...valuesSaid(s),
-  ...MORE.flatMap(f => s[f.id].map(x => x.value)),
-  ...(s.years ? [`${yearsSaid(s.years)} years`] : [])
-];
+const saidOf = (s: NewNeedSearch) => [...valuesSaid(s), ...MORE.flatMap(f => s[f.id].map(x => x.value))];
 type Got = { for: string; search: NewNeedSearch | null; sample: boolean; failed?: boolean };
 function Prompt({ close }: { close: () => void }) {
   const { pq: text, pbrief: file } = S,
