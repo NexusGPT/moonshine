@@ -127,6 +127,10 @@ export const withdrawInvitationInputSchema = z.object({ memberId: idSchema }).st
     their sessions end at once, their records stay. The last administrator cannot be removed. */
 export const removeMemberInputSchema = z.object({ memberId: idSchema }).strict();
 
+/** POST /api/actions/reset-password (partner, edit-team): a one-time code, answered once, with which a member of the partner's
+    own team chooses a new password on the Welcome page. */
+export const resetPasswordInputSchema = z.object({ memberId: idSchema }).strict();
+
 /** POST /api/actions/change-role (partner, edit-team): a member of the partner's own team becomes a team lead ("partner")
     or a recruiter ("member"). The last team lead of a team keeps the role. */
 export const changeRoleInputSchema = z.object({ memberId: idSchema, role: roleSchema }).strict();
@@ -157,6 +161,13 @@ export const TEAM_LANE_ACTIONS = {
     undoable: false,
     permission: "edit-team",
     input: removeMemberInputSchema
+  },
+  "reset-password": {
+    record: "member",
+    screens: ["team", "member"],
+    undoable: false,
+    permission: "edit-team",
+    input: resetPasswordInputSchema
   },
   "change-role": {
     record: "membership",

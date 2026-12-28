@@ -136,5 +136,11 @@ test("only the administrator is asked: a second account is refused, and writes n
 
 test("GET /api/welcome holds no record and no person", async () => {
   const r = await call("GET", "/api/welcome");
-  assert.deepEqual(Object.keys(r.body).sort(), ["firstAccountOpen", "signIn", "signUpClosed", "signUpCode"]);
+  assert.deepEqual(Object.keys(r.body).sort(), [
+    "firstAccountOpen",
+    "resetMail",
+    "signIn",
+    "signUpClosed",
+    "signUpCode"
+  ]);
 });

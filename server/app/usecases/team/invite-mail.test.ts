@@ -23,6 +23,7 @@ import { createDatabase } from "../../db/index.ts";
 import { useSignIn } from "../../identity/signin.ts";
 import { createRequestHandler } from "../../identity/gate.ts";
 import { invitationCheck, hashCode, INVITE_PREFIX } from "../../identity/invitations.ts";
+import { sendReset } from "../../identity/own-mail.ts";
 import { currentConnectors, forgetConnectors } from "../../../connectors/registry.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import createLocal from "../../../../connectors/sign-in/local/index.ts";
@@ -118,7 +119,12 @@ before(async () => {
   const port = String(typeof address === "object" && address ? address.port : 0);
   base = `http://127.0.0.1:${port}`;
   process.env.BETTER_AUTH_URL = base;
-  local = createLocal({ settings: null, env: { DATABASE_URL: url, PORT: port }, mayJoin: invitationCheck(db) });
+  local = createLocal({
+    settings: null,
+    env: { DATABASE_URL: url, PORT: port },
+    mayJoin: invitationCheck(db),
+    sendReset
+  });
   useSignIn(local, "local");
   const app = await createAppRouter({ db, twin: false });
   handleApi = createRequestHandler({ app, signIn: local, productName: "Invented Product", env: { PORT: port } });
@@ -178,6 +184,32 @@ function teamScreen() {
   };
   return { T: w.O01TLIST, words };
 }
+
+test("with e-mail on, a forgotten password gets one e-mail with a link of the app's own address, and the link works", async () => {
+  const ask = (email: string) => call("POST", "/api/auth/request-password-reset", { body: JSON.stringify({ email }) });
+  const known = await ask("lena.lead@example.test");
+  const unknown = await ask("nobody@example.test");
+  assert.deepEqual([known.status, known.text], [200, unknown.text], "the answer does not tell who has an account");
+  while (!standIn.received.length) await new Promise(ok => setTimeout(ok, 20));
+  assert.deepEqual(
+    standIn.received.map(m => m.to),
+    ["lena.lead@example.test"]
+  );
+  const body = standIn.received.pop()?.data.replace(/=\r\n/g, "").replace(/=3D/g, "="),
+    token = body?.split(`${base}/app/welcome/index.html#reset=`)[1]?.match(/^\w+/)?.[0];
+  assert.ok(token, body);
+  assert.equal((await call("GET", "/api/welcome")).body.resetMail, true);
+  const saved = await call("POST", "/api/auth/reset-password", {
+    body: JSON.stringify({ token, newPassword: `${PASSWORD}2` })
+  });
+  assert.equal(saved.status, 200, saved.text);
+  const back = await call("POST", "/api/auth/sign-in/email", {
+    body: JSON.stringify({ email: "lena.lead@example.test", password: `${PASSWORD}2` })
+  });
+  lead = sessionPair(back.setCookie);
+  assert.ok(lead);
+  for (const l of logged) assert.ok(!l.includes(token) && !/lena\.lead|nobody@|User not found/.test(l), l);
+});
 
 test("with e-mail on, the invitation sends one e-mail with the code and the app's address; the Team screen says so; with the send failing, the invitation stays and the screen says the e-mail could not be sent", async () => {
   const page = teamScreen();

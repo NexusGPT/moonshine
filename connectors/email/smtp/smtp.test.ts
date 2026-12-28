@@ -307,7 +307,7 @@ test("smtp: once connected, it says which address is used, sends a test to it, a
   await w.press("Gmail");
   w.type({ address: USER, password: "x" });
   await w.pressTest();
-  assert.match(w.text() ?? "", new RegExp(`Team invitations are now sent from ${USER}`));
+  assert.match(w.text() ?? "", new RegExp(`Team invitations and password links are now sent from ${USER}`));
   assert.deepEqual(boxes(w), []);
   await w.press("Send me a test email");
   assert.match(w.text() ?? "", new RegExp(`Sent to ${USER}`));
@@ -327,7 +327,7 @@ test("smtp: a test email that does not leave says why", async () => {
 
 test("smtp: opened again, it shows the address in use, and changes it on demand", async () => {
   const w = await mount({ state: "connected", last4: "····", account: USER });
-  assert.match(w.text() ?? "", new RegExp(`Team invitations are sent from ${USER}`));
+  assert.match(w.text() ?? "", new RegExp(`Team invitations and password links are sent from ${USER}`));
   await w.press("Use another address");
   assert.match(w.text() ?? "", /Who is your email with\?/);
   assert.equal(w.doc.querySelector(".ck-test"), null, "nothing to connect before a provider is picked");

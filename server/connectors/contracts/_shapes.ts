@@ -266,11 +266,14 @@ export type MayJoin = ((email: string, given?: { code?: string }) => Promise<boo
   release?: (email: string) => Promise<void>;
   done?: (email: string, kind: string) => Promise<void>;
 };
+/** Sends an account's own address the link to choose a new password; its failures stay with it (server/app/identity/own-mail.ts). */
+export type SendReset = (email: string, token: string) => Promise<unknown>;
 /** What the registry hands a connector's create() (server/connectors/registry.ts); a test gives a part of it. */
 export type Given = {
   settings?: object | null;
   own?: Own;
   mayJoin?: MayJoin | null;
+  sendReset?: SendReset | null;
   env?: Env;
   db?: import("../../app/db/database.ts").Database | null;
   key?: string | null;

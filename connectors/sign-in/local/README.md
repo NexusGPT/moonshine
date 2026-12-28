@@ -8,6 +8,7 @@ who guesses passwords or invitation codes:
   address only, for 15 minutes after the last refusal. While it is closed, the answer is the ordinary refusal.
 - **By e-mail, from every address together:** 30 refusals of one e-mail within 15 minutes make each further try of that
   e-mail wait one second. It never closes the e-mail.
+- **A forgotten password, by address:** 5 e-mailed links in 10 minutes, and 10 tries of a link or a code a minute.
 
 ## Which address counts
 

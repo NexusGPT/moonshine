@@ -11,6 +11,8 @@
                                             (code: the invitation code, or the setup code of the first account)
      endAccount({ accountId })           -> a removed person: the library ends every session of the account, then deletes
                                             the account (its password); { ok: true, ended: <sessions> }
+     resetCode({ accountId, code, hours }) -> true when that code now chooses a new password of the account, once
+                                            (POST /api/auth/reset-password { token, newPassword }); the earlier ones die
      accountOf({ session })              -> { id, email, name, role, administrator } | null
      signOut({ session })                -> { ok: true }
      sessionOf(nodeHeaders)              -> { id, email, name, role, administrator } | null   (the headers of a Node request)
@@ -33,7 +35,15 @@ import { betterAuth } from "better-auth";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { parseSetCookieHeader, setRequestCookie } from "better-auth/cookies";
 import { ConnectorError } from "../../../server/connectors/errors.ts";
-import { authOptions, addressOf, foreignWords, INVITE_REASON, INVITE_CODE, PEER_HEADER } from "./lib/auth.ts";
+import {
+  authOptions,
+  addressOf,
+  dropResets,
+  foreignWords,
+  INVITE_REASON,
+  INVITE_CODE,
+  PEER_HEADER
+} from "./lib/auth.ts";
 import { sessionSecret } from "./lib/secret.ts";
 
 import type { Given, Env, Json, Settings } from "../../../server/connectors/contracts/_shapes.ts";
@@ -191,6 +201,7 @@ export default function create({
   settings = null,
   env = process.env,
   mayJoin = null,
+  sendReset = null,
   limits = true,
   now = Date.now
 }: Omit<Given, "settings"> & { settings?: Settings | null; limits?: boolean; now?: () => number } = {}) {
@@ -261,6 +272,7 @@ export default function create({
         appName: settings?.product?.name,
         env,
         mayJoin,
+        sendReset,
         limits,
         now
       })
@@ -459,6 +471,20 @@ export default function create({
       await ctx.internalAdapter.deleteUserSessions(id);
       if (await ctx.internalAdapter.findUserById(id)) await ctx.internalAdapter.deleteUser(id);
       return { ok: true, ended: before };
+    },
+
+    async resetCode({ accountId, code, hours }: { accountId: string; code: string; hours: number }) {
+      const s = await state();
+      if ("reason" in s) throw new ConnectorError("unavailable", s.reason);
+      const { internalAdapter } = await s.auth.$context;
+      if (!(await internalAdapter.findUserById(accountId))) return false;
+      await dropResets(s.pool, accountId);
+      await internalAdapter.createVerificationValue({
+        identifier: `reset-password:${code}`,
+        value: accountId,
+        expiresAt: new Date(now() + hours * 3_600_000)
+      });
+      return true;
     },
 
     /** Which address sign-in accepts, in words (the Connections card can show it). */

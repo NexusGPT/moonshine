@@ -69,6 +69,14 @@ To look around first, press "Explore the demo" on "Name your team", on Home or i
 
 These go in `.env` for the containers and in `.env.local` for `pnpm start`. Start the app again to apply them.
 
+### A forgotten password
+
+- **With an e-mail service** (`email: smtp`): "Forgot your password?" on the sign-in page sends the person a link. It works once, for 1 hour.
+- **Without one**: a team lead opens the person on the Team screen and presses "Reset password". The code shown once goes to the person, who types it behind "Forgot your password?". It works once, for 24 hours.
+- **The only team lead forgot theirs**: on the machine that runs the app, `node server/reset-password.ts <e-mail>` prints such a code (in containers: `docker compose -p moonshine exec app node server/reset-password.ts <e-mail>`).
+
+A new password signs the person out everywhere.
+
 ### Back up, update, restore
 
 Keep two things together: a dump of the database, and the file that holds the secrets (`.env`, or your `.env.local`). The keys typed on Connections are sealed with its `APP_KEYS_SECRET`: with another one, they cannot be opened and must be typed again.
@@ -192,8 +200,8 @@ Four defaults are stand-ins: the two `sample` ones, `dry-run` and `canned`. They
 | | `nexus` | the sign-in of a hosting platform in front of the app | no |
 | `scheduled-jobs` | **`timer`** | a timer inside the app | no |
 | | `caller` | a scheduler outside the app, which calls a route with a shared secret ([how](docs/connectors/scheduled-jobs.md)) | a secret |
-| `email` | **`off`** | nothing: an invitation's one-time code is shown once and the team lead hands it over | no |
-| | `smtp` | a mail server you name, over TLS; it sends an invitation's one-time code to the invited address | a password |
+| `email` | **`off`** | nothing: a one-time code (an invitation, a forgotten password) is shown once and the team lead hands it over | no |
+| | `smtp` | a mail server you name, over TLS; it sends an invitation's one-time code to the invited address, and a link to whoever forgot their password | a password |
 | `ai-steps` | **`canned`** | nothing: it replays each step's own cases | no |
 | | `nexus` | a model, as one hosted task per step | yes |
 | | `direct` | any model behind the common chat interface, at an address you name | yes |
@@ -270,7 +278,7 @@ No input of a step holds a person's age, gender, origin, religion, health or fam
 - **AI on more than one model.** Each AI step ran the cases it had on 10 December 2026 once, on one real model, through the Nexus runner: every answer holds in the step's format, and the counts are in `docs/ai-steps.md`. No second model is measured, and the direct runner has answered on a real model for one fixture step only.
 - **Live outside services.** Some connectors have answered on their live service. The others are tested on recorded invented answers only, each for a reason named in [docs/connectors/live-proofs.md](docs/connectors/live-proofs.md).
 - **Replies in your own setup.** With `messaging: unipile`, a reply stops the person's sequence, but no reply lands in the Inbox, and the Inbox's Send is a dry run. With `messaging: prism`, replies land in the Inbox and Send answers them.
-- **Password reset by e-mail.** Not built. The e-mail connector sends an invitation's one-time code and nothing else, and it is tested against a stand-in mail server on the same machine only.
+- **E-mail on a live mail server.** The e-mail connector sends an invitation's one-time code and the link of a forgotten password, and nothing else. It is tested against a stand-in mail server on the same machine only.
 - **Phones.** Every screen has a phone layout. It is checked in a phone-size browser window only, never yet on a real phone.
 - **Older click tests that were dropped.** Many older click tests are dropped, each with its reason in [docs/TESTS.md](docs/TESTS.md). What a dropped test checked is not checked today.
 
