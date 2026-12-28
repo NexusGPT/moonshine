@@ -418,6 +418,14 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
     // the next runs are at 12:00; the first tile is the first run, set for "now" when the need is created (signed J6.6: the first run, then repeats)
     await expect(tiles.filter({ hasNotText: "12:00" }), m).toHaveCount(0);
     await expect(tiles.filter({ hasText: "12:00" }).first(), m).toBeVisible();
+    // what one run may take, and so cost, is set before it is made
+    const most = page.getByLabel("The most people one run takes");
+    await expect(most, m + " (at most 100 before)").toHaveValue("100");
+    await most.fill("8");
+    await most.press("Tab");
+    await expect(page.locator("[data-s-price]"), m + " (the cost follows the limit)").toContainText(
+      "10 people match. A run takes the first 8: 8 credits."
+    );
     await app.clock?.set(null);
   });
 
@@ -463,13 +471,14 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
         async () => JSON.stringify((await plant.sql("select value from app_state where key = 'x.searches'"))[0]?.value),
         { message: m + " (the search: Saturday 12:00)" }
       )
-      .toMatch(/Saturday[^]*12:00|12:00[^]*Saturday/);
+      .toMatch(/\bSat\b[^]*12:00|12:00[^]*\bSat\b/);
     // the schedule the server runs it by, and what each run asks: words alone never run
     const stored = (await plant.sql("select value from app_state where key = 'x.searches'"))[0]?.value,
       search = (Array.isArray(stored) ? stored : stored.d).find(x => /Platform engineer, Payments/.test(x.name));
     expect(search.f, m + " (the search holds its schedule)").toMatchObject({ at: "12:00" });
     expect([...(search.f.days || []), ...(search.f.only || [])], m + " (Saturday)").toContain(5);
     expect(search.ask, m + " (the search holds what its scheduled runs ask)").toBeTruthy();
+    expect(search.max, m + " (and the most they take)").toBe(8);
     // the first search per source: the people search writes one run document; the CRM writes none (it is read from the CRM copy, server/app/schedule/searches.ts)
     await expect(
       page.locator("[data-s-frun]"),
@@ -482,6 +491,15 @@ test("J6: Create a need", async ({ page, app, ids, plant }) => {
         { message: m + " (one run of the people search, not two)" }
       )
       .toBe(1);
+    const [run] = await plant.sql("select value from app_state where key ~ '^@server/people-run\\.[a-z0-9-]+$'");
+    expect((run.value.d ?? run.value).max, m + " (the first run takes no more than was set)").toBe(8);
+    // the search shows the people it found: creating the need confirmed its criteria
+    const found = await page.context().newPage();
+    await found.goto(new URL("?view=o01-searches", page.url()).href);
+    await found.locator("#view tr[data-sr-open]").filter({ hasText: "Platform engineer, Payments" }).click();
+    await expect(found.locator("#view [data-t-row]").first(), m + " (the search shows its people)").toBeVisible();
+    await expect(found.locator("#view [data-c-run]"), m + " (and does not ask to be run again)").toHaveCount(0);
+    await found.close();
     await page.reload();
     await expect(
       page

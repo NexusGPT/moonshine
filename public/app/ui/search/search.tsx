@@ -12,6 +12,7 @@ import { Head, Title, plus } from "../../_kit/react/page.tsx";
 import { Logo } from "../need-parts.tsx";
 import { O01SNAME } from "../data.ts";
 import { O01NEEDSRCH } from "../screen-need.ts";
+import { schedSaid } from "../searches/schedule.ts";
 import { Pill } from "../table/cells.tsx";
 import { APPBRAND } from "../words.ts";
 import { Box } from "./box.tsx";
@@ -263,7 +264,7 @@ function Earlier({ K, n }: { K: App; n: Need }) {
                 key={at}
                 startContent={<Icon name={s.ic || "search"} size={16} />}
                 label={<span data-s-sname="">{own || String(O01SNAME(s) || "Search")}</span>}
-                description={[own && own !== s.name ? "From a sentence" : "", s.sched].filter(Boolean).join(" · ")}
+                description={[own && own !== s.name ? "From a sentence" : "", schedSaid(s)].filter(Boolean).join(" · ")}
                 endContent={
                   <small className="num">
                     {fmt(people)} {people === 1 ? "person" : "people"}

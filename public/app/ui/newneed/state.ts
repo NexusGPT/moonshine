@@ -58,6 +58,7 @@ const kept = (): Kept => ({
   followUps: [],
   extra: "",
   srch: null,
+  most: 100,
   srchFor: null,
   snull: false,
   rsnap: null,

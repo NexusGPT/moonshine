@@ -93,7 +93,7 @@ export async function firstRun(K: App, n: Need) {
   let done = S.frun;
   back = true;
   try {
-    for await (const a of pages(await ask("", { criteria, key: s.runKey }))) {
+    for await (const a of pages(await ask("", { criteria, max: s.max, key: s.runKey }))) {
       const people = note(X, s, a);
       done = standOf(a, s.found);
       if (same()) S.frun = done;

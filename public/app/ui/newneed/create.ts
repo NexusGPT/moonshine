@@ -4,8 +4,9 @@ import { newOwner } from "../need-owner.ts";
 import { O01X } from "../data.ts";
 import { O01NEEDMADE, O01NEEDTPL } from "../screen-need.ts";
 import { readOf } from "../search/sentence.ts";
+import { schedText } from "../searches/schedule.ts";
 import { bodyOf } from "./counts.ts";
-import { closing, schedule, scheduleSaid } from "./schedule.ts";
+import { closing, schedule } from "./schedule.ts";
 import { fieldsOf } from "./search.ts";
 import { S, clientOf, draftAt, keepMade, real, request, sources } from "./state.ts";
 
@@ -83,12 +84,13 @@ function firstSearch(X: Needs, n: Need) {
     }
   const draft = draftAt(X),
     at = draft < 0 ? X.searches.length : draft,
+    f = schedule(),
     s: Search = {
       name: S.title.trim() || "First search",
       src: sources().join(" and ") || "LinkedIn",
       ic: "search",
-      sched: scheduleSaid(),
-      f: schedule(),
+      sched: schedText(f),
+      f,
       found: 0,
       fresh: 0,
       state: S.first === "now" ? "Not run yet" : "Scheduled",
@@ -96,6 +98,7 @@ function firstSearch(X: Needs, n: Need) {
       way: "wizard",
       at: new Date().toISOString(),
       search: S.srch,
+      max: S.most,
       ...(S.boolTxt == null ? {} : { bool: S.boolTxt }),
       ...(read
         ? {
@@ -110,7 +113,8 @@ function firstSearch(X: Needs, n: Need) {
   X.searches[at] = s;
   /* its scheduled runs ask what the first run asks */
   if (real() && S.srch) Object.assign(s, { ask: bodyOf(fieldsOf(S.srch), at, S.place || "").criteria });
-  X.save("searches");
+  /* creating the need is the person's go for the criteria they just went through: the page of the search shows its people */
+  X.confirmSearch(s, n);
   if (read) X.save("needs");
   S.madeAt = at;
 }

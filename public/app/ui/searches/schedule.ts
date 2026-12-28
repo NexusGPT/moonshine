@@ -43,6 +43,8 @@ export function schedText(f: Sched): string {
   }
   return `${ev} on the ${dayNth(Number(f.dom))} at ${f.at}`;
 }
+/** The words of a stored search's schedule, written from the schedule itself: stored words can go out of date ("Tomorrow 07:00, once"). */
+export const schedSaid = (it: Search) => (it.f ? schedText(it.f) : it.sched);
 /* A schedule read from its stored words, for a search stored with words and no schedule: "Every weekday at 07:00", "Once, 2 December",
  "Weekly Monday 09:00", "Every 2 weeks on Mon, Thu at 07:00", "Every day at 07:00", "Every 3 months on the 1st at 12:00". null when the words
  name no time to run at. */

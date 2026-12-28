@@ -156,6 +156,11 @@ export function builtInSample(p: { id?: string | number; xf?: unknown; roster?: 
   return !p.xf && typeof p.roster !== "string" && /^sample-\d+$/.test(String(p.id));
 }
 
+const SAMPLE_AT = "2026-12-01T09:00:00.000Z";
+/** Who confirmed the criteria of a search, and when. A sample's are; so are those of one that ran before a new need confirmed its own. */
+export const searchOK = (s: Search): Confirmation | null =>
+  s.ok === undefined && (!s.at || s.run) ? { at: s.at || SAMPLE_AT, by: "", sample: true } : s.ok?.at ? s.ok : null;
+
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
   /* The page's mode (the agreement of the page and the server, points 5 and 6). O01MODE = { mode, available, reason, unread }.
@@ -1690,8 +1695,7 @@ export function start() {
        X.scoreLine(people)    "No AI connected", once at the head of a list where some have no score; null when an AI is there
        X.critLine(n)          one line that leads to the Criteria page, or "" when the criteria are confirmed
        X.okDate(ok)           "1 December" */
-    const SEEDN = REAL ? 0 : K.NEEDS().length,
-      SAMPLE_AT = "2026-12-01T09:00:00.000Z";
+    const SEEDN = REAL ? 0 : K.NEEDS().length;
     const meName = (n: Need | null | undefined) => {
       /* a member is { n, i }; name and short are read in case a member was kept from a person's line (nothing in this app writes them) */
       const o: Partial<Need["own"][number]> & { name?: string; short?: string } =
@@ -1711,8 +1715,6 @@ export function start() {
       X.save("needs");
       return n.critOK;
     };
-    const searchOK = (s: Search) =>
-      s.ok && s.ok.at ? s.ok : s.ok === undefined && !s.at ? { at: SAMPLE_AT, by: "", sample: true } : null;
     const confirmSearch = (s: Search, n: Need | undefined) => {
       s.ok = { at: new Date().toISOString(), by: (REAL && O01ME.name) || meName(n || X.open) };
       X.save("searches");
