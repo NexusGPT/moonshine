@@ -66,6 +66,8 @@ const fetch = async (url: string, init?: { body?: string }) => {
   const { pathname } = new URL(url, window.location.href),
     a = answers[pathname];
   if (init?.body) sent[pathname] = init.body;
+  /* a save the server does not take is sent again for as long as the page is open: this file would never end */
+  if (pathname.startsWith("/api/v3/state/")) return Response.json({ at: new Date().toISOString() });
   return Response.json(a ?? {}, { status: a ? 200 : 404 });
 };
 set("fetch", fetch);
