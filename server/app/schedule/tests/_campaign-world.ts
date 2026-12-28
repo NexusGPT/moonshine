@@ -1,7 +1,7 @@
 /* One running sequence whose service runs campaigns, held in memory, for the tests of sequence-campaigns.ts. Invented data only. */
 import { memoryDb } from "./_memory-db.ts";
 import type { service } from "./_campaign-service.ts";
-import type { CampaignRecord, JobPerson, PersonRun, Sequence } from "../stored-docs.ts";
+import type { CampaignRecord, JobNeed, JobPerson, PersonRun, Sequence } from "../stored-docs.ts";
 import { runSequences } from "../sequences.ts";
 
 export const NOW = new Date(2026, 11, 9, 12, 0);
@@ -38,12 +38,26 @@ const MEMBERS = {
     ]
   }
 };
-export const campaignWorld = (seq: Partial<Sequence> = {}, runs: { [id: string]: object } = {}) =>
+/** `marks` are the need page's, on the person and on the need */
+export const campaignWorld = (
+  seq: Partial<Sequence> = {},
+  runs: { [id: string]: object } = {},
+  marks: { person?: Partial<JobPerson>; need?: Partial<JobNeed> } = {}
+) =>
   memoryDb({
     "@members": MEMBERS,
     "x.needs": {
       v: 1,
-      d: [{ uid: "n1", need: "Planner", client: "Brivane", state: "running", jobText: "An invented planner role." }]
+      d: [
+        {
+          uid: "n1",
+          need: "Planner",
+          client: "Brivane",
+          state: "running",
+          jobText: "An invented planner role.",
+          ...marks.need
+        }
+      ]
     },
     "x.sequences": {
       v: 1,
@@ -67,7 +81,7 @@ export const campaignWorld = (seq: Partial<Sequence> = {}, runs: { [id: string]:
         runs: { s1: runs }
       }
     },
-    data: { v: 1, d: { people: [YSOLDE] } }
+    data: { v: 1, d: { people: [{ ...YSOLDE, ...marks.person }] } }
   });
 export type World = ReturnType<typeof campaignWorld>;
 export const tick = (db: World, messaging: ReturnType<typeof service>) => runSequences({ db, messaging, now: NOW });

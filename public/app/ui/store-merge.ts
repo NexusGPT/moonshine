@@ -2,6 +2,14 @@
 import type { StoreDoc, StoreList, StoreRecord } from "./store.ts";
 
 export const isObj: (o: StoreDoc) => o is StoreRecord | StoreList = o => o !== null && typeof o === "object";
+/** Takes out of a record what the other no longer holds, and names what is read from the other. A found person is stored without what their
+    own record holds (data.ts mkFound toJSON): the other never speaks for those parts. "__proto__" is what every object inherits: never read. */
+export function readFrom(dst: StoreRecord, src: StoreRecord) {
+  const said: StoreRecord = Object.hasOwn(dst, "toJSON") ? JSON.parse(JSON.stringify(dst)) : dst,
+    stored = (k: string) => said === dst || same(said[k], dst[k]);
+  for (const k of Object.keys(dst)) if (!(k in src) && stored(k)) delete dst[k];
+  return Object.keys(src).filter(k => k !== "__proto__" && stored(k));
+}
 const same = (a: StoreDoc, b: StoreDoc) => JSON.stringify(a) === JSON.stringify(b);
 export const idOf = (e: StoreDoc) =>
   isObj(e) && !Array.isArray(e) ? (e.id != null ? "i:" + e.id : typeof e.key === "string" ? "k:" + e.key : null) : null;

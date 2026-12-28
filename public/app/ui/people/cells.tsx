@@ -181,7 +181,7 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
     }
     case "last": {
       const l = p && lastOf(K, p, r.m?.s ?? furthestEver(K, p));
-      return l?.when ? <Two a={l.said} b={l.when} /> : <None said="No message yet" />;
+      return l?.when ? <Two a={l.said} b={l.when} /> : <None said={l?.said ?? "No message yet"} />;
     }
     case "seq":
       return p && inSequence(K, p) ? (

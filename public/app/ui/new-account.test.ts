@@ -59,6 +59,8 @@ const answers: { [address: string]: object } = {
   "/api/v3/people-search/count": { total: 12 }
 };
 const sent: { [address: string]: string } = {};
+/** what a colleague saved meanwhile: the next save of that document is refused with it, once */
+const newer: { [address: string]: object } = {};
 const { window } = new JSDOM(`<!doctype html><body><div id="app"></div></body>`, {
   url: "http://127.0.0.1/app/ui/index.html",
   pretendToBeVisual: true
@@ -74,12 +76,18 @@ const fetch = async (url: string, init?: { body?: string }) => {
     a = answers[pathname];
   if (init?.body) sent[pathname] = init.body;
   /* a save the server does not take is sent again for as long as the page is open: this file would never end */
-  if (pathname.startsWith("/api/v3/state/")) return Response.json({ at: new Date().toISOString() });
+  if (pathname.startsWith("/api/v3/state/")) {
+    const current = newer[pathname];
+    delete newer[pathname];
+    return current ? Response.json({ current }, { status: 409 }) : Response.json({ at: new Date().toISOString() });
+  }
   return Response.json(a ?? {}, { status: a ? 200 : 404 });
 };
 set("fetch", fetch);
 Object.defineProperty(window, "fetch", { value: fetch });
-const DRAWING = "data:text/javascript,export const mount = () => {}; export default () => null;";
+/* the window that asks for a reason hands its question to the kit it was opened with */
+const DRAWING =
+  "data:text/javascript,export const mount = () => {}; export const openAsk = async (K, q) => K.hear(q); export default () => null;";
 registerHooks({
   resolve: (name, context, next) =>
     /\.(tsx|css)$/.test(name) ? { url: DRAWING, shortCircuit: true } : next(name, context)
@@ -102,6 +110,21 @@ test("a person added by hand is still there after a reload: on People, in the ne
     ["Data engineer"]
   );
   assert.ok(find(APP, "ysolde").some(r => r.label === "Ysolde Marsh"));
+});
+
+test("people who join a sequence are asked about for its own need alone, the only one it writes for", async () => {
+  const { O01REASON } = await import("./reason.ts"),
+    X = data(APP),
+    [first] = X.needs,
+    own = { ...first, need: "Planner", i: X.needs.length },
+    asked: string[][] = [],
+    K = { ...APP, hear: (q: { needs: { n: { need: string } }[] }) => void asked.push(q.needs.map(x => x.n.need)) };
+  X.needs.push(own);
+  await O01REASON.askSequence(K, X, [APP.P[0]], "Planners", own);
+  await O01REASON.askSequence(K, X, [APP.P[0]], "For no need");
+  X.needs.pop();
+  assert.deepEqual(asked[0], ["Planner"]);
+  assert.ok(asked[1].includes("Data engineer") && asked[1].includes("Planner"), "one for no need asks for which");
 });
 
 test("a person typed by hand was not found by the people search", async () => {
@@ -297,6 +320,45 @@ test("a team whose name ends in team is not called one twice", async () => {
   assert.deepEqual(["Harbour", "Harbour team"].map(teamCalled), ["Harbour team", "Harbour team"]);
   Object.assign(O01ME, { role: "Team lead", team: "Harbour team" });
   assert.equal(who(APP, true).sub, "Team lead · Harbour team");
+});
+
+test("two people save at once: everybody found keeps their name, and a person the colleague found shows once their record is read", async () => {
+  const { AppStore } = await import("./store.ts"),
+    X = data(APP),
+    p = APP.P.find(x => x.xf && x.name === "Neliah Brustor");
+  assert.ok(p);
+  X.save("data");
+  await AppStore.flush();
+  const { v, d } = JSON.parse(sent["/api/v3/state/data"]).value,
+    line = (id: string, more: object) => ({
+      ...{ id, pdl: true, xf: 1, name: null, positions: [], languages: [], skills: [], education: [] },
+      ...{ evaluation: [], to_check: [], ...more }
+    });
+  newer["/api/v3/state/data"] = {
+    at: new Date().toISOString(),
+    value: {
+      v,
+      d: {
+        ...d,
+        people: [
+          ...d.people.map((x: { id: string }) => (x.id === "7" ? { ...x, o01st: { "1": 3 } } : x)),
+          line("8", { o01st: { "0": 1 } })
+        ]
+      }
+    }
+  };
+  p.o01st = { ...p.o01st, "0": 2 };
+  X.save("data");
+  await AppStore.flush();
+  assert.equal(p.name, "Neliah Brustor");
+  assert.deepEqual(p.o01st, { "0": 2, "1": 3 }, "what each of them set is kept");
+  assert.ok(
+    APP.P.every(x => x.name),
+    "nobody without a name is listed"
+  );
+  await AppStore.flush();
+  const saved = JSON.parse(sent["/api/v3/state/data"]).value.d.people.filter((x: { id: string }) => x.id === "8");
+  assert.equal(saved.length, 1, "the colleague's person is written back as read");
 });
 
 test("a first search says it starts the moment it is asked, and the need keeps what the people search said of each person", async () => {

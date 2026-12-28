@@ -143,6 +143,7 @@ export type PlanOf = DueStep & { from: string };
 export type GoingPlan = PlanOf & Going;
 export type Plan = (PlanOf & Held) | GoingPlan;
 import { stepDue, awaitsAcceptance, inHours, zonePlace } from "./when.ts";
+import { doneWith } from "./need-done.ts";
 import { readDoc, updateDoc } from "./docs.ts";
 import { faultOf } from "../db/database.ts";
 import { dayIn, minutesIn, isWeekday } from "../usecases/campaigns/clock.ts";
@@ -194,9 +195,9 @@ export function inner<T extends object>(V: Stored<T> | null | undefined): T | nu
 export function inner(V: { d?: unknown } | null | undefined): unknown {
   return V && typeof V === "object" && !Array.isArray(V) && V.d && typeof V.d === "object" ? V.d : V;
 }
+/** whether a rule of the sequence is on, each with its own default */
 export const ruleOn = (s: Pick<Sequence, "rules">, k: number) =>
-  (Array.isArray(s.rules) && typeof s.rules[k] === "boolean" ? s.rules[k] : RULES[k]) ===
-  true; /* each rule its own default */
+  (typeof s.rules?.[k] === "boolean" ? s.rules[k] : RULES[k]) === true;
 export const went = (r: Pick<SentStep, "dry" | "failed" | "already"> | null | undefined) =>
   !!r && r.dry === false && !r.failed && !r.already;
 /* a step that reached the person: a real send, or an invitation step they had no need of (already: connected or invited) */
@@ -248,9 +249,7 @@ export async function pauseLeft(
     try {
       c = typeof load === "function" ? await load(left) : null;
     } catch (e) {
-      console.log(
-        `${LOG} the connector ${left} did not load: ${String(e instanceof Error ? e.message : e).split("\n")[0]}`
-      );
+      console.log(`${LOG} the connector ${left} did not load: ${String(faultOf(e).message ?? e).split("\n")[0]}`);
     }
     if (c?.connector?.setCampaignStatus) {
       await runCampaigns({ db, messaging: c.connector, now, name: left, cleanup: true });
@@ -514,11 +513,12 @@ function planOf(
   if (!owner) return { why: "its owner is not a member of the team" };
   const rec = run?.steps?.[d.i];
   if (rec?.failed) return { why: `step ${d.i + 1} failed: ${rec.failed}` };
-  if (rec && rec.dry !== true && rec.dry !== false)
-    return { why: `step ${d.i + 1} may have gone: its answer was not written` };
+  if (rec && typeof rec.dry !== "boolean") return { why: `step ${d.i + 1} may have gone: its answer was not written` };
   const n = needOf(s, needs);
   if (n.why) return n;
   if (!p) return { why: "the person is not found by their own id" };
+  const done = doneWith(p, n.need, needs);
+  if (done) return { why: done };
   const step = s.steps[d.i],
     channel = (CHANNEL_OF[step.ch] ?? []).find(id => offered.has(id));
   if (!channel) return { why: `the messaging connector offers no channel for ${step.ch} steps` };

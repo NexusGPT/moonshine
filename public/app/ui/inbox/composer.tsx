@@ -13,12 +13,14 @@ import { INBOX } from "../screen-inbox.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { type Of, Sign } from "./parts.tsx";
 
-/** a colleague holds it: it can be read, asked for, or answered from a conversation of one's own */
+/** a colleague holds it, or it is on their account: it can be read, asked for, or answered from a conversation of one's own */
 const ReadOnly = ({ K, t }: Of) => (
   <div className="o01ib-box o01ib-ro">
     <Icon name="lock" />
     <span>
-      {INBOX.nameOf(K, INBOX.holder(t))} holds this conversation: ask them to answer, or to hand it over under Held by.
+      {t.srv
+        ? "This conversation is on a colleague's account, and only they can answer in it: ask them to."
+        : `${INBOX.nameOf(K, INBOX.holder(t))} holds this conversation: ask them to answer, or to hand it over under Held by.`}
     </span>
     <Button label="New thread" icon={<Icon name="plus" />} data-s-nt={t.p} onClick={() => INBOX.newThread(K, t.p)} />
   </div>
@@ -41,12 +43,10 @@ export function Composer({ K, t }: Of) {
     [, draw] = useState(0),
     box = useRef<HTMLTextAreaElement>(null),
     p = K.P[t.p],
-    holder = INBOX.holder(t),
     text = INBOX.textOf(t),
     writing = Q.ai === "wait",
     sample = Q.ai === "ok" && !!Q.smp[t.id],
-    said = aiSaid(t.real, sample),
-    readOnly = holder != null && !INBOX.isMe(holder);
+    said = aiSaid(t.real, sample);
   /* as tall as its text, up to a third of the window */
   useLayoutEffect(() => {
     const el = box.current;
@@ -58,7 +58,7 @@ export function Composer({ K, t }: Of) {
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   });
-  if (readOnly) return <ReadOnly K={K} t={t} />;
+  if (INBOX.locked(t)) return <ReadOnly K={K} t={t} />;
   /* sent: the keys of the screen work again (E, J, K) */
   const send = () => INBOX.send(K, t) && box.current?.blur();
   const onKeyDown = (e: KeyboardEvent) => {

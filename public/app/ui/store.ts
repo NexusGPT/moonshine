@@ -31,7 +31,7 @@ import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { idOf, isObj, merge, placed, records } from "./store-merge.ts";
+import { idOf, isObj, merge, placed, readFrom, records } from "./store-merge.ts";
 
 export type CrmBody = { available?: boolean; reason?: string };
 export type SigninData = { access?: string };
@@ -808,9 +808,7 @@ export function start() {
         return dst;
       }
       if (isObj(dst) && isObj(src) && !Array.isArray(dst) && !Array.isArray(src)) {
-        for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
-        /* dst["__proto__"] is what every object inherits: a stored key of that name is not written into it */
-        for (const k of Object.keys(src).filter(k => k !== "__proto__"))
+        for (const k of readFrom(dst, src))
           dst[k] =
             isObj(dst[k]) && isObj(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k])
               ? place(dst[k], src[k])

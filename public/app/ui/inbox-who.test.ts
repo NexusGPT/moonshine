@@ -10,7 +10,7 @@ import { messagesIn, needAt, type Wrote } from "./last-contact.ts";
 import { channels } from "./inbox/channels.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { dayOf, meansOf, sayings } from "./inbox/said.ts";
-import { postReply, readMessages, readThreads } from "./inbox/server.ts";
+import { postHand, postReply, readMessages, readThreads } from "./inbox/server.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
@@ -30,6 +30,10 @@ type Desk = {
   done(k: object): void;
   reopen(k: object, t: Line): void;
   turnOf(t: Line): string;
+  handOver(k: object, t: Line, to: string): Promise<void>;
+  held(k: object, t: Line): string;
+  folk(k: object): object[];
+  locked(t: Line): boolean;
   thread(id: string): Line;
   groups(k: object): { ts: Line[] }[];
   write(id: string, v: string): void;
@@ -44,7 +48,7 @@ type Inbox = {
 /** @param saved the stored x.inbox */
 function page(
   saved: object,
-  fetch: ((url: string) => Promise<object>) | undefined = undefined,
+  fetch: ((url: string, init?: { body: string }) => Promise<object>) | undefined = undefined,
   needs: { need: string; client: string; i: number }[] = [],
   memberId: string | undefined = undefined,
   wrote: Wrote[] = []
@@ -72,6 +76,7 @@ function page(
     meansOf,
     newest,
     placesOf,
+    postHand,
     postReply,
     readMessages,
     readThreads,
@@ -119,7 +124,8 @@ const K = {
     { id: "sample-2", name: "Orla Vennick" }
   ],
   T: { members: [{ n: "Ilse Marvent" }] },
-  idx: () => 0
+  idx: () => 0,
+  redraw() {}
 };
 const entry = (o: object) => ({
   unread: false,
@@ -308,6 +314,69 @@ test("a conversation one member holds is theirs alone, and each member sees who 
   assert.deepEqual([jodie.waits, ilse.waits], [["a"], ["a"]], "the need still shows that the person waits");
   assert.deepEqual(writers(jodie), ["Ilse", "", "You"]);
   assert.deepEqual(writers(ilse), ["You", "", "Jodie"]);
+});
+
+test("a conversation handed to a colleague is theirs on the server, and only its own account answers in it", async () => {
+  const posted: string[] = [],
+    said: string[] = [];
+  let refuse = false;
+  const load = async (memberId: string, item: object) => {
+    const thread = {
+        kind: "thread",
+        threadId: "t-1",
+        person: { id: "sample-2" },
+        connectionId: "acc-ilse",
+        waiting: true
+      },
+      items = [{ ...thread, ...item }],
+      accounts = [{ connectionId: `acc-${memberId.slice(2)}` }];
+    const { desk } = page(
+      { c: {} },
+      async (url: string, init?: { body: string }) => {
+        if (init) posted.push(`${url} ${init.body}`);
+        if (init && refuse) return Response.json({ error: { message: "They left." } }, { status: 404 });
+        return Response.json({ data: { members: TEAM, items, accounts } });
+      },
+      [],
+      memberId
+    );
+    const k = { ...used, toast: (t: string) => said.push(t) };
+    desk.open(k, "");
+    desk.folk(k);
+    await new Promise(r => setTimeout(r, 20));
+    desk.open(k, "");
+    return { k, desk, t: () => desk.thread("t-1") };
+  };
+  const { k, desk, t } = await load("m-ilse", { ownedByMe: true });
+  refuse = true;
+  await desk.handOver(k, t(), "m-jodie");
+  assert.deepEqual([desk.held(k, t()), said.splice(0)], ["Held by you", ["They left."]]);
+  refuse = false;
+  await desk.handOver(k, t(), "m-jodie");
+  assert.equal(posted.at(-1), '/api/actions/hand-thread {"threadId":"t-1","to":"m-jodie"}');
+  assert.equal(desk.held(k, t()), "Held by Jodie Varn");
+  assert.match(said[0], /handed over to Jodie Varn\. Answers still go from your account\./);
+  assert.equal(desk.locked(t()), false, "the account it is on still answers");
+  const jodie = await load("m-jodie", { ownedByMe: true });
+  assert.deepEqual([jodie.desk.held(jodie.k, jodie.t()), jodie.desk.locked(jodie.t())], ["Held by you", true]);
+  const again = await load("m-ilse", {
+    ownedByMe: false,
+    owner: { memberId: "m-jodie", name: "Jodie Varn", at: null }
+  });
+  assert.equal(again.desk.held(again.k, again.t()), "Held by Jodie Varn", "after a reload too");
+  mock.restoreAll();
+});
+
+test("the conversations read after the page opened draw it again on every screen: the menu holds their number", async () => {
+  let drawn = 0;
+  const was = K.redraw;
+  K.redraw = () => void drawn++;
+  const I = inbox({ c: {} }, async () => Response.json({ data: { items: [] } }));
+  I.threads(K);
+  await new Promise(r => setTimeout(r, 0));
+  K.redraw = was;
+  mock.restoreAll();
+  assert.equal(drawn, 1);
 });
 
 test("what an older page stored by place names nobody, is nobody's own, and stays stored as it was", async () => {

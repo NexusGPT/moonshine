@@ -21,7 +21,7 @@
    inHours(t, hours): whether a send may go at that time.
    zonePlace(zone): the zone's place in words, "New York" of "America/New_York". */
 
-import { clockOf, timeOf } from "../../../src/zone-clock.ts";
+import { clockOf, isDayOfMonth, timeOf } from "../../../src/zone-clock.ts";
 import { dayIn, minutesIn } from "../usecases/campaigns/clock.ts";
 import { clockMinutes } from "../usecases/settings/clock.ts";
 
@@ -110,7 +110,7 @@ export function searchDue(
   } else if (f.rep === "month") {
     if (!Number.isInteger(f.dom) || f.dom < 1 || f.dom > 31) return null;
     ok = day =>
-      day.getUTCDate() === f.dom &&
+      isDayOfMonth(day, f.dom) &&
       mod((day.getUTCFullYear() - base.getUTCFullYear()) * 12 + day.getUTCMonth() - base.getUTCMonth(), n) === 0;
   } else return null;
   const first = Math.max(daysBetween(today, clockOf(from, zone)), -MAX_DAYS);

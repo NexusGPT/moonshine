@@ -105,6 +105,23 @@ test("monthly on a day of the month, every n months from the anchor's month", ()
   );
 });
 
+test("monthly on the 31st runs on the last day of a shorter month", () => {
+  const runs = (month: string, day: number) =>
+    searchDue(
+      { rep: "month", n: 1, dom: 31, at: "12:00" },
+      {
+        zone: ZONE,
+        since: at(`${month}-${day}T11:00`),
+        now: at(`${month}-${day}T12:30`),
+        anchor: at("2026-12-31T10:00")
+      }
+    );
+  assert.deepEqual(runs("2027-02", 28), at("2027-02-28T12:00"));
+  assert.deepEqual(runs("2027-11", 30), at("2027-11-30T12:00"));
+  assert.equal(runs("2027-01", 30), null);
+  assert.deepEqual(runs("2027-01", 31), at("2027-01-31T12:00"));
+});
+
 test("hourly runs from the hour of at to 18:00, every n hours", () => {
   const f: Schedule = { rep: "hour", n: 2, at: "08:30" };
   assert.deepEqual(

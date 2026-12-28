@@ -759,7 +759,7 @@ function model() {
       const s = openSeq(),
         ps = [...Q.add].flatMap(i => K.P[i] ?? []);
       set(K, { asking: true });
-      const go = await O01REASON.askSequence(K, O01X, ps, s.name);
+      const go = await O01REASON.askSequence(K, O01X, ps, s.name, needOf(K, s));
       Q.asking = false;
       if (!go) return K.redraw();
       const ids = added(

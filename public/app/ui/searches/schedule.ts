@@ -1,5 +1,5 @@
 import type { Need, Needs, Sched, Search } from "../../../../src/screen-types.ts";
-import { clockOf, shownIn, timeOf } from "../../../../src/zone-clock.ts";
+import { clockOf, isDayOfMonth, shownIn, timeOf } from "../../../../src/zone-clock.ts";
 import { dayNth, dayWords, daysLeft, nextDay } from "../need-dates.ts";
 import { APPSENDING } from "../words.ts";
 
@@ -99,7 +99,7 @@ export function nextDates(f: Sched, k: number, made: Date | number, zone: string
           ? (f.days || []).includes(weekday(day)) &&
             every((dayNo(day) - weekday(day) - dayNo(base) + weekday(base)) / 7, f.n)
           : f.rep === "month"
-            ? day.getUTCDate() === f.dom &&
+            ? isDayOfMonth(day, Number(f.dom)) &&
               every((day.getUTCFullYear() - base.getUTCFullYear()) * 12 + day.getUTCMonth() - base.getUTCMonth(), f.n)
             : (!f.only || f.only.includes(weekday(day))) && (f.rep === "hour" || every(dayNo(day) - dayNo(base), f.n));
     if (!ok) continue;

@@ -180,6 +180,29 @@ describe("api-inbox", () => {
     assert.equal(close.code, "forbidden");
   });
 
+  it("a conversation handed to a colleague stands in their Inbox, and stays in the one of its account", async () => {
+    await addPerson(s.db, "person-zz-hand", "Marin", "Oudart");
+    await addThread(s.db, { id: "thr-zz-hand", connectionId: LENA_MAIL, personId: "person-zz-hand", owner: LENA });
+    const hand = (person: string, to: string, threadId = "thr-zz-hand") =>
+        call(srv.base, "POST", "/api/actions/hand-thread", { person, body: { threadId, to } }),
+      seen = async (person: string) =>
+        (await call(srv.base, "GET", "/api/screens/inbox", { person })).body.data.items.find(
+          i => i.threadId === "thr-zz-hand"
+        );
+    assert.equal((await hand(RUBEN, RUBEN)).status, 403, "not theirs to take");
+    assert.equal((await hand(LENA, "member-nobody")).status, 404);
+    assert.equal((await hand(LENA, RUBEN, "thr-none")).status, 404);
+    assert.equal(await seen(RUBEN), undefined);
+    const done = await hand(LENA, RUBEN);
+    assert.deepEqual(done.body.changes, [
+      { record: "thread", id: "thr-zz-hand", field: "ownerMemberId", before: LENA, after: RUBEN }
+    ]);
+    assert.equal((await seen(RUBEN)).ownedByMe, true);
+    assert.deepEqual([(await seen(LENA)).ownedByMe, (await seen(LENA)).owner.memberId], [false, RUBEN]);
+    assert.equal((await hand(RUBEN, LENA)).status, 200, "and back");
+    assert.equal(await seen(RUBEN), undefined);
+  });
+
   it("after 3 messages with no answer the thread warns; a 'no' closes it as refused", async () => {
     await addPerson(s.db, "person-zz-silent", "Paulin", "Desroches");
     await addThread(s.db, { id: "thr-zz-silent", connectionId: LENA_MAIL, personId: "person-zz-silent", owner: LENA });

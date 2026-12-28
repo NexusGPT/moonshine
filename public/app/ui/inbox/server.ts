@@ -43,6 +43,26 @@ export async function readMessages(items: ServerThread[], threadId: string, done
   }
 }
 
+/** hands a conversation to a member, on the server and in its item here; a refusal comes back in the server's words */
+export async function postHand(items: ServerThread[], threadId: string, to: string, mine: boolean) {
+  try {
+    const r = await fetch("/api/actions/hand-thread", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ threadId, to })
+    });
+    if (!r.ok) {
+      const j: { error?: { message?: string } } | null = await r.json().catch(() => null);
+      return j?.error?.message || "Not handed over: the server could not answer. Try again.";
+    }
+  } catch {
+    return "Not handed over: the server could not be reached. Try again.";
+  }
+  const it = items.find(x => x.threadId === threadId);
+  if (it) Object.assign(it, { ownedByMe: mine, owner: { memberId: to } });
+  return null;
+}
+
 /* one key per text: a press again after an answer that was lost asks the same send, and the server writes it once */
 const KEYS = new Map<string, { v: string; key: string }>();
 /** posts a real answer. "dry": the server kept it as a dry run (real sending turned off meanwhile). A refusal comes back in the server's words */

@@ -417,10 +417,10 @@ function noYes(need: NeedRef, people: Person[]) {
   const last = new Map(load(nkey(need)).map(c => [String(c.person), c.kind]));
   return people.filter(p => last.get(String(placeOf(p))) !== "yes");
 }
-/** the needs that still look for people, those the people are already in first */
-function openNeeds(X: Needs, people: Person[]): Pick[] {
+/** the needs that still look for people, those the people are already in first; or `own` alone, while it is open */
+function openNeeds(X: Needs, people: Person[], own?: Need | null): Pick[] {
   return X.needs
-    .filter(n => X.needOpen(n) && !["paused", "filled"].includes(n.state))
+    .filter(n => X.needOpen(n) && (own ? n === own : !["paused", "filled"].includes(n.state)))
     .map(n => {
       const held: Set<string | null> = new Set(O01NEEDPPL?.of(n).who);
       return { n, in: people.some(p => held.has(O01NEEDPPL.who(p))) };
@@ -432,9 +432,10 @@ async function askNeed(
   K: App,
   X: Needs,
   people: Person[],
+  own: Need | null | undefined,
   sub: (k: number, need: Need) => string
 ): Promise<{ need: Need | null; said: Said[] } | null> {
-  const needs = openNeeds(X, people);
+  const needs = openNeeds(X, people, own);
   if (!needs.length) return { need: null, said: [] };
   const { openAsk } = await import("./reason/ask.tsx"),
     r = await openAsk(K, {
@@ -448,10 +449,10 @@ async function askNeed(
     });
   return r && { need: needs[r.at].n, said: r.said };
 }
-/** Asks as askNeed does before people go into a sequence, keeps each reason on the need, where they are selected from then on, and says
-    whether to go on. */
-async function askSequence(K: App, X: Needs, people: Person[], name: string) {
-  const r = await askNeed(K, X, people, (k, n) =>
+/** Asks as askNeed does before people go into a sequence, for the sequence's own need when it has one: the server writes for that need alone.
+    Keeps each reason on the need, where they are selected from then on, and says whether to go on. */
+async function askSequence(K: App, X: Needs, people: Person[], name: string, own?: Need | null) {
+  const r = await askNeed(K, X, people, own, (k, n) =>
     k
       ? `${plural(k, "person", "people")}, into the sequence ${name}`
       : `Every person has a reason on the need ${n.need}`

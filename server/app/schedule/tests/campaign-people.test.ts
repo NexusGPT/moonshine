@@ -58,7 +58,10 @@ test("a sequence a teammate starts again sends nothing from the account of the m
   assert.equal(theirs?.status, "paused");
   assert.equal(theirs?.people.length, 0);
   assert.ok(!S.asked.some(([fn]) => ["startCampaign", "addPeople"].includes(fn)));
-  assert.ok(campOf(db).held);
+  assert.match(
+    campOf(db).held ?? "",
+    /^a teammate changed or started this sequence, but its campaign can only send from Ines/
+  );
   const again = await start("user-1");
   assert.deepEqual([again?.status, again?.people.length, campOf(db).held], ["active", 1, undefined]);
 });

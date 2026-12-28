@@ -1,4 +1,4 @@
-/* The actions of the Inbox part: reply-message and stop-person. Thin: parse with the contract, who calls, one use case, then the
+/* The actions of the Inbox part: reply-message, hand-thread and stop-person. Thin: parse with the contract, who calls, one use case, then the
    ActionResult. The use case publishes after its write. It reads the messaging connector the settings name, as the server's start loaded it. */
 import type { Ctx } from "../../router.ts";
 import type { Database } from "../../db/database.ts";
@@ -8,6 +8,7 @@ export type Ports = { db: Database; publish: typeof publish };
 import { parseActionInput, ACTIONS } from "../../../../src/contracts/index.ts";
 import { publish } from "../../stream/index.ts";
 import { replyMessage } from "../../usecases/inbox/reply-message.ts";
+import { handThread } from "../../usecases/inbox/hand-thread.ts";
 import { stopPerson } from "../../usecases/inbox/stop-person.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import { currentConnectors } from "../../../connectors/registry.ts";
@@ -53,6 +54,11 @@ export const routes = [
         { memberId: me.id, teamId, threadId: input.threadId, text: input.text, key: input.key }
       )
     )
+  },
+  {
+    method: "POST",
+    path: "/api/actions/hand-thread",
+    handler: run("hand-thread", (ports, me, input) => handThread(ports, { memberId: me.id, ...input }))
   },
   {
     method: "POST",

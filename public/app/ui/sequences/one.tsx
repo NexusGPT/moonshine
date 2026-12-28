@@ -263,7 +263,11 @@ function SendsFrom({ K, s }: Of) {
                 <b>
                   {who.n}, {a.name}
                 </b>
-                <small>They set it up. Change a step or a rule, and it sends from your account</small>
+                <small>
+                  {SEQ.locked(s)
+                    ? "They started it, and it goes from their account only. Change or start it, and it waits until they start it again"
+                    : "They set it up. Change or start it, and it sends from your account: those they already wrote to get nothing more"}
+                </small>
               </span>
             </div>
           );
@@ -297,7 +301,6 @@ function SendsFrom({ K, s }: Of) {
 
 function Settings({ K, s }: Of) {
   const rules = [
-    ["Stop on a reply", "On every channel of the person"],
     ["Weekdays only", "Nothing on Saturday and Sunday"],
     ["Skip people contacted in 90 days", "By anyone of the firm"],
     ["Ask me before each send", SEQ.dryRuns() ? "Off: each send waits in dry run" : "Off: each step goes at its time"]
@@ -307,9 +310,12 @@ function Settings({ K, s }: Of) {
       <SendsFrom K={K} s={s} />
       <section>
         <Title>Rules</Title>
-        {rules.map(([name, says], k) =>
+        <small>A reply always stops it for that person, on every channel.</small>
+        {rules.map(([name, says], i) => {
+          /* the stored rules start with "Stop on a reply", which nobody can turn off */
+          const k = i + 1;
           /* a campaign asks nobody before a send */
-          SEQ.campaigns() && k === 3 && !SEQ.rule(s, 3) ? null : (
+          return SEQ.campaigns() && k === 3 && !SEQ.rule(s, 3) ? null : (
             <Switch
               key={name}
               label={name}
@@ -320,8 +326,8 @@ function Settings({ K, s }: Of) {
               onChange={on => SEQ.setRule(K, k, on)}
               data-sq-tg={String(k)}
             />
-          )
-        )}
+          );
+        })}
       </section>
       <section>
         <Title
