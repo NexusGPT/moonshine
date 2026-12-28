@@ -153,7 +153,8 @@ export function personRow(p: output<typeof personShape>, connector: string) {
       },
       history: p.history
     },
-    name_search: plain(p.name)
+    name_search: plain(p.name),
+    no_email: p.noEmail ?? null
   };
 }
 /** A client of the contract as a row of crm_company (state 1: a client). */
@@ -231,7 +232,8 @@ const keyOf = (object: CopyObject, item: unknown) => {
 /** The columns each object writes (beside its key, synced_at and removed_at). */
 const COLS = {
   people: {
-    insertOnly: ["id", "kind", "crm_id"],
+    /* the opt-out is written over by a rule of its own (upsertSql) */
+    insertOnly: ["id", "kind", "crm_id", "no_email"],
     cols: ["first_name", "last_name", "title", "town", "emails", "skills", "tools", "raw_list", "name_search"]
   },
   clients: {
@@ -265,7 +267,10 @@ export function upsertSql(object: CopyObject) {
     "synced_at = now()",
     "removed_at = null",
     ...(object === "needs" ? [] : ["missing_since = null"]),
-    ...(search ? [`search = ${personSearch("excluded")}`] : [])
+    /* a CRM that does not say it (a field hidden since, say) never clears an opt-out: they would be written to again */
+    ...(search
+      ? ["no_email = coalesce(excluded.no_email, crm_person.no_email)", `search = ${personSearch("excluded")}`]
+      : [])
   ].join(", ");
   return `insert into ${L.table} (${ins}) select ${sel} from jsonb_populate_recordset(null::${L.table}, $1::jsonb) x on conflict (${q(L.key)}) do update set ${upd}`;
 }

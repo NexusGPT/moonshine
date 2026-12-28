@@ -122,6 +122,7 @@ export type PersonRow = {
   detailSyncedAt: string | null;
   removedAt: string | null;
   missingSince: string | null;
+  noEmail: boolean | null;
 };
 export type PositioningRow = {
   crmId: string;
@@ -311,9 +312,11 @@ create table if not exists crm_person (
   detail_synced_at timestamptz,
   removed_at       timestamptz,
   missing_since    timestamptz,                      -- on hold: a list much shorter than before no longer names them
+  no_email         boolean,                          -- opted out of e-mail in the CRM; null: it does not say
   constraint crm_person_id_shape check (id = kind || ':' || crm_id and crm_id <> '')
 );
 alter table crm_person add column if not exists missing_since timestamptz;
+alter table crm_person add column if not exists no_email boolean;
 create index if not exists crm_person_search on crm_person using gin (search);
 create index if not exists crm_person_name_trgm on crm_person using gin (name_search gin_trgm_ops);
 create index if not exists crm_person_kind_state on crm_person (kind, state);

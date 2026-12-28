@@ -119,7 +119,8 @@ export function withFileLink(sql: string, state: boolean) {
 /**
  * CRM's link wins when both exist and differ. A scalar
  * subquery: evaluated only for a row with no CRM link, inside the caller's ONE statement. The caller's database must hold app_state.
- * Used by the doubles check (doubles.ts) and the contact rule of the similar search (routes/v3/similar.ts): a refusal or a match, never
+ * Used by the doubles check (doubles.ts), the contact rule of the similar search (routes/v3/similar.ts) and the e-mail opt-out
+ * (usecases/outreach/no-email.ts): a refusal or a match, never
  * the input of a score, a search or an AI task.
  */
 export const matchLinkSql = (crmCol: string, idCol: string) =>

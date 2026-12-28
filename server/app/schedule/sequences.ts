@@ -46,6 +46,7 @@
      - a rule of contact refuses the person (contactRules of routes/v3/similar.ts) as the step would reach them: by the
        handle of the very address messaged, and the very e-mail address written to (do not contact in the CRM, a rule of
        contact, said no, contacted too recently, at a client), held with that rule's words;
+     - the step is an e-mail and the CRM says that the person opted out of e-mail (usecases/outreach/no-email.ts);
      - the team's limit a day for the channel (x.team rules.lim, screen-team.ts) is reached by the real sends of today and
        the claims not answered yet;
      - "Skip people contacted in 90 days" (rules[2]) and another sequence sent to the same person (id or address) in that time.
@@ -153,6 +154,7 @@ import { safeKey, SENDS } from "../routes/v3/state.ts";
 import { contactRules } from "../routes/v3/similar.ts";
 import { handleOf, handleOfValue } from "../found/identity.ts";
 import { PER_SEND_MAX } from "../usecases/outreach/constants.ts";
+import { OPTED_OUT, optedOut } from "../usecases/outreach/no-email.ts";
 import { isSampleText } from "../usecases/outreach/sample-text.ts";
 import { runCampaigns, CAMPAIGN } from "./sequence-campaigns.ts";
 
@@ -465,16 +467,17 @@ export function needOf(
     : { need: m[0] };
 }
 
-/** Where a step goes: the person's first e-mail address as the screens list them (searches/people-table.ts), else their profile link. */
+/** Every e-mail address known of a person, in the order the screens list them (searches/people-table.ts). */
+function mailsOf(p: JobPerson) {
+  const c = p.contact || {};
+  return [c.workEmail, c.personalEmails, c.recommendedPersonalEmail, c.emails, p.email, p.emails]
+    .flat()
+    .map(v => str(typeof v === "string" ? v : v?.address));
+}
+/** Where a step goes: the person's first e-mail address, else their profile link. */
 export function addressOf(p: JobPerson, channel: string) {
   if (channel !== "email") return PROFILE_RE.test(str(p.linkedin)) ? str(p.linkedin) : null;
-  const c = p.contact || {};
-  return (
-    [c.workEmail, c.personalEmails, c.recommendedPersonalEmail, c.emails, p.email, p.emails]
-      .flat()
-      .map(v => str(typeof v === "string" ? v : v?.address))
-      .find(v => EMAIL_RE.test(v)) ?? null
-  );
+  return mailsOf(p).find(v => EMAIL_RE.test(v)) ?? null;
 }
 
 /** The values of a step's {variables} for one person: theirs, their need's and the first name of the sequence's owner. */
@@ -779,7 +782,7 @@ export async function runSequences({
       from: madeFrom(s, d.i)
     };
   });
-  /* the rules of contact on the very address a step goes to: null, or why they refuse it */
+  /* the rules of contact on the very address a step goes to, and an e-mail opt-out: null, or why they refuse it */
   const rules = plans.some(p => !p.why)
     ? await contactRules(db, now)
     : { refusal: () => Promise.reject(new TypeError("the rules of contact were not read")) };
@@ -787,11 +790,12 @@ export async function runSequences({
     const who = ctx.people.get(p.person),
       id = handleOf(who),
       mail = p.channel === "email";
-    return !id || !who
-      ? "who this is is unknown, so the rules of contact cannot be checked"
-      : !mail && handleOfValue(p.to) !== id
-        ? "this person's LinkedIn details don't agree"
-        : rules.refusal(ruleOf(who, id, mail ? p.to : addressOf(who, "email")), p.seq);
+    if (!id || !who) return "who this is is unknown, so the rules of contact cannot be checked";
+    if (!mail && handleOfValue(p.to) !== id) return "this person's LinkedIn details don't agree";
+    const rule = await rules.refusal(ruleOf(who, id, mail ? p.to : addressOf(who, "email")), p.seq);
+    if (rule || !mail) return rule;
+    /* by all that is known of them, not only by the address written to */
+    return (await optedOut(db, { crmId: who.bo?.id ?? null, handle: id, mails: mailsOf(who) })) ? OPTED_OUT : null;
   };
   for (const p of plans) if (!p.why) p.why = await refused(p);
   for (const p of plans) if (!p.why && ruleOn(listed(p), 2) && contactedElsewhere(D0, p, now)) p.why = ELSEWHERE;

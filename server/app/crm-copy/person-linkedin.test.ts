@@ -364,10 +364,12 @@ test("L9 display only: the store is imported only by the copy's read modules and
   const target = path.join(here, "person-linkedin.ts");
   const reach = new Set([target]);
   const SIMILAR = path.join(APP, "routes/v3/similar.ts");
+  // The other refusal: an e-mail opt-out of the CRM. Both answer yes or no, so what imports them does not reach the store.
+  const NO_EMAIL = path.join(APP, "usecases/outreach/no-email.ts");
   for (let grew = true; grew; ) {
     grew = false;
     for (const [f, deps] of importsOf)
-      if (!reach.has(f) && deps.some(d => reach.has(d) && d !== SIMILAR)) {
+      if (!reach.has(f) && deps.some(d => reach.has(d) && d !== SIMILAR && d !== NO_EMAIL)) {
         reach.add(f);
         grew = true;
       }
@@ -384,11 +386,12 @@ test("L9 display only: the store is imported only by the copy's read modules and
       "crm-copy/read/person.ts",
       "routes/v3/copy-match.ts",
       "routes/v3/crm-copy.ts",
-      "routes/v3/similar.ts"
+      "routes/v3/similar.ts",
+      "usecases/outreach/no-email.ts"
     ],
-    "only the copy's read modules and the copy's routes import the store, directly or through another module"
+    "only the copy's read modules, the copy's routes and the two refusals import the store, directly or through another module"
   );
-  for (const f of rel.filter(x => x !== "routes/v3/similar.ts"))
+  for (const f of rel.filter(x => x !== "routes/v3/similar.ts" && x !== "usecases/outreach/no-email.ts"))
     assert.ok(
       !/(unipile|outreach|sequence|campaign|chat|inbox|score|search|similar|judge|reasons|write-message|_ai-|ai\.ts|jobs\/)/.test(
         f

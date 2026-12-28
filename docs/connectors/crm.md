@@ -48,14 +48,14 @@ one need by its id; an unknown id throws ConnectorError not-found.
 the people of the CRM, a page at a time; query filters by name.
 
 - input: `{ query: text (optional), after: text (optional) }`
-- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text } }, next: cursor or null }`
+- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional) }, next: cursor or null }`
 
 ### getPerson()
 
 one person by id, with the history of the CRM (asked when a page opens the person: a list may leave it empty); an unknown id throws ConnectorError not-found.
 
 - input: `{ id: text }`
-- answer: `{ id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text } }`
+- answer: `{ id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional) }`
 
 ### listClients()
 
@@ -76,7 +76,7 @@ optional: the saved views of the CRM the People page offers as tabs; a connector
 optional, with views(): the people of one view, a page at a time (after: the next of the page before); an unknown view id throws ConnectorError not-found.
 
 - input: `{ id: text, after: text (optional) }`
-- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text } }, next: cursor or null }`
+- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional) }, next: cursor or null }`
 
 ## The optional views
 
@@ -97,6 +97,7 @@ The contract test runs `viewPeople()` on the first view `views()` answers, then 
 - people go to `crm_person`, clients to `crm_company`, open needs to `crm_opportunity`; only the fields of the contract's shapes are stored (a gender, a birth date or an age a connector answers is dropped);
 - a second copy writes the same lines again: nothing is doubled, only the times change;
 - a line your CRM no longer lists is marked removed, never deleted, and only when its whole list was read with no failed page;
+- `noEmail` is a person who opted out of e-mail. Answer true or false only when your CRM says it, and null, or nothing, when it does not (a field hidden from this key): silence never clears an opt-out, only a false does. A sequence then holds their e-mails and says why; LinkedIn stays possible, for it is not "do not contact";
 - an empty list of people or clients removes nobody; one of open needs means that all of them closed. People, or clients, wait when more than one in five of them, and at least ten, would go in one copy: they stay until your CRM lists them again, or until an administrator presses "Remove them" on Connections or on Home;
 - a line whose record does not hold the contract's shape is not written, and still counts as listed, so answer its `id` whatever else is wrong. When a record has no `id` that can be read, that copy removes nobody from that list;
 - when you change to another CRM, the lines of the old one leave the pages once the new one's list was read whole and held at least one line. Nothing is deleted: pick the old CRM again and press "Copy now", and they come back;

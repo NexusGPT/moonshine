@@ -66,7 +66,8 @@ const EXPECTED = {
     "crm_sync_error"
   ],
   "0008_sign_in_accounts": ["user", "session", "account", "verification"],
-  "0009_removals_on_hold": []
+  "0009_removals_on_hold": [],
+  "0010_email_opt_out": []
 };
 // Tables of the stored documents, the CRM copy and the sign-in library: no record of records.ts. Records left out with the chat assistant.
 const NOT_RECORDS = new Set([...EXPECTED["0007_documents_crm_copy"], ...EXPECTED["0008_sign_in_accounts"]]);
@@ -524,7 +525,7 @@ describe("Migrations", () => {
   });
 
   it("down refuses to reverse a script whose table holds a row, and changes nothing", async () => {
-    assert.equal(run("down").code, 0, "0009 made columns only");
+    for (const id of ["0010", "0009"]) assert.equal(run("down").code, 0, `${id} made columns only`);
     await insert("verification", { id: "v-1", identifier: "x", value: "x", expiresAt: T });
     try {
       const before = await snapshot();
@@ -532,7 +533,7 @@ describe("Migrations", () => {
       assert.equal(r.code, 1, r.out);
       assert.match(r.err, /refused: reversing 0008_sign_in_accounts would delete data in verification \(1 rows\)/);
       assert.deepEqual(await snapshot(), before);
-      assert.equal(run("status").lines.at(-1), `${SCRIPTS - 1} of ${SCRIPTS} applied`);
+      assert.equal(run("status").lines.at(-1), `${SCRIPTS - 2} of ${SCRIPTS} applied`);
     } finally {
       await db.query("delete from verification where id = 'v-1'");
       run("up");

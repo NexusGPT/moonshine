@@ -194,6 +194,29 @@ test("a page that names a person twice is written, with what it said last, and t
   await db.query("delete from crm_person where raw_list ->> 'connector' = 'twice'");
 });
 
+test("an e-mail opt-out stays when the CRM stops saying it, leaves when it says no, and is no do not contact", async () => {
+  const fx = createFixtureCrm({ people: PEOPLE });
+  const copy = createContractCopy({ db, name: "optout", connector: fx.connector, log: () => {} });
+  /** the marks of the three after a copy where the CRM says this of all */
+  const after = async (said: { noEmail?: boolean | null }) => {
+    fx.held.people = PEOPLE.map(p => ({ ...p, id: `o-${p.id}`, ...said }));
+    await copy.start({ kind: "manual" });
+    await copy.idle();
+    const { rows } = await db.query(
+      "select distinct no_email, do_not_contact from crm_person where raw_list ->> 'connector' = 'optout'"
+    );
+    assert.equal(rows.length, 1, "the same for the three");
+    assert.equal(rows[0].doNotContact, false);
+    return rows[0].noEmail;
+  };
+  assert.equal(await after({}), null, "a connector that does not say it");
+  assert.equal(await after({ noEmail: true }), true);
+  assert.equal(await after({ noEmail: null }), true, "hidden for a night");
+  assert.equal(await after({}), true, "not read any more");
+  assert.equal(await after({ noEmail: false }), false, "taken back in the CRM");
+  await db.query("delete from crm_person where raw_list ->> 'connector' = 'optout'");
+});
+
 test("the seeded sample and a copy over the sample connector are one line each: the counts stay, no line is marked removed", async () => {
   const name = `${NAME}_seed`;
   await admin(`drop database if exists ${name} with (force)`);
