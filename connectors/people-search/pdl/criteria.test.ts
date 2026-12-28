@@ -101,6 +101,18 @@ test("what cannot be searched is named with why; nothing to search is refused, n
     await assert.rejects(c.searchCriteria({ criteria: criteria(none) }), { code: "invalid" });
 });
 
+test("every language asked for: only who speaks them all, a language the vendor writes two ways in either", async () => {
+  const both = f(["Dutch", "French"], { when: "all" });
+  assert.deepEqual(await found({ lang: both }), ["Corwin Halbeck"]);
+  assert.ok(
+    (await found({ lang: f(["Dutch", "French"]) })).length > 1,
+    "any one of them, when not every one is asked for"
+  );
+  const { query } = criteriaPlanOf(criteria({ lang: f(["English", "Persian"], { when: "all" }) }));
+  const says = (v: string) => ({ term: { "languages.name": v } });
+  assert.deepEqual(query.bool.must, [says("english"), { bool: { should: [says("persian"), says("farsi")] } }]);
+});
+
 test("a language is asked by the vendor's own name", async () => {
   assert.deepEqual(await found({ lang: f(["Swahili"]) }), ["Neliah Brustor"]);
   const { query } = criteriaPlanOf(criteria({ lang: f(["Malaysian"]) }, { titles: ["Planner"] }));

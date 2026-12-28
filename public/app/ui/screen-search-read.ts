@@ -15,6 +15,7 @@ export type Writer = {
   ask?: boolean;
   text?: string;
   label?: string;
+  when?: { [fieldId: string]: string };
 };
 import { type KwState, kst, norm, offer, gdel } from "./searches/keywords.ts";
 
@@ -50,7 +51,8 @@ export const critSet = (X: Needs, R: Writer) => ({
   kg: R.kg,
   kgl: R.kgl,
   kgf: R.kgf,
-  kgo: R.kgo
+  kgo: R.kgo,
+  when: R.when
 });
 
 /** one edit of the rows: a value or a keyword removed or added (a new group past the last), a group taken from the offer or removed */
@@ -64,6 +66,7 @@ export function editRead(
     kwadd?: [number, string[]];
     offer?: number;
     gdel?: number;
+    when?: [string, string];
   }
 ) {
   const f = R.fields,
@@ -95,6 +98,7 @@ export function editRead(
     st.kg = kg;
     apply(st);
   };
+  if (a.when) R.when = { ...R.when, [a.when[0]]: a.when[1] };
   if (a.del) {
     const [id, v] = a.del,
       c = f[id];

@@ -34,11 +34,7 @@ export function costOf(K: App, S: SearchRec): Cost | null {
     app = S.src === "Moonshine";
   if (real && S.src === "CRM") return null;
   if (app || !S.mine) {
-    const n = app
-      ? matchApp(K, data(K), S.crit).length
-      : S.k === "e"
-        ? S.near || 0
-        : Math.max(S.found, S.people.length);
+    const n = app ? matchApp(K, data(K), S).length : S.k === "e" ? S.near || 0 : Math.max(S.found, S.people.length);
     return {
       kind: "sample",
       text: app ? `${n} of ${K.P.length} people in ${APPBRAND.name} match` : `${n} people match`

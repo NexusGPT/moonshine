@@ -98,7 +98,7 @@ export function FieldsWindow({ K, S }: { K: App; S: SearchRec }) {
       footer={
         <>
           <small data-sr-fhits="">
-            {matchApp(K, X, crit).length} of {K.P.length} people in {APPBRAND.name} match {crit.length}{" "}
+            {matchApp(K, X, { ...S, crit }).length} of {K.P.length} people in {APPBRAND.name} match {crit.length}{" "}
             {crit.length === 1 ? "field" : "fields"}
           </small>
           <span className="ms-end">

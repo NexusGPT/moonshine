@@ -27,6 +27,7 @@ function save(K: App, X: Needs, S: SearchRec) {
 
 /** one change made on the lines of the criteria (search/rows.tsx) */
 export function editCrit(K: App, X: Needs, S: SearchRec, e: Edit) {
+  if (e.when) return setWhen(K, S, ...e.when);
   if (e.del) {
     const [id, v] = e.del,
       c = S.crit.find(x => x.id === id);
@@ -75,7 +76,7 @@ export function answerUnsure(K: App, X: Needs, S: SearchRec, i: number, keep: bo
   again(K);
 }
 
-/** a job title or a company is searched as the current one, a past one or both */
+/** a job title or a company is searched as the current one, a past one or both; of the languages, all or any one */
 export function setWhen(K: App, S: SearchRec, field: string, when: string) {
   S.when = { ...(S.when || {}), [field]: when };
   put(K, S, ["when"]);

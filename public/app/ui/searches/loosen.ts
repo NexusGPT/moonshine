@@ -9,7 +9,7 @@ import type {
 } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
 import { R, again, shown, str } from "./base.ts";
-import { pdlBody } from "./body.ts";
+import { everyLang, pdlBody } from "./body.ts";
 import { fieldsOf, put } from "./keep.ts";
 import { model } from "./model.ts";
 import { askPDL } from "./run.ts";
@@ -62,7 +62,7 @@ export function lzChanges(X: Needs, S: SearchRec) {
         inc: [hi != null && hi < (g.max || 30) ? `${n} to ${hi} years` : `${n} years or more`],
         range: [n, hi]
       });
-    } else if (c.id === "lang" && c.inc.length > 1)
+    } else if (c.id === "lang" && c.inc.length > 1 && everyLang(S))
       out.push({ ...base, to: txt(c.inc.slice(0, -1)), inc: c.inc.slice(0, -1) });
     else if (LZ_SAY[c.id]) out.push({ ...base, to: LZ_SAY[c.id], inc: null });
   });

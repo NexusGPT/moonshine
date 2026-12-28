@@ -218,6 +218,18 @@ export function groupsSaid(s: string, words: Pick<Piece, "a" | "b" | "t">[]): st
   });
   return out;
 }
+/** whether a sentence of the text asks for either one of these words; else it asks for them all */
+export const eitherSaid = (text: string, words: string[]) =>
+  text.split(/[.;\n]/).some(s => {
+    const at = words
+      .map(t => ({ t, a: s.toLowerCase().indexOf(t.toLowerCase()) }))
+      .filter(x => x.a >= 0)
+      .sort((x, y) => x.a - y.a);
+    return groupsSaid(
+      s,
+      at.map(x => ({ ...x, b: x.a + x.t.length }))
+    ).some(g => g.length > 1);
+  });
 export const readOf = (
   X: Needs,
   s: string,
@@ -381,5 +393,7 @@ export const manWhen = (X: Needs) => {
       const t = String((g.opt || [])[g.oi || 0] || "").toLowerCase();
       o[g.id] = /current or past/.test(t) ? "any" : /past/.test(t) ? "past" : "current";
     });
+  const lang = X.groups.find(g => g.id === "lang");
+  o.lang = lang?.opt?.[lang.oi ?? 0] === "All of these" ? "all" : "any";
   return o;
 };

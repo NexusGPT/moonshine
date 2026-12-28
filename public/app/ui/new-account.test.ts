@@ -20,8 +20,11 @@ const answers: { [address: string]: object } = {
     crm: { status: 200, body: { mode: "real", available: false, reason: "The CRM is not connected" } },
     signin: { status: 200, body: {} },
     app: { connectors: { crm: { name: "none", label: "", state: "none" } }, crm: { views: [] } }
-  }
+  },
+  "/api/v3/people-search/status": { source: "prism" },
+  "/api/v3/people-search/count": { total: 12 }
 };
+const sent: { [address: string]: string } = {};
 const { window } = new JSDOM(`<!doctype html><body><div id="app"></div></body>`, {
   url: "http://127.0.0.1/app/ui/index.html",
   pretendToBeVisual: true
@@ -32,8 +35,10 @@ Object.defineProperty(window, "matchMedia", { value: () => ({ matches: false, ad
 for (const name of Object.getOwnPropertyNames(window))
   if (!(name in globalThis) || name === "Event" || name === "CustomEvent") set(name, window[name]);
 set("addEventListener", window.addEventListener.bind(window));
-set("fetch", async (url: string) => {
-  const a = answers[new URL(url, window.location.href).pathname];
+set("fetch", async (url: string, init?: { body?: string }) => {
+  const { pathname } = new URL(url, window.location.href),
+    a = answers[pathname];
+  if (init?.body) sent[pathname] = init.body;
   return Response.json(a ?? {}, { status: a ? 200 : 404 });
 });
 const DRAWING = "data:text/javascript,export const mount = () => {}; export default () => null;";
@@ -59,4 +64,21 @@ test("a person added by hand is still there after a reload: on People, in the ne
     ["Data engineer"]
   );
   assert.ok(find(APP, "ysolde").some(r => r.label === "Ysolde Marsh"));
+});
+
+test("New search: a sentence that asks for Dutch and English asks for both, in the count and in the search that is kept", async () => {
+  const { M } = await import("./search/state.ts"),
+    { readText } = await import("./search/run.ts"),
+    { addRead } = await import("./search/sentence.ts"),
+    X = data(APP),
+    said = async (text: string) => {
+      delete sent["/api/v3/people-search/count"];
+      readText(APP, text);
+      while (!M.read?.count?.total) await new Promise(r => setTimeout(r, 5));
+      return JSON.parse(sent["/api/v3/people-search/count"]).criteria.fields.lang.when;
+    };
+  assert.equal(await said("planners in Antwerp, Belgium who speak Dutch or English"), undefined);
+  assert.equal(await said("planners in Antwerp, Belgium who speak Dutch and English"), "all");
+  const kept = X.searches[addRead(X)];
+  assert.deepEqual(kept.when, { lang: "all" });
 });

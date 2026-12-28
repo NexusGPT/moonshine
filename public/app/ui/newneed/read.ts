@@ -139,7 +139,7 @@ function takeReading(r: ReadNeedAnswer, over: boolean) {
   if (real() || r.criteria?.length) takeCriteria(sample ? [] : (r.criteria ?? []));
   const kept = !over && handEdited();
   if (!kept) {
-    const s = (r.writerSample ?? r.searchSample ?? r.sample) ? null : searchOf(r);
+    const s = (r.writerSample ?? r.searchSample ?? r.sample) ? null : searchOf(r, S.jd);
     Object.assign(S, {
       srch: s ?? readSearchForm(),
       snull: !s,
@@ -199,7 +199,7 @@ export const asText = (sentence: string, brief: Brief | null) =>
 export async function readSearch(body: ReadNeedBody): Promise<{ search: NewNeedSearch | null; sample: boolean }> {
   const r = await AppStore.ai("read-need", body),
     sample = (r?.searchSample ?? r?.sample) === true,
-    search = searchOf(r);
+    search = searchOf(r, body.text);
   return {
     search: sample && !body.tweak && (!search || isEmpty(search)) ? localSearch(body.text) || search : search,
     sample

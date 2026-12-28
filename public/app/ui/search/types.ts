@@ -82,7 +82,6 @@ export type MState = {
     | (Writer & {
         sample?: boolean;
         way?: string;
-        when?: { [fieldId: string]: string };
         employer?: Employer | null;
         sim?: { max?: number };
       })

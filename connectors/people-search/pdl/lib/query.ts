@@ -100,17 +100,16 @@ const BY_TOWN = "People Data Labs does not know the wider place, so the town alo
 
 export function criteriaPlanOf(criteria: Criteria) {
   const given = criteria.fields ?? {},
-    { loc, lang } = given;
-  const spoken = (v: string[]) => v.flatMap(languagesOf);
-  const c = {
-    ...criteria,
-    languages: spoken(criteria.languages),
-    fields: { ...given, ...(lang ? { lang: { ...lang, inc: spoken(lang.inc), exc: spoken(lang.exc) } } : {}) }
-  };
-  const query = buildQuery(c, v => {
-    const { clause } = placeOf(v);
-    return clause ? [clause] : [];
-  });
+    { loc } = given,
+    c = { ...criteria, fields: given };
+  const query = buildQuery(
+    c,
+    v => {
+      const { clause } = placeOf(v);
+      return clause ? [clause] : [];
+    },
+    languagesOf
+  );
   if (!query.bool.must.length)
     throw new ConnectorError("invalid", "none of these criteria can be searched on People Data Labs");
   const places = [...new Set([...criteria.locations, ...(loc?.inc ?? []), ...(loc?.exc ?? [])])];

@@ -16,6 +16,7 @@ import { SaidLine } from "../missing.tsx";
 import { many } from "../need/parts.tsx";
 import { nothingConnected, notReady } from "../not-connected.ts";
 import { O01PK } from "../place-pick.ts";
+import { AllOrAny } from "../search/rows.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { O01WW } from "../writer-wait.ts";
 import { crmClients } from "./copy.ts";
@@ -90,6 +91,16 @@ const Filter = ({ s, of: f }: { s: NewNeedSearch; of: typeof PLACE }) => (
         onRemove={() => edit(now => now[f.id].splice(i, 1))}
       />
     ))}
+    {f.id === "languages" && s.languages.length > 1 ? (
+      <AllOrAny
+        all={!s.anyLanguage}
+        set={all =>
+          edit(now => {
+            now.anyLanguage = !all;
+          })
+        }
+      />
+    ) : null}
     <Add id={f.id} label={f.add} />
     <Quotes of={s[f.id].map(x => x.from)} />
   </Row>

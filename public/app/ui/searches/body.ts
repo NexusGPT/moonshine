@@ -20,13 +20,13 @@ export const listVal = (id: string, v: unknown) => {
   if (!L || !Array.isArray(L.values)) return str(v);
   const pk = id === "loc" && O01PK && O01PK.nameOf ? O01PK.nameOf(v) : null;
   if (pk) return pk;
-  const x =
-    L.values.find(o => str(o.v).toLowerCase() === l) ||
-    L.values.find(o =>
-      str(o.v)
-        .toLowerCase()
-        .startsWith(l + " area,")
-    );
+  const [town = "", country = ""] = l.split(",").map(x => x.trim()),
+    x =
+      L.values.find(o => str(o.v).toLowerCase() === l) ||
+      L.values.find(o => {
+        const listed = str(o.v).toLowerCase();
+        return listed.startsWith(town + " area,") && listed.endsWith(country);
+      });
   return x ? x.v : (id === "loc" && O01PK?.townOf?.(v)) || null; /* a town the list has not: the picker's name for it */
 };
 const listIn = (id: string, inc: string[]) =>
@@ -115,6 +115,7 @@ function fieldsBody(S: SearchLike) {
     const w = whenOf(S, id);
     if (out[id] && w !== "current") out[id].when = w;
   }); /* nothing sent for current */
+  if (out.lang?.inc.length > 1 && everyLang(S)) out.lang.when = "all";
   {
     const kg = groups(S);
     if (out.key && kg.length) out.key.groups = kg.map(g => g.slice(0, 40)).slice(0, 8);
@@ -122,6 +123,8 @@ function fieldsBody(S: SearchLike) {
   if (out.titles && S.employer?.titles) out.titles.employer = { concept: S.employer.titles.concept };
   return out;
 }
+/** whether a person must speak every language of the search; a search kept with no such choice asks for any one of them */
+export const everyLang = (S: SearchLike) => S.when?.lang === "all";
 export const WHEN = [
   ["current", "Current"],
   ["past", "Past"],

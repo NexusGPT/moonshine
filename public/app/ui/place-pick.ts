@@ -5,10 +5,11 @@
    own Enter add it as a chip (the input is then marked data-o01pk-exact: the name is one value); Escape closes. Free text stays: Enter with no
    suggestion chosen adds what was typed, as before. The list is drawn under the field in a fixed layer on the body (nothing of the page moves).
    O01PK: { suggest(text) -> [{ name, kind, n }], kindOf(name), valuesOf(input), nameOf(value), townOf(value) }. valuesOf: the values a field's Enter
-   adds: a picked place whole ("Ghent, Belgium" is one place), else what was typed, cut at each comma or semicolon; every screen's Enter
-   reads it. nameOf: the picker's own name for a value, or null: a place the picker offers is a place of the people search, and every
+   adds: a picked place whole, else what was typed, cut at each comma or semicolon; a town typed with its country ("Ghent, Belgium") is
+   one place too. Every screen's Enter reads it. nameOf: the picker's own name for a value, or null: a place the picker offers is a place of the people search, and every
    screen sends it as it is written, whatever the page's own place list holds (searches/body.ts listVal). */
 import { O01PLACES } from "./li-places.ts";
+import { placesTyped } from "./town-country.ts";
 
 export type Suggestion = { name: string; kind: string; n: number };
 export type Place = { name: string; n: number; f: string };
@@ -188,13 +189,11 @@ export function start() {
     );
     addEventListener("resize", () => place());
     addEventListener("scroll", () => place(), true);
-    const valuesOf = (t: HTMLInputElement | null | undefined) =>
-      (t && t.hasAttribute && t.hasAttribute("data-o01pk-exact")
-        ? [String(t.value)]
-        : String(t && t.value != null ? t.value : "").split(/[,;]/)
-      )
-        .map(x => x.trim())
-        .filter(Boolean);
+    const valuesOf = (t: HTMLInputElement | null | undefined) => {
+      const said = t?.value ?? "",
+        cut = () => (t?.hasAttribute("data-o01pk") ? placesTyped(said) : said.split(/[,;]/));
+      return (t?.hasAttribute("data-o01pk-exact") ? [said] : cut()).map(x => x.trim()).filter(Boolean);
+    };
     const nameOf = (v: unknown) => {
       const f = fold(v),
         c = data().country;

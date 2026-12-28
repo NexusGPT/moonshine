@@ -1090,14 +1090,14 @@ export function keywordsCutOf(rawCriteria: unknown) {
   return cut.groups || cut.words || cut.long ? cut : null;
 }
 /** The fields of body.criteria.fields, cleaned: { <id>: { inc, exc, range, when?, groups? } }; when only on titles and comp, only when past
-    or any; groups only on key (keyGroupsOf, the loose keywords joined in buildQuery). */
+    or any, and on lang, only when all (a person speaks every one; else any one of them); groups only on key (keyGroupsOf, the loose keywords joined in buildQuery). */
 export function cleanFields(v: unknown) {
   const out: Fields = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [id, f] of Object.entries(v).slice(0, 60)) {
     if (!/^[a-z0-9_-]{1,30}$/.test(id) || !f || typeof f !== "object") continue;
     const x: Field = { inc: list(f.inc), exc: list(f.exc), range: rangeOf(f.range) };
-    if (WHEN_FIELDS.includes(id) && whenOf(f.when) !== "current") x.when = f.when;
+    if (WHEN_FIELDS.includes(id) ? whenOf(f.when) !== "current" : id === "lang" && f.when === "all") x.when = f.when;
     if (
       id === "titles" &&
       f.employer &&
@@ -1146,8 +1146,8 @@ export function employerClause(
   };
 }
 const anyPlaceField = (l: string): Clause[] => PLACE_FIELDS.map(f => ({ match: { [f]: l } }));
-/** placeClauses: the clauses of one place, any of them (the connector's own reading of a place). */
-export function buildQuery(c: Criteria, placeClauses = anyPlaceField): Query {
+/** The connector's own reading of a place (its clauses, any of them) and of a language (the vendor's names of it, any of them). */
+export function buildQuery(c: Criteria, placeClauses = anyPlaceField, tongue = (v: string) => [v]): Query {
   const F = cleanFields(c.fields),
     inc = (id: string) => (F[id] ? F[id].inc : []),
     exc = (id: string) => (F[id] ? F[id].exc : []);
@@ -1271,11 +1271,11 @@ export function buildQuery(c: Criteria, placeClauses = anyPlaceField): Query {
   /*
      Without fields (an old caller) they rank as before. */
   const anyOfClauses = (or: Clause[]) => (or.length === 1 ? or[0] : { bool: { should: or } });
+  const speaks = languages.map(l => anyOfClauses(lower(tongue(l)).map(v => ({ term: { "languages.name": v } }))));
   if (withF) {
     if (FILTERS.skills && skills.length)
       must.push(anyOfClauses(skills.map(v => ({ term: { skills: v.toLowerCase() } }))));
-    if (FILTERS.lang && languages.length)
-      must.push(anyOfClauses(languages.map(v => ({ term: { "languages.name": v.toLowerCase() } }))));
+    if (FILTERS.lang && languages.length) must.push(...(F.lang?.when === "all" ? speaks : [anyOfClauses(speaks)]));
     /* search-groups: with groups, one condition per group (the loose keywords in no group are one more group); without, one
        condition for every keyword, as before; each keyword is looked for in the fields of KEY_FIELDS */
     if (FILTERS.key) {
@@ -1293,7 +1293,7 @@ export function buildQuery(c: Criteria, placeClauses = anyPlaceField): Query {
   } else {
     for (const v of skills) should.push({ term: { skills: v.toLowerCase() } });
     for (const k of keywords) should.push({ match: { job_title: k } }, { match: { summary: k } });
-    for (const v of languages) should.push({ term: { "languages.name": v.toLowerCase() } });
+    should.push(...speaks);
     for (const v of industries) should.push({ match: { industry: v } });
   }
   /* a left-out value excludes (must_not) */
@@ -1316,7 +1316,7 @@ export function buildQuery(c: Criteria, placeClauses = anyPlaceField): Query {
     for (const v of lower(ix.free)) mustNot.push({ match: { industry: v } });
   }
   if (FILTERS.skills) for (const v of lower(exc("skills"))) mustNot.push({ term: { skills: v } });
-  if (FILTERS.lang) for (const v of lower(exc("lang"))) mustNot.push({ term: { "languages.name": v } });
+  if (FILTERS.lang) for (const v of lower(exc("lang").flatMap(tongue))) mustNot.push({ term: { "languages.name": v } });
   if (FILTERS.key)
     for (const v of uniq(exc("key")))
       mustNot.push(...keyClauses(v)); /* search-groups: the same fields as an included keyword */

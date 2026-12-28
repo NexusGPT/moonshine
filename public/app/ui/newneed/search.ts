@@ -8,6 +8,7 @@ import type {
   RawSearch,
   ReadNeedAnswer
 } from "../../../../src/screen-types-answers.ts";
+import { eitherSaid } from "../search/sentence.ts";
 
 export type Fields = { [field: string]: NewNeedFieldValue };
 export type ListKey = "location" | "languages" | "pastCompanies" | "currentCompanies" | "schools" | "fieldsOfStudy";
@@ -84,6 +85,7 @@ export function readSearchForm(o: RawSearch = {}): NewNeedSearch {
   return {
     location: lines(o.location),
     languages: values(o.languages),
+    ...(o.anyLanguage ? { anyLanguage: true } : {}),
     keywords: list(o.keywords)
       .map(g => ({
         concept: String(g.concept ?? ""),
@@ -109,10 +111,16 @@ export function readSearchForm(o: RawSearch = {}): NewNeedSearch {
     notes: list(o.notes).map(String)
   };
 }
-/** the search of an answer: as many groups are required as its fields say, one when it does not say */
-export function searchOf(r: ReadNeedAnswer | null): NewNeedSearch | null {
+/** the search of the answer to a text: as many groups are required as its fields say, one when it does not say */
+export function searchOf(r: ReadNeedAnswer | null, text: string): NewNeedSearch | null {
   if (!r?.search) return null;
-  const s = readSearchForm(r.search),
+  const s = readSearchForm({
+      ...r.search,
+      anyLanguage: eitherSaid(
+        text,
+        values(r.search.languages).map(x => x.value)
+      )
+    }),
     most = r.searchFields?.key?.groups?.length ?? 1;
   required(s)
     .slice(most)
@@ -151,6 +159,7 @@ export function fieldsOf(s: NewNeedSearch): Fields {
       .filter(g => g.words.length);
   put("loc", s.location);
   put("lang", s.languages);
+  if (f.lang && !s.anyLanguage) f.lang.when = "all";
   if (must.length + more.length)
     f.key = {
       inc: [...new Set(must.flatMap(g => g.words))],
@@ -213,5 +222,6 @@ export function withMore(a: NewNeedSearch, b: NewNeedSearch): NewNeedSearch {
   }
   n.keywords.push(...b.keywords.filter(g => !n.keywords.some(h => same(groupName(h), groupName(g)))));
   if (b.years) n.years = b.years;
+  if (!a.languages.length && b.anyLanguage) n.anyLanguage = true;
   return n;
 }

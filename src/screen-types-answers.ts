@@ -264,6 +264,8 @@ export interface NewNeedKeywordGroup {
 export interface NewNeedSearch {
   location: NewNeedValue[];
   languages: NewNeedLanguage[];
+  /** one of the languages will do; else a person speaks them all */
+  anyLanguage?: boolean;
   keywords: NewNeedKeywordGroup[];
   pastCompanies: NewNeedValue[];
   currentCompanies: NewNeedValue[];
@@ -277,6 +279,7 @@ export interface NewNeedSearch {
 export interface RawSearch {
   location?: (string | { value?: string; from?: string })[] | null;
   languages?: (string | { value?: string; level?: string | null; from?: string })[] | null;
+  anyLanguage?: boolean;
   keywords?:
     | {
         concept?: string;
@@ -390,6 +393,7 @@ export interface NewNeedFieldValue {
   inc: string[];
   exc?: string[];
   range?: { min: number | null; max: number | null } | null;
+  when?: string;
   groups?: string[][];
   labels?: string[];
   more?: { label: string; words: string[] }[];

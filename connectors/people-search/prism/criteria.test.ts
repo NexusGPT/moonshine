@@ -155,7 +155,20 @@ test("the hard filters are the service's requirements: titles and companies with
   assert.equal(contract.functions.searchCriteria.output.safeParse(r).success, true);
 });
 
-test("languages: one is a requirement; several are any one of them on the screen, so they are only in the sentence, and the recruiter is told", () => {
+test("languages: when every one is asked for, each is a requirement of the service", () => {
+  const { body, notSearched } = criteriaBody(criteria({ lang: f(["Dutch", "English"], { when: "all" }) }));
+  assert.deepEqual(must(body.requirements).languages, [{ language: "Dutch" }, { language: "English" }]);
+  assert.match(body.query, /who speak Dutch and English\.$/);
+  assert.deepEqual(notSearched, []);
+  const many = criteriaBody(criteria({ lang: f([..."ABCDEFGHIJKL"], { when: "all" }) }));
+  assert.equal(must(many.body.requirements).languages?.length, 10, "the service takes ten");
+  assert.deepEqual(
+    many.notSearched.map(x => x.values),
+    [["K", "L"]]
+  );
+});
+
+test("languages: one is a requirement; several of which any one will do are only in the sentence, and the recruiter is told", () => {
   const one = criteriaBody(criteria({ lang: f(["Dutch"]) }));
   assert.deepEqual(must(one.body.requirements).languages, [{ language: "Dutch" }]);
   const two = criteriaBody(criteria({ lang: f(["Dutch", "French"]) }, { languages: ["Dutch"] }));

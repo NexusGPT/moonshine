@@ -22,9 +22,9 @@
                                     each company in exclude_companies (Moonshine leaves out who works there now); with no comp, the
                                     past companies, as past
        exclude_companies         <- the left-out companies (Moonshine leaves out a current company, as the service does)
-       languages                 <- lang when it holds ONE language; never a min_level: the criteria carry no level. Several are
-                                    any one of them on the screen, and the service asks for every language it is given: they are
-                                    in the sentence only, named approximate
+       languages                 <- lang when it holds one language, or when every one of them is asked for (when: all); never a
+                                    min_level: the criteria carry no level. The service asks for every language it is given, so
+                                    several of which any one will do are in the sentence only, named approximate
        min/max_experience_years  <- years (its range, else yearsMin)
        universities <- school; degrees <- degree
      preferences   rank people higher, never leave anyone out
@@ -168,7 +168,9 @@ const CLAUSE: Record<string, (v: string) => string> = {
   lang: v => `who speak ${v}`
 };
 const ORDER = ["level", "func", "ind", "csize", "ctype", "loc", "lang"];
-const or = (vals: string[]) => (vals.length === 1 ? vals[0] : `${vals.slice(0, -1).join(", ")} or ${vals.at(-1)}`);
+const said = (vals: string[], word: string) =>
+  vals.length === 1 ? vals[0] : `${vals.slice(0, -1).join(", ")} ${word} ${vals.at(-1)}`;
+const or = (vals: string[]) => said(vals, "or");
 const short = (v: string) => String(v).slice(0, 60);
 const uniq = (xs: string[]) => {
   const seen = new Set();
@@ -410,13 +412,18 @@ export function criteriaBody(criteria: Criteria) {
       why,
       true
     );
-  /* languages: the screen's are any one of them; the service asks for every language it is given, so one only is a requirement */
+  /* languages: the service asks for every language it is given, so several of which any one will do are no requirement */
   const langVals = texts([...texts(c.languages), ...inc("lang")]),
-    langs = texts(langVals.map(langOf)),
+    every = F.lang?.when === "all",
+    given = texts(langVals.map(langOf)),
+    langs = every ? given.slice(0, LANGS_MAX) : given,
     scripts = langVals.filter(v => langOf(v) !== v);
-  if (langs.length === 1) requirements.languages = [{ language: langs[0] }];
-  if (langs.length) clauses.push(["lang", `who speak ${or(langs)}`]);
-  if (langs.length > 1) ns("lang", langs, REASON.anyLang, true);
+  if (langs.length) {
+    if (every || langs.length === 1) requirements.languages = langs.map(language => ({ language }));
+    else ns("lang", langs, REASON.anyLang, true);
+    clauses.push(["lang", `who speak ${said(langs, every ? "and" : "or")}`]);
+  }
+  if (given.length > langs.length) ns("lang", given.slice(LANGS_MAX), REASON.cut(LANGS_MAX));
   if (scripts.length) ns("lang", scripts, REASON.script, true);
   /* years: the field's range [from, to or null], else yearsMin, as whole years of the service's 0 to 60, from no more than to; anything
      else is refused, never changed to fit (0 as from is no minimum) */

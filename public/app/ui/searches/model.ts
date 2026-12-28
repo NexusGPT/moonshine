@@ -220,7 +220,7 @@ export function model(K: App) {
       const ids = it.ids || [],
         P = ids.map(id => K.P.find(p => p.id === id)).filter(p => !!p),
         nw = new Set(it.newIds || []);
-      s.people = it.ids ? P : matchApp(K, X, s.crit).slice();
+      s.people = it.ids ? P : matchApp(K, X, s).slice();
       s.found = s.people.length;
       s.pool = K.P.length;
       s.isNew = p => nw.has(p.id);

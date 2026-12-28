@@ -103,6 +103,7 @@ function firstSearch(X: Needs, n: Need) {
       ...(read
         ? {
             fields: read.fields,
+            when: { lang: S.srch?.anyLanguage ? "any" : "all" },
             ...(read.kg ? { kg: read.kg } : {}),
             kgl: read.kgl || [],
             kgf: read.kgf || [],
