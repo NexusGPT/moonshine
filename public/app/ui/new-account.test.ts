@@ -3,7 +3,7 @@
    Run: node --test public/app/ui/new-account.test.ts */
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { JSDOM } from "jsdom";
 
 const needOf = (need: string, client: string, more: object = {}) => ({
@@ -39,7 +39,13 @@ const answers: { [address: string]: object } = {
     me: { userId: "u-1", email: "ada@example.test" },
     crm: { status: 200, body: { mode: "real", available: false, reason: "The CRM is not connected" } },
     signin: { status: 200, body: {} },
-    app: { connectors: { crm: { name: "none", label: "", state: "none" } }, crm: { views: [] } }
+    app: {
+      connectors: {
+        crm: { name: "none", label: "", state: "none" },
+        messaging: { name: "harbour", label: "Harbour: sends messages", state: "ready" }
+      },
+      crm: { views: [] }
+    }
   },
   "/api/v3/copy/clients": { available: false, empty: true, reason: "The CRM is not connected" },
   "/api/v3/people-search/status": { source: "prism" },
@@ -126,4 +132,45 @@ test("with no CRM the clients are the ones the needs name, each with its needs, 
   );
   assert.deepEqual(client.needs.map(stateOf), ["Open", "Paused", "Filled by us"]);
   assert.equal(ownClient(APP, "Tidemark")?.last, null, "nothing stored, nothing said");
+});
+
+test("Home says that the person's own account is not connected, or has to be signed in again, and Connections is where they do", async () => {
+  const { openHome, setup } = await import("./setup-card.ts"),
+    { readAnew, SETUP_URL } = await import("./read-ahead.ts"),
+    part = { state: "connected", account: null, testAccount: false, logo: null, logos: [] },
+    parts = { crm: part, "people-search": part, messaging: part, "ai-steps": part },
+    steps = { crm: true, search: true, messaging: true, ai: true, need: true },
+    own = (state: string) => {
+      answers["/api/screens/connect-signin"] = { data: { state, ready: true, product: "LinkedIn" } };
+    },
+    heard = () =>
+      new Promise(r => {
+        window.addEventListener("o01conn", r, { once: true });
+        setTimeout(r, 500);
+      }),
+    opened = async (admin: boolean) => {
+      answers[SETUP_URL] = admin ? { admin, steps, skipped: [], parts, copy: null, sample: false } : { admin };
+      await readAnew(SETUP_URL);
+      const told = heard();
+      openHome({ redraw() {} }, () => {});
+      await told;
+      return setup()?.rows.map(r => [r.said?.words, r.act?.says, r.act?.go]);
+    };
+  window.document.body.dataset.cur = "o01-home";
+  own("not connected");
+  const first = [["Your own account: not connected", "Connect", "o01-connections"]];
+  assert.deepEqual(await opened(true), first);
+  assert.deepEqual(await opened(false), first, "a colleague who sets nothing up is told too");
+  own("stopped");
+  assert.deepEqual(await opened(true), [
+    ["Your own account: needs signing in again", "Sign in again", "o01-connections"]
+  ]);
+  own("connected");
+  const told = heard();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  window.document.dispatchEvent(new CustomEvent("app:signing-in", { detail: Date.now() + 60_000 }));
+  mock.timers.tick(5000);
+  await told;
+  mock.timers.reset();
+  assert.equal(setup(), null, "signed in: nothing is left to do");
 });

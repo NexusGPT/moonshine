@@ -49,7 +49,7 @@ export type Body = {
   members?: { [id: string]: MemberAccounts };
   error?: { message?: string; field?: string; code?: string };
 };
-import { AppStore } from "./store.ts";
+import { APPBOOT, AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE } from "./words.ts";
 import { O01X } from "./data.ts";
 import { APP } from "../_kit/app.ts";
@@ -482,10 +482,25 @@ function model() {
     redraw();
   }
   /** the signed-in person's own account in words; null while there is nothing to do about it */
-  const own = () =>
-    ME.d
-      ? accountSaid(ME.d, { admin: N.me?.admin !== false, cards: cards(), when, sends: N.sending?.on !== false })
+  const ownWith = (cards: Card[]) =>
+    ME.d ? accountSaid(ME.d, { admin: N.me?.admin !== false, cards, when, sends: N.sending?.on !== false }) : null;
+  const own = () => ownWith(cards());
+  /* Home reads no card: the start answer says whether messaging is connected */
+  const service = () => {
+    const c = APPBOOT?.app?.connectors?.messaging;
+    return c?.state === "ready"
+      ? card0("messaging", c.name, c.label ?? "", "connected", [], { sample: c.sample })
       : null;
+  };
+  /** the same for Home, only while the person has to connect it or sign in again; read again each time Home opens until it is on */
+  const ownToDo = () => {
+    const c = service(),
+      said = c && ownWith([c]);
+    return said && "does" in said && said.does ? said : null;
+  };
+  const askOwn = () => {
+    if (!OFFLINE && service() && !meOn()) void loadMe();
+  };
   const rowOf = (c: Card) => {
     const r = connectorRow(c, { admin: !!N.me?.admin, network: APPSERVICE.networkHead, reason: safeMsg, when });
     const left = c.kind === "people-search" && r.by ? N.credits : null;
@@ -562,6 +577,9 @@ function model() {
     if (kind === "messaging") loadMe();
     if (kind === "people-search") psStatus();
   });
+  document.addEventListener("app:signing-in", e => {
+    if (e instanceof CustomEvent) followMe(e.detail);
+  });
   function open(): Promise<void> {
     COPY.leave(); /* opened from another screen: the copy is asked about again */
     const read = asked ? Promise.resolve() : load();
@@ -591,6 +609,8 @@ function model() {
     isSample,
     when,
     own,
+    ownToDo,
+    askOwn,
     signIn,
     loadMe,
     getJson,
