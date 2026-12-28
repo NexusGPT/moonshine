@@ -341,6 +341,7 @@
     "J39#8": "connects messages again with the box left empty",
     "J39#9": "makes a need, runs its first search, then a second one",
     "J39#10": "makes the first sequence",
-    "J39#11": "opens the need once its sequence wrote to people"
+    "J39#11": "opens the need once its sequence wrote to people",
+    "J39#12": "opens Clients, then one of them"
   }
 }

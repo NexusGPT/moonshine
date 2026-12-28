@@ -6,10 +6,30 @@ import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 
-const need = { need: "Data engineer", client: "Harbour Works", state: "running", own: [], closes: "", started: true };
+const needOf = (need: string, client: string, more: object = {}) => ({
+  need,
+  client,
+  state: "running",
+  own: [],
+  closes: "",
+  started: true,
+  ...more
+});
 const docs = {
   "ui.people": { v: 1, d: { added: [{ id: "app-1", name: "Ysolde Marsh", short: "Ysolde Marsh", initials: "YM" }] } },
-  "x.needs": { v: "1.2", d: [{ ...need, added: [{ id: "app-1", s: 1, at: "2026-12-10T09:00:00.000Z" }] }] }
+  "x.needs": {
+    v: "1.2",
+    d: [
+      needOf("Data engineer", "Harbour Works", { added: [{ id: "app-1", s: 1, at: "2026-12-10T09:00:00.000Z" }] }),
+      needOf("Site planner", "harbour works", { state: "paused" }),
+      needOf("Quay foreman", "Harbour Works", {
+        state: "closed",
+        closed: { outcome: "us", at: "2026-12-04T09:00:00.000Z" }
+      }),
+      needOf("Welder", "Tidemark"),
+      needOf("Buyer", "No client")
+    ]
+  }
 };
 const answers: { [address: string]: object } = {
   "/api/v3/boot": {
@@ -21,6 +41,7 @@ const answers: { [address: string]: object } = {
     signin: { status: 200, body: {} },
     app: { connectors: { crm: { name: "none", label: "", state: "none" } }, crm: { views: [] } }
   },
+  "/api/v3/copy/clients": { available: false, empty: true, reason: "The CRM is not connected" },
   "/api/v3/people-search/status": { source: "prism" },
   "/api/v3/people-search/count": { total: 12 }
 };
@@ -35,12 +56,14 @@ Object.defineProperty(window, "matchMedia", { value: () => ({ matches: false, ad
 for (const name of Object.getOwnPropertyNames(window))
   if (!(name in globalThis) || name === "Event" || name === "CustomEvent") set(name, window[name]);
 set("addEventListener", window.addEventListener.bind(window));
-set("fetch", async (url: string, init?: { body?: string }) => {
+const fetch = async (url: string, init?: { body?: string }) => {
   const { pathname } = new URL(url, window.location.href),
     a = answers[pathname];
   if (init?.body) sent[pathname] = init.body;
   return Response.json(a ?? {}, { status: a ? 200 : 404 });
-});
+};
+set("fetch", fetch);
+Object.defineProperty(window, "fetch", { value: fetch });
 const DRAWING = "data:text/javascript,export const mount = () => {}; export default () => null;";
 registerHooks({
   resolve: (name, context, next) =>
@@ -81,4 +104,26 @@ test("New search: a sentence that asks for Dutch and English asks for both, in t
   assert.equal(await said("planners in Antwerp, Belgium who speak Dutch and English"), "all");
   const kept = X.searches[addRead(X)];
   assert.deepEqual(kept.when, { lang: "all" });
+});
+
+test("with no CRM the clients are the ones the needs name, each with its needs, their people and the last day something was stored", async () => {
+  const list = await import("./clients/list.ts");
+  list.enter(APP, "loaded");
+  while (list.S.phase === "reading") await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(
+    list
+      .table()
+      .look()
+      .shown.map(c => c.name),
+    ["Harbour Works", "Tidemark"]
+  );
+  const { ownClient, statesOf, stateOf } = await import("./clients/own.ts"),
+    client = ownClient(APP, "harbour works");
+  assert.ok(client, "its own page is found too");
+  assert.deepEqual(
+    [statesOf(client), client.people, client.last],
+    ["1 open, 1 paused, 1 closed", 1, "2026-12-10T09:00:00.000Z"]
+  );
+  assert.deepEqual(client.needs.map(stateOf), ["Open", "Paused", "Filled by us"]);
+  assert.equal(ownClient(APP, "Tidemark")?.last, null, "nothing stored, nothing said");
 });

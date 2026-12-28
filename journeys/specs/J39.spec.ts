@@ -418,5 +418,17 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator('[data-s-step="2"]'), msg).toContainText("Contacted2");
     await expect(page.locator('[data-s-step="3"]'), msg).toContainText("Replied1");
   });
+
+  await step("J39#12", async () => {
+    const msg =
+      "J39: expected: with no CRM the clients are the ones the needs name, each with its needs and their people";
+    await page.goto(at("o01-clients"));
+    const line = page.locator("#view [data-t-row]").filter({ hasText: "Talmerei" });
+    await expect(line, msg).toContainText("1 open");
+    await expect(page.locator("#view [data-t-row]").filter({ hasText: "Northmere Quays" }), msg).toBeVisible();
+    await line.getByRole("button", { name: "Talmerei" }).click();
+    await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(TITLE);
+    await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(`${ALL} people`);
+  });
   prism.stop();
 });
