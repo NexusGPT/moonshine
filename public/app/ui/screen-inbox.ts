@@ -33,18 +33,22 @@ import { one } from "./dom.ts";
 import { fold } from "./fold.ts";
 
 /** what the other screens read: how many conversations wait on you (Home and the side bar, as "My turn" here), the ones that wait on
-    anyone of the team (the Dashboard and each need), and every conversation */
-export let O01INBOX: { waiting(K: App): number; waitingIds(K: App): string[]; threads(K: App): InboxLine[] };
+    anyone of the team (the Dashboard and each need), and every conversation. `read` asks for all that was said with the person at a
+    place, of whom the list holds the last message alone; `openWith` opens the Inbox on their newest conversation */
+export let O01INBOX: {
+  waiting(K: App): number;
+  waitingIds(K: App): string[];
+  threads(K: App): InboxLine[];
+  read(K: App, place: number): void;
+  openWith(K: App, place: number): void;
+};
 export let INBOX: ReturnType<typeof model>;
 
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
   INBOX = model();
-  O01INBOX = {
-    waiting: INBOX.myTurn,
-    waitingIds: INBOX.waitingIds,
-    threads: INBOX.lines
-  };
+  const { myTurn: waiting, lines: threads, waitingIds, read, openWith } = INBOX;
+  O01INBOX = { waiting, waitingIds, threads, read, openWith };
 }
 
 const VIEW = "o01-inbox";
@@ -856,6 +860,18 @@ function model() {
     },
     myTurn: (K: App) => all(K).filter(t => turnOf(t) === "me" && !C(t).archived).length,
     waitingIds: (K: App) => all(K).flatMap(t => (owed(t) && !C(t).archived ? [t.id] : [])),
+    read(K: App, place: number) {
+      for (const t of all(K)) if (t.p === place && t.srv) readMessages(SRV.items, t.id, relist);
+    },
+    openWith(K: App, place: number) {
+      const [t] = all(K)
+        .filter(x => x.p === place)
+        .sort((a, b) => newest([b]) - newest([a]));
+      Object.assign(Q, NONE, CLOSED, { q: "", sel: t?.id ?? "" });
+      /* the first visit opens what this tab kept */
+      tab.put("sel", Q.sel);
+      K.go(VIEW);
+    },
     /** what another screen may read of every conversation, the archived ones included; read fresh at each call */
     lines: (K: App): InboxLine[] =>
       all(K).map(t => {

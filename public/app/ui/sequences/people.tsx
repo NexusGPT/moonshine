@@ -11,6 +11,9 @@ import { Face, Html, Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Side } from "../../_kit/react/side.tsx";
 import { notReady } from "../not-connected.ts";
+import { addressOf } from "../person/address.ts";
+import { messagesWith } from "../replies-waiting.ts";
+import { O01INBOX } from "../screen-inbox.ts";
 import { SEQ } from "../screen-sequences.ts";
 import { recordSaid, recordsLine } from "./said.ts";
 import type { Seq, Where } from "./types.ts";
@@ -68,7 +71,7 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
           tooltip="Open the full profile"
           icon={<Icon name="maximize-2" size={15} />}
           data-go="o01-person"
-          data-arg={`p=${K.idx(p)}`}
+          data-arg={addressOf(p)}
         />
       }
       onClose={() => SEQ.pickPerson(K, K.idx(p))}
@@ -82,7 +85,14 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
             data-sq-stopp=""
             onClick={() => SEQ.stop(K, p)}
           />
-          <Button variant="secondary" label="Conversation" icon={<Icon name="inbox" />} data-go="o01-inbox" />
+          {messagesWith(K, K.idx(p)).length ? (
+            <Button
+              variant="secondary"
+              label="Conversation"
+              icon={<Icon name="inbox" />}
+              onClick={() => O01INBOX.openWith(K, K.idx(p))}
+            />
+          ) : null}
         </>
       }
     >

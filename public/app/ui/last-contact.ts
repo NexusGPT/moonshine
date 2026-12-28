@@ -81,6 +81,21 @@ export function dayTime(at: string | number | null | undefined): string {
   return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, ${d.toTimeString().slice(0, 5)}`;
 }
 
+/** The day of a stored time, with its year: "28 December 2026"; "" when none was stored. */
+export function dayYear(at: string | number | null | undefined): string {
+  const d = new Date(at || NaN);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+/** The newest of what happened to a person, with its day; a dash when nothing has one. */
+export function newest(events: { said: string; at?: string | number | null }[]): string {
+  const [last] = events
+    .filter(e => dayYear(e.at))
+    .sort((a, b) => new Date(b.at ?? 0).getTime() - new Date(a.at ?? 0).getTime());
+  return last ? `${last.said} ${dayYear(last.at)}` : "—";
+}
+
 /** Who sent a message, in words: the reader is "You" in a list of names. */
 export function sentBy(name: string) {
   return `Sent by ${name === "You" ? "you" : name}`;
@@ -91,7 +106,6 @@ export function historyOf(
   messages: (Message & { channel: string; need: string })[],
   crm: { type?: { label?: string }; text?: string | null; date?: string | null }[]
 ) {
-  const crmDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return [
     ...messages.map(m => ({
       kind: m.channel,
@@ -111,7 +125,7 @@ export function historyOf(
       by: "",
       text: x.text,
       at: Date.parse(x.date || "") || 0,
-      day: x.date && Date.parse(x.date) ? crmDay(new Date(x.date)) : ""
+      day: dayYear(x.date)
     }))
   ].sort((a, b) => b.at - a.at);
 }

@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { noAi } from "./data.ts";
 import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
-import { mustRank, noScore, profileReader, saidOf, signature, verdictOf, verdictsFrom } from "./verdicts.ts";
+import { mustRank, nameOf, noScore, profileReader, saidOf, signature, verdictOf, verdictsFrom } from "./verdicts.ts";
 
 const CRIT = [
   { id: "n1", name: "Fluent English", must: true },
@@ -170,4 +170,14 @@ test("whether an AI reads people is asked at each use: one connected over the sc
   assert.equal(noAi(), true, "a sample reads nobody");
   now({});
   assert.equal(noAi(), false, "not known: nothing is said of it");
+});
+
+test("a criterion typed as a sentence keeps its words in its name, and one cut short says so", () => {
+  assert.equal(nameOf("has worked with Spark in production"), "Has worked with Spark in production");
+  assert.equal(nameOf("Knows Node.js. Any version will do"), "Knows Node.js");
+  assert.equal(
+    nameOf("Has led a team of at least ten people through the move of a payroll from one country to another"),
+    "Has led a team of at least ten people through the move of a…"
+  );
+  assert.equal(nameOf(" "), "New criterion");
 });

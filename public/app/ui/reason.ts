@@ -230,7 +230,8 @@ function askSoon(id: string) {
               levels: []
             }))
           },
-          reasons: list.map(c => ({ kind: c.kind, ...c.reason }))
+          /* the newest: the route takes no more (_ai-reasons-body.ts) */
+          reasons: list.slice(-500).map(c => ({ kind: c.kind, ...c.reason }))
         })
       });
       const j = r.ok ? await r.json() : null;

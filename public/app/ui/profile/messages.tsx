@@ -1,4 +1,4 @@
-/* The Messages part: the sequence they are in, what was said, and the box that answers. With messaging connected every send is a dry run; without, nothing goes. */
+/* The Messages part: the sequence they are in, what was said, and the box that answers. With messaging connected its send is a dry run; without, nothing goes; with real sending on, the Inbox answers. */
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -14,6 +14,7 @@ import { held, notReady, nothingConnected } from "../not-connected.ts";
 import { refusedNow } from "../do-not-write.ts";
 import { DoNotWrite } from "../do-not-write.tsx";
 import { isReal, noContact } from "../people/members.ts";
+import { O01INBOX } from "../screen-inbox.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { closed, openSequences } from "./actions.ts";
 import { LANGS, type Said, ai, keepDraft, langOf, notSent, send, setLang, talkOf, writeDraft } from "./talk.ts";
@@ -120,7 +121,7 @@ function Answer({ K, p }: Of) {
 }
 
 export function Messages({ K, p }: Of) {
-  const { sequence, far, said, draft } = talkOf(K, p),
+  const { sequence, far, said, draft, inbox } = talkOf(K, p),
     end = useRef<HTMLDivElement>(null),
     first = K.first(p),
     stop = noContact(K, p);
@@ -180,6 +181,15 @@ export function Messages({ K, p }: Of) {
         />
       )}
       {draft == null ? null : <Answer K={K} p={p} />}
+      {inbox ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label="Answer in the Inbox"
+          icon={<Icon name="inbox" />}
+          onClick={() => O01INBOX.openWith(K, K.idx(p))}
+        />
+      ) : null}
     </div>
   );
 }

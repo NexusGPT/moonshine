@@ -1,8 +1,10 @@
 /* The page of a person: which part and which score is open, and how the page is entered and left. */
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Q, data, idx } from "../people/members.ts";
+import { O01INBOX } from "../screen-inbox.ts";
 import { AppStore } from "../store.ts";
 import { esc as escFile } from "./files.ts";
+import { personAt } from "./address.ts";
 import { readRecord } from "./record.ts";
 import { placesOf } from "./talk.ts";
 
@@ -13,16 +15,16 @@ export const S: { tab: Tab; open: number | null; last: string } = {
   last: ""
 };
 
-/** the person of the address: ?p= is their place in the list; the first one without it */
+/** the person of the address; the first one of the list without it */
 export function personOf(K: App): Person | null {
   data(K); /* a signed-in person: the invented people leave the list first */
-  const place = Number(K.arg("p") || 0);
-  return K.state() === "missing" ? null : (K.P[place] ?? null);
+  return K.state() === "missing" ? null : personAt(K, K.arg("p") || "0");
 }
 export function enter(K: App, state: string, p: Person) {
   /* who is in which need may have changed on another page */
   Q.M = null;
   void readRecord(K, p);
+  O01INBOX.read(K, idx(K, p));
   const now = `${state}:${idx(K, p)}`;
   if (now === S.last) return;
   S.last = now;

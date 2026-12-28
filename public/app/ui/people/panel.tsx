@@ -11,6 +11,7 @@ import { AddToSequence } from "../sequences/pick.tsx";
 import { Edge, Side, Walk } from "../../_kit/react/side.tsx";
 import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
+import { addressOf } from "../person/address.ts";
 import { Clip, CvShort, Files, GetFull, Jobs, Part } from "../person/parts.tsx";
 import { between, list, newest, plainText } from "../person/text.ts";
 import { DoNotWrite } from "../do-not-write.tsx";
@@ -269,7 +270,7 @@ export function PersonPanel({ K, r, way }: { K: App; r: Row; way?: Way }) {
     person = () => p ?? (copyId ? personOf(K, copyId, full) : null),
     whole = () => {
       const who = person();
-      if (who) K.go("o01-person", `p=${idx(K, who)}`);
+      if (who) K.go("o01-person", addressOf(who));
     };
   return (
     <Side

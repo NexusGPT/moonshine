@@ -369,7 +369,7 @@ test("J12: Set the criteria of a need", async ({ page, app, ids, plant, repoCopy
     const m = M("the list again, still 5 criteria");
     await L("finder").fill("Explains technical work to people outside the field, in plain words");
     await L("ownTop").click();
-    await expect(L("nameField"), m).toHaveValue("Explains technical work to people"); // the first words name it
+    await expect(L("nameField"), m).toHaveValue("Explains technical work to people outside the field"); // the first part names it
     await expect(L("description"), m).toHaveValue(
       "Explains technical work to people outside the field, in plain words"
     );

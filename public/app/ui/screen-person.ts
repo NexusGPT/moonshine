@@ -1,5 +1,5 @@
 /* The page of a person, above the needs (view o01-person). person/person.tsx draws it; the state and the rules are in the files beside it.
-   Address: view=o01-person&state=<loaded|open|conversations|none|missing>&p=<place of the person in the list>.
+   Address: view=o01-person&state=<loaded|open|conversations|none|missing>&p=<id of the person, or their place in the list>.
    A signed-in person sees what the app and the copy of the CRM hold. The sample invents, and says so ("sample"), the CRM record, the
    messages, the team's earlier notes, the days of the activity and the score in a need whose criteria are not in the app. */
 import { APP } from "../_kit/app.ts";

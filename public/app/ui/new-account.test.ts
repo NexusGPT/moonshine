@@ -520,3 +520,143 @@ test("a later search of a need, its criteria picked by hand, still asks for all 
   words?.inc.splice(0);
   assert.equal(manual()[0], null);
 });
+
+/** the need a colleague and the reader work on, open, with one more person in it, and what the app's database holds of a conversation with them */
+const talking = async () => {
+  const { INBOX, O01INBOX } = await import("./screen-inbox.ts"),
+    { O01SEQ } = await import("./screen-sequences.ts"),
+    X = data(APP),
+    [n] = X.needs,
+    p = { ...APP.P[0], id: "app-7", name: "Kaat Merel", short: "Kaat Merel" },
+    message = (direction: string, day: string, text: string) => ({
+      direction,
+      at: `2026-12-${day}T09:00:00.000Z`,
+      text
+    }),
+    messages = [
+      message("out", "14", "Would you like to hear more?"),
+      message("in", "15", "Yes, gladly."),
+      message("out", "16", "Good, I will call you.")
+    ],
+    thread = (id: string, who: string, last: object) => ({
+      kind: "thread",
+      threadId: id,
+      person: { id: who },
+      connectionId: "c-1",
+      product: "LinkedIn",
+      lastMessage: last
+    });
+  if (!APP.P.some(x => x.id === p.id)) {
+    APP.P.push(p);
+    n.added = [...(n.added ?? []), { id: p.id, s: 1, at: "2026-12-10T09:00:00.000Z" }];
+  }
+  X.open = n;
+  answers["/api/screens/inbox"] = {
+    status: 200,
+    data: {
+      items: [thread("t-ysolde", "app-1", message("in", "20", "Not me.")), thread("t-kaat", "app-7", messages[2])],
+      accounts: [{ connectionId: "c-1" }],
+      openThread: { messages }
+    }
+  };
+  O01SEQ.wrote = id =>
+    id === "app-7" ? [{ need: 0, at: Date.parse("2026-12-14T09:00:00.000Z"), answered: false }] : [];
+  INBOX.readAgain(APP);
+  O01INBOX.threads(APP);
+  while (INBOX.reading() === "wait") await new Promise(r => setTimeout(r, 5));
+  assert.equal(INBOX.reading(), "ok");
+  return { n, person: APP.P.find(x => x.id === p.id) ?? p };
+};
+
+test("the page of a person asks for all that was said with them, not the last message alone", async () => {
+  const { messagesWith } = await import("./replies-waiting.ts"),
+    pages = { person: await import("./person/state.ts"), profile: await import("./profile/state.ts") };
+  for (const [page, { enter }] of Object.entries(pages)) {
+    const { person } = await talking(),
+      said = () => messagesWith(APP, APP.idx(person)).map(m => m.text);
+    assert.deepEqual(said(), ["Good, I will call you."], "the list of conversations holds the last one");
+    enter(APP, "loaded", person);
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(said(), ["Would you like to hear more?", "Yes, gladly.", "Good, I will call you."], page);
+  }
+});
+
+test("Conversation on a person opens theirs, not the one the Inbox had open", async () => {
+  const { person } = await talking(),
+    { INBOX, O01INBOX } = await import("./screen-inbox.ts");
+  INBOX.go(APP, "t-ysolde");
+  O01INBOX.openWith(APP, APP.idx(person));
+  assert.equal(INBOX.open(APP, "")?.id, "t-kaat");
+});
+
+test("with real sending on, a person of a need is answered in the Inbox: the box of a dry run is not drawn", async () => {
+  const { person } = await talking(),
+    { talkOf } = await import("./profile/talk.ts"),
+    { APPSERVICE } = await import("./words.ts"),
+    was = APPSERVICE.live;
+  APPSERVICE.live = false;
+  assert.deepEqual([talkOf(APP, person).draft, !!talkOf(APP, person).inbox], ["", false]);
+  APPSERVICE.live = true;
+  assert.deepEqual([talkOf(APP, person).draft, talkOf(APP, person).inbox], [null, true]);
+  APPSERVICE.live = was;
+});
+
+test("a need says the last thing that happened to a person, a message too, and the day they joined it", async () => {
+  const { person, n } = await talking(),
+    { O01NEEDPAGE: P } = await import("./screen-need.ts");
+  assert.equal(P.addedDay(person), "10 December 2026");
+  assert.equal(P.lastSaid(person), "Contacted 16 December 2026");
+  assert.equal(P.lastSaid(APP.P[0]), "Added 10 December 2026", `nobody wrote to them about ${n.need}`);
+});
+
+test("a good word about a person who is further along keeps their step", async () => {
+  const { person } = await talking(),
+    { O01NEEDPAGE: P } = await import("./screen-need.ts"),
+    i = APP.idx(person),
+    step = P.stepOf(person);
+  assert.ok(step > 1, `at step ${step}`);
+  P.askReason(i, "yes");
+  assert.ok(P.Q.rs);
+  P.Q.rs.reason.text = "Knows the port";
+  P.saveReason();
+  assert.deepEqual([P.stepOf(person), !!P.skipped(person)], [step, false]);
+});
+
+test("two colleagues who each add a criterion give them their own ids: the save of one does not take the other's place", () => {
+  const X = data(APP);
+  assert.notEqual(X.critNewId(), X.critNewId(), "nothing was saved in between, as on two pages");
+});
+
+test("a note stays on a person once they are in the CRM", async () => {
+  const { addNote, notesOf } = await import("./person-notes.ts"),
+    p = { ...APP.P[0] };
+  addNote(APP, p, true, "Prefers to be called after six");
+  const said = () => notesOf(APP, p, true, []).map(n => n.t);
+  assert.deepEqual(said(), ["Prefers to be called after six"]);
+  p.bo = { ...p.bo, id: "crm-31" };
+  assert.deepEqual(said(), ["Prefers to be called after six"]);
+});
+
+test("a need with more reasons than the server reads at once sends the newest", async () => {
+  const { O01REASON } = await import("./reason.ts"),
+    n = data(APP).needs[2],
+    said = (text: string) => O01REASON.save(n, APP.P[0], "no", { good: [], weak: [], new: [], text });
+  for (let i = 1; i <= 503; i++) said(`Reason ${i}`);
+  const asked = () => JSON.parse(sent["/api/v3/ai-reasons"] ?? "{}");
+  while (asked().need?.title !== n.need) await new Promise(r => setTimeout(r, 20));
+  const { reasons } = asked();
+  assert.deepEqual([reasons.length, reasons[0].text, reasons.at(-1).text], [500, "Reason 4", "Reason 503"]);
+});
+
+test("the demo shows its invented team in Connections, with who is looking at it", async () => {
+  const { CONN } = await import("./screen-connections.ts");
+  Object.assign(CONN, { OFFLINE: true });
+  const { readTeam, TEAM, isMe } = await import("./connections/accounts.ts");
+  await readTeam();
+  Object.assign(CONN, { OFFLINE: false });
+  assert.equal(TEAM.failed, false, "nothing is asked, so nothing failed");
+  assert.deepEqual(
+    TEAM.members?.map(m => [m.name, isMe(m)]),
+    APP.T.members.map(b => [b.n, !!b.me])
+  );
+});

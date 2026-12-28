@@ -42,6 +42,8 @@ function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): Partial<Ne
 }
 /** what the people search said of a person when it found them for this need */
 export const fitIn = (n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined => markIn(n, p)?.fit;
+/** when a person joined this need, "" when no day was stored */
+export const addedAt = (n: Pick<Need, "added"> | null | undefined, p: Known) => markIn(n, p)?.at ?? "";
 /** The search that found a person for this need: two may share a name, so the one at the place kept with them, while it still has that name
     or that run (a draft taken out of the list moves the ones after it). */
 export function searchIn(n: Pick<Need, "added"> | null | undefined, p: Known, searches: Search[]) {

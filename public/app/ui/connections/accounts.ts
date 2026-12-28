@@ -1,6 +1,7 @@
 /* The team's accounts: the members (GET /api/screens/team) with the two states of each one's accounts
    (GET /api/v3/connections/team-accounts: nothing else of another person), and the team's daily limits (the rules of contact
    the Team screen keeps in x.team). */
+import { APP } from "../../_kit/app.ts";
 import { CONN, type Body, type MemberAccounts, type TeamLine } from "../screen-connections.ts";
 import { AppStore } from "../store.ts";
 import { APPSERVICE } from "../words.ts";
@@ -13,6 +14,14 @@ export const TEAM: {
   failed: boolean;
 } = { members: null, viewer: "", acc: {}, failed: false };
 
+/* SAMPLE: the invented team, each with both accounts */
+const sampleTeam = (): Body[] => {
+  const all = APP.T.members.map((b, i) => ({ memberId: String(i), name: b.n, access: "active", me: b.me }));
+  return [
+    { data: { members: all, viewer: { memberId: all.find(m => m.me)?.memberId } } },
+    { members: Object.fromEntries(all.map(m => [m.memberId, { network: true, email: true }])) }
+  ];
+};
 let asked = false;
 export async function readTeam(again = false) {
   if (asked && !again) return;
@@ -22,7 +31,7 @@ export async function readTeam(again = false) {
     return null;
   };
   const [team, acc]: (Body | null)[] = OFFLINE
-    ? [null, null]
+    ? sampleTeam()
     : await Promise.all([
         getJson("/api/screens/team").catch(no("team")),
         getJson("/api/v3/connections/team-accounts").catch(no("team accounts"))

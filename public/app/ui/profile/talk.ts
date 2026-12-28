@@ -23,6 +23,8 @@ export type Talk = {
   said: Said[];
   /** the text of the box; null where nothing can be answered */
   draft: string | null;
+  /** they are answered in the Inbox: the box here only ever writes a dry run, so it has no place once real sending is on */
+  inbox?: boolean;
 };
 
 const noInbox = (): InboxDoc => ({ c: {} });
@@ -123,14 +125,16 @@ export function talkOf(K: App, p: Person): Talk {
     const said = messagesOf(K, p, t),
       done = Number(t?.seq?.done) || 0,
       /* a person nobody wrote to yet is reached through a sequence, not an answer */
-      answers = !!t || step >= 3 || said.some(m => !m.dry);
+      answers = !!t || step >= 3 || said.some(m => !m.dry),
+      inbox = APPSERVICE.live === true && messagesWith(K, idx(K, p)).length > 0;
     return {
       sequence: name,
       far: t?.seq
         ? `${plural(done, "step")} done${t.seq.stoppedOnReply ? ", stopped on the reply" : ""}`
         : "Each step shows here before it goes",
       said,
-      draft: answers ? (own ?? t?.draft ?? "") : null
+      inbox,
+      draft: answers && !APPSERVICE.live ? (own ?? t?.draft ?? "") : null
     };
   }
   const answer = `Thank you ${K.first(p)}. Thursday at 17:30 works for me. The daily rate range is one of the first things I will share. Speak soon.`;

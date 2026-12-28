@@ -18,6 +18,7 @@ import { Title } from "../../_kit/react/page.tsx";
 import { Side } from "../../_kit/react/side.tsx";
 import { O01CLOCK } from "../data.ts";
 import { Logo } from "../need-parts.tsx";
+import { addressOf } from "../person/address.ts";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { APPBRAND, APPWORDS } from "../words.ts";
 import { Refusals } from "./refusals.tsx";
@@ -400,7 +401,7 @@ export function RuledOut({ K, ms }: Props) {
             tooltip="Open the full profile"
             icon={<Icon name="maximize-2" size={15} />}
             data-go="o01-person"
-            data-arg={`p=${i}`}
+            data-arg={addressOf(p)}
           />
         </>
       }

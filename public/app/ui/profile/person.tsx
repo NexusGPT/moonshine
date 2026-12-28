@@ -12,6 +12,7 @@ import { webLink } from "../dom.ts";
 import { Logo } from "../need-parts.tsx";
 import { Why } from "../need/why.tsx";
 import { crmHere, data, idx, isReal, noContact, steps } from "../people/members.ts";
+import { addressOf } from "../person/address.ts";
 import { Notes } from "../person/tabs.tsx";
 import { allNotes, placesOf } from "../person/talk.ts";
 import { decode } from "../person/text.ts";
@@ -93,7 +94,7 @@ function Top({ K, p }: Of) {
           </>
         ) : null}
         {" · "}
-        <a href={`?view=o01-person&p=${idx(K, p)}`} data-go="o01-person" data-arg={`p=${idx(K, p)}`}>
+        <a href={`?view=o01-person&${addressOf(p)}`} data-go="o01-person" data-arg={addressOf(p)}>
           All needs and notes
         </a>
       </span>
