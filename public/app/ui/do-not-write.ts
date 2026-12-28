@@ -2,11 +2,10 @@
    which words, then who lifted it and why. canContact (data.ts) goes by it, so every screen that offers a message, a step or a
    sequence leaves the person out. */
 import type { Refusal } from "../../../server/app/usecases/outreach/do-not-write.ts";
-import type { Person } from "../../../src/screen-types.ts";
 import { AppStore } from "./store.ts";
 
 export type { Refusal };
-type Linked = Pick<Person, "linkedin"> | null | undefined;
+type Linked = { linkedin?: string | null } | null | undefined;
 const KEY = "x.refusals";
 const kept = () => AppStore.get(KEY, (): { [handle: string]: Refusal } => ({}), 1);
 

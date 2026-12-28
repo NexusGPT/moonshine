@@ -160,7 +160,7 @@ test("optOut: an address that is not a LinkedIn profile is refused with no reque
 });
 
 test("allowAgain: a person the team put on the list comes off it; one who asked it in a reply stays, whatever the team lifts", async () => {
-  const entry = (source: string) => [
+  const entry = (source: string): [status: number, body: unknown] => [
     200,
     { id: "opt_1", person: "ines-vandaal-invented", source, created_at: "2026-12-21T10:00:00.000Z" }
   ];

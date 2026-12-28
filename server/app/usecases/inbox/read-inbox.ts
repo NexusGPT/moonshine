@@ -5,6 +5,7 @@ import type { z } from "zod";
 import type { contactStateSchema } from "../../../../src/contracts/screens/api-inbox.ts";
 import type { Rows, Queryable } from "../../db/database.ts";
 import { SOURCE_KINDS } from "../../../../src/contracts/index.ts";
+import type { Limits } from "./limits.ts";
 import { SERVICE_THREAD } from "./reply-message.ts";
 import {
   VISIBLE_THREADS,

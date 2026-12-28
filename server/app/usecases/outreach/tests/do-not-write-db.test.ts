@@ -169,7 +169,7 @@ test("noted by a teammate, their conversation waits on nobody; lifted, it is ope
     messaging: {
       optOut: async ({ person }: { person: string }) => {
         told.push(person);
-        return { state: "added", list: null };
+        return { id: "opt_1" };
       }
     },
     crm: { mode: "sample" }

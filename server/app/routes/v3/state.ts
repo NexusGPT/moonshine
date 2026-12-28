@@ -385,7 +385,8 @@ export const routes = [
       if (key === OWNED_KEY) return putSequences(ctx, rowKey(pre, key, me), key, body, me);
       const row = [rowKey(pre, key, me), JSON.stringify(body.value), me.userId ?? me.email ?? null];
       if (key === TEAM_KEY && !pre) {
-        const old = (await ctx.db.query(ONE, [row[0]])).rows[0];
+        const saved: Rows<{ value: unknown; at: string }> = await ctx.db.query(ONE, [row[0]]),
+          old = saved.rows[0];
         /* a save on another version writes nothing (409): the page reads the newer one and saves again */
         if (
           (body.base === undefined || body.base === (old?.at ?? null)) &&
