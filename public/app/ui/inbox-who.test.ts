@@ -23,7 +23,7 @@ import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 const part = v => v;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* the page file is a plain browser script: it runs in a context whose window holds the few parts it reads at a load */
-type Line = { id: string; [field: string]: unknown };
+type Line = { id: string; msgs: { by?: string; t?: string }[]; [field: string]: unknown };
 type Desk = {
   Q: { text: { [id: string]: string }; q: string };
   open(k: object, state: string): Line | undefined;
