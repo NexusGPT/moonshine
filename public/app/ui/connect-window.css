@@ -137,7 +137,8 @@
   font-weight: 600;
   color: var(--sub);
 }
-.ck-key {
+.ck-key,
+.ck-list {
   height: 38px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -147,7 +148,8 @@
   box-shadow: var(--sh-xs);
   outline: 0;
 }
-.ck-key:focus {
+.ck-key:focus,
+.ck-list:focus {
   border-color: var(--ink);
   box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.08);
 }
@@ -692,6 +694,21 @@
   background: none;
   font-size: 22px;
   text-transform: uppercase;
+}
+/* which people to copy, above "Copy now" */
+.ck-choice,
+.ck-choice label {
+  display: grid;
+  /* a long name is cut in its box, and never widens the window */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.ck-choice {
+  width: min(100%, 320px);
+  text-align: left;
+}
+.ck-choice .ck-hint:empty {
+  display: none;
 }
 /* what the service keeps from this key: a warning, never a failure */
 .ck-hidden {

@@ -284,6 +284,20 @@ test("a copy that runs already is followed, and a start that works makes an earl
   assert.deepEqual(f.now(), ["whole", 9]);
 });
 
+test('"Copy now" with another list, while a copy runs, reaches the server', async t => {
+  const f = followed(t);
+  f.copy.follow();
+  await f.pass(0);
+  assert.deepEqual(f.now(), ["copying", 3]);
+  await f.copy.start();
+  await f.pass(0);
+  assert.deepEqual(
+    f.asked.filter(a => a.startsWith("POST")),
+    ["POST /api/v3/crm-sync/start"]
+  );
+  assert.deepEqual(f.now(), ["copying", 3]);
+});
+
 test("what the last copy read of each list is kept for the History, once it ended", async t => {
   const f = followed(t);
   f.copy.follow();

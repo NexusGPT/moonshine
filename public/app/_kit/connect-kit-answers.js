@@ -5,10 +5,11 @@
                     one of four failures, told apart by its icon and by what it marks: a wrong key marks its box, a missing
                     permission its line in the steps; no answer and too many requests are nobody's fault and mark nothing.
                     -> { el, set(answer), clear() }
-     connected({ account, testAccount, hidden }, { again, hidden })
+     connected({ account, testAccount, hidden }, { again, hidden, choice })
                     the account that was reached, in place of the steps and the boxes, and "Copy now". A real account has no
                     mark of its own: the service may not say. hidden: the names of what the service keeps from this key, and
-                    by name the window's words for it, said above "Copy now". -> { el, focus() }
+                    by name the window's words for it, said above "Copy now". choice: which people are copied, everybody or
+                    one list of the CRM; "Copy now" keeps it first. -> { el, focus() }
    The sentences are here and come from the code of the answer, never from the service's own words. */
 /**
  * @typedef {import("../../../server/connectors/contracts/_shapes.ts").KitTools} Tools
@@ -111,14 +112,73 @@
       return { el: place, set, clear };
     }
 
+    /** One box: everybody, then the lists of the CRM, read as it opens. A list in use that is gone leaves the box empty: it never
+     * becomes everybody by itself. @param {import("../../../server/connectors/contracts/_shapes.ts").WindowChoice} words
+     * @param {string} service */
+    function choose(words, service) {
+      const select = el("select", { class: "ck-list", "aria-label": words.label }),
+        note = el("p", { class: "ck-hint", id: "ck-narrower", role: "status" });
+      /** @type {string | null} the list in use, once it is known */
+      let used = null;
+      const read = async () => {
+        const answer = await words.read(),
+          lacks = answer.missing?.[0];
+        if (!answer.groups) {
+          select.hidden = true;
+          note.textContent = lacks ? words.permission(lacks) : `${service} did not answer its lists.`;
+          return;
+        }
+        const { groups, group } = answer;
+        used = group?.id ?? "";
+        select.replaceChildren(
+          el("option", { value: "", text: words.all }),
+          ...groups.map(({ id, label, people }) =>
+            el("option", { value: id, text: people == null ? label : `${label} (${people.toLocaleString("en")})` })
+          )
+        );
+        select.value = used;
+        select.disabled = false;
+        if (select.selectedIndex < 0) note.textContent = `The list ${group?.label} is gone. Choose another one.`;
+      };
+      select.append(el("option", { value: "", text: words.all }));
+      select.disabled = true;
+      select.onchange = () => {
+        note.textContent = select.value && select.value !== used ? words.narrower : "";
+      };
+      const known = read();
+      return {
+        el: el("div", { class: "ck-choice" }, el("label", null, el("span", { text: words.label }), select), note),
+        /** Whether the copy may be asked for: the choice is kept, or there was none to keep. */
+        async save() {
+          await known;
+          if (select.hidden || select.value === used) return true;
+          if (select.selectedIndex < 0) {
+            select.focus();
+            return false;
+          }
+          const { state } = await words.save(select.value || null);
+          if (state === "connected") return true;
+          note.textContent = "The choice was not saved. Try again.";
+          return false;
+        }
+      };
+    }
+
     /** @type {WindowKit["connected"]} */
-    function connected({ account, testAccount, hidden = [] }, { again, hidden: words = {} }) {
+    function connected({ account, testAccount, hidden = [] }, { again, hidden: words = {}, choice }) {
       const mine = ctx.services?.find(s => s.name === ctx.name);
       /* a member copies nothing, and is told nothing */
       const kept = (ctx.mayType === false ? [] : hidden).map(name =>
         Object.hasOwn(words, name) ? words[name] : `${mine?.label ?? ctx.name} hides ${name} from this key.`
       );
-      const copy = action("Copy now", () => ctx.done?.({ result: "connected", next: "copy" }), true).el;
+      const chosen = choice && ctx.mayType !== false ? choose(choice, mine?.label ?? ctx.name) : null;
+      const copy = action(
+        "Copy now",
+        async () => {
+          if (!chosen || (await chosen.save())) ctx.done?.({ result: "connected", next: "copy" });
+        },
+        true
+      ).el;
       const other = action("Use another key", () => {
         again();
         boxes()
@@ -138,9 +198,12 @@
         kept.length
           ? el("p", { class: "ck-hidden", id: "ck-hidden" }, icon("alert"), el("span", { text: kept.join(" ") }))
           : null,
+        chosen?.el ?? null,
         actions.length ? el("div", { class: "ck-actions" }, ...actions) : null
       );
-      const described = [account && "ck-whose", kept.length && "ck-hidden"].filter(Boolean).join(" ");
+      const described = [account && "ck-whose", kept.length && "ck-hidden", chosen && "ck-narrower"]
+        .filter(Boolean)
+        .join(" ");
       if (described) copy.setAttribute("aria-describedby", described);
       const focus = () => {
         const to = actions[0] ?? panel.closest(".ck-card")?.querySelector(".ck-close");

@@ -22,7 +22,7 @@ An ES module whose default export is `mount(kit, ctx)`:
   - `pick(question, options, onPick)`: one question first, its answers as tiles with a logo (`{ label, logo }`, the logo as SVG paths; without one, the first letter). Use it when the answer decides which boxes to draw.
   - `pack(values)`: several values as the one key the server keeps sealed. The connector opens it with `unpack` of `connectors/_lib/packed-key.ts`.
   - `testButton(onTest)`: the main button. It reads Connect, then Try again beside Cancel after a failure. A window with steps or with `failed` has no Cancel: the × closes it.
-  - `failed({ service, steps, boxes, marks, stillMissing })` and `connected(answer, { again, hidden })`: what the service answered (see "What the test answered" below).
+  - `failed({ service, steps, boxes, marks, stillMissing })` and `connected(answer, { again, hidden, choice })`: what the service answered (see "What the test answered" below).
   - `stateLine(state, words)`: the state in words. `set("missing", words)` says what is still to be typed; `say(words, good)` writes your own words, green or red.
   - `good(text)`: what works now, with a tick. `action(text, onPress, leads)`: another button, black when it leads. `row(...els)`: buttons side by side.
   - `cost(text)`: one line above the button that says what a use of the service costs. A key is all a paid service needs: once it is connected, it may be used.
@@ -138,6 +138,19 @@ A passed test may name in `hidden` what the service keeps from the key. `connect
 ```js
 const hidden = { "Opt-out": "Invented CRM hides Opt-out, so nobody can tell who opted out. Show it to this key, then copy again." };
 kit.connected(answer, { again, hidden });
+```
+
+`choice` asks, above "Copy now", which people of a CRM with `groups()` to copy: everybody, or one list. Give it your words and the two calls, which the core answers. "Copy now" keeps the choice first. When the lists cannot be read, the reason shows and the copy goes on as it was chosen.
+
+```js
+const choice = {
+  label: "People to copy",
+  all: "Everybody",
+  narrower: "People outside this list leave Moonshine, except those in a need or a conversation.",
+  permission: name => `To copy one list instead, add ${name} to the key.`,
+  read: () => ctx.call("groups", {}),
+  save: id => ctx.call("group", { id })
+};
 ```
 
 ## Who runs its code

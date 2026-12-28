@@ -84,6 +84,10 @@
   margin-right: 8px;
   color: var(--text);
 }
+/* the account, the list of its people that is copied, "Test account" */
+.o01cx-who + .o01cx-who {
+  margin-left: 8px;
+}
 /* the name of an account can be long: it stays on its line, whole on hover; a missing permission is always whole */
 .o01cx-is:has(.o01cx-who):not(:has(code)) {
   overflow: hidden;

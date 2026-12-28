@@ -16,6 +16,8 @@ export type Card = Omit<TestFacts, "field"> & {
   last4: string | null;
   /** whose account the last test signed in, in the connector's words */
   account?: string | null;
+  /** for an administrator: the one list of its people that is copied */
+  group?: string;
   testedAt?: string | null;
   typedAt?: string | null;
   downAt?: string | null;
@@ -141,6 +143,7 @@ export function connectorRow(c: Card, v: RowView) {
     who: named && v.admin && (works || canWait(c)) ? (c.account ?? "") : "",
     lacks: named && v.admin && look === MISSING ? (c.missing ?? []) : [],
     testAccount: named && v.admin && works && !!c.testAccount,
+    group: named && v.admin && works ? c.group : undefined,
     tone,
     sign,
     state,

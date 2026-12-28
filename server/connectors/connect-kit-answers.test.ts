@@ -48,6 +48,8 @@ type Given = {
   stillMissing?: string;
   /** the window's words for what the service keeps from the key */
   hidden?: { [name: string]: string };
+  /** the window asks which people to copy */
+  choice?: true;
   state?: WindowCtx["state"];
   brand?: object;
   mayType?: boolean;
@@ -98,7 +100,15 @@ function page(answers: (Partial<WindowAnswer> | Error)[], given: Given = {}) {
       const reached = (answer: Partial<WindowAnswer>) => {
         const panel = kit.connected(answer, {
           again: () => frame.body.replaceChildren(...whole),
-          hidden: given.hidden
+          hidden: given.hidden,
+          choice: given.choice && {
+            label: "People to copy",
+            all: "Everybody",
+            narrower: "People outside this list leave Moonshine.",
+            permission: name => `To copy one list, add ${name} to the key.`,
+            read: () => ctx.call("groups", {}),
+            save: id => ctx.call("group", { id })
+          }
         });
         frame.body.replaceChildren(panel.el);
         panel.focus();
@@ -614,4 +624,80 @@ test("a thing kept from the key that the window has no words for is named; nothi
   assert.equal(el(page([], { state }).doc, ".ck-hidden").textContent, "Invented hides Phone from this key.");
   for (const given of [{ state: { state: "connected" } }, { state, mayType: false }])
     assert.equal(page([], { ...given, hidden: { Phone: "Words." } }).doc.querySelector(".ck-hidden"), null);
+});
+
+const LISTS = [
+  { id: "7", label: "Candidates", people: 1180 },
+  { id: "9", label: "Newsletter", people: null }
+];
+const USED = { state: { state: "connected" }, choice: true } as const;
+/** A window open on a CRM in use, once its lists were read, with what a person does there. */
+async function choosing(answers: (Partial<WindowAnswer> | Error)[], given: Given = USED) {
+  const p = page(answers, given);
+  await wait();
+  const box = p.doc.querySelector<HTMLSelectElement>(".ck-choice select");
+  return {
+    ...p,
+    box,
+    options: () => [...(box?.options ?? [])].map(o => o.textContent),
+    note: () => p.doc.querySelector(".ck-choice [role=status]")?.textContent,
+    pick: (id: string) => {
+      assert.ok(box);
+      box.value = id;
+      const change = p.doc.createEvent("Event");
+      change.initEvent("change");
+      box.dispatchEvent(change);
+    },
+    copy: async () => {
+      el(p.doc, ".ck-actions .ck-leads").click();
+      await wait();
+    }
+  };
+}
+
+test("which people to copy: everybody or one list, and the choice is kept before the copy is asked for", async () => {
+  const p = await choosing([{ state: "connected", groups: LISTS, group: null }, { state: "connected" }]);
+  assert.deepEqual(p.options(), ["Everybody", "Candidates (1,180)", "Newsletter"]);
+  assert.deepEqual([p.box?.value, p.note()], ["", ""]);
+  p.pick("7");
+  assert.equal(p.note(), "People outside this list leave Moonshine.");
+  await p.copy();
+  assert.deepEqual(p.calls, ["{}", '{"id":"7"}']);
+  assert.deepEqual(p.done, [{ result: "connected", next: "copy" }]);
+});
+
+test("the list in use is the one picked, and copying it again keeps nothing anew", async () => {
+  const p = await choosing([{ state: "connected", groups: LISTS, group: { id: "9", label: "Newsletter" } }]);
+  assert.equal(p.box?.value, "9");
+  await p.copy();
+  assert.equal(p.calls.length, 1);
+  assert.equal(p.done.length, 1);
+});
+
+test("the list in use is gone: nothing is picked, and Copy now waits for a choice; it never becomes everybody by itself", async () => {
+  const p = await choosing([{ state: "connected", groups: LISTS, group: { id: "3", label: "Spring" } }]);
+  assert.equal(p.note(), "The list Spring is gone. Choose another one.");
+  await p.copy();
+  assert.deepEqual([p.calls.length, p.done.length], [1, 0]);
+  assert.equal(p.doc.activeElement, p.box);
+});
+
+test("the lists cannot be read: the box goes, the reason stays, and the copy goes on as it was chosen", async () => {
+  const lacks = await choosing([{ state: "failed", code: "refused", missing: ["lists.read"] }]);
+  assert.equal(lacks.note(), "To copy one list, add lists.read to the key.");
+  assert.equal(lacks.box?.hidden, true);
+  await lacks.copy();
+  assert.deepEqual([lacks.calls.length, lacks.done.length], [1, 1]);
+  const silent = await choosing([{ state: "failed", code: "unavailable" }]);
+  assert.equal(silent.note(), "Invented did not answer its lists.");
+});
+
+test("a choice that could not be kept copies nothing and says so; a member is asked nothing", async () => {
+  const p = await choosing([{ state: "connected", groups: LISTS, group: null }, new Error("no answer")]);
+  p.pick("7");
+  await p.copy();
+  assert.equal(p.done.length, 0);
+  assert.equal(p.note(), "The choice was not saved. Try again.");
+  const member = await choosing([], { ...USED, mayType: false });
+  assert.deepEqual([member.box, member.calls], [null, []]);
 });

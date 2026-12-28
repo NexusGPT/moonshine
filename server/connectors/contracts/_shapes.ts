@@ -62,6 +62,10 @@ export type TestFacts = Pick<ConnectTestFailed, "code" | "missing" | "read" | "r
 /** What a connector's own server functions answer its window: a state, a link, or the route's refusal. */
 export type WindowAnswer = TestFacts & {
   state: string;
+  /** the lists of people a CRM offers to copy */
+  groups?: { id: string; label: string; people: number | null }[];
+  /** the list in use; null: everybody */
+  group?: { id: string; label: string } | null;
   reason?: string;
   /** whose account answered, after a test; null when the service answers and nobody is signed in there */
   account?: string | null;
@@ -74,6 +78,17 @@ export type WindowAnswer = TestFacts & {
   locked?: boolean;
   /** the refusal of the app's own server, which asked nobody: its code and its field stand above as well */
   error?: { code?: string; message?: string; field?: string | null };
+};
+/** Everybody, or one list of the CRM: the words of the service, and the two calls. */
+export type WindowChoice = {
+  label: string;
+  all: string;
+  /** who leaves when another list is picked */
+  narrower: string;
+  /** what to do when the key may not read the lists; name: the permission */
+  permission: (name: string) => string;
+  read: () => Promise<WindowAnswer>;
+  save: (id: string | null) => Promise<WindowAnswer>;
 };
 /** The Connect kit (public/app/_kit/connect-kit.js) as a window uses it. */
 export type WindowField = {
@@ -170,10 +185,10 @@ export type WindowKit = {
   }) => { el: HTMLElement; set: (answer: Partial<WindowAnswer>) => void; clear: () => void };
   /** The account that was reached, in place of the steps and the boxes, with "Copy now". again: puts back what the body held,
       for "Use another key", which shows when the window opened on a service in use. hidden: by its name, what it costs that the
-      service keeps a thing from this key, and what to do. */
+      service keeps a thing from this key, and what to do. choice: which people of the CRM are copied, asked above the button. */
   connected: (
     answer: Pick<WindowAnswer, "account" | "testAccount" | "hidden">,
-    given: { again: () => void; hidden?: { [name: string]: string } }
+    given: { again: () => void; hidden?: { [name: string]: string }; choice?: WindowChoice }
   ) => { el: HTMLElement; focus: () => void };
   pack: (values: string[]) => string;
   testButton: (onTest: () => Promise<void>) => { el: HTMLElement };

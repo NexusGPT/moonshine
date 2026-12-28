@@ -290,9 +290,12 @@ export function copyFollower(page: { redraw: () => void; here: () => boolean }) 
     last: () => last,
     /** whether the copy it follows was started by this page */
     mine: () => mine,
-    /** Copies now. A start that was refused reads as a copy that stopped. */
+    /**
+     * Copies now. Also asked while a copy runs, which may read a list that is not the chosen one any more: the server knows.
+     * A start that was refused reads as a copy that stopped.
+     */
     async start() {
-      if (isCopying(copy) || AppStore?.off) return;
+      if (AppStore?.off) return;
       leave();
       following = true;
       mine = true;
