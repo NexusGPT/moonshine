@@ -48,7 +48,8 @@ export function refusalOf(status: number, json: unknown) {
   const words = `the people search answered ${status} (${type})`;
   if (status === 402 || /credit|maximum|quota/i.test(type))
     return new ConnectorError("refused", `${words}: no credits left`);
-  if (status === 401 || status === 403) return new ConnectorError("refused", `${words}: the key was refused`);
+  if (status === 401 || status === 403)
+    return Object.assign(new ConnectorError("refused", `${words}: the key was refused`), { refusal: "key" as const });
   if (status === 429) return new ConnectorError("rate-limited", words);
   if (status >= 500) return new ConnectorError("unavailable", words);
   return new ConnectorError("refused", words);

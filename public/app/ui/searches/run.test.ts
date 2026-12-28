@@ -6,8 +6,10 @@ import { shared } from "../shared.ts";
 import { HELD, HERE, R, data } from "./base.ts";
 import { model } from "./model.ts";
 import { runToNeed } from "./need-add.ts";
+import { stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
 import { loadRun } from "./run-more.ts";
+import { missText } from "./why.ts";
 
 /* the few parts of a page's object that a test needs */
 const part = v => v;
@@ -164,6 +166,40 @@ test("a found person whose record could not be saved is tried again until it is,
   }
   mock.timers.reset();
   assert.deepEqual(tried, ["p1", "p2", "p2", "p2"]);
+});
+
+test("a run leaves out everybody its need holds, and says that nobody is new; what the run before it answered is gone at once", async t => {
+  const asked: { exclude?: string[] }[] = [];
+  let answer = (_: object) => {};
+  mock.method(globalThis, "fetch", (_url: string, init?: { body?: string }) => {
+    asked.push(JSON.parse(init?.body ?? "{}"));
+    return new Promise(ok => (answer = ok));
+  });
+  const S = part({ k: "x0", at: 0, people: [], crit: [], hasF: false, runKey: "", pdlMiss: { t: "run", msg: "Old." } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  Object.assign(data(K), {
+    searches: [{ name: "Planners", need: 0 }],
+    needs: [{ added: [{ id: "pdl-per_1" }, { id: "pdl-per_2" }, { id: "crm-4" }, "app-3"], gone: ["id:pdl-per_2"] }],
+    count: () => 1
+  });
+  HELD.m = part({ n: 1, L: [S] });
+  t.after(() => S.o01skCancel?.());
+  R.run = part({ s: 0, read: 0, tot: 1 });
+  askPDL(K, 0);
+  assert.equal(S.pdlMiss, null);
+  assert.deepEqual(asked[0].exclude, ["per_1", "per_2"]);
+  const body = { runId: "run-5", status: "done", at: "t1", source: "invented", notSearched: [], people: [] };
+  answer({ ok: true, status: 200, json: async () => ({ ...body, progress: { taken: 0, total: 0, done: true } }) });
+  for (let j = 0; j < 30; j++) await Promise.resolve();
+  assert.equal(missText(S.pdlMiss), "No new person: the people search has nobody else with these criteria.");
+});
+
+test("a search that failed, was stopped or has not run says so, not that it is scheduled", () => {
+  R.run = null;
+  assert.deepEqual(
+    ["Failed", "Stopped", "Not run yet", "Scheduled"].map(state => stateOf(part({ state }), 0).label),
+    ["Failed", "Stopped", "Not run yet", "Scheduled"]
+  );
 });
 
 test("Read more takes no more at once than the search may take in a run, and leaves that limit as it was for the next runs", async t => {

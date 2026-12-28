@@ -66,6 +66,9 @@ export function stateOf(S: SearchRec, i: number): { label: string; tone: string;
   if (S.paused) return { label: "Paused", tone: "mute", icon: "pause" };
   if (S.state === "No result") return { label: "No result", tone: "warn", icon: "circle-alert" };
   if (S.state === "Done") return { label: "Done", tone: "mute", icon: "circle-check" };
+  if (S.state === "Failed") return { label: "Failed", tone: "warn", icon: "circle-alert" };
+  if (S.state === "Stopped") return { label: "Stopped", tone: "mute", icon: "circle-pause" };
+  if (S.state === "Not run yet") return { label: "Not run yet", tone: "mute", icon: "clock" };
   return S.state === "Running"
     ? { label: "Running", tone: "good", icon: "loader-circle" }
     : { label: "Scheduled", tone: "good", icon: "calendar-clock" };

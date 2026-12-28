@@ -292,12 +292,11 @@ function build() {
       none: !s.state
     };
   };
+  /** a run again takes only who is new, so a search found no fewer than the people it brought */
   const foundOfS = (s: Search) => {
-    const r = s && s.run && typeof s.run === "object" ? s.run : null;
-    if (r && r.taken != null && r.taken !== "" && Number.isFinite(+r.taken)) return +r.taken;
-    if (r && typeof r.total === "number" && Number.isFinite(r.total)) return r.total;
-    const K = APP;
-    return K && s ? peopleOfSearch(K, data(K), s) : 0;
+    const r = s && s.run && typeof s.run === "object" ? s.run : null,
+      said = [r?.taken, r?.total].find(v => v != null && v !== "" && Number.isFinite(+v));
+    return Math.max(Number(said) || 0, APP && s ? peopleOfSearch(APP, data(APP), s) : 0);
   };
   const stopRun = (s: Search | null | undefined) => {
     if (!s) return;

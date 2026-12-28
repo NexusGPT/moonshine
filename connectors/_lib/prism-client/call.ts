@@ -82,6 +82,14 @@ export const CODES: Readonly<
   internal_error: ["unavailable", (s, who) => `${who} failed on its side: try again later`]
 });
 
+/** The refusals that a person has to clear at the account, whatever is asked. */
+const REFUSALS: Readonly<Record<string, ConnectorError["refusal"]>> = Object.freeze({
+  unauthorized: "key",
+  spending_limit_reached: "limit",
+  monthly_cap_reached: "limit",
+  account_disabled: "account"
+});
+
 function byStatus(status: number): ErrorCode {
   if (status === 401 || status === 403 || status === 402 || status === 400 || status === 409) return "refused";
   if (status === 404) return "not-found";
@@ -268,5 +276,9 @@ export async function prismCall({
       : word === "rate-limited"
         ? `${who} asks to ${waitWords(retryAfter(res))}`
         : `${who} answered ${res.status}`;
-  throw errorOf(word, sentence, { requestId, param, details, wait: retryAfter(res) });
+  const refusal = known ? REFUSALS[code ?? ""] : res.status === 401 ? "key" : undefined;
+  throw Object.assign(
+    errorOf(word, sentence, { requestId, param, details, wait: retryAfter(res) }),
+    refusal ? { refusal } : {}
+  );
 }

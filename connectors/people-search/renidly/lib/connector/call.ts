@@ -94,7 +94,7 @@ export async function renidlyGet({
   if (res.status === 402 || CREDITS.test(msg))
     throw new ConnectorError("refused", "the people search has no credits left");
   if (res.status === 401 || res.status === 403)
-    throw new ConnectorError("refused", "the people search refused the key");
+    throw Object.assign(new ConnectorError("refused", "the people search refused the key"), { refusal: "key" });
   if (res.status === 404) throw new ConnectorError("not-found");
   if (res.status === 429) throw new ConnectorError("rate-limited");
   if (res.status === 400) throw new ConnectorError("refused", `the people search refused this search: ${msg}`);

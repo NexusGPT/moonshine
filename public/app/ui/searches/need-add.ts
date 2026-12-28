@@ -20,6 +20,11 @@ import { APPWORDS, plural } from "../words.ts";
 import { model } from "./model.ts";
 import { RNF, fillRn } from "./reads.ts";
 
+/** The found people a need holds, skipped and removed ones too, by the ids the people search gave them. */
+export const boughtFor = (n: Need | null) =>
+  (n?.added ?? []).flatMap(a =>
+    a && typeof a === "object" && str(a.id).startsWith("pdl-") ? [svcId({ id: str(a.id) })] : []
+  );
 /** Whether one of these runs put the person in the need. */
 export const inRuns = (X: Needs, i: number | null | undefined, runs: string[], p: { id: unknown }) =>
   !!X.needs[i ?? -1]?.added?.some(

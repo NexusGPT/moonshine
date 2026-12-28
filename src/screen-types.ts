@@ -535,6 +535,8 @@ export interface SearchField {
   opt?: string[];
   note?: string;
   pin?: string[];
+  /** of the keywords read from a job text: any word of a group, and every group */
+  groups?: string[][];
   ask?: boolean;
   kind?: string;
   min?: number;

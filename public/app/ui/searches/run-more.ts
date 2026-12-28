@@ -80,7 +80,7 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
       const next = from + j.people.length;
       if (j.people.length && next < (j.progress?.taken || 0)) return readOn(K, i, runId, next, news, first);
       if (j.status !== "running") {
-        const z = zeroOf(S.runP);
+        const z = zeroOf(S.runP, S.pdlMiss?.held ?? S.people.length);
         if (z && (!S.pdlMiss || S.pdlMiss.t === "none" || S.pdlMiss.t === "zero")) {
           S.pdlMiss = z;
           if (shown()) again(K);

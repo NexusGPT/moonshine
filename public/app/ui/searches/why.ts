@@ -71,14 +71,15 @@ export const missText = (m: SearchMiss) =>
           : m.t === "run"
             ? m.msg
             : m.t === "none"
-              ? "The people search found nobody with these criteria."
+              ? nobody(m)
               : `The people search did not run: ${m.t === "late" ? "no answer after 25 seconds" : m.msg}`;
 /* a run that kept nobody says why, with its numbers; the list it held stays. "found nobody" only when the
  vendor answered no line. */
-export const zeroOf = (p: RunProgress | null | undefined) => {
+export const zeroOf = (p: RunProgress | null | undefined, held = 0) => {
   if (!p?.src || Number(p.taken) > 0) return null;
   return {
     t: "zero",
+    held,
     lb: lbOf(p.lb),
     read: Number(p.read) || 0,
     /* an older run counted no lines: at least those it left out */ excl: Number(p.excluded) || 0,
@@ -101,9 +102,13 @@ const byRule = (m: SearchMiss) =>
     .join(", ");
 const budgetText = (m: SearchMiss) =>
   `${APPBRAND.name} stopped after ${pl(m.calls, "call", "calls")}, before 'Take at most' (${nf(m.max)}): loosen your keywords or languages, or raise 'Take at most' to allow more calls.`;
+const nobody = (m: SearchMiss) =>
+  m.held
+    ? "No new person: the people search has nobody else with these criteria."
+    : "The people search found nobody with these criteria.";
 const zeroText = (m: SearchMiss) => {
   let t;
-  if (!m.read && !m.excl && !m.filt && !(m.lb || []).length) t = "The people search found nobody with these criteria.";
+  if (!m.read && !m.excl && !m.filt && !(m.lb || []).length) t = nobody(m);
   else if (m.excl && !m.filt)
     t = `No new person: the ${pl(m.excl, "person", "people")} this run read ${m.excl === 1 ? "is" : "are"} already in this search.`;
   else if (!m.excl && !byRule(m) && (m.lb || []).length)

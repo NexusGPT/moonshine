@@ -402,3 +402,33 @@ test("a search run twice keeps the people of both runs after a reload, and only 
   addPeople(APP, n, [first], { s: 1 });
   assert.deepEqual([names("skipped"), names("review")], [[], ["second", "third"]], "selected, so no longer skipped");
 });
+
+test("a later search of a need, its criteria picked by hand, still asks for all of what the job text asked for", async () => {
+  const { S } = await import("./newneed/state.ts"),
+    { create } = await import("./newneed/create.ts"),
+    { readSearchForm } = await import("./newneed/search.ts"),
+    { M } = await import("./search/state.ts"),
+    { run } = await import("./search/run.ts"),
+    X = data(APP),
+    srch = readSearchForm({
+      languages: ["French", "Dutch"],
+      keywords: [
+        { concept: "Quay", en: ["quay", "wharf"] },
+        { concept: "Crane", en: ["crane"] }
+      ]
+    });
+  Object.assign(S, { title: "Crane planner", client: "Harbour Works", first: "later", srch, jd: "" });
+  X.sgFor = create();
+  APP.S.view = "o01-search";
+  const manual = () => {
+      APP.setState("manual");
+      run(APP);
+      return [M.read?.kg, M.read?.when?.lang];
+    },
+    words = X.groups.find(g => g.id === "key");
+  assert.deepEqual(manual(), [[["quay", "wharf"], ["crane"]], "all"]);
+  words?.inc.splice(words.inc.indexOf("wharf"), 1);
+  assert.deepEqual(manual()[0], [["quay"], ["crane"]]);
+  words?.inc.splice(0);
+  assert.equal(manual()[0], null);
+});
