@@ -187,9 +187,7 @@
   border-radius: 50%;
 }
 :where(.o01sq-line .done) .o01sq-ch {
-  border-color: transparent;
   color: var(--good);
-  background: color-mix(in srgb, var(--good) 10%, #fff);
 }
 :where(.o01sq-line .now) .o01sq-ch {
   border-color: var(--c0);

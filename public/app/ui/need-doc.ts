@@ -2977,9 +2977,9 @@ function start() {
       }
       function critHead() {
         const v = view();
-        if (!v || none()) return "NONE YET";
+        if (!v || none()) return "None yet";
         const ok = Xn().critOK && Xn().critOK();
-        return `${ed ? "EDITING" : ok ? "CONFIRMED" : "DRAFTED"} · ${v.musts.length} MUST HAVE · ${v.scored.length} SCORED`;
+        return `${ed ? "Editing" : ok ? "Confirmed" : "Drafted"} · ${v.musts.length} must have · ${v.scored.length} scored`;
       }
       function fillCrit(r: HTMLElement) {
         const c = hold(r, ".ned-bc");

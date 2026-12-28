@@ -16,7 +16,9 @@ import { accountsOf } from "./edits.ts";
 /** Marks a figure that has no real source yet; a signed-in person sees none, so no mark. */
 export const Sample = () =>
   CREW.signedIn() ? null : (
-    <Badge className="o01cw-sample" label="sample" data-tip="Sample figure: no real source yet" />
+    <small className="o01cw-sample" data-tip="Sample figure: no real source yet">
+      sample
+    </small>
   );
 
 /** The sends of a week, a bar for each day; `days` writes the day and its count under each bar. */

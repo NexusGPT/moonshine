@@ -492,11 +492,11 @@
 .ned-slot:empty {
   display: none;
 }
-/* criteria */
+/* criteria: a must-have is words after a tick; one that can be taken off or added has a box */
 .ned-musts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 18px;
   margin-bottom: 10px;
 }
 .ned-chip {
@@ -504,12 +504,15 @@
   align-items: center;
   gap: 5px;
   height: 26px;
+  color: var(--text);
+  font: 500 13px / 1 var(--font);
+}
+.ned-chip:is(.more, :has(.ned-cx)) {
   padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #fff;
-  color: var(--text);
-  font: 500 12px / 1 var(--font);
+  font-size: 12px;
 }
 .ned-chip .ned-i {
   width: 12px;
@@ -2506,7 +2509,6 @@ html.still .o01bt-v {
   min-height: 26px;
   padding: 5px 10px;
   align-items: flex-start;
-  border-radius: 12px;
 }
 .ned-chip.o01cc-chip > .ned-i {
   margin-top: 1px;

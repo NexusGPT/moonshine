@@ -307,8 +307,6 @@ select {
   height: 6px;
   border-radius: 50%;
   background: #19a974;
-  box-shadow: 0 0 0 3px rgba(25, 169, 116, 0.16);
-  animation: pulse 2.4s infinite;
   flex: none;
 }
 .view {
@@ -893,11 +891,6 @@ kbd {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
-  }
-}
-@keyframes pulse {
-  50% {
-    box-shadow: 0 0 0 5px rgba(25, 169, 116, 0);
   }
 }
 @keyframes blink {
