@@ -4,8 +4,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
-import type { App } from "../../../../src/screen-types.ts";
-import { Face, Icon } from "../../_kit/react/kit.tsx";
+import { Face } from "../../_kit/react/kit.tsx";
 import { Figure, Figures, Title } from "../../_kit/react/page.tsx";
 import { CONN, type TeamLine } from "../screen-connections.ts";
 import { ServiceMark } from "../service-mark.tsx";
@@ -17,7 +16,7 @@ const State = ({ on }: { on?: boolean }) => (
   <Badge variant={on ? "success" : "neutral"} label={on ? "Connected" : "Not connected"} />
 );
 
-function Line({ K, m }: { K: App; m: TeamLine }) {
+function Line({ m }: { m: TeamLine }) {
   const on = team.signedIn(m),
     acc = team.accountsOf(m),
     name = m.name || "Not stated",
@@ -36,13 +35,13 @@ function Line({ K, m }: { K: App; m: TeamLine }) {
         </span>
       </td>
       <td data-of={APPSERVICE.networkHead}>{on ? <State on={acc.network} /> : null}</td>
-      <td data-of={APPSERVICE.emailHead}>{on ? <State on={acc.email} /> : null}</td>
+      {APPSERVICE.mails ? <td data-of={APPSERVICE.emailHead}>{on ? <State on={acc.email} /> : null}</td> : null}
       <td data-of="Sign-in">
         {on ? "Signed in" : "Invited"}
         {!on && m.inviteEndsAt ? <small>The code works until {CONN.when(m.inviteEndsAt)}</small> : null}
       </td>
       <td className="r">
-        {!team.waits(m) ? null : team.isMe(m) ? (
+        {team.waits(m) && team.isMe(m) ? (
           <Button
             size="sm"
             variant="secondary"
@@ -52,22 +51,13 @@ function Line({ K, m }: { K: App; m: TeamLine }) {
               CONN.redraw();
             }}
           />
-        ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            label={team.reminder(m)}
-            icon={<Icon name="bell" />}
-            onClick={() => team.remind(K, m)}
-            data-cn-remind={team.idOf(m)}
-          />
-        )}
+        ) : null}
       </td>
     </tr>
   );
 }
 
-export function Team({ K }: { K: App }) {
+export function Team() {
   const [show, setShow] = useState("all"),
     { members, failed } = team.TEAM,
     limits = team.limits();
@@ -94,7 +84,7 @@ export function Team({ K }: { K: App }) {
     <div className="ms-page">
       <section>
         <Title
-          said="A reminder is a dry run: nothing is sent."
+          said="Each member signs in to their own accounts, on their own Connections page."
           end={
             <SegmentedControl size="sm" label="Members shown" value={show} onChange={setShow}>
               <SegmentedControlItem value="all" label={`All ${all.length}`} data-cn-tf="all" />
@@ -114,19 +104,19 @@ export function Team({ K }: { K: App }) {
                   {APPSERVICE.networkHead}
                 </span>
               </th>
-              <th>{APPSERVICE.emailHead}</th>
+              {APPSERVICE.mails ? <th>{APPSERVICE.emailHead}</th> : null}
               <th>Sign-in</th>
               <th aria-label="What to do" />
             </tr>
           </thead>
           <tbody>
             {list.map(m => (
-              <Line key={team.idOf(m)} K={K} m={m} />
+              <Line key={team.idOf(m)} m={m} />
             ))}
           </tbody>
         </table>
         {list.length ? null : (
-          <small>{show === "need" ? "Every member has both accounts connected." : "No member yet."}</small>
+          <small>{show === "need" ? "Every member has their accounts connected." : "No member yet."}</small>
         )}
       </section>
       {limits.length ? (

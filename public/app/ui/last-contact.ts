@@ -1,6 +1,6 @@
 /* What Moonshine wrote to a person and what they answered, read from the sequences' runs and the Inbox's conversations; never
    guessed from the person's status in a need. */
-import { left, type StepRecord } from "./sequence-figures.ts";
+import { answered, left, type Run } from "./sequence-figures.ts";
 
 /** One message of a conversation; at: its time, NaN when none was stored. */
 export type Message = { them: boolean; by: string; text: string; at: number; dry: boolean };
@@ -12,7 +12,7 @@ export type Wrote = { need: number; at: number; answered: boolean };
 /** What the sequences wrote to a person for a need, the first message first. */
 export function wroteTo(
   list: { id: string; need: number | null }[],
-  runs: Record<string, Record<string, { steps?: Record<string, StepRecord>; stopped?: unknown }>>,
+  runs: Record<string, Record<string, Run>>,
   personId: string
 ): Wrote[] {
   return list
@@ -23,8 +23,8 @@ export function wroteTo(
           .map(x => Date.parse(x.on ?? ""))
           .filter(Number.isFinite)
           .sort((a, b) => a - b),
-        answered = r?.stopped === "replied" || r?.stopped === "said no";
-      return need == null ? [] : at.map((t, i) => ({ need, at: t, answered: answered && i === at.length - 1 }));
+        last = answered(r) ? at.length - 1 : -1;
+      return need == null ? [] : at.map((t, i) => ({ need, at: t, answered: i === last }));
     })
     .sort((a, b) => a.at - b.at);
 }

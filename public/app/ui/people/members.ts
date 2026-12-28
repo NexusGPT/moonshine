@@ -4,6 +4,7 @@ import { APP } from "../../_kit/app.ts";
 import type { App, Member, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { O01CLOCK } from "../data.ts";
 import { dayTime, lastContact } from "../last-contact.ts";
+import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
@@ -23,6 +24,8 @@ export const data = (K: App): Needs => {
 /** the six stage names of the settings; a step is kept as its number 0 to 5 */
 export const steps = () => APPWORDS.stages;
 export const isReal = (K: App) => !!data(K).real;
+/** People can be added to a CRM: one is connected. The sample shows how it goes. */
+export const crmHere = (K: App) => !isReal(K) || !notReady("crm");
 /** the table reads the copy of the CRM (copy.ts sets it); without one it lists the app's own people */
 export const mode = { copy: false };
 /** the table on screen, made by state.ts: another one takes its place when the copy starts or stops to answer */

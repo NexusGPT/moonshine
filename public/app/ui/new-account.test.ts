@@ -176,3 +176,59 @@ test("Home says that the person's own account is not connected, or has to be sig
   mock.timers.reset();
   assert.equal(setup(), null, "signed in: nothing is left to do");
 });
+
+test("skipped after they were found, a person stays found; put into a sequence they are selected, and written to they count in that week", async () => {
+  const { DASH, O01FIG } = await import("./screen-dash.ts"),
+    { putAt } = await import("./need-join.ts"),
+    { AppStore } = await import("./store.ts"),
+    home = await import("./screen-home.ts"),
+    X = data(APP),
+    n = X.needs[3],
+    at = new Date().toISOString(),
+    [found, skipped, written, other] = ["found", "skipped", "written", "other"].map(id => ({
+      id,
+      name: id,
+      short: id
+    })),
+    counts = () => O01FIG.needCounts(APP, n),
+    week = () => home.weeks(APP, X)?.all.at(-1)?.n ?? 0;
+  APP.P.push(found, skipped, written, other);
+  n.added = [found, skipped, written].map(p => ({ id: p.id, s: 0, sc: null, at }));
+  assert.deepEqual(counts(), [3, 0, 0, 0, 0, 0]);
+  Object.assign(skipped, { o01skip: { 3: { reason: "", at: 1 } } });
+  assert.deepEqual(counts(), [3, 0, 0, 0, 0, 0], "found all the same");
+  assert.deepEqual(DASH.now([n], "all"), [2, 0, 0, 0, 0, 0], "and at no step now");
+  const run: object = { steps: { 0: { ch: "inv", on: at, dry: false } } },
+    before = week();
+  Object.assign(
+    AppStore.get("x.sequences", () => ({}), 1),
+    {
+      list: [
+        { id: "s-1", name: "First", need: 3, state: "active", steps: [{ ch: "inv", d: 0, b: "" }], own: [0], people: 1 }
+      ],
+      enrolled: { "s-1": ["written"] },
+      runs: { "s-1": { written: run } },
+      tests: []
+    }
+  );
+  assert.deepEqual(counts(), [3, 1, 1, 0, 0, 0]);
+  assert.equal(week(), before + 1, "no day of a choice was kept: the first message's counts");
+  Object.assign(run, { stopped: "said no" });
+  assert.deepEqual(counts(), [3, 1, 1, 1, 0, 0], "a no is a reply");
+  putAt(APP, X, n, [found, skipped, written, other], 1);
+  assert.deepEqual(counts(), [4, 4, 1, 1, 0, 0], "in the need, selected, and nobody taken back a step");
+  DASH.read(APP, "");
+  assert.deepEqual(DASH.now([n], "all"), [0, 3, 0, 1, 0, 0]);
+  assert.equal(week(), before + 4);
+});
+
+test("with no CRM nobody is offered a place in one; with one they are", async () => {
+  const { crmHere } = await import("./people/members.ts"),
+    { APPBOOT } = await import("./store.ts"),
+    crm = APPBOOT?.app?.connectors?.crm;
+  assert.ok(crm);
+  assert.equal(crmHere(APP), false);
+  Object.assign(crm, { state: "ready" });
+  assert.equal(crmHere(APP), true);
+  Object.assign(crm, { state: "none" });
+});

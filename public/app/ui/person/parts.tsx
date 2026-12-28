@@ -381,6 +381,7 @@ export function GetFull({ K, p }: { K: App; p: Person | FxPanelPerson }) {
         <Icon name="circle-check" /> Full info read on {shortDay(s.readAt)}
       </small>
     );
+  if (!APPSERVICE.searchProfiles) return null;
   return (
     <span data-tip={`${APPSERVICE.searchHead} profile, read once and kept for everyone`}>
       <Button

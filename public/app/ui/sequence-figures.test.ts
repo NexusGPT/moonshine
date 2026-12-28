@@ -6,6 +6,7 @@ import { LIMITS as JOB_LIMITS } from "../../../server/app/schedule/sequences.ts"
 import { stepDue } from "../../../server/app/schedule/when.ts";
 import { isWeekday } from "../../../server/app/usecases/campaigns/clock.ts";
 import {
+  answered,
   dayAfter,
   dayIn,
   figuresOf,
@@ -62,7 +63,7 @@ test("sent: the steps that went on each of the 7 days before today; due: step 1 
   assert.equal(F.days[7], "2026-12-22");
   assert.equal(F.days[13], "2026-12-28");
   /* 15, 16, 17, 18, 19, 20, 21: p2 on the 15th, p4 on the 18th, p1 on the 20th, gone and q1 on the 21st (the failed one not) */
-  assert.deepEqual(F.sent.slice(0, 7), [1, 0, 0, 1, 0, 1, 2]);
+  assert.deepEqual(F.sent, [1, 0, 0, 1, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0]);
   /* today: p2 (overdue), p3 (step 1, no record), p5 (due the 21st); the 24th: p1 */
   assert.deepEqual(F.due.slice(7), [3, 0, 1, 0, 0, 0, 0]);
   assert.deepEqual(F.due.slice(0, 7), [0, 0, 0, 0, 0, 0, 0]);
@@ -86,7 +87,9 @@ test("today's use of the limits: real sends and the timer's claims not answered 
       }
     }
   };
-  assert.deepEqual(figuresOf(doc, ZONE, NOW).used, { inv: 1, msg: 1, inm: 0, mail: 1 });
+  const F = figuresOf(doc, ZONE, NOW);
+  assert.deepEqual(F.used, { inv: 1, msg: 1, inm: 0, mail: 1 });
+  assert.equal(F.sent[7], 2, "what went today is in the days too");
 });
 
 test("the counts of a step are read from the runs, never worked out from the number of people", () => {
@@ -166,4 +169,16 @@ test("sent by week: the steps that went for real, the newest week last; a dry ru
     c: { steps: { 0: sent("2026-09-01") } }
   };
   assert.deepEqual(sentByWeek(runs, NOW.getTime(), 3), [0, 1, 1]);
+});
+
+test("a no is an answer; one who said no before anything went answered nothing", () => {
+  const s = { id: "s1", steps: [{ d: 0 }, { d: 4 }] },
+    no = { steps: { 0: sent("2026-12-15") }, stopped: "said no" };
+  assert.equal(answered(no), true);
+  assert.equal(answered({ steps: {}, stopped: "said no" }), false);
+  assert.equal(answered({ steps: { 0: sent("2026-12-15") }, stopped: true }), false);
+  assert.deepEqual(stepCounts(s, { no }), [
+    { sent: 1, replied: 1 },
+    { sent: 0, replied: 0 }
+  ]);
 });

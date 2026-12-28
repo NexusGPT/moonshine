@@ -343,15 +343,14 @@ function model() {
     }
     return Object.hasOwn(ACCS.members, String(id)) ? ACCS.members[String(id)] : null;
   };
+  /* a mailbox counts only where a member can connect one: not every messaging service writes e-mails */
+  const mail = (on: boolean): Acc =>
+    on ? ["ok", "Connected"] : APPSERVICE.mails ? ["warn", "Not connected yet"] : ["none", ""];
   /* the Accounts column of a member of the server: network, paid seat (none read yet), e-mail; null until the read answers */
   const serverAcc = (id: string | number): Acc[] | null => {
     const a = accsOf(id);
     return a
-      ? [
-          a.network ? ["ok", "Connected"] : ["warn", "Not connected yet"],
-          ["none", "No seat"],
-          a.email ? ["ok", "Connected"] : ["warn", "Not connected yet"]
-        ]
+      ? [a.network ? ["ok", "Connected"] : ["warn", "Not connected yet"], ["none", "No seat"], mail(a.email === true)]
       : null;
   };
   const docMembers = () => (signedIn() ? serverMembers() : DOC.members);
@@ -389,11 +388,7 @@ function model() {
         !X.real && d.kit != null && SAMPLE[d.kit]
           ? SAMPLE[d.kit]
           : {
-              acc: [
-                ["warn", "Not connected yet"],
-                ["none", "No seat"],
-                ["warn", "Not connected yet"]
-              ],
+              acc: [["warn", "Not connected yet"], ["none", "No seat"], mail(false)],
               today: { inv: 0, msg: 0, inm: 0, mail: 0 },
               week: DAYS.map(() => 0),
               last: "Not signed in yet"

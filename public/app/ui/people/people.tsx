@@ -18,7 +18,7 @@ import { addToCrm, addToSequence, askRemove, openAdd, ticked } from "./actions.t
 import { Average, PersonCard, drawPeople } from "./cells.tsx";
 import { CP, LIST, all, inNeed, only, stopImport } from "./copy.ts";
 import { doublesSaid, pairCount } from "./doubles.ts";
-import { Q, furthest, here, mode, ms, openNeeds, sourceOf, sources, steps, table } from "./members.ts";
+import { Q, crmHere, furthest, here, mode, ms, openNeeds, sourceOf, sources, steps, table } from "./members.ts";
 import { PersonPanel, openRow } from "./panel.tsx";
 import { ago, dayOf, many, when } from "./said.ts";
 import { arrive, enter, openSheet, width } from "./state.ts";
@@ -114,10 +114,12 @@ function Steps({ K }: { K: App }) {
   );
 }
 
+type Does = [id: string, label: string, icon: string, on: () => void];
 function Bulk({ K }: { K: App }) {
-  const does: [id: string, label: string, icon: string, on: () => void][] = [
+  const crm: Does[] = crmHere(K) ? [["crm", "Add to the CRM", "database", () => addToCrm(K, ticked(K))]] : [];
+  const does: Does[] = [
     ["need", "Add to a need", "briefcase", () => openAdd(K, ticked(K))],
-    ["crm", "Add to the CRM", "database", () => addToCrm(K, ticked(K))],
+    ...crm,
     ["csv", "Export CSV", "download", () => saveCsv(K, table(), "ticked")],
     ["rm", "Remove", "trash-2", () => askRemove(K, ticked(K))]
   ];

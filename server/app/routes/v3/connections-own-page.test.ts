@@ -245,11 +245,10 @@ test("two people: Lena's messaging account stops; Omar's Connections shows nothi
     await lp.waitForSelector("[data-cn-row]", { timeout: 10_000 });
     assert.equal(await lp.locator("[data-cn-row]").count(), 2);
     assert.match(await lp.textContent('[data-cn-row]:has-text("Omar Recruiter")'), /Not connected/);
-    await lp.click('[data-cn-row]:has-text("Omar Recruiter") [data-cn-remind]');
-    await lp.waitForFunction(
-      () => /Not sent: dry run/.test(document.querySelector("#toast")?.textContent || ""),
-      null,
-      { timeout: 5_000 }
+    assert.equal(
+      await lp.locator('[data-cn-row]:has-text("Omar Recruiter") button').count(),
+      0,
+      "Omar's accounts are Omar's to connect: nothing to press here that does nothing"
     );
     await shot(lp, "connections-team-tab-1440.png");
   } finally {

@@ -10,8 +10,8 @@ type Doc = { by: { [user: string]: Mine } };
 /** a member as the Dashboard counts them: a lead has every need of the team, as on the Team screen */
 type Dasher = Member & { lead?: boolean };
 type Added = Extract<NonNullable<Need["added"]>[number], object>;
-/** the people of a need, each with the step they are at, and how many reached each step */
-type Counted = { people: { p: Person; step: number }[]; c: number[] };
+/** the people of a need, each with the step they are at (out: skipped there since), how many reached each step, and how many stand at it */
+type Counted = { people: { p: Person; step: number; out: boolean }[]; c: number[]; now: number[] };
 /** the counts the other screens read */
 type Fig = {
   version: number;
@@ -111,16 +111,18 @@ function model() {
   /** how many people reached each step */
   const reach = (people: Counted["people"]) => STEPS.map((_, i) => people.filter(x => x.step >= i).length);
   const countNeed = (n: Need, per: string): Counted => {
-    const { people, saved } = O01NEEDPPL.of(n),
+    const { all, people, saved } = O01NEEDPPL.of(n),
       week = per === "week" ? addedThisWeek(n) : null,
-      at = people
+      here = new Set(people),
+      at = all
         .filter(p => !week || week.has(p.id) || week.has(O01NEEDPPL.who(p) || ""))
-        .map(p => ({ p, step: O01NEEDPPL.step(n, p) }));
+        .map(p => ({ p, step: O01NEEDPPL.step(n, p), out: !here.has(p) }));
     /* a sample need holds its figures only, with no people */
-    return {
-      people: at,
-      c: saved && !week ? KEYS.map(k => Number(n[k]) || 0) : reach(at)
-    };
+    if (saved && !week) {
+      const c = KEYS.map(k => Number(n[k]) || 0);
+      return { people: at, c, now: c.map((v, i) => Math.max(0, v - (c[i + 1] || 0))) };
+    }
+    return { people: at, c: reach(at), now: STEPS.map((_, i) => at.filter(x => !x.out && x.step === i).length) };
   };
   /* what one draw has read already: every section and the panel ask for the same needs. read() starts it afresh */
   let kept = new Map<Need, { [per: string]: Counted }>(),
@@ -214,8 +216,8 @@ function model() {
   /** the people who came from the CRM, at each step */
   const crmOf = (needs: Need[], p: string) =>
     reach(needs.flatMap(n => counted(n, p).people.filter(x => x.p.src === "crm" || !!x.p.bo)));
-  /** how many people stand at each step now, from how many reached it */
-  const now = (c: number[]) => c.map((v, i) => Math.max(0, v - (c[i + 1] || 0)));
+  /** how many people stand at each step now */
+  const now = (needs: Need[], p: string) => add(needs.map(n => counted(n, p).now));
   /** the needs whose closing day is between `from` and `to` days away, the first to close first */
   const closing = (needs: Need[], from: number, to: number) =>
     needs

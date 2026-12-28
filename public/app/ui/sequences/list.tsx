@@ -36,7 +36,7 @@ const Sent = ({ by, brief }: { by: number[]; brief?: boolean }) => (
 
 function Overview({ K }: { K: App }) {
   const o = SEQ.overview(K),
-    most = Math.max(1, ...o.days.map(d => d.n));
+    most = Math.max(1, ...o.days.map(d => d.sent + d.due));
   return (
     <div className="o01sq-ov">
       <Figures>
@@ -75,15 +75,17 @@ function Overview({ K }: { K: App }) {
           Steps per day
         </Title>
         <ol className="o01sq-days">
-          {o.days.map(d => (
+          {o.days.map(({ label, sent, due, today }) => (
             <li
-              key={d.label}
-              className={`${d.sent ? "" : "f"} ${d.today ? "on" : ""}`}
-              data-tip={`${d.n} ${d.sent ? "sent" : "planned"} · ${d.label}`}
+              key={label}
+              className={today ? "on" : ""}
+              data-tip={`${[sent || !due ? `${sent} sent` : "", due ? `${due} planned` : ""].filter(Boolean).join(", ")} · ${label}`}
             >
-              <b className="num">{d.n || ""}</b>
-              <i style={{ height: `${(d.n / most) * 100}%` }} />
-              <small>{d.today ? "Today" : d.label.split(" ")[0]}</small>
+              <b className="num">{sent + due || ""}</b>
+              <i style={{ height: `${((sent + due) / most) * 100}%` }}>
+                <u style={{ height: `${due ? (due / (sent + due)) * 100 : 0}%` }} />
+              </i>
+              <small>{today ? "Today" : label.split(" ")[0]}</small>
             </li>
           ))}
         </ol>

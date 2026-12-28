@@ -73,7 +73,10 @@
   border-radius: 4px 4px 0 0;
   background: var(--c0);
 }
-:where(.o01sq-days .f) i {
+/* what is still planned, over what went */
+:where(.o01sq-days) u {
+  display: block;
+  border-radius: inherit;
   background: color-mix(in srgb, var(--c0) 30%, #fff);
 }
 /* a day with nothing */

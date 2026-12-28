@@ -51,6 +51,8 @@ import { copyReady } from "../../crm-copy/read/common.ts";
 import { PERSON } from "../../crm-copy/record-ids.ts";
 
 export const PATH = "/api/v3/person/full";
+/** The one people search whose profile route is read here. */
+export const PROFILES_FROM = "renidly";
 const LOG = "[app:v3-person-full]";
 const POLL_MS = 200;
 /** The plain sentences of G5 and G1 (the screen shows the same words). */
@@ -256,7 +258,7 @@ export const routes = [
       if (!v) ctx.fail("unavailable", UNKNOWN_VENDOR);
       /* a key stays kept when an administrator stops using the service: it is not paid any more */
       const inUse = MANAGED.includes(loadSettings().connectors["people-search"]);
-      if (v !== "renidly" || !inUse) ctx.fail("unavailable", SAY.vendor);
+      if (v !== PROFILES_FROM || !inUse) ctx.fail("unavailable", SAY.vendor);
       const p = await whoIs(ctx, b);
       if (!p.linkedin) ctx.fail("refused", SAY.noAddress, "linkedin");
       if (p.from === "file") ctx.fail("refused", SAY.fileAddress, "linkedin");

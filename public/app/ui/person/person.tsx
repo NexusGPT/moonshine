@@ -5,7 +5,7 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import type { App, Person, ScreenView } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Blank, Head } from "../../_kit/react/page.tsx";
-import { Q, idx, isReal, noContact } from "../people/members.ts";
+import { Q, crmHere, idx, isReal, noContact } from "../people/members.ts";
 import { AddToNeed } from "../people/windows.tsx";
 import { initials } from "../people/said.ts";
 import { NoContact, Pill } from "../table/cells.tsx";
@@ -69,7 +69,7 @@ function Top({ K, p }: { K: App; p: Person }) {
       <span className="ms-end pe-acts">
         <GetFull K={K} p={p} />
         {/* the server writes a new record only, never a note on one the CRM holds */}
-        {id ? null : (
+        {id || !crmHere(K) ? null : (
           <Button
             size="sm"
             variant="secondary"

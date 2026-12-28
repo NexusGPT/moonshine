@@ -11,7 +11,7 @@ import { DASH } from "../screen-dash.ts";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { ServiceMark } from "../service-mark.tsx";
 import { APPWORDS } from "../words.ts";
-import { accountsOf, remind } from "./edits.ts";
+import { accountsOf } from "./edits.ts";
 
 /** Marks a figure that has no real source yet; a signed-in person sees none, so no mark. */
 export const Sample = () =>
@@ -72,42 +72,45 @@ const STATE: { [state: string]: { variant: "success" | "error" | "warning" | "ne
 export const AccountMark = ({ of: a, size }: { of: ReturnType<typeof accountsOf>[number]; size: number }) =>
   a.logo ? <ServiceMark {...a.logo} size={size} /> : <Icon name={a.icon} size={size} />;
 
-/** A member's three accounts: the state, what is wrong and the button that asks for it, and today's sends against the limits. */
-export const Accounts = ({ m }: { m: MemberRow }) => (
-  <div className="o01cw-accs">
-    {accountsOf(m).map(a => (
-      <div key={a.name} data-tm-acc={a.state}>
-        <AccountMark of={a} size={16} />
-        <div>
-          <b>{a.name}</b>
-          {/* a detail that only says the state again is left out */}
-          {a.state === "none" || /^(connected|not connected yet)$/i.test(a.detail) ? null : <small>{a.detail}</small>}
+/** A member's accounts: the state, what is wrong, who can connect one that waits, and today's sends against the limits. */
+export function Accounts({ m }: { m: MemberRow }) {
+  const mine = accountsOf(m),
+    waits = mine.filter(a => a.state === "bad" || a.state === "warn");
+  return (
+    <div className="o01cw-accs">
+      {mine.map(a => (
+        <div key={a.name} data-tm-acc={a.state}>
+          <AccountMark of={a} size={16} />
+          <div>
+            <b>{a.name}</b>
+            {/* a detail that only says the state again is left out */}
+            {a.state === "none" || /^(connected|not connected yet)$/i.test(a.detail) ? null : <small>{a.detail}</small>}
+          </div>
+          <Badge {...STATE[a.state]} />
+          {a.today.map(t => (
+            <ProgressBar
+              key={t.name}
+              className="o01cw-use"
+              label={`${t.name} today`}
+              value={t.n}
+              max={t.max}
+              variant={t.n >= t.max ? "warning" : "accent"}
+              hasValueLabel
+              formatValueLabel={(n, max) => `${n} of ${max}`}
+            />
+          ))}
         </div>
-        <Badge {...STATE[a.state]} />
-        {a.today.map(t => (
-          <ProgressBar
-            key={t.name}
-            className="o01cw-use"
-            label={`${t.name} today`}
-            value={t.n}
-            max={t.max}
-            variant={t.n >= t.max ? "warning" : "accent"}
-            hasValueLabel
-            formatValueLabel={(n, max) => `${n} of ${max}`}
-          />
-        ))}
-        {a.state === "bad" || a.state === "warn" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            label={a.state === "bad" ? "Ask to sign in" : "Send a reminder"}
-            onClick={() => remind(m)}
-          />
-        ) : null}
-      </div>
-    ))}
-  </div>
-);
+      ))}
+      {!waits.length ? null : m.b.me ? (
+        <Button size="sm" variant="secondary" label="Connect yours" data-go="o01-connections" />
+      ) : (
+        <small>
+          Only {m.b.n} can connect {waits.map(a => a.name).join(" and ")}, on Connections.
+        </small>
+      )}
+    </div>
+  );
+}
 
 /** The open needs a member works on; a click opens the need. */
 export function NeedsOf({ K, m }: { K: App; m: MemberRow }) {

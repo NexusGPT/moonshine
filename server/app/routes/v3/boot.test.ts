@@ -18,6 +18,7 @@ import { createAppRouter } from "../../router.ts";
 import { portOf } from "../../../port-of.ts";
 import { LIVE_VAR, liveSends } from "../../../connectors/live-sends.ts";
 import { currentConnectors } from "../../../connectors/registry.ts";
+import { PROFILES_FROM } from "./person-full.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import { forgetDescribed } from "./boot.ts";
 import { ADMINS_VAR } from "./connections.ts";
@@ -791,7 +792,7 @@ test("B14 GET /api/v3/boot?with=app answers words.roles, words.stages, brand.nam
      settings' words, brand and the connectors' names and labels only, no view and no channel (no connector call); with a session: all. */
   assert.deepEqual(
     app.search,
-    { defaultPlace: "", contact: false, feedback: false, typedPlaces: false },
+    { defaultPlace: "", contact: false, feedback: false, typedPlaces: false, profiles: false },
     "no default place in the settings: a search with no place looks everywhere; the fixture people search gives no contact details"
   );
   /* no connectors' names either, nor what is skipped */
@@ -800,6 +801,15 @@ test("B14 GET /api/v3/boot?with=app answers words.roles, words.stages, brand.nam
   const noOne = await get("/api/v3/boot?with=app");
   assert.deepEqual(noOne.body.app, bare, "boot?with=app with no session follows the same rule");
   assert.deepEqual((await get("/api/v3/boot/app", PERSON)).body, app, "with a session: the views and the channels too");
+  /* "Get full info" is offered only where the route behind it can answer */
+  const search = (await currentConnectors(loadSettings()))["people-search"],
+    { name } = search;
+  Object.assign(search, { name: PROFILES_FROM });
+  try {
+    assert.equal((await get("/api/v3/boot/app", PERSON)).body.search.profiles, true);
+  } finally {
+    Object.assign(search, { name });
+  }
 });
 
 test("B15 real sending switched on Connections is in the next boot, not a minute later", async () => {

@@ -3,10 +3,10 @@ import { APP } from "../../_kit/app.ts";
 import type { App, CrmLine, Need, Person } from "../../../../src/screen-types.ts";
 import { AppCrmWrite } from "../crm-write.ts";
 import { webLink } from "../dom.ts";
+import { putAt } from "../need-join.ts";
 import { O01REASON } from "../reason.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { noDetails, shared } from "../shared.ts";
-import { reached } from "../step-days.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, plural } from "../words.ts";
 import { CP, byRecord, forgetLinks } from "./copy.ts";
@@ -31,7 +31,6 @@ import {
 } from "./members.ts";
 import type { NewPerson } from "./types.ts";
 
-export const NOWRITE = "Writing to the CRM is not on yet";
 const people = (n: number) => plural(n, "person", "people");
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
@@ -175,17 +174,7 @@ export async function addToNeed(K: App) {
     if (!said) return again();
     for (const r of said) O01REASON.save(n, r.person, "yes", r.reason);
   }
-  const at = new Date().toISOString(),
-    /* the step is kept on the person too, by the need's key, as the need page keeps it */
-    key = String(n.id ?? X.needs.indexOf(n));
-  n.added = n.added ?? [];
-  for (const p of fresh) {
-    n.added.push({ id: p.id, s: st, sc: null, at });
-    p.o01st = { ...p.o01st, [key]: st };
-    reached(p, key, st);
-  }
-  X.save("needs");
-  X.save("data");
+  putAt(K, X, n, fresh, st);
   Q.M = null;
   /* asked from the page of a person, the table may not be made yet */
   if (page.T) page.T.state.tick = new Set();
@@ -223,13 +212,19 @@ function writeEach(ps: Person[]) {
     writeEach(rest);
   }, 300);
 }
-export function addToCrm(K: App, ps: Person[]) {
+/** the ones the CRM does not hold yet; how many it holds is said */
+function newToCrm(K: App, ps: Person[]) {
   const fresh = ps.filter(p => !inCrm(K, p)),
     there = ps.length - fresh.length;
-  table().state.tick = new Set();
   if (there) K.toast(`${people(there)} already in the CRM left out`);
-  if (mode.copy) writeEach(fresh);
-  else if (!isReal(K)) {
+  return fresh;
+}
+export const writeToCrm = (K: App, ps: Person[]) => writeEach(newToCrm(K, ps));
+export function addToCrm(K: App, ps: Person[]) {
+  const fresh = newToCrm(K, ps);
+  table().state.tick = new Set();
+  if (mode.copy || isReal(K)) writeEach(fresh);
+  else {
     for (const p of fresh) Q.crm.add(idx(K, p));
     K.toast(
       fresh.length === 1

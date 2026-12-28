@@ -28,7 +28,8 @@ function team(fetch, more: object = {}) {
       emailHead: "E-mail",
       searchHead: "The people search",
       networkName: "network",
-      emailName: "e-mail"
+      emailName: "e-mail",
+      mails: true
     },
     APPBRAND: { name: "Moonshine" },
     APPWORDS: { KEY: { replied: "Replied", contacted: "Contacted" } },
@@ -72,6 +73,23 @@ test("a member connected through the messaging connector's own sign-in reads Con
   ]);
   assert.equal(T.accounts("member-noor"), null);
   assert.deepEqual(asked, ["/api/v3/connections/team-accounts"], "asked once a page");
+});
+
+test("a member is not asked for a mailbox where the messaging service takes none", async () => {
+  const T = team(
+    async () => ({
+      ok: true,
+      json: async () => ({ people: {}, members: { "member-ilse": { network: true, email: false } } })
+    }),
+    { APPSERVICE: { networkHead: "The network", emailHead: "E-mail", mails: false } }
+  );
+  T.accounts("member-ilse");
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(JSON.parse(JSON.stringify(T.accounts("member-ilse"))), [
+    ["ok", "Connected"],
+    ["none", "No seat"],
+    ["none", ""]
+  ]);
 });
 
 test("signed in, an invitation the server refuses is not recorded and keeps the form; one it takes closes it", async () => {
