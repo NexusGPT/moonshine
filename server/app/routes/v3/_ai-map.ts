@@ -156,6 +156,8 @@ export function readNeedInput(body: { text: string }, today: string) {
 }
 
 const WEIGHT: { [priority: string]: number } = { "must-have": 3, stated: 2, assumed: 1 };
+/* when and where somebody works can be arranged on a call: half of what they know or have done */
+const ARRANGED = new Set(["location", "availability"]);
 
 /** Task output { noNeed, title, criteria[{ text, priority, factor, origin, quote, what? }], conditions, questions } -> contract. */
 export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
@@ -172,7 +174,11 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
       name: str(c.text),
       type: c.priority === "must-have" ? "hard" : "soft",
       weight:
-        c.priority === "must-have" ? WEIGHT["must-have"] : c.origin === "assumed" ? WEIGHT.assumed : WEIGHT.stated,
+        c.priority === "must-have"
+          ? WEIGHT["must-have"]
+          : c.origin === "assumed" || ARRANGED.has(c.factor)
+            ? WEIGHT.assumed
+            : WEIGHT.stated,
       assess:
         c.origin === "stated" && c.quote
           ? `Stated in the need: "${str(c.quote)}"`
