@@ -80,14 +80,17 @@ test("with no AI the page says that nobody read the text, and what to do", async
   const words =
     "No AI read this text. Only simple words were found in it, so requirements may be missing: check them by hand.";
   await setAi("none");
-  const said = notRead("French required.");
+  const jd = "French required.",
+    said = notRead({ jd, ai: null });
   assert.deepEqual([said?.words, said?.act?.connect], [words, "ai-steps"]);
   await setAi("none", false);
-  const member = notRead("French required.");
+  const member = notRead({ jd, ai: null });
   assert.deepEqual([member?.words, member?.act], [`${words} An administrator connects an AI.`, undefined]);
-  assert.equal(notRead(" "), null, "there is no text to read");
+  assert.equal(notRead({ jd: " ", ai: null }), null, "there is no text to read");
   await setAi("ready");
-  assert.equal(notRead("French required."), null);
+  assert.equal(notRead({ jd, ai: null }), null);
+  assert.equal(notRead({ jd, ai: "ok" }), null);
+  assert.deepEqual(notRead({ jd, ai: "fail" })?.words, words, "one is connected and did not answer");
 });
 
 test("an essential call question survives a draft reload outside the assessment", () => {

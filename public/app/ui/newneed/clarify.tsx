@@ -42,7 +42,7 @@ export function Matters() {
       <Title said="Important starts at twice the weight of nice-to-have. A question for the call stays in the brief, outside the score.">
         What matters for this hire?
       </Title>
-      <SaidLine said={notRead(S.jd)} />
+      <SaidLine said={notRead(S)} />
       {S.followUps.length ? (
         <div className="nn-ask">
           <b>Confirm with the hiring team</b>
