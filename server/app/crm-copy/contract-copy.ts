@@ -159,6 +159,12 @@ const bare = (kind: "candidate" | "company" | "opportunity", id: string) =>
 /** Past jobs as the built-in copy keeps them, in raw_list.attributes.references: one reader for all (positionsOf). */
 export const referencesOf = (jobs: output<typeof personShape>["positions"]) =>
   jobs.map(j => ({ title: j.title, company: j.company, startDate: j.from, endDate: j.to ?? "" }));
+/** The address of a LinkedIn profile, as a link; null for any other text, such as the page of a company. */
+const profileOf = (v: string | null | undefined) => {
+  const link = text(v);
+  if (!link || !/^(https?:\/\/)?([a-z0-9-]+\.)*linkedin\.com\/in\/[^/?#\s]+\S*$/i.test(link)) return null;
+  return /^https?:\/\//i.test(link) ? link : `https://${link}`;
+};
 /** A person of the contract as a row of crm_person: only the contract's fields. */
 export function personRow(p: output<typeof personShape>, { connector, prefix = "" }: From) {
   const words = p.name.trim().split(/\s+/);
@@ -181,8 +187,13 @@ export function personRow(p: output<typeof personShape>, { connector, prefix = "
       id: p.id,
       name: p.name,
       attributes: { references: referencesOf(p.positions) },
-      history: p.history
+      history: p.history,
+      /* there only when the CRM said it, an empty address included (MARKS) */
+      ...(p.linkedin === undefined ? {} : { linkedin: p.linkedin }),
+      ...(p.doNotContact == null ? {} : { doNotContact: p.doNotContact })
     },
+    linkedin_url: profileOf(p.linkedin),
+    do_not_contact: p.doNotContact === true,
     name_search: plain(p.name),
     no_email: p.noEmail ?? null,
     no_calls: p.noCalls ?? null
@@ -262,8 +273,8 @@ const keyOf = (object: CopyObject, item: unknown, prefix: string) => {
 /** The columns each object writes (beside its key, synced_at and removed_at). */
 const COLS = {
   people: {
-    /* the two marks are written over by a rule of their own (MARKS) */
-    insertOnly: ["id", "kind", "crm_id", "no_email", "no_calls"],
+    /* the marks and the address are written over by a rule of their own (MARKS) */
+    insertOnly: ["id", "kind", "crm_id", "no_email", "no_calls", "linkedin_url", "do_not_contact"],
     cols: ["first_name", "last_name", "title", "town", "emails", "skills", "tools", "raw_list", "name_search"]
   },
   clients: {
@@ -275,7 +286,10 @@ const COLS = {
 /** A CRM that does not say it (a field hidden since, say) never clears a mark that is there: they would be written to again. */
 const MARKS = [
   "no_email = coalesce(excluded.no_email, crm_person.no_email)",
-  "no_calls = coalesce(excluded.no_calls, crm_person.no_calls)"
+  "no_calls = coalesce(excluded.no_calls, crm_person.no_calls)",
+  /* these two have no value for "not said": the line tells it (personRow) */
+  "linkedin_url = case when excluded.raw_list ? 'linkedin' then excluded.linkedin_url else crm_person.linkedin_url end",
+  "do_not_contact = case when excluded.raw_list ? 'doNotContact' then excluded.do_not_contact else crm_person.do_not_contact end"
 ];
 const q = (c: string) => `"${c}"`;
 const personSearch = (s: string) =>

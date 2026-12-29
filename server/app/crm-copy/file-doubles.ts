@@ -1,7 +1,7 @@
 /* People imported from a file whom the CRM lists too: a file is often the CRM's own list, imported before the CRM was connected. Once a
    copy read the CRM whole, the file's line of such a person leaves the lists (removed.ts) and the CRM's stays, for the CRM keeps it
-   up to date. The same person is one e-mail and the same names, in any order: a mailbox may be shared. A copy through the contract
-   (contract-copy.ts) holds no LinkedIn address, so there is none to compare.
+   up to date. The same person is one e-mail and the same names, in any order: a mailbox may be shared. The LinkedIn address, which not
+   every CRM gives, is not compared here.
 
    Whoever the agency works with stays: their needs and messages hang on the line of the file. So does everybody when that is not known,
    and whoever the file marks "No e-mail" or "Do not contact": the CRM's line would not show it. */

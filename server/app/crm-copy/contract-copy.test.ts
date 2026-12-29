@@ -767,6 +767,36 @@ test("an e-mail opt-out stays when the CRM stops saying it, leaves when it says 
   await db.query("delete from crm_person where raw_list ->> 'connector' = 'marks'");
 });
 
+test("the LinkedIn address and the do not contact of the CRM: what it empties or takes back goes, what it stops saying stays", async () => {
+  const fx = createFixtureCrm({ people: PEOPLE });
+  const copy = createContractCopy({ db, name: "address", connector: fx.connector, log: () => {} });
+  const after = async (said: { linkedin?: string | null; doNotContact?: boolean | null }) => {
+    fx.held.people = [{ ...PEOPLE[0], id: "a-1", ...said }];
+    await copy.start({ kind: "manual" });
+    await copy.idle();
+    const { rows } = await db.query(
+      "select linkedin_url, do_not_contact from crm_person where raw_list ->> 'connector' = 'address'"
+    );
+    return Object.values(rows[0]);
+  };
+  const address = "https://www.linkedin.com/in/inv-ines-vandaal";
+  assert.deepEqual(await after({}), [null, false], "a connector that has neither field");
+  assert.deepEqual(await after({ linkedin: address, doNotContact: true }), [address, true]);
+  assert.deepEqual(await after({ doNotContact: null }), [address, true], "hidden for a night");
+  assert.deepEqual(await after({ linkedin: null, doNotContact: false }), [null, false], "emptied, and taken back");
+  assert.deepEqual(await after({ linkedin: "be.linkedin.com/in/Inv-Ines-Vandaal/" }), [
+    "https://be.linkedin.com/in/Inv-Ines-Vandaal/",
+    false
+  ]);
+  assert.deepEqual(
+    await after({ linkedin: "https://www.linkedin.com/company/invented" }),
+    [null, false],
+    "a company's page is nobody's address"
+  );
+  assert.deepEqual(await after({ linkedin: "see linkedin.com/in/inv-ines-vandaal" }), [null, false], "nor is a note");
+  await db.query("delete from crm_person where raw_list ->> 'connector' = 'address'");
+});
+
 test("the built-in copy leaves a connector's run alone, and each engine answers its own runs and lines", async () => {
   await emptied();
   const fx = createFixtureCrm({ people: PEOPLE, pageSize: 1 });

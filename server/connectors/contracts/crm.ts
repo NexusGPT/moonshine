@@ -35,7 +35,12 @@ export const person = z
     /** They opted out of e-mail; left out, or null, when the CRM does not say. It is not "do not contact". */
     noEmail: z.boolean().nullable().optional(),
     /** They asked not to be called; the same. */
-    noCalls: z.boolean().nullable().optional()
+    noCalls: z.boolean().nullable().optional(),
+    /** Nobody may write to them on any channel; left out, or null, when the CRM does not say. */
+    doNotContact: z.boolean().nullable().optional(),
+    /** Their LinkedIn profile, by which somebody a search finds is known as this person; null when the CRM holds none, left out when it
+        does not say. */
+    linkedin: maybeText.optional()
   })
   .strict();
 
