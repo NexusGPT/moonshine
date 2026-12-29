@@ -511,6 +511,18 @@ test('"Copy now" with another list, while a copy runs, reaches the server, also 
   assert.equal(starts(), 2);
 });
 
+test('"Copy now" that gets no answer while a copy runs leaves that one on the page: it did not stop', async t => {
+  const f = followed(t, { started: null });
+  f.copy.follow();
+  await f.pass(0);
+  await f.copy.start();
+  await f.pass(0);
+  assert.deepEqual(f.now(), ["copying", 3]);
+  f.at.answer = answer("whole", 9);
+  await f.pass(1000);
+  assert.deepEqual(f.now(), ["whole", 9]);
+});
+
 test("the copies that ended are there for the History while another runs", async t => {
   const f = followed(t);
   const history = [{ at: "2026-12-24T10:00:00Z", state: "partial", objects: {} }];

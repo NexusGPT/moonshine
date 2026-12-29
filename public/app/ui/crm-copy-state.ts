@@ -406,16 +406,17 @@ export function copyFollower(page: { redraw: () => void; here: () => boolean }) 
     /** whether the copy it follows was started by this page, or joined by a press here */
     mine: () => mine,
     /** Copies now. Asked while a copy runs too: only the server knows whether that one reads the list chosen now. A start that was
-        refused reads as a copy that stopped. first: the person read that the sample leaves with it. */
+        refused reads as a copy that stopped, unless one runs: that one is followed on. first: the person read that the sample leaves with it. */
     async start(kind: "first" | "manual" = "manual") {
       if (AppStore?.off) return;
       leave();
       following = true;
       mine = true;
       endedByThen = copy && copy !== "unread" ? (history[0]?.at ?? null) : undefined;
-      const asked = turn;
+      const asked = turn,
+        running = isCopying(copy);
       tell("status", "Copying");
-      if (isCopying(copy)) page.redraw();
+      if (running) page.redraw();
       else show(spinning());
       let j: { started?: boolean; reason?: string } | null = null;
       try {
@@ -428,7 +429,7 @@ export function copyFollower(page: { redraw: () => void; here: () => boolean }) 
       } catch {
         /* no answer: it did not start */
       }
-      startRefused = !j?.started && j?.reason !== "already-running";
+      startRefused = !running && !j?.started && j?.reason !== "already-running";
       if (asked !== turn) return;
       if (startRefused) show({ state: "stopped", people: 0, at: null });
       else ask();
