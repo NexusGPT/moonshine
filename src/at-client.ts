@@ -15,7 +15,7 @@ export function employersNow({ positions, current }: Employed): string[] {
 
 const QUOTE = /[.*+?^${}()|[\]\\]/g;
 /** The first of these clients somebody with these employers works at: its name stands as whole words in the name of one ("Brivane" in
-    "Brivane NV", not in "Brivanell"). */
+    "Brivane Ghent", not in "Brivanell"). */
 export const clientOf = (employers: readonly string[], clients: readonly unknown[]): string | undefined =>
   clients.filter(text).find(c => {
     const name = c.trim().replace(QUOTE, "\\$&");

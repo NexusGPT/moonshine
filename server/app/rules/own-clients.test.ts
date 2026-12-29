@@ -51,7 +51,7 @@ const why = async (company: string, sequence = "s1", before = "Talmerei") =>
   );
 
 test("nobody set the rule: somebody at the client of a need is held, and somebody who left it is not", async () => {
-  assert.equal(await why("Brivane NV"), RULED);
+  assert.equal(await why("Brivane Ghent"), RULED);
   assert.equal(await why("Brivanell"), null, "another company whose name only starts the same");
   assert.equal(await why("Talmerei", "s1", "Brivane"), null);
 });
@@ -74,7 +74,7 @@ test("somebody brought back may be written to: for the need named there, or for 
 
 test("a client's name is read as whole words, whatever its last sign, and a need with no client rules out nobody", () => {
   assert.equal(clientOf(["Électra Services"], ["", "Électra"]), "Électra");
-  assert.equal(clientOf(["Brivane S.A."], ["Brivane S.A."]), "Brivane S.A.");
+  assert.equal(clientOf(["Brivane (Ghent)"], ["Brivane (Ghent)"]), "Brivane (Ghent)");
   assert.equal(clientOf(["Harbour"], [""]), undefined);
 });
 

@@ -71,12 +71,13 @@ export type PgQuery = <R = Record<string, unknown>>(
   values?: unknown[]
 ) => Promise<{ rows: R[]; rowCount: number | null }>;
 export type PgClient = { query: PgQuery; connect: () => Promise<unknown>; end: () => Promise<void> };
-export type PgPoolClient = { query: PgQuery; release: () => void };
+type OnError = (event: "error", listener: (e: Error & { code?: string }) => void) => void;
+export type PgPoolClient = { query: PgQuery; release: () => void; on: OnError };
 export type PgPool = {
   query: PgQuery;
   connect: () => Promise<PgPoolClient>;
   end: () => Promise<void>;
-  on: (event: "error", listener: (e: Error & { code?: string }) => void) => void;
+  on: OnError & ((event: "connect", listener: (c: PgPoolClient) => void) => void);
 };
 /** The answer of one statement: its rows, renamed to wire fields, and how many lines it wrote or read. */
 export type Rows<R = Record<string, unknown>> = { rows: R[]; rowCount: number };
