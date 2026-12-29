@@ -276,6 +276,7 @@ function followed(t: TestContext, { started = { started: true } }: { started?: o
     return Response.json(said);
   });
   t.after(() => {
+    copy.leave(); /* else it asks on, on the real clock, and holds the run for 30 s */
     mock.timers.reset();
     fetchMock.mock.restore();
     for (const [k, was] of before)
