@@ -11,7 +11,7 @@ import { O01COPY, O01COPYMAKE, start as startCopy } from "./copy.ts";
 import { type EmptyGiven, emptyList, listCopy } from "./list-empty.ts";
 import type { PartState } from "./not-connected.ts";
 import { readAnew, SETUP_URL } from "./read-ahead.ts";
-import { askable, askedOf, blocked, missing, sourceWords, unread } from "./search-asked.ts";
+import { askable, askedOf, blocked, missing, readyHeads, sourceWords, unread } from "./search-asked.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
 import { when } from "./when.ts";
 import { APPSERVICE, start as startWords } from "./words.ts";
@@ -349,8 +349,11 @@ test("a search is asked of the people search while it is ready, else of the CRM 
 test("the CRM is offered as a source only once one is connected; the people search always", async t => {
   await withParts(t, { "crm": "none", "people-search": "ready" });
   assert.deepEqual(askable(["LinkedIn", "CRM"]), ["LinkedIn"]);
+  startWords();
+  assert.equal(readyHeads(), "Folio", "a title names no CRM that is not connected");
   await withParts(t, { "crm": "ready", "people-search": "none" });
   assert.deepEqual(askable(["LinkedIn", "CRM"]), ["LinkedIn", "CRM"]);
+  assert.equal(readyHeads(), "CRM");
 });
 
 test("a search that can be asked nowhere waits, described by the line that says what is missing", async t => {

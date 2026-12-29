@@ -1,6 +1,7 @@
 /* The criteria of a search as they are shown: their order, their names, and the keywords as groups. A person matches with at least one
    word of each group; a group can also stand offered, not asked yet. */
 import type { KeywordOffer, Needs, SearchCrit, SearchField, SearchLike } from "../../../../src/screen-types.ts";
+import { low } from "./base.ts";
 import { groups } from "./facts.ts";
 
 export type KwState = { kg: string[][]; kgl: (string | null)[]; kgf: boolean[]; kgo: KeywordOffer[] };
@@ -55,6 +56,13 @@ export const norm = (st: KwState) => {
   st.kgf = keep.map(i => !!st.kgf[i]);
   return st;
 };
+/** the groups once the keywords changed: a keyword that is no longer one leaves its group, and an empty group goes */
+export function regroup(S: SearchLike): Partial<KwState> {
+  if (!S.kg?.length) return {};
+  const has = new Set((S.crit.find(c => c.id === "key")?.inc ?? []).map(low)),
+    st = kst(S);
+  return norm({ ...st, kg: st.kg.map(g => g.filter(w => has.has(low(w)))) });
+}
 export const offer = (st: KwState, j: number) => {
   const o = st.kgo[j];
   if (!o || st.kg.length >= KG_MAX) return st;

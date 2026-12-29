@@ -6,6 +6,7 @@ import { HELD, MY, R, ST, again, data, itemOf, nameOf, okOf, still } from "./bas
 import { runCrm, runWords } from "./crm.ts";
 import { runApp } from "./in-app.ts";
 import { critFrom, fieldsOf, put } from "./keep.ts";
+import { regroup } from "./keywords.ts";
 import { lzGo } from "./loosen.ts";
 import { model } from "./model.ts";
 import { best, byFree, runBest } from "./own.ts";
@@ -164,7 +165,7 @@ export function duplicate(K: App, S: SearchRec) {
     name: `${S.name} (copy)`,
     sched: S.sched ?? "",
     f: structuredClone(S.f),
-    fields: fieldsOf(X, S.crit),
+    fields: fieldsOf(X, S),
     found: S.src === "Moonshine" ? 0 : S.found,
     fresh: 0,
     state: "Scheduled",
@@ -267,13 +268,14 @@ export function saveFields(K: App, S: SearchRec) {
   const X = data(K),
     { src } = R.fd;
   S.crit = critFrom(X, R.fd.f, S.crit);
+  Object.assign(S, regroup(S));
   Object.assign(S, {
-    fields: fieldsOf(X, S.crit),
+    fields: fieldsOf(X, S),
     src,
     ic: src === "CRM" ? "database" : src === "Moonshine" ? "users" : "search",
     cls: src === "CRM" ? "b" : "a"
   });
-  put(K, S, ["fields", "src", "ic"]);
+  put(K, S, ["fields", "kg", "kgl", "kgf", "kgo", "src", "ic"]);
   /* one that names both sources is read again: it may be asked of the CRM alone now */
   if (src !== "CRM" && askedOf(src) === "crm" && HELD.m) HELD.m.n = -1;
   R.fd = null;

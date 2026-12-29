@@ -7,11 +7,10 @@ import type { App } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import { SaidLine } from "../missing.tsx";
-import { missing, unread } from "../search-asked.ts";
+import { missing, sourceHead, unread } from "../search-asked.ts";
 import { upTo } from "../searches/cost.ts";
 import { PSV } from "../searches/why.ts";
 import { O01RUNMAX, critOf, critSet, editRead } from "../screen-search-read.ts";
-import { APPSERVICE } from "../words.ts";
 import { O01WW } from "../writer-wait.ts";
 import { CritRows } from "./rows.tsx";
 import { askCount, go, outLine } from "./run.ts";
@@ -181,7 +180,7 @@ export function ReadBox({ K, R, change }: { K: App; R: Read; change: () => void 
           {picked().map(s => (
             <Badge
               key={s}
-              label={s === "LinkedIn" ? APPSERVICE.searchHead : s}
+              label={sourceHead(s)}
               icon={<Icon name={s === "LinkedIn" ? "linkedin" : "database"} size={12} />}
             />
           ))}

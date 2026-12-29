@@ -15,7 +15,7 @@ import { start as places } from "./li-places.ts";
 import { start as picks, O01PK } from "./place-pick.ts";
 import { dfltPlace, listOut, notAsked, pdlBody } from "./searches/body.ts";
 import { costOf, askCost } from "./searches/cost.ts";
-import { lzEmpty, lzStart } from "./searches/loosen.ts";
+import { lzChanges, lzEmpty, lzKeep, lzStart } from "./searches/loosen.ts";
 import { counters, notUsed, runNotes, toRead, unsaid } from "./searches/notes.ts";
 import { HELD } from "./searches/base.ts";
 import { PSV, missText, rnRun, zeroOf } from "./searches/why.ts";
@@ -556,4 +556,39 @@ test("what to loosen shows for a run that kept nobody, whatever its people searc
   const z = lzStart(part({}), part({ groups: [] }), S);
   await new Promise(ok => setTimeout(ok, 20));
   assert.deepEqual([z.busy, z.list.length, [...z.tick], z.tot, counted], [false, 3, [0], null, 3]);
+});
+
+test("a search that is loosened keeps its keywords in their groups, and gives up one group at a time, last", () => {
+  page({ searches: [{}] });
+  Object.assign(X, { groups: ["key", "lang"].map(id => ({ id, l: id, ic: "" })), count: () => 1, save() {} });
+  const kg = [["planner", "scheduler"], ["Primavera"]],
+    crit = () => [
+      { id: "key", l: "", ic: "", inc: kg.flat(), exc: [], range: null },
+      { id: "lang", l: "", ic: "", inc: ["French", "Dutch"], exc: [], range: null }
+    ],
+    K = part({ P: [], redraw() {}, toast() {} }),
+    N = part(X),
+    loosen = (id: string) => {
+      const S = part({ at: 0, crit: crit(), kg, kgl: ["Planning", "Primavera"], when: { lang: "all" }, people: [] });
+      const list = lzChanges(N, S);
+      lzKeep(
+        K,
+        N,
+        S,
+        list.filter(l => l.id === id)
+      );
+      return { list, key: N.searches[0].fields.key, sent: pdlBody(S).criteria.fields.key.groups };
+    };
+  const lang = loosen("lang");
+  assert.deepEqual(
+    lang.list.map(l => [l.id, l.to]),
+    [
+      ["lang", "French"],
+      ["key", "planner, scheduler"]
+    ],
+    "the first is the one that is ticked when nothing is counted"
+  );
+  assert.deepEqual([lang.key.groups, lang.key.labels], [kg, ["Planning", "Primavera"]], "read back as it was asked");
+  const key = loosen("key");
+  assert.deepEqual([key.key.groups, key.key.labels, key.sent], [[kg[0]], ["Planning"], [kg[0]]]);
 });

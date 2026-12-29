@@ -2,7 +2,6 @@
 import type { App, Needs, SearchCrit, SearchRec } from "../../../../src/screen-types.ts";
 import type { Edit } from "../search/rows.tsx";
 import { again } from "./base.ts";
-import { groups } from "./facts.ts";
 import { fieldsOf, put } from "./keep.ts";
 import { type KwState, gdel, kst, norm, offer } from "./keywords.ts";
 
@@ -16,11 +15,7 @@ const critAt = (X: Needs, S: SearchRec, id: string) => {
 };
 function save(K: App, X: Needs, S: SearchRec) {
   S.crit = S.crit.filter(c => c.inc.length || c.exc.length || c.range);
-  S.fields = fieldsOf(X, S.crit);
-  const key = S.fields.key,
-    kg = groups(S);
-  if (key && kg.length) Object.assign(key, { groups: kg, labels: (S.kgl || []).slice(0, kg.length) });
-  if (key && S.kgo?.length) key.more = S.kgo;
+  S.fields = fieldsOf(X, S);
   put(K, S, ["fields", "kg", "kgl", "kgf", "kgo"]);
   again(K);
 }
@@ -70,7 +65,7 @@ export function answerUnsure(K: App, X: Needs, S: SearchRec, i: number, keep: bo
     const c = critAt(X, S, X.groups.some(g => g.id === u.field) ? u.field : "key"),
       side = u.side === "exc" ? c.exc : c.inc;
     if (!side.includes(u.value)) side.push(u.value);
-    S.fields = fieldsOf(X, S.crit);
+    S.fields = fieldsOf(X, S);
   }
   put(K, S, keep ? ["aiRead", "fields"] : ["aiRead"]);
   again(K);

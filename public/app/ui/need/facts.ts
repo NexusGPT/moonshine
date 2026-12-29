@@ -1,6 +1,6 @@
 /* What the card of the client says of a need: each value from the need itself, from its CRM request, or as a person typed it here.
    A typed value stays in Moonshine (n.edits) and wins over the CRM's; emptied, the CRM's shows again. Nothing is written to the CRM. */
-import type { BoRef, Need, Needs, Person } from "../../../../src/screen-types.ts";
+import type { BoRef, EvaluationStatus, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { isFromFile, isRequestId } from "../copy-ids.ts";
 import { copyAsk, NOTEAM } from "../crm-copy.ts";
 import { O01X } from "../data.ts";
@@ -234,3 +234,6 @@ export const inTheCrm = (p: Pick<Person, "bo">) => !!p.bo?.id && !isFromFile(p.b
 /** where someone of the copy comes from, as the need's list says it */
 export const copySource = (p: Pick<Person, "bo">) =>
   isFromFile(p.bo?.id) ? { name: "File", ic: "file-up" } : { name: "CRM", ic: "database" };
+
+/** the value of a scored criterion, 0 to 10; null when the profile does not speak of it: that is no 0 */
+export const gradeOf = (r: { status: EvaluationStatus; v: number }) => (r.status === "not_stated" ? null : r.v);

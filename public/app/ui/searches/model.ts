@@ -1,13 +1,14 @@
 import type { App, Person, Search, SearchFieldState, SearchRec } from "../../../../src/screen-types.ts";
 import { storedRun } from "../need-dates.ts";
 import { HELD, PDL, PRIV, RUNS, ST, again, data, shown, str, svcId } from "./base.ts";
+import { foundBy } from "../need-people.ts";
 import { askedOf } from "../search-asked.ts";
 import { peopleOf } from "./crm.ts";
 import { offOf } from "./keywords.ts";
 import { load } from "./own.ts";
 import { matchApp } from "./in-app.ts";
 import { critFrom, critSig, decideAll, moveOut, put, savePdl } from "./keep.ts";
-import { countNew, inRuns, runToNeed } from "./need-add.ts";
+import { countNew, inRuns, needOfS, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { readSentence } from "./read-sentence.ts";
 import { readSched, schedOf, schedText, timeWords } from "./schedule.ts";
@@ -265,7 +266,7 @@ export function model(K: App) {
       s.foundAt = () => timeWords(storedRun(it) || "Earlier");
     }
     /* a people search with no list of its own whose people the page holds as found people: those the first run of a new need put in it (runIn,
-     n.added names the run), or with no run those whose record names the search (x.found); they are its people, found is their
+     n.added names the run), or with no run those its need says it brought (many searches have the same name); they are its people, found is their
      count, new the ones its need holds at the first step, so the tiles and the row count the same people */
     if (
       RL &&
@@ -274,9 +275,9 @@ export function model(K: App) {
       !(Array.isArray(it.pdlPeople) && it.pdlPeople.length) &&
       (!s.run || it.runIn === true)
     ) {
-      const nm0 = str(it.name || s.name),
+      const n = needOfS(K, s),
         runs = [...(s.runPrev ?? []), s.run?.id ?? ""],
-        own = K.P.filter(p => p?.xf && (s.run ? inRuns(X, it.need, runs, p) : nm0 && str(p.search) === nm0));
+        own = K.P.filter(p => p?.xf && (s.run ? inRuns(X, it.need, runs, p) : foundBy(n, p, it, X.searches)));
       if (own.length) {
         s.people = own;
         s.found = own.length;

@@ -13,6 +13,7 @@ import { Title, plus } from "../../_kit/react/page.tsx";
 import { valuesSaid } from "../criteria/values.ts";
 import { O01NSX } from "../screen-need-search.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { readyHeads } from "../search-asked.ts";
 import { Marked } from "../search/marked.tsx";
 import { piecesOf } from "../search/marks.ts";
 import { ReadBox, Reading } from "../search/read-box.tsx";
@@ -21,7 +22,6 @@ import { readText } from "../search/service.ts";
 import { M, setDraft } from "../search/state.ts";
 import { WayWindow } from "../search/ways.tsx";
 import { schedSaid } from "../searches/schedule.ts";
-import { APPSERVICE } from "../words.ts";
 import { Pill } from "../table/cells.tsx";
 import { isReal } from "./facts.ts";
 import { type PartOf, many } from "./parts.tsx";
@@ -91,7 +91,7 @@ function Write({ n }: PartOf) {
   }, [text]);
   return (
     <section data-s-run="">
-      <Title said={`${APPSERVICE.searchHead} and CRM`}>Who do you look for</Title>
+      <Title said={readyHeads()}>Who do you look for</Title>
       {groups.length ? <Sentence groups={groups} /> : null}
       <div className="nd-box">
         <Marked
@@ -255,10 +255,7 @@ export function Searches(part: PartOf) {
     <div className="nd-stack">
       {reads ? (
         <section data-nsx-s1="">
-          <Title
-            said={`${APPSERVICE.searchHead} and CRM`}
-            end={<FullScreen says="Open this reading on the New search page" />}
-          >
+          <Title said={readyHeads()} end={<FullScreen says="Open this reading on the New search page" />}>
             Who do you look for
           </Title>
           {M.reading || !M.read ? <Reading /> : <ReadBox K={own} R={M.read} change={O01NSX.change} />}

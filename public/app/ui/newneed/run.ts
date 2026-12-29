@@ -158,8 +158,9 @@ export function ranOn(source: string) {
   return own ? `the ${source} ${name}` : APPSERVICE.search;
 }
 
-/** how the first search stands, in one word and in a line: "Running" only while its pages are read */
-export function runSaid(run: FirstRun): { state: string; text: string } {
+/** how the first search stands, in one word and in a line: "Running" only while its pages are read
+ * @param since the need holds people though this run found nobody: a later run or a person brought them */
+export function runSaid(run: FirstRun, since = false): { state: string; text: string } {
   const on = ranOn(run.source),
     err = (run.err ?? "").replace(/[.\s]+$/, ""),
     show = "They show under People on the need.";
@@ -178,6 +179,8 @@ export function runSaid(run: FirstRun): { state: string; text: string } {
       state: "Not finished",
       text: `The first search on ${on} is not finished: ${run.found} found so far. Open the search to read the rest.`
     };
+  if (since && !run.found)
+    return { state: "Done", text: `The first search on ${on} found nobody. The people below joined the need since.` };
   return {
     state: "Done",
     text: `The first search on ${on} is done: ${
