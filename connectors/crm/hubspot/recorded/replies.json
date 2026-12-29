@@ -403,6 +403,54 @@
         "url": "https://app.example.test/contacts/4400123/record/0-1/51007"
       }
     },
+    "POST /crm/objects/2026-09/contacts": {
+      "status": 201,
+      "body": {
+        "id": "51008",
+        "properties": {
+          "firstname": "Invented",
+          "lastname": "Person",
+          "email": null,
+          "jobtitle": "Invented title",
+          "company": null,
+          "city": null,
+          "country": null,
+          "hs_email_optout": null,
+          "hs_linkedin_url": null,
+          "hs_object_id": "51008",
+          "createdate": "2026-12-29T09:00:00.000Z",
+          "lastmodifieddate": "2026-12-29T09:00:00.000Z"
+        },
+        "createdAt": "2026-12-29T09:00:00.000Z",
+        "updatedAt": "2026-12-29T09:00:00.000Z",
+        "archived": false,
+        "url": "https://app.example.test/contacts/4400123/record/0-1/51008"
+      }
+    },
+    "GET /crm/objects/2026-09/contacts/51008": {
+      "status": 200,
+      "body": {
+        "id": "51008",
+        "properties": {
+          "firstname": "Invented",
+          "lastname": "Person",
+          "email": null,
+          "jobtitle": "Invented title",
+          "company": null,
+          "city": null,
+          "country": null,
+          "hs_email_optout": null,
+          "hs_linkedin_url": null,
+          "hs_object_id": "51008",
+          "createdate": "2026-12-29T09:00:00.000Z",
+          "lastmodifieddate": "2026-12-29T09:00:00.000Z"
+        },
+        "createdAt": "2026-12-29T09:00:00.000Z",
+        "updatedAt": "2026-12-29T09:00:00.000Z",
+        "archived": false,
+        "url": "https://app.example.test/contacts/4400123/record/0-1/51008"
+      }
+    },
     "GET /crm/objects/2026-09/contacts/no-such-person": {
       "status": 404,
       "body": {

@@ -1,6 +1,6 @@
 # The HubSpot CRM connector (connectors/crm/hubspot/)
 
-A CRM connector (docs/connectors/crm.md) that reads HubSpot's CRM API, version `2026-09`, at `https://api.hubapi.com` with a key of the HubSpot account. It only reads: it has the five functions of the contract, `groups()` for the contact lists, and no write.
+A CRM connector (docs/connectors/crm.md) that reads HubSpot's CRM API, version `2026-09`, at `https://api.hubapi.com` with a key of the HubSpot account. It has the five functions of the contract, `groups()` for the contact lists, and `writeCandidate()`, which makes a contact of a person saved from Moonshine. That is all it writes: it changes and deletes nothing.
 
 Choose it in `moonshine.settings.yaml`, under `connectors:`:
 
@@ -57,6 +57,8 @@ What the documentation does not say:
 
 The contact lists were added on 25 December 2026, from the documentation only. It gives the size of a list as text in `additionalProperties.hs_list_size`, and does not say what a deleted list answers.
 
+Saving a person was added on 29 December 2026. From the documentation: a new contact needs a first name, a last name or an e-mail; `GET /crm/objects/2026-09/contacts/<e-mail>?idProperty=email` reads a contact by its e-mail; a search may know a new contact only moments later; an e-mail is unique, additional e-mails included. Checked beforehand, apart from this connector: the search answers a contact by the handle of its LinkedIn address, whatever its capitals or its country, and also contacts whose address only begins the same; `hs_linkedin_url` can be written and is not unique; a second contact with an e-mail that is there is a 409. Seen on a test account the same day, with one invented person: two saves at once made one contact; it was then found by its e-mail at once, by an additional e-mail, and by an address with an accent written another way; HubSpot gave it the lifecycle stage "lead" by itself. Not seen on an account yet: a key without the permission to write.
+
 The documentation pages used for `2026-09`:
 
 - https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide.md
@@ -99,6 +101,7 @@ The documentation pages used for the names and the shapes, on version 3:
 | HubSpot | Moonshine | Call |
 |---|---|---|
 | contacts | people | `GET /crm/objects/2026-09/contacts`; `POST /crm/objects/2026-09/contacts/search` with a query; `GET /crm/objects/2026-09/contacts/<id>?associations=notes` |
+| a new contact | a person saved from Moonshine | `POST /crm/objects/2026-09/contacts/search` by LinkedIn address, then `GET /crm/objects/2026-09/contacts/<e-mail>?idProperty=email` for each e-mail, then `POST /crm/objects/2026-09/contacts` |
 | contact lists | groups | `POST /crm/lists/2026-09/search`, 500 lists a call |
 | contacts of a list | people | `GET /crm/lists/2026-09/<listId>` before the first page, then `GET /crm/lists/2026-09/<listId>/memberships` and `POST /crm/objects/2026-09/contacts/batch/read` for each page |
 | notes of a contact | a person's history | `POST /crm/objects/2026-09/notes/batch/read` |
@@ -109,11 +112,20 @@ The documentation pages used for the names and the shapes, on version 3:
 
 Pages: each list asks `limit` (the setting `page_size`, at most 100) and passes HubSpot's `paging.next.after` back as `after`; no `paging.next` is the last page.
 
-The test of the Connect window reads one record of each of these, with the fields of the copy, in this order: contacts, companies, deals with their company, deal pipelines, owners. It passes when all five were read, an empty account included. A 403 is a permission that was not given: the test goes on, and names the scope of each read that was refused, from its own table, because HubSpot's error lists every scope that would do. A 401 (a wrong key), a 429 or no answer ends the test and is what is told. The scope to write people is not tested, since that would write.
+The test of the Connect window reads one record of each of these, with the fields of the copy, in this order: contacts, companies, deals with their company, deal pipelines, owners. It passes when all five were read, an empty account included. A 403 is a permission that was not given: the test goes on, and names the scope of each read that was refused, from its own table, because HubSpot's error lists every scope that would do. A 401 (a wrong key), a 429 or no answer ends the test and is what is told. The scope to write people is not tested, since that would write: the first save tells when it is missing.
 
 Last, the test asks whose account it is, with `GET /account-info/2026-09/details`: the account's name, else "Account" and its number, and whether it is a developer test account or a sandbox. A refused answer there leaves the name out and fails nothing.
 
 A list is read in the order of its contacts' numbers. A list that was deleted (a 404, or `deletedAt`) is `not-found`, and one HubSpot is still building (`processingStatus` `PROCESSING`) is `unavailable`: read half full, it would remove the others. Any other status is read as the list stands: a list that is `PAUSED` may stay so. HubSpot's screens call a contact list a segment, and so does the Connect window.
+
+Saving a person looks for them first, and makes a contact only when neither look finds one:
+
+- by LinkedIn address. The search also answers addresses that only begin the same, so the whole part after `/in/` is compared, decoded and in small letters, to the last page of the answer. The address is asked for also when the recruiter leaves it out of what is written;
+- by each e-mail Moonshine knows of them, one call each until a contact is found, a few at most (`EMAILS_ASKED` in the contract). This read does not go through the search, so it knows a contact made a moment ago, and it also finds a contact by an additional e-mail. An e-mail the recruiter leaves out, or that the window does not show, is asked for too, and is not written. None is asked for when the setting `person_email` names another property, which HubSpot does not keep unique.
+
+A contact that is found is left as it is, and its number is the answer. When HubSpot refuses the new contact, it is looked for once more by the e-mail that was to be written: somebody may have made it meanwhile. **The limit:** somebody typed into HubSpot by hand seconds before, with no e-mail, is not found, for the search does not know them yet.
+
+A look that gets no answer throws `unavailable` with `notSent`: nothing was written. A new contact that gets none throws `unavailable` alone: HubSpot may have made it.
 
 The live check, `live-check/shapes.ts`, is run by the person who holds the key, in their own terminal, never by the public checks. The key is typed there with `read -rs`, which shows nothing, and never goes in a file:
 
@@ -150,6 +162,8 @@ Each HubSpot name below is in the table `NAMES` at the top of `index.ts`; the se
 | need `owner` | `need_owner: hubspot_owner_id`, answered as the owner's first and last name |
 | need `description` | `need_description: description` |
 
+A person saved from Moonshine is written under the same names: the first and last name, the job title, the company, the city, the country, the e-mail and the LinkedIn address, each only when the recruiter leaves it in. A setting that is emptied (`person_linkedin: ""`) takes its field out of the window. Moonshine sets no owner, no lifecycle stage and no note; HubSpot may give a new contact a stage of its own.
+
 Objects: `object_person: contacts`, `object_client: companies`, `object_need: deals`, `object_note: notes`.
 
 ## The settings
@@ -170,7 +184,7 @@ Under `connector_settings.crm.hubspot` of the settings file (plain words; never 
 
 ## The key
 
-A service key of the HubSpot account. The Connect window gives the steps, in the names HubSpot shows; a super admin can do them, or someone with the Developer tools access permission. The page is `https://app.hubspot.com/l/service-keys`, or Development, Keys, Service Keys in the menu. The key has four scopes, and reads only:
+A service key of the HubSpot account. The Connect window gives the steps, in the names HubSpot shows; a super admin can do them, or someone with the Developer tools access permission. The page is `https://app.hubspot.com/l/service-keys`, or Development, Keys, Service Keys in the menu. The key has five scopes. The first four read:
 
 | Scope | What it is for |
 |---|---|
@@ -178,10 +192,11 @@ A service key of the HubSpot account. The Connect window gives the steps, in the
 | `crm.objects.companies.read` | the clients |
 | `crm.objects.deals.read` | the needs, and the deal pipelines that tell won from lost |
 | `crm.objects.owners.read` | the owner's name on a need |
+| `crm.objects.contacts.write` | a person saved from Moonshine ("Add to the CRM") |
 
 One more, `crm.lists.read`, is asked for only when the agency copies one of its lists in place of all contacts. The connection test does not read it: the window names it when the lists are asked for without it, and the copy when it is taken away later.
 
-HubSpot lists sensitive variants beside these; none is needed. The Connect window's test tells which of the four are missing. Saving a person to HubSpot is not built; the day it is, its key will need `crm.objects.contacts.write` too.
+HubSpot lists sensitive variants beside these; none is needed. The Connect window's test tells which of the first four are missing. Without the last one everything else works, and a save says that it is missing: a key made before 29 December 2026 has to be given it in HubSpot.
 
 - The access token of an old private app with the same scopes is sent the same way, and works until HubSpot ends those apps. HubSpot no longer lets a new account make one.
 - Leave the key's automatic rotation off, as HubSpot has it at first. A rotation ends the old key, and the connection with it, until the new key is pasted on Connections.
@@ -191,7 +206,7 @@ Give it to Moonshine on Connections (HubSpot's Connect window), or in the enviro
 ## What is not built
 
 - `views()` and `viewPeople()`: each view is a tab of the People page, and every list of the account would become one. A list is a group to copy instead. The People page shows its own views only.
-- `writeCandidate()`: the connector only reads.
+- Any change to a contact that is there, a note, a company, an owner: `writeCandidate()` makes a new contact and nothing else.
 - A contact's owner and last change, and a deal's close date: the contract's person and need have no field for them, so they are not read. A contact's phone is not read either.
 - A contact's calls, e-mails and meetings: only notes are read as history.
 - The notes after the first page of the contact's note associations (above, correction 5).
