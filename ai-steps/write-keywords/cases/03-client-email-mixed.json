@@ -49,13 +49,7 @@
         "from": "sur site à Namur"
       }
     ],
-    "languages": [
-      {
-        "value": "Dutch",
-        "level": null,
-        "from": "Nederlands is een pluspunt"
-      }
-    ],
+    "languages": [],
     "keywords": [
       {
         "concept": "Payroll",

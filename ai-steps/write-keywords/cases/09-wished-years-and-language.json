@@ -1,0 +1,79 @@
+{
+  "note": "years and a language the text only wishes for leave nobody out: a note each, and the language it asks for is listed",
+  "input": {
+    "title": "Comptable",
+    "text": "Nous cherchons un comptable, idéalement 5 ans d'expérience. Profil : français courant, l'anglais est un plus. Brussels.",
+    "languageList": [
+      "English",
+      "Arabic",
+      "Chinese - Simplified",
+      "Chinese - Traditional",
+      "Czech",
+      "Danish",
+      "Indonesian",
+      "Malaysian",
+      "Dutch",
+      "French",
+      "Finnish",
+      "German",
+      "Italian",
+      "Japanese",
+      "Korean",
+      "Norwegian",
+      "Polish",
+      "Portuguese",
+      "Romanian",
+      "Russian",
+      "Spanish",
+      "Swedish",
+      "Thai",
+      "Filipino",
+      "Turkish"
+    ]
+  },
+  "expected": {
+    "plan": {
+      "reading": "Work in Brussels. Accounting. French fluent. English a plus, 5 years wished for.",
+      "mainFunction": {
+        "fr": "comptabilité",
+        "nl": "boekhouding",
+        "en": "accounting",
+        "from": "comptable"
+      },
+      "objectOfWork": null
+    },
+    "noSearch": false,
+    "location": [
+      {
+        "value": "Brussels",
+        "from": "Brussels"
+      }
+    ],
+    "languages": [
+      {
+        "value": "French",
+        "level": "Full professional proficiency",
+        "from": "français courant"
+      }
+    ],
+    "keywords": [
+      {
+        "concept": "Accounting",
+        "fr": ["comptabilité", "comptable", "comptabilité générale", "aide-comptable"],
+        "nl": ["boekhouding", "boekhouder", "accountant"],
+        "en": ["accounting", "accountant", "bookkeeping", "general ledger"],
+        "from": "comptable"
+      }
+    ],
+    "pastCompanies": [],
+    "currentCompanies": [],
+    "schools": [],
+    "fieldsOfStudy": [],
+    "years": null,
+    "notes": [
+      "English is a plus, not a requirement.",
+      "5 years of experience are a wish, not a requirement.",
+      "The text names no tool, method or domain."
+    ]
+  }
+}

@@ -193,19 +193,22 @@ test("what the client requires is searched, and a wish is only offered", async (
   );
 });
 
-test("years the client only wishes for leave nobody out, and the notes say so; required ones stay a filter", async () => {
+test("years the text asks for stay a filter, also when their criterion is a nice-to-have", async () => {
   answers(EMAIL_READ, EMAIL_SEARCH);
-  const wished = (await post("read-need", { text: EMAIL })).body;
-  assert.deepEqual([wished.search.years, wished.searchFields.years], [null, undefined]);
-  assert.match(wished.search.notes.join(" "), /4 to 8 years as an analyst.*leaves nobody out/);
-  const [years, ...others] = EMAIL_READ.criteria;
-  answers({ ...EMAIL_READ, criteria: [{ ...years, priority: "must-have" }, ...others] }, EMAIL_SEARCH);
-  const required = (await post("read-need", { text: EMAIL })).body;
-  assert.deepEqual(required.searchFields.years, { inc: [], range: { min: 4, max: 8 } });
+  const { search, searchFields } = (await post("read-need", { text: EMAIL })).body;
+  assert.deepEqual(searchFields.years, { inc: [], range: { min: 4, max: 8 } });
+  assert.deepEqual(search.notes, []);
 });
 
-test("years no criterion speaks of stay a filter: nothing says that they are a wish", async () => {
-  answers({ ...EMAIL_READ, criteria: EMAIL_READ.criteria.slice(1) }, EMAIL_SEARCH);
-  const { searchFields } = (await post("read-need", { text: EMAIL })).body;
-  assert.deepEqual(searchFields.years, { inc: [], range: { min: 4, max: 8 } });
+/** the answer a step's case holds, given to the route as the step's own */
+const caseOf = name =>
+  JSON.parse(fs.readFileSync(path.join(HERE, "../../../../ai-steps/write-keywords/cases", `${name}.json`), "utf8"));
+
+test("years and a language the text only wishes for leave nobody out, and the notes say so", async () => {
+  const { input, expected } = caseOf("09-wished-years-and-language");
+  answers({ ...READ_OUT, criteria: [] }, expected);
+  const { search, searchFields } = (await post("read-need", { text: input.text })).body;
+  assert.deepEqual([search.years, searchFields.years], [null, undefined]);
+  assert.deepEqual(searchFields.lang.inc, ["French"]);
+  assert.match(search.notes.join(" "), /English is a plus.*5 years of experience are a wish/);
 });
