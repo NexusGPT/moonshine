@@ -39,6 +39,13 @@ export function yearsOf(sentence: string) {
   };
 }
 
+/* the job in a title: the word before "of" or "for", else the last one. Only words that name a person who does it, so "Head of sales"
+   and "VP Sales" stay */
+const SEVERAL =
+  /((?:er|eur|or|ist|yst|ian|architect|consultant|accountant|assistant|agent|executive|representative|head|lead|clerk|nurse))s(?=\s+(?:of|for)\s|$)/iu;
+/** A title as one person has it: "Business analyst" for "Business analysts". The people search compares whole titles. */
+export const oneOf = (title: string) => title.replace(SEVERAL, "$1");
+
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,
  the languages named, the job title words before "in" or "with", every other part as a skill (when the skills list knows it) or a keyword. */
 export function readSentence(X: Needs, text: unknown) {
@@ -116,7 +123,7 @@ export function readSentence(X: Needs, text: unknown) {
     tm = head.match(/^\s*(.+?)\s+(in|with|who|having|for)\b/i),
     title = str(tm ? tm[1] : head).replace(/^(an?|the)\s+/i, "");
   if (title && !/^\d/.test(title)) {
-    add("titles", title);
+    add("titles", oneOf(title));
     rest = rest.replace(title, " , ");
   }
   /* every other part: a skill when the skills list or the seed knows it, else a keyword */

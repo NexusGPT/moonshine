@@ -152,7 +152,16 @@ const localSpans = (s: string) => {
       for (const c of readSentence(O01X, s))
         for (const v of c.inc || []) {
           const a = lo.indexOf(String(v).toLowerCase());
-          if (v && a >= 0) out.push({ key: c.id, a, b: a + String(v).length, src: "local", unsure: "" });
+          if (!v || a < 0) continue;
+          const b = a + String(v).length;
+          /* a title is read as one person's: the mark holds the "s" the sentence has */
+          out.push({
+            key: c.id,
+            a,
+            b: c.id === "titles" && /^s\b/i.test(s.slice(b)) ? b + 1 : b,
+            src: "local",
+            unsure: ""
+          });
         }
   } catch (e) {
     console.info("[app search] local reading: " + e);

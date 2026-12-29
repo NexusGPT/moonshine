@@ -11,6 +11,7 @@ import type {
   WriteSearchAnswer
 } from "../../../../src/screen-types.ts";
 import { offOf } from "../searches/keywords.ts";
+import { oneOf } from "../searches/read-sentence.ts";
 import { APPSERVICE } from "../words.ts";
 import { DET, RID, nw, piecesOf, wordAt } from "./marks.ts";
 import { AV, M, OV, WAYS, avKind, picked } from "./state.ts";
@@ -59,8 +60,9 @@ const pieceInto = (X: Needs, o: { [fieldId: string]: SearchFieldState }, x: Piec
       return o;
     }
   }
-  const L = x.excl ? f.exc : f.inc;
-  if (!L.some(y => nw(y) === nw(x.t))) L.push(x.t);
+  const L = x.excl ? f.exc : f.inc,
+    said = g.id === "titles" ? oneOf(x.t) : x.t;
+  if (!L.some(y => nw(y) === nw(said))) L.push(said);
   return o;
 };
 function aiMerge(X: Needs, s: string, ans: ReadSearchAnswer) {

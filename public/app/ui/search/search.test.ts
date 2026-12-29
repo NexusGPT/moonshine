@@ -21,6 +21,8 @@ const { Box } = await import("./box.tsx");
 const { runWords } = await import("../searches/crm.ts");
 const { avKind } = await import("./state.ts");
 const { eitherSaid, groupsSaid } = await import("./sentence.ts");
+const { readSentence } = await import("../searches/read-sentence.ts");
+const { readOf } = await import("./sentence.ts");
 const { TEXT_FILES, isText } = await import("./visit.ts");
 /** what the page holds, as each test sets it: `crm.available` is a CRM read live, which only the oldest path has */
 const X = {
@@ -145,4 +147,22 @@ test("a file button takes only what is read: a text file", () => {
   }
   assert.equal(TEXT_FILES, ".txt,.md,.text");
   for (const name of TEXT_FILES.split(",").map(end => `need${end}`)) assert.ok(isText({ name, type: "" }), name);
+});
+
+test("a job title said of several people is asked as the title one person has", () => {
+  const read = (s: string) => readSentence(part({ groups: [] }), s).find(c => c.id === "titles")?.inc;
+  assert.deepEqual(read("Business analysts in Brussels, French and Dutch"), ["Business analyst"]);
+  assert.deepEqual(read("Java developers with 5 years"), ["Java developer"]);
+  assert.deepEqual(read("Heads of operations in Ghent"), ["Head of operations"]);
+  assert.deepEqual(read("Data analyst in Brussels"), ["Data analyst"]);
+  /* the last word names what they do or sell, not how many they are */
+  for (const title of ["Head of sales", "Director of logistics", "VP Sales", "Chief of staff"])
+    assert.deepEqual(read(`${title} in Ghent`), [title]);
+});
+
+test("with no AI, the box asks the people search for the title of one person", () => {
+  const needs = part({ groups: [{ id: "titles", inc: [], exc: [] }] });
+  assert.deepEqual(readOf(needs, "Business analysts in Brussels", null, "fail").fields.titles?.inc, [
+    "Business analyst"
+  ]);
 });
