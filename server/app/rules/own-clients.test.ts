@@ -83,7 +83,12 @@ test("a client is the same one however its legal form is written, or left out", 
   for (const [client, employer] of [
     ["Brivane SA", "Brivane S.A."],
     ["Brivane S.A.", "BRIVANE"],
-    ["Brivane", "Data Engineer at Brivane S.A. in Ghent"]
+    ["Brivane", "Data Engineer at Brivane S.A. in Ghent"],
+    ["Brivane", "Brivane.io"],
+    ["Brivane", "Engineer.Brivane"],
+    ["Brivane.io", "Brivane.io Ghent"],
+    ["Brivane Co", "Brivane Co"],
+    ["Co", "Brivane Co"]
   ])
     assert.equal(clientOf([employer], [client]), client, `${client}, ${employer}`);
 });
