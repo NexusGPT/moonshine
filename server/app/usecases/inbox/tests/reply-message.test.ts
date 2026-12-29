@@ -80,8 +80,9 @@ function rows({
     }
     if (s.startsWith("insert into app_state")) {
       t.state.set(String(p[0]), JSON.parse(String(p[1])));
-      return { rowCount: 1 };
+      return { rows: [{ key: JSON.parse(String(p[1])).key }], rowCount: 1 };
     }
+    if (s.startsWith("delete from app_state")) return { rowCount: Number(t.state.delete(String(p[0]))) };
     throw new Error(`a statement the stand-in does not know: ${s.slice(0, 60)}`);
   }
   return { ...t, query };
@@ -186,7 +187,7 @@ test("a connector's error is said in plain words, a refusal with the connector's
     ["not-connected", "refused", /sign in again/i],
     ["refused", "refused", /^Not sent: invented refused\.$/],
     ["invalid", "refused", /^Not sent: invented invalid\.$/],
-    ["unavailable", "unavailable", /did not answer/],
+    ["unavailable", "unavailable", /^This may have been sent/],
     ["rate-limited", "unavailable", /too many messages/],
     ["not-found", "not-found", /no longer/]
   ];

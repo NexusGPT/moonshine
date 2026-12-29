@@ -110,6 +110,7 @@ function load({
   w.O01 = () => X;
   w.O01FIG = { needCounts: (_K, n) => [n.found, n.kept, n.contacted, n.replied, n.interview, n.submitted] };
   w.eval(scriptOf(new URL("public/app/ui/words.ts", ROOT)));
+  w.eval(scriptOf(new URL("src/at-client.ts", ROOT)));
   w.eval(scriptOf(new URL("public/app/ui/screen-team.ts", ROOT)));
   w.eval(scriptOf(new URL("public/app/ui/team-list.ts", ROOT)));
   const K = {

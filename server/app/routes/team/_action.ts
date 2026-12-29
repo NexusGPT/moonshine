@@ -12,7 +12,7 @@ export type Out = {
   events?: { to: string; event: { event: string; payload: object } }[];
   undoId?: string | null;
   once?: unknown;
-  afterCommit?: () => Promise<unknown>;
+  afterCommit?: (db: Queryable) => Promise<unknown>;
   afterCommitFailed?: string;
 };
 import { TEAM_LANE_ACTIONS } from "../../../../src/contracts/screens/api-team.ts";
@@ -95,11 +95,11 @@ export function actionRoute<N extends keyof Inputs>(
       /* Hardening. ONE named part may be passed into the answer: once, the part meant to be shown once
          (a one-time code: of an invitation, add-member; of a new password, reset-password). Nothing else of a use case's output is passed.
          afterCommit: what a use case does once its transaction is committed (remove-member: the sign-in connector ends the
-         sessions); its result is not passed into the answer. */
+         sessions, and the member's campaigns are paused); its result is not passed into the answer. */
       if (out.once) result.once = out.once;
       if (typeof out.afterCommit === "function") {
         try {
-          await out.afterCommit();
+          await out.afterCommit(ctx.db);
         } catch (err) {
           /* Never a silent success: the change is committed, the step after it failed. Logged with its code, answered in words. */
           console.error(

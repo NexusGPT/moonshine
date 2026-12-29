@@ -10,7 +10,7 @@ export const YSOLDE: JobPerson = {
   name: "Ysolde Vantreck",
   firstName: "Ysolde",
   linkedin: "https://www.linkedin.com/in/inv-ysolde-vantreck",
-  positions: [{ company: "Brivane", title: "Planner" }]
+  positions: [{ company: "Talmerei", title: "Planner" }]
 };
 export const BOUND: CampaignRecord = {
   client: "cli_1",

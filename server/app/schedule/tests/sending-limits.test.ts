@@ -71,7 +71,13 @@ function world(step: { ch: string; b: string; subj?: string }, answer: () => { i
         }
       }
     });
-  return { sends, run, runs: () => db.doc("x.sequences").d.runs.s1 };
+  /** one more sequence, with the first person in it and no rule of its own that holds them */
+  const second = () => {
+    const { d } = db.doc("x.sequences");
+    d.list.push({ ...d.list[0], id: "s2", rules: [true, true, false, false] });
+    Object.assign(d.enrolled, { s2: [PEOPLE[0].id] });
+  };
+  return { sends, run, second, runs: (id = "s1") => db.doc("x.sequences").d.runs[id] };
 }
 const SENT = () => ({ id: "m-1", state: "sent" as const });
 
@@ -105,14 +111,39 @@ test("an invitation the service refuses for good stays failed", async () => {
   assert.match(w.runs()["roster-1"].steps[0].failed ?? "", /cannot_invite_attendee/);
 });
 
-test("a send that got no answer stays failed: it may have gone, so it is never sent twice", async () => {
+test("a send that got no answer may have gone: it is never sent twice, and another sequence does not write to them either", async () => {
   const w = world({ ch: "msg", b: "Hello {first}." }, () => {
     throw new ConnectorError("unavailable", "no answer in time");
   });
-  await w.run(NOON);
+  const out = await w.run(NOON);
+  assert.deepEqual([out.ok, /3 with no answer, which may have gone/.test(out.note)], [false, true]);
   await w.run(NEXT_DAY);
   assert.equal(w.sends.length, 3);
-  assert.match(w.runs()["roster-1"].steps[0].failed ?? "", /no answer in time/);
+  const { steps, held } = w.runs()["roster-1"];
+  assert.deepEqual(
+    [steps[0].dry, steps[0].failed, held],
+    [undefined, undefined, "step 1 may have gone: its answer was not written"]
+  );
+  /* a second sequence of the same person, with "Skip people contacted in 90 days" off: the team's own wait holds it */
+  w.second();
+  await w.run(NEXT_DAY);
+  assert.equal(w.sends.length, 3);
+  assert.equal(w.runs("s2")["roster-1"].held, "contacted within the team's wait between contacts");
+});
+
+test("the service is away before it is asked to send: everyone waits, and goes at the next run after it is back", async () => {
+  let away = true;
+  const w = world({ ch: "msg", b: "Hello {first}." }, () => {
+    if (away) throw Object.assign(new ConnectorError("unavailable", "no answer in time"), { notSent: true });
+    return SENT();
+  });
+  await w.run(NOON);
+  assert.equal(w.runs()["roster-1"].steps[0], undefined);
+  assert.equal(w.runs()["roster-1"].held, "the messaging service did not answer: tried again in a few minutes");
+  away = false;
+  await w.run(new Date(+NOON + 5 * 60_000));
+  assert.equal(w.sends.length, 6);
+  for (const p of PEOPLE) assert.equal(w.runs()[p.id].steps[0].dry, false);
 });
 
 test("an e-mail goes with its typed subject, the values filled; a message never carries one left from another channel", async () => {

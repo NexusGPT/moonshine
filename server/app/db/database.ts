@@ -71,12 +71,13 @@ export type PgQuery = <R = Record<string, unknown>>(
   values?: unknown[]
 ) => Promise<{ rows: R[]; rowCount: number | null }>;
 export type PgClient = { query: PgQuery; connect: () => Promise<unknown>; end: () => Promise<void> };
-export type PgPoolClient = { query: PgQuery; release: () => void };
+type OnError = (event: "error", listener: (e: Error & { code?: string }) => void) => void;
+export type PgPoolClient = { query: PgQuery; release: () => void; on: OnError };
 export type PgPool = {
   query: PgQuery;
   connect: () => Promise<PgPoolClient>;
   end: () => Promise<void>;
-  on: (event: "error", listener: (e: Error & { code?: string }) => void) => void;
+  on: OnError & ((event: "connect", listener: (c: PgPoolClient) => void) => void);
 };
 /** The answer of one statement: its rows, renamed to wire fields, and how many lines it wrote or read. */
 export type Rows<R = Record<string, unknown>> = { rows: R[]; rowCount: number };
@@ -115,6 +116,8 @@ export function createDatabase({
       // An idle client that dies (a restart of the database, a dropped TLS link) emits
       // 'error' on the pool; unhandled, that event kills the process.
       made.on("error", e => console.error(`[db] idle connection lost: ${e.code ?? ""} ${e.message}`));
+      // One that dies while a transaction holds it emits its own, which the pool does not hear: its next statement fails, and is answered.
+      made.on("connect", c => c.on("error", e => console.error(`[db] connection lost: ${e.message}`)));
       pool = made;
     }
     return pool;

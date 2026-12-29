@@ -566,20 +566,64 @@ test("conversations that could not be read are said as such, and asked again on 
   assert.deepEqual(names(list.threads(used)), ["Wendel Tarrow"]);
 });
 
-test("a real answer pressed again after a refusal carries the same key; another text carries another", async () => {
+test("a real answer refused is said in the server's words; with no answer from the server, that it may have been sent", async () => {
+  const answers = [
+    async () => Response.json({ error: { message: "Paused." } }, { status: 409 }),
+    async () => Response.json({ error: { message: "internal error" } }, { status: 500 }),
+    async () => Promise.reject(new TypeError("fetch failed")),
+    async () => Response.json({ ok: true, changes: [{ after: "live" }] })
+  ];
+  mock.method(globalThis, "fetch", () => answers.shift()?.());
+  const said: object[] = [];
+  for (let i = 0; i < 4; i++) said.push(await postReply("t", "Hello"));
+  mock.restoreAll();
+  const mayHaveGone = {
+    refused: "This may have been sent: no answer came back. Send the same text again, and it still goes only once."
+  };
+  assert.deepEqual(said, [{ refused: "Paused." }, mayHaveGone, mayHaveGone, { went: "live" }]);
+});
+
+test("a real answer asked again after its answer got lost carries the same key, after a reload too; a refusal, other words or a day later a new one", async t => {
+  const kept = new Map<string, string>(),
+    was = globalThis.sessionStorage;
+  const tabStore = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) };
+  Object.defineProperty(globalThis, "sessionStorage", { value: tabStore, configurable: true });
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-01-02T09:00:00Z") });
   const keys: string[] = [];
+  let status = 0;
   mock.method(globalThis, "fetch", async (_: string, o: { body: string }) => {
     keys.push(JSON.parse(o.body).key);
-    return keys.length === 1
-      ? Response.json({ error: { message: "Paused." } }, { status: 409 })
-      : Response.json({ ok: true, changes: [{ after: "live" }] });
+    if (!status) throw new TypeError("fetch failed");
+    return status === 200
+      ? Response.json({ ok: true, changes: [{ after: "live" }] })
+      : Response.json({ error: { message: "Paused." } }, { status });
   });
-  assert.deepEqual(await postReply("t", "Hello"), { refused: "Paused." });
-  assert.deepEqual(await postReply("t", "Hello"), { went: "live" });
-  await postReply("t", "Hello");
-  mock.restoreAll();
-  assert.equal(keys[0], keys[1]);
-  assert.notEqual(keys[1], keys[2], "a text that went is a new send when it is written again");
+  t.after(() => {
+    mock.restoreAll();
+    mock.timers.reset();
+    Object.defineProperty(globalThis, "sessionStorage", { value: was, configurable: true });
+  });
+  let send = postReply;
+  const press = async (answer: number, text = "Hello") => {
+    status = answer;
+    await send("t", text);
+    return keys.at(-1);
+  };
+  const lost = await press(0);
+  assert.equal(await press(503), lost, "no answer came back");
+  assert.equal(await press(401), lost, "signed out meanwhile: the first press may still have gone");
+  /* the page of a reload reads the tab's own store */
+  const reloaded: typeof import("./inbox/server.ts") = await import(`./inbox/server.ts?reloaded=${Date.now()}`);
+  send = reloaded.postReply;
+  assert.equal(await press(200), lost, "after a reload too");
+  const next = await press(409);
+  assert.notEqual(next, lost, "a text that went is a new send when it is written again");
+  const other = await press(0);
+  assert.notEqual(other, next, "a refusal sent nothing");
+  assert.notEqual(await press(0, "Hello again"), other);
+  const early = await press(0);
+  mock.timers.tick(24 * 60 * 60 * 1000 + 1);
+  assert.notEqual(await press(200), early, "the server holds a key for a day");
 });
 
 test("what a reply means, as the messaging service read it, shows until it is answered; a word it adds later shows nothing", () => {

@@ -63,3 +63,17 @@ test("a sequence archived, restored and started again goes on with its own campa
   await tick(db, S);
   assert.deepEqual([status(), campOf(db).held], ["active", undefined]);
 });
+
+test("somebody who works at the client of the need never joins its campaign, and one already in it is taken out", async () => {
+  const at = { person: { positions: [{ company: "Brivane Ghent", title: "Planner" }] } },
+    why = "works at a client of the agency";
+  const fresh = campaignWorld({}, {}, at),
+    S = service();
+  await tick(fresh, S);
+  assert.deepEqual([personOf(fresh).held, [...(S.campaigns.get("cmp_1")?.people ?? [])].length], [why, 0]);
+  const joined = campaignWorld({}, { "@campaign": BOUND }, at),
+    T = service();
+  T.hold("cmp_1", "active", [["enr_0", String(YSOLDE.linkedin)]]);
+  await tick(joined, T);
+  assert.ok(T.asked.some(([fn]) => fn === "removePerson"));
+});

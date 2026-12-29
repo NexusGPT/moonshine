@@ -17,9 +17,10 @@ import {
   MAX_SIGNS,
   type Unread
 } from "../../../../src/contracts/import.ts";
+import { employerKey } from "../../../../src/at-client.ts";
 import { plain } from "../../crm-copy/common.ts";
 import { appKey, copyKey, linkKeys, mailKey } from "../../crm-copy/file-opt-outs.ts";
-import { currentEmployer, employerKey, JOBS, nameKey } from "../../crm-copy/doubles.ts";
+import { currentEmployer, JOBS, nameKey } from "../../crm-copy/doubles.ts";
 import { matchLinkSql } from "../../crm-copy/person-linkedin.ts";
 import type { Queryable } from "../../crm-copy/schema.ts";
 import { FILE_SOURCE } from "../../crm-copy/sources.ts";

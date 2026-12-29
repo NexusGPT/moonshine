@@ -35,7 +35,7 @@ export async function rulesOf(db: Queryable, people: Map<string, JobPerson>, now
 }
 
 /* a claim of the timer not answered yet: it may go, so it counts in the day's limit (two runs at once never pass it) */
-export const inFlight = (x: SentStep | null | undefined) =>
+export const inFlight = (x: Pick<SentStep, "by" | "dry" | "failed"> | null | undefined) =>
   !!x && x.by === "timer" && x.dry !== true && x.dry !== false && !x.failed;
 /** One address, whatever its case or the way its link is written. */
 export const placeOf = (to: unknown) => handleOfValue(to) ?? low(String(to ?? ""));

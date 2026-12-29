@@ -31,6 +31,16 @@ export async function pauseShut(db: Queryable) {
   );
 }
 
+/** The campaigns of the running sequences of this account are paused now: its member was removed, and nothing more goes out in their
+    name. The sequences job, which pauses a sequence nobody of the team owns, would come minutes later. */
+export async function pauseOf(db: Queryable, account: string) {
+  const list = inner((await readDoc(db, KEY))?.value)?.list ?? [];
+  await pauseNow(
+    db,
+    list.filter(s => s.state === "active" && String(s.owner) === account).map(s => String(s.id))
+  );
+}
+
 /** The campaigns of these sequences are paused now: their sequences were paused, archived or taken away on the page. The sequences
     job puts it right again at its next run; until then a pause that did not go is kept on the sequence's record. */
 export async function pauseNow(db: Queryable, seqs: string[]) {

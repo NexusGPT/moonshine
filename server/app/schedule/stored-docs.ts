@@ -87,7 +87,10 @@ export type SequencesDoc = {
 /** A person as the jobs read one. twice, removed, crmMails (the addresses the CRM holds of them now): added by peopleOf (sequences.ts),
     never stored. */
 export type JobPerson = Partial<
-  Pick<Person, "name" | "short" | "firstName" | "linkedin" | "email" | "contact" | "stage" | "xf" | "o01st" | "o01skip">
+  Pick<
+    Person,
+    "name" | "short" | "firstName" | "linkedin" | "email" | "contact" | "stage" | "xf" | "o01st" | "o01skip" | "current"
+  >
 > & {
   id?: string | number | null;
   bo?: Pick<BoRef, "id"> | null;

@@ -135,7 +135,7 @@ A function throws `ConnectorError(code)` (`server/connectors/errors.ts`) with on
 
 - `not-connected`: the connector has no key or no sign-in yet: open Connections
 - `refused`: the outside service refused the key or the request
-- `unavailable`: the outside service did not answer
+- `unavailable`: the outside service did not answer. From send(), put `notSent: true` on the error when the service was not asked to send yet: the step goes at the next run. Without it the message may have gone, so it is never sent again
 - `rate-limited`: the outside service asks to wait before the next call
 - `not-yet`: the person cannot get this yet (on a network: not a connection): the same send may work later
 - `not-found`: no record with this id

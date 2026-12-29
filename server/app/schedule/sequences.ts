@@ -65,7 +65,8 @@
    "Weekdays only") on the clock; anything changed, or a check that could not be made, the claim is taken back and the step
    waits for the next run. Then
    send({ channel, to, text }). The answer is written on the record: "sent" dry: false (only such steps count in the
-   sequence's sent), "dry-run" dry: true, a throw failed: <why>.
+   sequence's sent), "dry-run" dry: true, a throw failed: <why>. When the service did not answer: asked for nothing yet (notSent), the
+   claim is taken back and the next run tries again; else the message may have gone, so the claim stays and is never sent again.
    A messaging connector that runs campaigns of steps itself (startCampaign) sends none of this: each sequence goes as its
    campaign (sequence-campaigns.ts). With another connector, the campaigns an earlier one made are paused first, through
    that one (pauseLeft); a sequence whose campaign could not be paused sends nothing here. */
@@ -149,6 +150,7 @@ export type Going = {
 export type PlanOf = DueStep & { from: string };
 export type GoingPlan = PlanOf & Going;
 export type Plan = (PlanOf & Held) | GoingPlan;
+import { ConnectorError } from "../../connectors/errors.ts";
 import { contactedElsewhere, ELSEWHERE, inFlight, placeOf, rulesOf, TWICE, whoIs, writtenHere } from "./contact.ts";
 import { addCrmMails, addressOf, noMail, str, valuesOf } from "./person.ts";
 import { stepDue, awaitsAcceptance, inHours, zonePlace } from "./when.ts";
@@ -168,6 +170,8 @@ import { runCampaigns, CAMPAIGN } from "./sequence-campaigns.ts";
 export const KEY = "x.sequences";
 /** Why a step waits a day: the service said the account is at a limit, so nothing went. */
 const AT_LIMIT = "the account is at its sending limit for now: tried again in a day";
+/** Why a step waits for the next run: the service was away before it was asked to send. */
+const NO_ANSWER = "the messaging service did not answer: tried again in a few minutes";
 /** Why a person removed on the People screen gets nothing more: held, and taken out of a campaign. */
 export const REMOVED = "removed on the People screen";
 const LOG = "[app:schedule] sequences:";
@@ -923,7 +927,8 @@ export async function runSequences({
     failed: (DueStep & { failed: string })[] = [],
     dryRuns: DueStep[] = [],
     late: DueStep[] = [],
-    waiting: (DueStep & { why: string })[] = [],
+    waiting: (DueStep & { why: string; soon?: true })[] = [],
+    unsure: DueStep[] = [],
     asksToWait = new Set<string>(); /* the accounts the service sends nothing more from today */
   for (const p of claimed) {
     const from = `${p.channel} ${p.account}`;
@@ -953,10 +958,14 @@ export async function runSequences({
         : dryRuns
       ).push(p);
     } catch (e) {
-      if (faultOf(e).code === "rate-limited") {
+      const code = faultOf(e).code;
+      if (e instanceof ConnectorError && e.notSent && (code === "unavailable" || code === "not-connected"))
+        waiting.push({ ...p, why: NO_ANSWER, soon: true });
+      else if (code === "unavailable") unsure.push(p);
+      else if (code === "rate-limited") {
         asksToWait.add(from);
         waiting.push({ ...p, why: AT_LIMIT });
-      } else if (faultOf(e).code === "not-yet") waiting.push({ ...p, why: noMail(String(faultOf(e).message)) });
+      } else if (code === "not-yet") waiting.push({ ...p, why: noMail(String(faultOf(e).message)) });
       else failed.push({ ...p, failed: noMail(e instanceof Error ? e.message : String(e)) || "the send failed" });
     }
   }
@@ -969,7 +978,7 @@ export async function runSequences({
         const r = D.runs[p.seq][p.person];
         if (recordOf(D, p)?.on === on) {
           delete r.steps[p.i];
-          Object.assign(r, { held: p.why, wait: on });
+          Object.assign(r, { held: p.why }, p.soon ? {} : { wait: on });
         }
       }
       for (const p of sent) {
@@ -997,6 +1006,7 @@ export async function runSequences({
   const dry = dryRuns.length;
   const note =
     `${due.length} step${due.length === 1 ? "" : "s"} due: ${dry} dry run, ${sent.length} sent, ${holding + waiting.length} held${skipped ? `, ${skipped} skipped` : ""}${late.length ? `, ${late.length} back to wait` : ""}` +
+    (unsure.length ? `, ${unsure.length} with no answer, which may have gone` : "") +
     (failed.length ? `; failed: ${failed.map(p => `${p.seq} step ${p.i + 1}: ${p.failed}`).join("; ")}` : "");
-  return { ok: failed.length === 0, note };
+  return { ok: !failed.length && !unsure.length, note };
 }

@@ -257,11 +257,17 @@ test("a live send: the stub's 500 throws unavailable, a refused key throws refus
   const c = create({ env: env({ APP_LIVE_SENDS: "on" }) });
   await assert.rejects(
     () => c.send(EXAMPLE),
-    e => e instanceof ConnectorError && e.code === "unavailable" && !e.message.includes(KEY)
+    e => e instanceof ConnectorError && e.code === "unavailable" && e.notSent === false && !e.message.includes(KEY),
+    "asked to send: it may have gone"
   );
   await assert.rejects(
     () => create({ env: env({ APP_LIVE_SENDS: "on", APP_UNIPILE_API_KEY: "invented-wrong-key-0000" }) }).send(EXAMPLE),
-    e => e instanceof ConnectorError && e.code === "refused" && !e.message.includes("invented-wrong-key-0000")
+    e =>
+      e instanceof ConnectorError &&
+      e.code === "refused" &&
+      e.notSent === true &&
+      !e.message.includes("invented-wrong-key-0000"),
+    "refused as it read the accounts: nothing was asked to be sent"
   );
 });
 

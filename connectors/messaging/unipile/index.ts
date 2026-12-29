@@ -370,10 +370,12 @@ export default function create({
         throw new ConnectorError("invalid", "an account is named by its id");
       if (!(await liveSends({ env, db })).on) return { id: `dry-run-${randomUUID()}`, state: "dry-run" };
 
-      const s = await connected();
+      let asked = false; /* from here on, an answer that does not come may hide a message that went */
       try {
+        const s = await connected();
         const from = await senderFor(s, channel, account);
         if (channel === "email") {
+          asked = true;
           const answer = await call(s, "/api/v1/emails", {
             method: "POST",
             form: {
@@ -393,6 +395,7 @@ export default function create({
         }
         const who = await personFor(s, from, to);
         if (channel === "invitation") {
+          asked = true;
           const answer = await call(s, "/api/v1/users/invite", {
             method: "POST",
             json: { provider_id: who.id, account_id: from.id, message: text },
@@ -404,6 +407,7 @@ export default function create({
         }
         if (who.connected === false)
           throw new ConnectorError("not-yet", "not connected on LinkedIn yet: a message can go once they accept");
+        asked = true;
         const answer = await call(s, "/api/v1/chats", {
           method: "POST",
           form: { account_id: from.id, text, attendees_ids: [who.id] },
@@ -414,7 +418,7 @@ export default function create({
           throw new UnipileAdapterError("internal", "Unipile answered the message without an id");
         return { id, state: "sent" };
       } catch (e) {
-        throw connectorError(e);
+        throw Object.assign(connectorError(e), { notSent: !asked });
       }
     },
 
