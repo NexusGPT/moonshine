@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { startFake, useFake, envelope, SEARCH_STEP } from "./_ai-fake-runner.ts";
 import { StepError } from "../../../ai/step.ts";
 import { languageLists } from "./ai.ts";
+import { loadFields } from "./_ai-read-search.ts";
 import { searchToFields } from "./_ai-search-fields.ts";
 import { portOf } from "../../../port-of.ts";
 
@@ -151,6 +152,18 @@ test("a language outside the 25 the network is offered in is asked for like any 
     EU.map(code => named.of(code) ?? code).filter(name => !offered.includes(name)),
     []
   );
+});
+
+test("the stored questions of the two search steps carry the app's own lists: with no AI connected, one is answered only when it is asked word for word", () => {
+  const steps = path.join(HERE, "../../../../ai-steps"),
+    lists = path.join(HERE, "../../../../public/app/ui/lists.ts"),
+    inputs = (step: string) =>
+      fs
+        .readdirSync(path.join(steps, step, "cases"))
+        .map(name => JSON.parse(fs.readFileSync(path.join(steps, step, "cases", name), "utf8")).input);
+  for (const input of inputs("write-keywords")) assert.deepEqual(input.languageList, languageLists()?.languages);
+  const fields = JSON.parse(JSON.stringify(loadFields(lists)));
+  for (const input of inputs("read-search")) assert.deepEqual(input.fields, fields);
 });
 
 test("G8 the task finding nothing to search gives available true, search null, fields {} and notes []", async () => {
