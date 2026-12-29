@@ -264,7 +264,11 @@ test("a copy started elsewhere is no news over the rows: the last whole one is s
   h.alone().copy?.();
   assert.deepEqual([h.running()?.words, h.running()?.percent], ["Copying 5 people", null]);
   assert.deepEqual([h.head(), h.alone().words, h.alone().busy], [copied, "Copying 5 people", true]);
-  assert.equal(h.asked.filter(a => a.startsWith("POST")).length, 0, "the copy that runs is the one that was asked for");
+  assert.deepEqual(
+    h.asked.filter(a => a.startsWith("POST")),
+    ["POST /api/v3/crm-sync/start"],
+    "the server knows whether the copy that runs is the one that was asked for"
+  );
   Object.assign(h.server, { state: "whole", at: whole });
   await h.pass(1000);
   h.server.state = "copying";
