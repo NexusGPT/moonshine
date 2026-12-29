@@ -172,6 +172,20 @@ test("New search: a sentence that asks for Dutch and English asks for both, in t
   assert.deepEqual(kept.when, { lang: "all" });
 });
 
+test("a search made today is dated by the agency's clock, whatever the day is where its reader sits", async () => {
+  const { addRead } = await import("./search/sentence.ts"),
+    X = data(APP),
+    home = process.env.TZ,
+    today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Brussels" });
+  /* at any hour, it is another day than in Brussels in one of these two */
+  for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    process.env.TZ = zone;
+    assert.equal(X.searches[addRead(X)].sched, `Once, ${today}`, zone);
+  }
+  process.env.TZ = home ?? "";
+  if (home === undefined) delete process.env.TZ;
+});
+
 test("with no CRM the clients are the ones the needs name, each with its needs, their people and the last day something was stored", async () => {
   const list = await import("./clients/list.ts");
   list.enter(APP, "loaded");

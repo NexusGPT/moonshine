@@ -134,6 +134,25 @@ test("G8 a good step answer gives available true with search, fields, notes, ms,
   );
 });
 
+test("a language outside the 25 the network is offered in is asked for like any other", async () => {
+  const languages = ["Greek", "Ukrainian", "Luxembourgish"].map(value => ({
+    value,
+    level: null,
+    from: "speaks Dutch"
+  }));
+  fake.reply = () => ({ status: 200, body: envelope({ ...ANSWER, languages }) });
+  const r = await post("write-search", { sentence: SENT });
+  assert.deepEqual(r.body.fields.lang.inc, ["Greek", "Ukrainian", "Luxembourgish"]);
+  /* the 24 official languages of the European Union */
+  const offered = languageLists()?.languages ?? [];
+  const EU = "bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split(" "),
+    named = new Intl.DisplayNames(["en"], { type: "language" });
+  assert.deepEqual(
+    EU.map(code => named.of(code) ?? code).filter(name => !offered.includes(name)),
+    []
+  );
+});
+
 test("G8 the task finding nothing to search gives available true, search null, fields {} and notes []", async () => {
   fake.reply = () => ({ status: 200, body: envelope({ ...ANSWER, noSearch: true }) });
   const r = await post("write-search", { sentence: SENT });

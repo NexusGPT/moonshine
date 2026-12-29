@@ -116,6 +116,13 @@ export const Two = ({ a, b }: { a: string; b?: string }) =>
   ) : (
     <None />
   );
+/** under a name: where the person is and the years they worked. A long place is cut short, the years never */
+export const PlaceYears = ({ place, years }: { place: string; years: number | null | undefined }) => (
+  <small className="ms-place" title={place}>
+    <span>{place}</span>
+    {years == null ? null : <span>{`${place ? " · " : ""}${years} years`}</span>}
+  </small>
+);
 /** the person's own page on the network, when the address is one of the web */
 export const Profile = ({ of, href, from = "" }: { of: string; href: string | null | undefined; from?: string }) => {
   const to = webLink(href);

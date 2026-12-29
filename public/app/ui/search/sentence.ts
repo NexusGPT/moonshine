@@ -13,6 +13,7 @@ import type {
 import { sourceHead } from "../search-asked.ts";
 import { offOf } from "../searches/keywords.ts";
 import { oneOf } from "../searches/read-sentence.ts";
+import { onClock } from "../searches/schedule.ts";
 import { DET, RID, nw, piecesOf, wordAt } from "./marks.ts";
 import { AV, M, OV, WAYS, avKind, picked } from "./state.ts";
 import type { Piece, ReadOut } from "./types.ts";
@@ -343,7 +344,7 @@ export function addRead(X: Needs) {
   if (!R) throw new Error("Missing M.read");
   const src = picked(),
     d = new Date(),
-    day = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
+    day = onClock(d).toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
     av = AV(),
     bk = src.includes("CRM") ? avKind(X, av) : null;
   const fields = JSON.parse(JSON.stringify(R.fields));
