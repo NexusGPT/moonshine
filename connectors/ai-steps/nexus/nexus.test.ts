@@ -382,6 +382,11 @@ test("the window shows a key box with the last 4 characters only, the Test butto
   assert.equal(doc.querySelectorAll("button.ck-test").length, 1);
   assert.equal(el(doc, ".ck-state").textContent, "");
   assert.match(doc.body.textContent, /pnpm run setup:nexus-ai/);
+  assert.doesNotMatch(
+    doc.body.textContent,
+    /\b(nine|ten|eleven|twelve|\d+) tasks/,
+    "the command knows how many there are"
+  );
   assert.match(el(doc, "[data-ck-veil]").getAttribute("style") ?? "", /backdrop-filter:blur/);
 });
 
