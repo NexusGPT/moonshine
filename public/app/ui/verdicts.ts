@@ -90,9 +90,11 @@ export function verdictsFrom(a: Answer | null | undefined, criteria: Criterion[]
   return of;
 }
 
+const AGAIN_AFTER = 60_000;
 /**
  * Reads people against a need in the background, a few at a time, each one once per page for the same criteria and profile. A person
- * held twice, by the need and by a search, is asked about once: every copy gets the answer.
+ * held twice, by the need and by a search, is asked about once: every copy gets the answer. One whose reading failed is asked about
+ * again, AGAIN_AFTER later at the soonest: each drawing of the page asks for everybody who has none.
  * @param o read: the person has new verdicts
  */
 export function profileReader<P extends Person>({
@@ -104,7 +106,7 @@ export function profileReader<P extends Person>({
   read: (p: P) => void;
   now?: () => Date;
 }): (people: P[], need: { key: string; title: string }, criteria: Criterion[]) => Promise<void> {
-  const asked: Map<string, { copies: Set<P>; of: Record<string, Verdict> | null }> = new Map();
+  const asked: Map<string, { copies: Set<P>; of: Record<string, Verdict> | null; failed?: number }> = new Map();
   const queue: Array<() => Promise<void>> = [];
   let running = 0;
   let idle: Array<() => void> = [];
@@ -135,12 +137,12 @@ export function profileReader<P extends Person>({
           read(copy);
         };
         const before = asked.get(key);
-        if (before) {
+        if (before && !(before.failed != null && now().getTime() - before.failed >= AGAIN_AFTER)) {
           before.copies.add(p);
           if (before.of) give(p, before.of);
           continue;
         }
-        const one = { copies: new Set([p]), of: null };
+        const one = { copies: new Set([...(before?.copies ?? []), p]), of: null };
         asked.set(key, one);
         queue.push(async () => {
           try {
@@ -156,6 +158,7 @@ export function profileReader<P extends Person>({
             asked.set(key, { ...one, of });
             for (const copy of one.copies) give(copy, of);
           } catch (e) {
+            asked.set(key, { ...one, failed: now().getTime() });
             console.info(`[app verdicts] ${p.id}: ${e}`);
           }
         });

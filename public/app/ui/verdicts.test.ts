@@ -132,6 +132,29 @@ test("at most four people are read at once, and one failure leaves the others re
   );
 });
 
+test("a reading that failed is asked for again a minute later, not at each drawing of the page", async () => {
+  let at = 0,
+    asked = 0;
+  const read = profileReader({
+    ask: async () => {
+      if (++asked === 1) throw new Error("no answer");
+      return answer("met", "met");
+    },
+    read: () => {},
+    now: () => new Date(at)
+  });
+  const need = person(),
+    search = person();
+  await read([need, search], NEED, CRIT);
+  at = 59_000;
+  await read([need], NEED, CRIT);
+  assert.equal(asked, 1);
+  at = 60_000;
+  await read([need], NEED, CRIT);
+  assert.equal(asked, 2);
+  for (const p of [need, search]) assert.equal(verdictOf(p, NEED.key, CRIT, "n1")?.status, "met");
+});
+
 test("a must-have the profile does not state comes after the met ones and before a failed one", () => {
   assert.equal(mustRank([]), 0);
   assert.equal(mustRank([undefined]), 0, "not read yet: nothing to say");
