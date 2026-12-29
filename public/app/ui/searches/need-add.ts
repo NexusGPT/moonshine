@@ -81,6 +81,19 @@ export const ownOf = (K: App, p: Person) => {
   return id ? K.P.find(q => q && (!q.pdl || q.xf) && (svcId(q) === id || q.roster === id)) || null : null;
 };
 export const heldOf = (K: App, p: Person) => ownOf(K, p) || p;
+/** A search opened again holds short lines, too little for the AI to judge: each takes the score of the same person in the need, whom
+    asking for it has read when nobody was yet. Answers whether a line changed. */
+export function takeScores(K: App, S: SearchRec) {
+  let changed = false;
+  for (const p of S.people) {
+    const own = p.lite ? ownOf(K, p) : null,
+      score = own && data(K).scoreOf(own);
+    if (!own || score == null || (p.computed && p.score === score)) continue;
+    Object.assign(p, { score, gate: own.gate, computed: true });
+    changed = true;
+  }
+  return changed;
+}
 /** what the people search said of a person of this search: as it answered, else as the need it is for kept it */
 export const fitHere = (K: App, S: SearchRec, p: Person) => p.fit ?? fitIn(needOfS(K, S), heldOf(K, p));
 /** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets

@@ -37,8 +37,10 @@ export const pst = (K: App, p: Person) => {
   return open ? O01NEEDPPL.step(open, p) : 0;
 };
 export const ST = () => AppStore;
+/** our score of a person of a search. A found person kept in Moonshine (xf) has it as every other one there; a line of a search has it once
+    it was worked out for that line */
 export const sc = (K: App, p: Person) =>
-  p.pdl ? (p.computed && Number.isFinite(p.score) && data(K).critOK() ? p.score : null) : data(K).scoreOf(p);
+  p.pdl && !p.xf ? (p.computed && Number.isFinite(p.score) && data(K).critOK() ? p.score : null) : data(K).scoreOf(p);
 export const PDL: Person[] = [];
 export const PRIV: Map<string, PersonPrivate> = new Map();
 export const privOf = (p: Person) => (p?.id && PRIV.get(p.id)) || null;

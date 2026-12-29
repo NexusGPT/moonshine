@@ -2,7 +2,7 @@
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { R, data, sc } from "./base.ts";
 import { noContact } from "./crm.ts";
-import { fitHere } from "./need-add.ts";
+import { fitHere, heldOf } from "./need-add.ts";
 import { best, rankOf } from "./own.ts";
 import { nm } from "./person.ts";
 import { RD, RDH } from "./reads.ts";
@@ -12,7 +12,7 @@ export const mustRankOf = (K: App, p: Person) => {
   /* a person whose record is not read yet, or was read in a round still going, stays in place until the end */
   if ((p.lite && p.vendor === "renidly") || RDH.has(p)) return 0;
   const X = data(K);
-  return X.critOK() ? X.model.mustRank(p) : 0;
+  return X.critOK() ? X.model.mustRank(p.lite ? heldOf(K, p) : p) : 0;
 };
 export const isOut = (K: App, p: Person) => mustRankOf(K, p) === 2;
 /** people of the search who are not out of its list */

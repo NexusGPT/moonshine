@@ -1,0 +1,57 @@
+/* The scores of a search opened again: its people are short lines, too little for the AI to judge. Invented data only.
+   Run: node --test public/app/ui/searches/scores.test.ts */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { shared } from "../shared.ts";
+import { sc } from "./base.ts";
+import { takeScores } from "./need-add.ts";
+import { mustRankOf, rowsOf } from "./rows.ts";
+
+/* the few parts of a page's object that a test needs */
+const part = v => v;
+
+test("a search opened again shows the score its people have in the need, and asks for the ones nobody read", () => {
+  const held = [
+      { id: "pdl-1", pdl: true, xf: 1, score: 61, rank: 1 },
+      { id: "pdl-2", pdl: true, xf: 1, score: null, rank: 0 },
+      { id: "pdl-3", pdl: true, xf: 1, score: 20, rank: 2 }
+    ],
+    asked: string[] = [],
+    lines = ["pdl-1", "pdl-2", "pdl-3", "pdl-9"].map(id => part({ id, pdl: true, lite: true, computed: false })),
+    K = part({ P: held }),
+    S = part({ people: lines });
+  shared.O01 = part(() => ({
+    critOK: () => true,
+    model: { mustRank: p => p.rank },
+    scoreOf: p => {
+      if (p.score == null) asked.push(p.id);
+      return p.score;
+    }
+  }));
+  assert.equal(takeScores(K, S), true);
+  assert.deepEqual(
+    lines.map(p => (p.computed ? p.score : "–")),
+    [61, "–", 20, "–"],
+    "one the need does not hold stays without a score"
+  );
+  assert.deepEqual(asked, ["pdl-2"]);
+  assert.equal(mustRankOf(K, lines[2]), 2, "a must-have failed in the need is failed here");
+  assert.equal(takeScores(K, S), false, "nothing new: the page is not drawn again");
+});
+
+test("the first search of a need lists the need's own people: in the order of our score, not of the people search's", () => {
+  /* the page keeps them as found people, with a score that no list of a search worked out */
+  const found = [
+      { id: "pdl-a", pdl: true, xf: 1, score: 21, rank: 1, fit: { score: 88 } },
+      { id: "pdl-b", pdl: true, xf: 1, score: 50, rank: 1, fit: { score: 23 } },
+      { id: "pdl-c", pdl: true, xf: 1, score: 61, rank: 2, fit: { score: 94 } },
+      { id: "pdl-d", pdl: true, xf: 1, score: 30, rank: 1, fit: { score: 48 } }
+    ].map(part),
+    K = part({ P: found }),
+    S = part({ k: "x0", people: found, crit: [] });
+  assert.deepEqual(
+    rowsOf(K, S).map(p => sc(K, p)),
+    [50, 30, 21, 61],
+    "a failed must-have comes last, whatever its score"
+  );
+});
