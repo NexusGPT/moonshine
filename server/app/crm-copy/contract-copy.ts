@@ -348,7 +348,7 @@ const refusalOf = (e: unknown): Refusal => ({ code: codeOfError(e), ...factsSche
 /** What the CRM may well answer a moment later. */
 const PASSING = new Set(["unavailable", "rate-limited", "busy"]);
 /** The plain reason of a run that read nothing, or that stopped because the CRM has no key now. */
-const REASON: Record<string, string> = {
+export const REASON: Record<string, string> = {
   "not-connected": "the CRM is waiting for its key",
   "not-found": "the CRM answered that a list is not there",
   refused: "the CRM refused the key",

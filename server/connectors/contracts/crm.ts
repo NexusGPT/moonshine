@@ -51,6 +51,9 @@ export const group = z.object({ id, label: z.string().min(1), people: z.number()
 
 export const client = z.object({ id, name: z.string().min(1), site: maybeText, own: z.boolean() }).strict();
 
+/** How many e-mails of one person a CRM is asked for at most: each may cost a call, while the next save waits. */
+export const EMAILS_ASKED = 5;
+
 const spec = contract({
   kind: "crm",
   functions: {
@@ -131,13 +134,17 @@ const spec = contract({
         .object({
           personId: id,
           name: z.string().trim().min(1).max(200),
+          /** by which the CRM may know them already; given also when a recruiter leaves the address out of the fields */
+          linkedin: z.string().min(1).max(500).optional(),
+          /** the e-mails the app knows them by, the one among the fields first: to look for them only, as the address above */
+          emails: z.array(z.string().min(1).max(200)).min(1).max(EMAILS_ASKED).optional(),
           fields: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/i), z.string().max(500))
         })
         .strict(),
       output: z.object({ crmId: id, created: z.boolean() }).strict(),
       example: { personId: "invented-person-1", name: "Invented Person", fields: { title: "Invented title" } },
       words:
-        "optional: writes one candidate record for a person of Moonshine; created false when the CRM already holds that person (crmId is then the record held). getPerson({ id: crmId }) reads it back"
+        "optional: writes one candidate record for a person of Moonshine; created false when the CRM already holds that person (crmId is then the record held, and nothing is written). getPerson({ id: crmId }) reads it back"
     }
   }
 });
@@ -155,4 +162,8 @@ export type Lists = {
   views?: (input: Record<string, never>) => Promise<{ id: string }[]>;
 };
 
-export type CrmConnector = import("./_shapes.ts").ConnectorOf<typeof spec>;
+export type CrmConnector = import("./_shapes.ts").ConnectorOf<typeof spec> & {
+  /** The fields writeCandidate writes, by the keys of the page (public/app/ui/crm-write.ts): "first", "last", "title", "company"... The page
+      offers these and counts them. Without it the page offers all it can say of a person, and says that the recruiter owns the record. */
+  writeFields?: readonly string[];
+};

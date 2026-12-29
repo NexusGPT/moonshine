@@ -4,13 +4,14 @@
 import type { Rows } from "../../db/database.ts";
 import { OPT_OUT_COLUMNS, type OptOutRow, optedOutInFile, optOutOf } from "../file-opt-outs.ts";
 import type { PersonRow, Queryable } from "../schema.ts";
-import { copyVersion } from "./kept.ts";
+import { copyVersion, SAVED_KEY } from "./kept.ts";
 
 /** optOutFile: only an imported file says the opt-out, not the CRM. */
 export type ContactMarks = { doNotContact: boolean; noEmail: boolean; noCalls: boolean; optOutFile: boolean };
 
 /** Who of these has a mark, also when the CRM no longer lists them; nobody else is named. inFile: the people a page holds, by its own
-    id, of whom an imported file says it, those in no CRM too. version changes with each copy that ends, and is null while one runs. */
+    id, of whom an imported file says it, those in no CRM too. version changes with each copy that ends and with each person saved to
+    the CRM (save-person.ts), and is null while a copy runs. */
 export async function readMarks(
   db: Queryable,
   ids: string[]
@@ -24,8 +25,11 @@ export async function readMarks(
   const { rows: told }: Rows<{ id: string }> = await db.query(
     "select distinct substr(key, 5) as id from file_opt_out where left(key, 4) = 'app:' order by 1"
   );
+  const {
+    rows: [saved]
+  }: Rows<{ at: string }> = await db.query("select updated_at::text as at from app_state where key = $1", [SAVED_KEY]);
   return {
-    version: running ? null : version,
+    version: running ? null : [version, saved?.at].filter(Boolean).join(" ") || null,
     marks: Object.fromEntries(
       rows.map(r => [r.id, { doNotContact: r.doNotContact, ...optOutOf(r), noCalls: r.noCalls === true }])
     ),

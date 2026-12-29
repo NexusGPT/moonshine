@@ -11,7 +11,8 @@
      l  a link by address         { copy, via: "linkedin" | "mail", at }
      p  a pair, waiting           { copy, ref, keys: [hashes of the searched person], why, linked?, at }   (one row per pair; removed when decided)
           why ["name", "employer"] for a look-alike; ["mail"] or ["linkedin"] with linked true for a link by a shared address
-     d  a recruiter's decision    { copy, decision: "same" | "two", outcome: "merged" | "two people", by: the recruiter's name, at }
+     d  a recruiter's decision    { copy, decision: "same" | "two", outcome: "merged" | "two people", by: the recruiter's name, at };
+                                  also "same" of whoever they saved to the CRM (save-person.ts)
                                   (one row per hash of the searched person)
    A key holds a hash and a CRM number: never a name, a mail or an address. A row holds no name, mail or address of the person.
    The answer is the copy as it is now: a person of the copy marked removed is never linked and never proposed, whatever a row says.
@@ -524,6 +525,44 @@ async function nameOfMember(db: Queryable, by: string | null | undefined) {
   return rows[0]?.name ?? null;
 }
 
+/** Keeps the answer about this person of the copy and whoever has one of these hashes. An answer that is there stays. */
+async function settle(
+  tx: Queryable,
+  { hashes, copyId, decision, by }: { hashes: string[]; copyId: string; decision: Decision; by?: string | null }
+) {
+  await tx.query(
+    `insert into app_state (key, value, updated_by) select k, $2::jsonb, $3 from unnest($1::text[]) k on conflict (key) do nothing`,
+    [
+      hashes.map(x => rowKey("d", x, copyId)),
+      JSON.stringify({
+        copy: copyId,
+        decision,
+        outcome: decision === "same" ? "merged" : "two people",
+        by: await nameOfMember(tx, by),
+        at: new Date().toISOString()
+      }),
+      by ?? null
+    ]
+  );
+  /* this pair leaves the list; on "same" every other pair of this person leaves it too (the person is known now) */
+  await tx.query("delete from app_state where key = any($1::text[]) or left(key, $3) = any($2::text[])", [
+    hashes.map(x => rowKey("p", x, copyId)),
+    decision === "same" ? hashes.map(x => prefixOf("p", x)) : [],
+    HEAD
+  ]);
+}
+/** The person of the app is this person of the copy, as a recruiter saved them to the CRM (save-person.ts): the answer "same" with no
+    question. Their own ref is enough, so somebody with no address is known too. */
+export async function sayTheSame(
+  tx: Queryable,
+  person: CheckBody["people"][number],
+  copyId: string,
+  by?: string | null
+) {
+  const [{ hashes }] = await keysOf(tx, [person]);
+  await settle(tx, { hashes, copyId, decision: "same", by });
+}
+
 /** Records "same" or "two" for a pair that was proposed. -> { ok, pair, decision, already?, link? }. Throws NotPending (nobody proposed it, or the person is removed) or Conflict (answered the other way). */
 export async function decidePair(db: Database, pair: string, decision: Decision, by?: string | null) {
   const t0 = performance.now();
@@ -551,31 +590,8 @@ export async function decidePair(db: Database, pair: string, decision: Decision,
   }
   const row = mine(waiting, "p");
   if (!row || !person) throw fail("not-found", new NotPending());
-  const now = new Date().toISOString(),
-    hashes = [...new Set([h, ...(row.value.keys ?? [])])],
-    who = await nameOfMember(db, by);
-  await db.transaction(async tx => {
-    await tx.query(
-      `insert into app_state (key, value, updated_by) select k, $2::jsonb, $3 from unnest($1::text[]) k on conflict (key) do nothing`,
-      [
-        hashes.map(x => rowKey("d", x, copyId)),
-        JSON.stringify({
-          copy: copyId,
-          decision,
-          outcome: decision === "same" ? "merged" : "two people",
-          by: who,
-          at: now
-        }),
-        by ?? null
-      ]
-    );
-    /* this pair leaves the list; on "same" every other pair of this person leaves it too (the person is known now) */
-    await tx.query("delete from app_state where key = any($1::text[]) or left(key, $3) = any($2::text[])", [
-      hashes.map(x => rowKey("p", x, copyId)),
-      decision === "same" ? hashes.map(x => prefixOf("p", x)) : [],
-      HEAD
-    ]);
-  });
+  const hashes = [...new Set([h, ...(row.value.keys ?? [])])];
+  await db.transaction(tx => settle(tx, { hashes, copyId, decision, by }));
   doublesLog("decide", "ok", { ms: since(t0) });
   return { ok: true, pair, decision, ...(link ? { link } : {}) };
 }

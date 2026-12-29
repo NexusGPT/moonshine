@@ -7,9 +7,9 @@
      - a run is running        -> nothing is kept: the numbers move with each step, they are counted as before;
      - no run is running       -> the newest heartbeat changes with every run that started, wrote or ended since the kept answer;
      - no run was ever made    -> nothing is kept (the copy is empty or was filled by hand, as in some tests: counting is cheap there).
-   Four writers are not the import engine: clearing the sample (usecases/setup/clear-sample.ts), removing who is on hold
-   (crm-copy/hold.ts), adding the people of a file or taking them back (usecases/import/) and erasing who left 30 days ago (crm-copy/erase.ts). No
-   heartbeat moves with them, so each calls forgetKept.
+   Some writers are not the import engine: clearing the sample (usecases/setup/clear-sample.ts), removing who is on hold
+   (crm-copy/hold.ts), adding the people of a file or taking them back (usecases/import/), erasing who left 30 days ago (crm-copy/erase.ts)
+   and saving a person to the CRM (crm-copy/save-person.ts). No heartbeat moves with them, so each calls forgetKept.
    (A decision on a pair of doubles writes only app_state, never the copy's tables: it changes none of these numbers.)
    Its cost: ONE small statement over crm_sync_run (a few rows a run), read BEFORE the counts, so a kept number is never older than the
    copy: a write between the version and the count only makes the kept number newer than its version, and the next ask counts again.
@@ -19,6 +19,10 @@
 /** The version as a column of a statement (text, or null when no run was ever made). */
 export const VERSION_SQL = "(select max(heartbeat_at)::text from crm_sync_run)";
 export const RUNNING_SQL = "exists (select 1 from crm_sync_run where state = 'running')";
+
+/** The row of app_state whose time says when somebody was last saved to the CRM. An open page compares its people with the copy again
+    when the version of the marks moves (marks.ts), and a save is no run. */
+export const SAVED_KEY = "@server/crm-saved";
 
 /** The copy's version: the text of VERSION_SQL, and whether a run is running. */
 export type Version = { version: string | null; running: boolean };
