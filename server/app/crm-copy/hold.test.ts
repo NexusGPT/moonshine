@@ -157,13 +157,15 @@ test("a newly chosen group does not wait, whoever was on hold included; the same
   assert.deepEqual(await lines("people"), [40, 35, 208]);
   await copied({ people: people.slice(0, 5) }, CRM, "8");
   assert.deepEqual(await lines("people"), [5, 0, 243], "another group");
+});
+
+test("back to everybody waits: whoever was in the group is among them, so a short list is a fault", async () => {
+  const all = upTo(248, person);
+  await copied({ people: all.slice(0, 40) }, CRM, "7");
+  await copied({ people: all.slice(0, 3) });
+  assert.deepEqual(await lines("people"), [40, 37, 0]);
   await copied({ people: all });
-  await copied({ people }, CRM);
-  assert.deepEqual(
-    await lines("people"),
-    [248, 208, 0],
-    "everybody again is a choice too, and the next copy the same one"
-  );
+  assert.deepEqual(await lines("people"), [248, 0, 0]);
 });
 
 test("a chosen group with nobody in it removes nobody; once it holds people, whoever is outside leaves", async () => {
