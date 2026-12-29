@@ -12,6 +12,7 @@ import { APPSERVICE } from "../words.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
 import { type PartOf, many } from "./parts.tsx";
+import { MUSTS } from "../verdicts.ts";
 
 function Banners({ K, n }: { K: App; n: Need }) {
   const top = P.ranked(),
@@ -78,7 +79,7 @@ function Banners({ K, n }: { K: App; n: Need }) {
     );
   }
   if (!first) return null;
-  const meet = top.filter(p => !P.failsGate(p)).length,
+  const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
     scored = top.every(p => P.data(K).scoreOf(p) != null);
   return (
     <Banner
