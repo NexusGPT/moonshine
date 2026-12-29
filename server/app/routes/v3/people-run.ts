@@ -319,7 +319,7 @@ export async function samePress<R extends { userId?: string | null }>(
   }
 }
 
-async function caller(ctx: Ctx) {
+export async function caller(ctx: Ctx) {
   const c = await resolveCaller(ctx);
   if (c.via !== "session" && c.via !== "app-token") ctx.fail("unauthenticated", "sign in to search people");
   if (c.inGroup === false) ctx.fail("forbidden", "this person is outside the group of the app");

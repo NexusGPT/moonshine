@@ -32,7 +32,8 @@ const LEGAL_FORMS = new Set([
   "co",
   "cv"
 ]);
-const wordsOf = (s: string) =>
+/** The words of a name with no case and no accent. */
+export const wordsOf = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
