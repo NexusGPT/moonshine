@@ -5,6 +5,7 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Score } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
+import { stopOf } from "../contact-marks.ts";
 import { SaidLine } from "../missing.tsx";
 import { held, notReady, nothingConnected } from "../not-connected.ts";
 import { SEQ } from "../screen-sequences.ts";
@@ -72,23 +73,25 @@ export function AddPeople({ K, s }: { K: App; s: Seq }) {
         {all.map(({ p, step }) => {
           const i = K.idx(p),
             at = stands(K, p, step),
-            replied = at === "Already replied";
+            replied = at === "Already replied",
+            stop = stopOf(K, p, false);
           return (
             <li key={p.id ?? i}>
               <CheckboxInput
                 size="sm"
                 label={p.short}
                 isLabelHidden
-                value={add.has(i)}
+                value={!stop && add.has(i)}
+                isDisabled={!!stop}
                 onChange={() => SEQ.tick(K, i)}
                 data-sq-addt={String(i)}
               />
               {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the tick box takes the keyboard */}
-              <span className={`ms-who ${replied ? "z" : ""}`} onClick={() => SEQ.tick(K, i)}>
+              <span className={`ms-who ${replied ? "z" : ""}`} onClick={() => stop || SEQ.tick(K, i)}>
                 <Html html={K.av(p, 28)} />
                 <span>
                   <b>{p.short}</b>
-                  <small>{p.current || ""}</small>
+                  <small>{stop || p.current || ""}</small>
                 </span>
               </span>
               <Badge label={at} icon={replied ? <Icon name="reply" size={12} /> : null} />

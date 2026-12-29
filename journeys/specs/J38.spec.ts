@@ -52,7 +52,7 @@ export default function create({ key: given = null } = {}) {
   let key = given ?? "";
   const ask = async (what, k = key) => {
     const r = await fetch(${JSON.stringify(url)} + what, { headers: { authorization: k } });
-    if (!r.ok) throw new ConnectorError(r.status === 401 ? "refused" : "not-found");
+    if (!r.ok) throw new ConnectorError({ 401: "refused", 404: "not-found" }[r.status] ?? "unavailable");
     return r.json();
   };
   const list = what => async ({ after } = {}) => ask(what + "?page=" + (after ?? "1"));
@@ -171,7 +171,8 @@ const sideways = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 const win = (p: Page) => p.locator("[data-ck-veil]");
-const tiles = (p: Page) => win(p).locator("[data-ck-pick]");
+/** The services offered; "My CRM isn't listed" beside them opens the import of a file, which J41 follows. */
+const tiles = (p: Page) => win(p).locator("[data-ck-pick]").filter({ hasNotText: "isn't listed" });
 const row = (p: Page, kind: string) => p.locator(`[data-setup-row="${kind}"]`);
 /** The line that says a part is not connected, beside an act that waits for it. */
 const line = (p: Page, kind: string) => p.locator(`#nc-line-${kind}`);

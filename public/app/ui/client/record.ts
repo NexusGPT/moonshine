@@ -20,7 +20,7 @@ export function data(K: App): Needs {
 
 /** the CRM's number of the request a need came from */
 const requestNo = (n: Need) => String(n.boId || n.bo?.id || n.crmId || "");
-const idsOf = (r: Request) => [r.id, r.id.replace(/^\D+/, ""), r.reference].filter(Boolean).map(String);
+const idsOf = (r: Request) => [r.id, r.id.replace(/^opportunity:/, ""), r.reference].filter(Boolean).map(String);
 export const same = (n: Need, r: Request) => {
   const no = requestNo(n);
   return (!!no && idsOf(r).includes(no)) || flat(n.need) === flat(r.title);
@@ -40,7 +40,7 @@ export function pickOf(v: Visit, r: Request): NonNullable<Shared["O01NNPICK"]> {
   const i = (v.X.crm ?? []).findIndex(q => flat(q.t) === flat(r.title) && flat(q.c) === flat(v.name)),
     pick: NonNullable<Shared["O01NNPICK"]> = {
       client: v.name,
-      id: r.id.replace(/^\D+/, ""),
+      id: r.id,
       t: r.title,
       c: v.name,
       d: "",

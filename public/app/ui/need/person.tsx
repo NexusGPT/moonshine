@@ -14,7 +14,7 @@ import { fitIn } from "../need-people.ts";
 import { addressOf } from "../person/address.ts";
 import { Fit, Past, pastOf } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
-import { NoContact, Pill, StepPill } from "../table/cells.tsx";
+import { NoLongerInCrm, PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { plural } from "../words.ts";
 import { Why } from "./why.tsx";
 
@@ -153,7 +153,8 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       bar={
         <>
           {skip ? <Pill tone="mute" icon="minus" label="Skipped" /> : <StepPill v={P.STEPS[P.stepOf(p)]} />}
-          {dnc ? <NoContact p={p} /> : null}
+          <PersonMarks K={K} p={p} />
+          <NoLongerInCrm p={p} />
           <small className="ms-ic">
             <Icon name="map-pin" size={12} />
             {K.city(p)}

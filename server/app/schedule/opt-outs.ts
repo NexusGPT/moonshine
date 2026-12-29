@@ -42,7 +42,7 @@ const SAID_NO_SQL = (
   where not p.sample and p.profile_url is not null
     and (exists (select 1 from thread t where t.person_id = p.id and t.status = 'refused' and not t.sample)
       or exists (select 1 from rule_of_contact r where not r.sample and r.scope = 'firm' and r.target->>'kind' = 'person' and r.target->>'personId' = p.id))
-  ${crm ? "union select b.linkedin_url, 'marked Do not contact in the CRM' from crm_person b where b.do_not_contact and b.linkedin_url is not null" : ""}
+  ${crm ? "union select b.linkedin_url, 'marked Do not contact' from crm_person b where b.do_not_contact and b.linkedin_url is not null" : ""}
   order by 1`;
 /* the errors that stop the tick: nothing about the person; the same entry is asked at the next tick */
 const STOPS: Record<string, string> = {

@@ -55,7 +55,7 @@ function contactsOf(runs: Run[], messages: Message[]): Contact[] {
     out: Contact[] = [
       ...runs.flatMap(r =>
         Object.values(r.steps || {})
-          .filter(x => x.on && !x.failed && !x.already)
+          .filter(x => x.on && !x.failed && !x.already && !x.skipped)
           .map(x => ({
             what: ours(KIND[x.ch || ""] || "Message", x.dry !== false),
             at: Date.parse(x.on || ""),

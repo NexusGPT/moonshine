@@ -1,5 +1,5 @@
-/* The root policies (docs/CONTRACT.md) as the root checks them: node scripts/check-policies.ts --rule <id>, one test
-   per rule; and the key precedence rule (server/connectors/keys.ts). Invented values only. */
+/* The root policies (docs/CONTRACT.md) as the root checks them: node scripts/check-policies.ts, one test per
+   rule; and the key precedence rule (server/connectors/keys.ts). Invented values only. */
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,17 +28,24 @@ test("docs/CONTRACT.md names the nine rules", () => {
   ]);
 });
 
+const check = (...args: string[]) => {
+  const r = spawnSync(process.execPath, ["scripts/check-policies.ts", ...args], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 120_000
+  });
+  return { status: r.status, said: (r.stdout + r.stderr).trim() };
+};
+/* one run answers for every rule: a run of its own each reads the whole repository each time */
+const all = check();
 for (const id of rules) {
-  test(`check-policies --rule ${id} prints PASS ${id}`, () => {
-    const r = spawnSync(process.execPath, ["scripts/check-policies.ts", "--rule", id], {
-      cwd: ROOT,
-      encoding: "utf8",
-      timeout: 120_000
-    });
-    assert.equal((r.stdout + r.stderr).trim(), `PASS ${id}`);
-    assert.equal(r.status, 0);
+  test(`check-policies prints PASS ${id}`, () => {
+    assert.ok(all.said.split("\n").includes(`PASS ${id}`), all.said);
   });
 }
+test("check-policies --rule runs that rule alone", () => {
+  assert.deepEqual(check("--rule", rules[0]), { status: 0, said: `PASS ${rules[0]}` });
+});
 
 test("key precedence: a key typed on Connections wins over the environment's; the source is named", () => {
   assert.deepEqual(keyFor({ typed: "invented-typed-key", env: "invented-env-key" }), {

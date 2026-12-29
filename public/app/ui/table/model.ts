@@ -43,6 +43,7 @@ export type Remote<R> = {
   /** how many lines match; null before the first answer */
   found(): number | null;
   all(): number;
+  /** null while the server has not said it */
   viewCount(id: string): number | null;
   /** why the last question has no answer; "" when it has one */
   failed(): string;

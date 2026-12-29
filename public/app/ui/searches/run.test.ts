@@ -229,6 +229,8 @@ test("a search its need stopped, or booked for a time that is past, does not say
 });
 
 test("Read more takes no more at once than the search may take in a run, and leaves that limit as it was for the next runs", async t => {
+  /* no answer comes, and the screen's wait for one would keep this file running */
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const asked: { runId?: string; max?: number }[] = [];
   mock.method(globalThis, "fetch", async (_url: string, init?: { body?: string }) => {
     asked.push(JSON.parse(init?.body ?? "{}"));

@@ -10,6 +10,7 @@ import type { ConnectTestOutput } from "../../../../connectors/contracts/_shapes
 import { ConnectorError } from "../../../../connectors/errors.ts";
 import { loadConnector, loadConnectors } from "../../../../connectors/registry.ts";
 import { readSettings } from "../../../../settings/load.ts";
+import { keepTest } from "../../../crm-copy/engine.ts";
 import { connectService } from "../connect-service.ts";
 import { cardOf, connectorKey, KEYS_DOC, readDoc, windowCall } from "../connector-keys.ts";
 
@@ -70,7 +71,7 @@ function setUp(entry: object = sealed(KEY)) {
 /** The parts of an object that a case is about. */
 const part = (whole: object | undefined, ...names: string[]) =>
   Object.fromEntries(Object.entries(whole ?? {}).filter(([name]) => names.includes(name)));
-const FACTS = ["state", "code", "missing", "read", "retryAfter", "mark", "account", "testAccount"];
+const FACTS = ["state", "code", "missing", "read", "retryAfter", "mark", "account", "testAccount", "hidden"];
 
 test("a connector that throws keeps its error word and the wait the service asked for", async () => {
   const { ask, kept, card } = setUp();
@@ -138,6 +139,37 @@ test("a test that passed says whose account answered, and that it is a test acco
   assert.deepEqual(part(await card(), ...FACTS), answer);
   await ask(async () => ({ state: "connected" }));
   assert.deepEqual(part(await card(), ...FACTS), { state: "connected", account: null }, "nothing is claimed");
+});
+
+test("what the service keeps from the key is told, and stays on the card until a test says nothing of it", async () => {
+  const { ask, kept, card } = setUp();
+  const answer = { state: "connected", account: "Invented agency", hidden: ["Opt-out"] } as const;
+  const told = await ask(async () => ({ ...answer, hidden: ["Opt-out"] }));
+  assert.deepEqual(part(told, ...FACTS), answer);
+  assert.deepEqual(part((await kept()).test, ...FACTS), answer);
+  assert.deepEqual(part(await card(), ...FACTS), answer);
+  await ask(async () => ({ state: "connected", account: "Invented agency" }));
+  assert.deepEqual(part(await card(), "hidden"), {});
+});
+
+test("after a copy the key is tested again: what the CRM hides now is kept, and a test that fails is not", async () => {
+  /* a moment ago: a member's visit would read this answer and not ask */
+  const before = { state: "connected", account: "Invented agency", at: new Date().toISOString() } as const,
+    group = { id: "7", label: "Candidates", account: "Invented agency", at: "2026-12-01T09:00:00.000Z" };
+  const after = async (answer: Answer) => {
+    const { db, kept } = setUp({ test: before, group });
+    await keepTest(db, NAME, { ...inUse, crm: crm(answer) });
+    return kept();
+  };
+  const hidden = await after(async () => ({ state: "connected", account: "Invented agency", hidden: ["Opt-out"] }));
+  assert.deepEqual(hidden.test?.hidden, ["Opt-out"]);
+  const down = await after(async () => ({ state: "failed", code: "unavailable", reason: "invented" }));
+  assert.deepEqual(down.test, before);
+  const renamed = await after(async () => ({ state: "connected", account: "Invented agency NV" }));
+  assert.equal(renamed.group?.id, "7", "with nobody there, a group is never dropped: everybody would be copied");
+  const { db, kept } = setUp({ test: before });
+  await keepTest(db, "another-crm", { ...inUse, crm: crm(untyped("{}")) });
+  assert.deepEqual((await kept()).test, before, "another CRM took its place");
 });
 
 test("an answer outside the shape is a test that did not end, and nothing of it is kept", async () => {

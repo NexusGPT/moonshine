@@ -42,9 +42,13 @@ function rows({
   function query<R>(sql: string, p?: unknown[]): Promise<Rows<R>>;
   async function query(sql: string, p: unknown[] = []): Promise<{ rows?: unknown[]; rowCount?: number }> {
     const s = sql.replace(/\s+/g, " ").trim();
-    if (s.startsWith("select to_regclass")) return { rows: [{ crm: true }] };
-    if (s.startsWith("select value->'d'->($2::text) as r"))
-      return { rows: p[1] === "ines-invented" ? [{ r: block.refusal ?? null }] : [] };
+    if (s.startsWith("select to_regclass")) return { rows: [{ people: true, files: true }] };
+    if (s.startsWith("with own as")) return { rows: [{ crm: block.crmDoNotContact === true, file: false }] };
+    /* the pages' documents: none holds this person */
+    if (s.startsWith("create table if not exists app_state") || s.startsWith("select value, updated_at"))
+      return { rows: [] };
+    if (s.startsWith("select value->'d'->k as r"))
+      return { rows: String(p[1]) === "ines-invented,app:person-ines" ? [{ r: block.refusal ?? null }] : [] };
     if (s.startsWith("select t.id, t.status, t.sample, t.connection_id")) {
       const th = t.threads.get(String(p[0]));
       if (!th) return { rows: [] };
@@ -62,7 +66,8 @@ function rows({
             kept: t.state.get(String(p[1])) ?? null,
             rule: null,
             profileUrl: "https://www.linkedin.com/in/ines-invented",
-            crmDoNotContact: false,
+            personId: "person-ines",
+            channel: "LinkedIn",
             ...block
           }
         ]

@@ -6,7 +6,19 @@ import { O01CO } from "../data.ts";
 import { Logo } from "../need-parts.tsx";
 import { O01NEEDPAGE } from "../screen-need.ts";
 import { CopyPhoto } from "../person/parts.tsx";
-import { NoContact, None, Pill, Profile, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
+import {
+  LeftCrm,
+  Marks,
+  NoContact,
+  None,
+  PersonMarks,
+  Pill,
+  Profile,
+  StepPill,
+  Text,
+  Tokens,
+  Two
+} from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { HERE, about, crmSaid } from "./columns.ts";
@@ -21,15 +33,14 @@ import {
   lastOf,
   longDay,
   mode,
-  noContact,
   ownerOf,
   page,
   sequencesOf,
-  sourceOf,
+  sourceOfRow,
   sources,
   steps
 } from "./members.ts";
-import { cuts, dayOf, freeOn, initials, stateTone } from "./said.ts";
+import { cuts, freeOn, initials, stateTone } from "./said.ts";
 import type { Place, Row } from "./types.ts";
 
 /** a text with the letters the search found marked */
@@ -67,11 +78,11 @@ export const Points = ({ of: { sc, nc }, size = 28 }: { of: Pick<Place, "sc" | "
   );
 
 export function State({ K, r }: { K: App; r: Row }) {
-  if (r.line?.removedAt) return <span className="z">Gone since {dayOf(r.line.removedAt)}</span>;
+  if (r.line?.removedAt) return <LeftCrm id={r.line.id} />;
   if (about.blocked(K, r)) return <NoContact p={r.line ?? r.p} />;
   const state = about.state(r);
   if (state) return <Pill tone={stateTone(state)} icon="circle-dot" label={state} />;
-  return r.line ? <None /> : <None said="Not in the CRM" />;
+  return r.line && !r.line.fromFile ? <None /> : <None said="Not in the CRM" />;
 }
 
 /** the need a line stands in, the newest first, and how many more */
@@ -171,7 +182,7 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
       return <Owner K={K} r={r} />;
     case "source":
     case "src": {
-      const s = sources()[r.line || !p ? "CRM" : sourceOf(K, p)];
+      const s = sources()[sourceOfRow(K, r)];
       return (
         <span className="ms-ic">
           <Icon name={s.icon} />
@@ -195,6 +206,12 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
   return <Text>{[c.v(r)].flat().filter(Boolean).join(", ")}</Text>;
 }
 
+/** beside the name; "Do not contact" stands under it, or in the column of the state in the list of the copy */
+function NameMarks({ K, r }: { K: App; r: Row }) {
+  if (about.blocked(K, r)) return null;
+  if (r.line) return <Marks of={r.line} p={r.line} small />;
+  return r.p ? <PersonMarks K={K} p={r.p} small /> : null;
+}
 const Name = ({ K, r }: { K: App; r: Row }) => {
   const name = about.short(r),
     from = r.line?.linkedinFrom ?? r.p?.linkedinFrom;
@@ -205,7 +222,7 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
         <Press label={name} className="ms-open" data-tip={name} onClick={() => page.T?.spec.open(r.id)}>
           <Found>{name}</Found>
         </Press>
-        {!mode.copy && r.p && noContact(K, r.p) ? (
+        {!mode.copy && about.blocked(K, r) ? (
           <NoContact p={r.p} />
         ) : (
           <small>
@@ -218,6 +235,7 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
           <Icon name="cloud-off" />
         </span>
       ) : null}
+      <NameMarks K={K} r={r} />
       <Profile
         of={name}
         href={r.line ? r.line.linkedin : r.p?.linkedin}

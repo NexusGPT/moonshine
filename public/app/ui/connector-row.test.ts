@@ -8,7 +8,15 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tryConnector } from "../../../server/connectors/registry.ts";
 import { loadSettings } from "../../../server/settings/load.ts";
-import { canTest, connectorGroups, connectorRow, partName, type Card, type RowView } from "./connector-row.ts";
+import {
+  brokeSaid,
+  canTest,
+  connectorGroups,
+  connectorRow,
+  partName,
+  type Card,
+  type RowView
+} from "./connector-row.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const VIEW: RowView = {
@@ -73,6 +81,16 @@ test("scheduled searches that wait say so, and who can let them run", () => {
   const held = { kind: "people-search", held: true };
   assert.match(row(held).why, /^Scheduled searches wait: they cost money\. Press Change/);
   assert.equal(row(held, { admin: false }).why, "Scheduled searches wait for an administrator.");
+});
+
+test("what the CRM keeps from the key is said on the row, to an administrator", () => {
+  const card = { hidden: ["Email Opt Out"] };
+  assert.equal(
+    row(card).why,
+    "Your CRM does not show Email Opt Out to this key, so people who opted out may still be written to. Press Change to see what to do."
+  );
+  assert.equal(row(card, { admin: false }).why, "");
+  assert.equal(row({ hidden: [] }).why, "");
 });
 
 test("a recruiter's words: no row names a protocol, a runner or a dry run", async () => {
@@ -149,6 +167,9 @@ test("a service nobody chose is not named, nor one that is off; one that waits f
 test("the account and what a key lacks are for the administrator alone", () => {
   assert.equal(row({ account: "Invented agency" }).who, "Invented agency");
   assert.equal(row({ account: "Invented agency" }, { admin: false }).who, "");
+  const group = { id: "7", label: "Candidates" };
+  assert.equal(row({ group }).group, "Candidates");
+  assert.deepEqual([row({}).group, row({ group }, { admin: false }).group], ["", ""]);
   const lacks = { state: "failed", code: "refused", missing: ["Read people"] } satisfies Partial<Card>;
   assert.deepEqual(row(lacks, { admin: false }).lacks, []);
 });
@@ -171,4 +192,11 @@ test("only a service that was set up can be tested: Test all never counts anothe
   );
   assert.equal(canTest(card("connected", { sample: true })), false, "a sample service would always pass");
   assert.equal(canTest(card("connected", { can: [] })), false);
+});
+
+test("a copy that was refused is told as that copy, never as a test that failed", () => {
+  const broke = (card: Partial<Card>) => brokeSaid({ ...CARD, state: "failed", ...card }, "Your CRM", VIEW.when);
+  assert.equal(broke({}), "Your CRM failed its last test");
+  assert.equal(broke({ refusedAt: "12:04" }), "The CRM copy of 12:04 was refused");
+  assert.equal(broke({ state: "stopped" }), "Your CRM stopped");
 });

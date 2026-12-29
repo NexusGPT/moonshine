@@ -7,7 +7,9 @@
    (outreach/sample-text.ts), and a person a send-message would not write to either, read in the same
    statement as the conversation: a rule of contact on them or their client (outreach/block-sql.ts ruleSql, the firm's or the
    caller's team's), their own "do not write to me again" nobody lifted (outreach/do-not-write.ts), both in blockOf's words; or the CRM's "Do not
-   contact" mark on the CRM person of the same LinkedIn handle.
+   contact" mark. On an e-mail conversation, someone who opted out of e-mail too. Both marks (outreach/no-email.ts) are asked by all
+   that the pages know of them, as a sequence asks it, the opt-out last, right before the send. And someone
+   nobody can tell apart: no CRM record, no LinkedIn handle and no address to ask it of.
    With real sending off the connector answers a dry run: nothing is written, and the screen keeps its own dry-run line.
    Sent: the message is written to the conversation (out, live, the service's id), keyed by account and the service's id, so
    the same key asked again (the service answers the same send) writes it once. After the write: `message.sent` to the caller.
@@ -29,7 +31,8 @@ export type Conversation = {
   kept: { threadId?: unknown; accountId?: unknown } | null;
   rule: RuleOfContact | null;
   profileUrl: string | null;
-  crmDoNotContact: boolean;
+  channel: string;
+  personId: string;
 };
 import { InboxError } from "./receive-message.ts";
 import { faultOf } from "../../db/database.ts";
@@ -38,8 +41,13 @@ import messaging from "../../../connectors/contracts/messaging.ts";
 import { ruleSql, blockOf } from "../outreach/block-sql.ts";
 import { SAY } from "../outreach/constants.ts";
 import { readRefusal } from "../outreach/do-not-write.ts";
+import { markedDoNotContact, whyNoEmail } from "../outreach/no-email.ts";
 import { isSampleText } from "../outreach/sample-text.ts";
-import { handleOfValue, handleSql } from "../../found/identity.ts";
+import { handleOf, handleOfValue } from "../../found/identity.ts";
+import { appKey } from "../../crm-copy/file-opt-outs.ts";
+import { PERSON } from "../../crm-copy/record-ids.ts";
+import { crmIdOf, everyMail } from "../../schedule/person.ts";
+import { peopleOf } from "../../schedule/sequences.ts";
 
 /** The app_state row that keeps a conversation's thread at the messaging service: SERVICE_THREAD + the conversation's id. A key
     starting "@" never reaches the screens' state (routes/v3/state.ts). */
@@ -48,12 +56,9 @@ export const SERVICE_THREAD = "@server/messaging-thread.";
 export const MESSAGE_STATE = "@server/message-state.";
 const PUT = `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, $3)
   on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`;
-/* $1 the conversation, $2 its kept thread's key, $3 the caller's team; crm: the CRM copy is there */
-const threadSql = (
-  crm: boolean
-) => `select t.id, t.status, t.sample, t.connection_id, c.member_id, c.provider_account_id as account_id, s.value as kept,
-    ${ruleSql("p", "$3")} as rule, p.profile_url,
-    ${crm ? `exists (select 1 from crm_person b where b.do_not_contact and ${handleSql("b.linkedin_url")} = ${handleSql("p.profile_url")})` : "false"} as crm_do_not_contact
+/* $1 the conversation, $2 its kept thread's key, $3 the caller's team */
+const THREAD_SQL = `select t.id, t.status, t.sample, t.connection_id, c.member_id, c.provider_account_id as account_id, s.value as kept,
+    ${ruleSql("p", "$3")} as rule, p.profile_url, t.channel, t.person_id
   from thread t join connection c on c.id = t.connection_id join person p on p.id = t.person_id left join app_state s on s.key = $2 where t.id = $1`;
 const LOG = "[app:inbox]";
 
@@ -64,6 +69,8 @@ export const SAY_REPLY = {
   sample: "Not sent: a sample conversation sends nothing.",
   sampleText: "Not sent: this is a sample text. Write your own message.",
   crmDoNotContact: "Not sent: the CRM marks this person Do not contact.",
+  whoIsThis:
+    "Not sent: no CRM record, LinkedIn address or e-mail address says who this is, so an e-mail opt-out cannot be checked.",
   noThread:
     "Not sent: this conversation is not linked to its LinkedIn thread yet. Answer it on LinkedIn, or here after their next reply.",
   notConnected: "Not sent: your LinkedIn account is not connected. Sign in again on Connections.",
@@ -121,6 +128,18 @@ export async function keepSendState(
   return rows.length > 0;
 }
 
+/** All that the CRM may know the person of a conversation by: the conversation has their id on the pages, whose documents say which
+    record of the CRM they are, and their addresses. A CRM read through its connector keeps no LinkedIn address. */
+async function knownBy(db: Queryable, { personId, profileUrl }: Pick<Conversation, "personId" | "profileUrl">) {
+  const p = (await peopleOf(db)).get(personId) ?? {};
+  return {
+    crmId: crmIdOf(p) ?? (PERSON.test(personId) ? personId : null),
+    id: personId,
+    handle: handleOfValue(profileUrl) ?? handleOf(p),
+    mails: everyMail(p).filter(Boolean)
+  };
+}
+
 export async function replyMessage(
   {
     db,
@@ -136,8 +155,7 @@ export async function replyMessage(
     now = new Date()
   }: { memberId: string; teamId?: string | null; threadId: string; text: string; key: string; now?: Date }
 ): Promise<{ changes: object[]; sendMode: "live" | "dry run" }> {
-  const crm = (await db.query("select to_regclass('public.crm_person') is not null as crm")).rows[0]?.crm === true;
-  const found: Rows<Conversation> = await db.query(threadSql(crm), [threadId, SERVICE_THREAD + threadId, teamId]);
+  const found: Rows<Conversation> = await db.query(THREAD_SQL, [threadId, SERVICE_THREAD + threadId, teamId]);
   const t = found.rows[0];
   if (!t) throw new InboxError("not-found", SAY_REPLY.notHere, "threadId");
   if (t.memberId !== memberId) throw new InboxError("forbidden", SAY_REPLY.colleague, "threadId");
@@ -146,13 +164,20 @@ export async function replyMessage(
   if (isSampleText(text)) throw new InboxError("refused", SAY_REPLY.sampleText, "text");
   /* closed as said no before the record was kept (outreach/do-not-write.ts keepRefused): refused all the same */
   const unkept = t.status === "refused" ? { name: null, at: now.toISOString(), words: null } : null,
-    block = blockOf(t.rule, (await readRefusal(db, handleOfValue(t.profileUrl))) ?? unkept, SAY);
+    who = await knownBy(db, t),
+    block = blockOf(t.rule, (await readRefusal(db, who.handle, appKey(t.personId))) ?? unkept, SAY);
   if (block) throw new InboxError("refused", `Not sent: ${block.label}.`, "threadId");
-  if (t.crmDoNotContact === true) throw new InboxError("refused", SAY_REPLY.crmDoNotContact, "threadId");
+  if (await markedDoNotContact(db, who)) throw new InboxError("refused", SAY_REPLY.crmDoNotContact, "threadId");
   /* the kept thread must be of this very account: a conversation never goes out through a thread another account holds */
   const kept = t.kept && typeof t.kept === "object" ? t.kept : {};
   if (typeof kept.threadId !== "string" || !kept.threadId || !t.accountId || kept.accountId !== t.accountId)
     throw new InboxError("refused", SAY_REPLY.noThread, "threadId");
+  if (t.channel === "email") {
+    if (!who.crmId && !who.handle && !who.mails.length)
+      throw new InboxError("refused", SAY_REPLY.whoIsThis, "threadId");
+    const no = await whyNoEmail(db, who);
+    if (no) throw new InboxError("refused", `Not sent: ${no}.`, "threadId");
+  }
 
   let answer;
   try {

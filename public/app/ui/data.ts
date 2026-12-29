@@ -24,6 +24,7 @@ import type {
 } from "../../../src/screen-types.ts";
 import { DATA_VERSION } from "../_data/data.ts";
 import { readFifth } from "../_data/readings.ts";
+import { marksOf } from "./contact-marks.ts";
 import { APPBOOT, AppStore } from "./store.ts";
 import { inDemo } from "./demo.ts";
 import { APPSERVICE, APPWORDS } from "./words.ts";
@@ -32,10 +33,9 @@ import { O01LOGOS } from "./logos/index.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { setAside, writeBack } from "./found-aside.ts";
 import { foundFields } from "./found-fields.ts";
-import { refusedNow } from "./do-not-write.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { APP } from "../_kit/app.ts";
-import { shared } from "./shared.ts";
+import { TYPED, shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
 import { NOAI, UNREAD, mustRank, noScore, profileReader, verdictOf } from "./verdicts.ts";
 import { nothingConnected, notReady } from "./not-connected.ts";
@@ -332,7 +332,7 @@ export function start() {
     const PP = shared.DATA.people,
       keepP = PP.filter(p => {
         if (!p || typeof p !== "object") return false;
-        return O01OWN() ? !builtInSample(p) : p.src === "crm" || p.pdl;
+        return O01OWN() ? !builtInSample(p) : p.src === "crm" || p.pdl || String(p.id).startsWith(TYPED);
       });
     PP.length = 0;
     keepP.forEach(p => PP.push(p));
@@ -1240,8 +1240,7 @@ export function start() {
     const critBack = () => {
       if (!CUR) return;
       crit.forEach(c => POOL.set(c.id, c));
-      const wait = (CUR.ids || []).filter(id => !POOL.has(id));
-      CUR.ids = [...crit.map(c => c.id), ...wait];
+      CUR.ids = [...crit.map(c => c.id), ...(CUR.ids || []).filter(id => !POOL.has(id))];
       CUR.so = scored.map(c => c.id);
     };
     const critFill = (st: { ids: string[] | undefined; so: string[] | undefined; readonly S: ScoreSettings }) => {
@@ -2289,7 +2288,7 @@ export function start() {
     }
     X.hideSequences = L => (!REAL || !HIDE_SAMPLE || !Array.isArray(L) ? L : hideList(L, s => sampleSeq(s)));
     X.real = REAL;
-    X.canContact = p => !(p && ((p.bo && p.bo.doNotContact === true) || refusedNow(p)));
+    X.canContact = p => !p || !marksOf(K, p).doNotContact;
     return X;
   };
   /* The icon lies over the letter tile (edge = the width of its border), hidden until it has loaded; a failed icon is

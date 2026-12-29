@@ -33,6 +33,7 @@ import { positionsOf } from "../../../src/contracts/crm-connector.ts";
 import { z } from "zod";
 import { Invalid, namesOf, parseWith } from "./read/common.ts";
 import { personLine, LINE_COLUMNS } from "./read/person-line.ts";
+import { crmNumberOf } from "./sources.ts";
 import {
   withFileLink,
   keptLinksSql
@@ -243,9 +244,9 @@ const nameOf = (s: string | null) => {
   const w = nameWords(s);
   return w.length >= 2 ? w : null;
 };
-const nameKey = (w: string[]) => [...w].sort().join(" ");
+export const nameKey = (w: string[]) => [...w].sort().join(" ");
 /** An employer with no case, no accent, no dot and no legal form at its end, or null. */
-function employerKey(s: string) {
+export function employerKey(s: string) {
   const w = plain(s)
     .replace(/\./g, "")
     .split(/[^\p{L}\p{N}]+/u)
@@ -254,10 +255,10 @@ function employerKey(s: string) {
   return w.length ? w.join(" ") : null;
 }
 /** The past jobs of a person p: the full record's, else the list line's. */
-const JOBS =
+export const JOBS =
   "coalesce(nullif(p.raw_technical #> '{attributes,references}', '[]'), p.raw_list #> '{attributes,references}')";
 /** The employer of a person of the copy today: the newest job with no end. */
-const currentEmployer = (refs: unknown): string | null =>
+export const currentEmployer = (refs: unknown): string | null =>
   positionsOf({ references: Array.isArray(refs) ? refs : [] }).find(
     (p: { to: string | null; company: string | null }) => p.to === null && p.company
   )?.company ?? null;
@@ -269,7 +270,7 @@ const prefixOf = (type: RowType, h: string) => `${PREFIX}${type}.${h}`;
 const linkOf = (r: CopyPerson, via: string | undefined): Link => ({
   id: r.id,
   kind: r.kind === "resource" ? "consultant" : "candidate",
-  crmNumber: r.crmId,
+  crmNumber: crmNumberOf(r.crmId),
   via
 });
 
@@ -477,7 +478,7 @@ export async function checkPeople(db: Queryable, people: CheckBody["people"], by
         pair: d.pair,
         id: d.id,
         kind: d.kind === "resource" ? "consultant" : "candidate",
-        crmNumber: d.crmId,
+        crmNumber: crmNumberOf(d.crmId),
         why: WHY
       }))
   }));

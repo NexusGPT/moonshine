@@ -343,7 +343,7 @@ export function addRead(X: Needs) {
     d = new Date(),
     day = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
     av = AV(),
-    bk = src.includes("CRM") ? avKind(av) : null;
+    bk = src.includes("CRM") ? avKind(X, av) : null;
   const fields = JSON.parse(JSON.stringify(R.fields));
   if (fields.key && R.kg?.length) fields.key.groups = JSON.parse(JSON.stringify(R.kg));
   const Wn = WAYS.find(x => x[0] === R.way);

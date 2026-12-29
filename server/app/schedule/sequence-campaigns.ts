@@ -86,28 +86,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { faultOf } from "../db/database.ts";
 import { codeOf } from "../../connectors/errors.ts";
 import { readDoc, updateDoc, JOB_WRITER } from "./docs.ts";
-import { contactRules } from "../routes/v3/similar.ts";
+import { contactedElsewhere, ELSEWHERE, rulesOf } from "./contact.ts";
 import { safeKey, SENDS } from "../routes/v3/state.ts";
 import { handleOf, handleOfValue } from "../found/identity.ts";
 import { minutesIn } from "../usecases/campaigns/clock.ts";
 import { loadSettings } from "../../settings/load.ts";
-import {
-  KEY,
-  LIMITS,
-  REMOVED,
-  inner,
-  str,
-  ruleOn,
-  needOf,
-  peopleOf,
-  ownersOf,
-  sectorOf,
-  addressOf,
-  valuesOf,
-  ruleOf,
-  contactedElsewhere,
-  ELSEWHERE
-} from "./sequences.ts";
+import { addressOf, str, valuesOf } from "./person.ts";
+import { KEY, LIMITS, REMOVED, inner, ruleOn, needOf, peopleOf, ownersOf, sectorOf } from "./sequences.ts";
 import { isSampleText } from "../usecases/outreach/sample-text.ts";
 
 export const CAMPAIGN = "@campaign";
@@ -238,7 +223,9 @@ const madeFrom = (s: { [field: string]: unknown } | null | undefined) =>
   JSON.stringify([s?.owner, s?.name, ...SENDS.map(k => s?.[k])]);
 /* a step of this sequence that reached the person for real through the own setup (a campaign's own steps are by "campaign") */
 const reachedBy = (r: PersonRun | undefined) =>
-  Object.values(own(r, "steps") ?? {}).some(x => x && x.dry === false && !x.failed && x.by !== "campaign");
+  Object.values(own(r, "steps") ?? {}).some(
+    x => x && x.dry === false && !x.failed && !x.skipped && x.by !== "campaign"
+  );
 
 /** This installation's id: made once, kept in app_state, never taken from a page. With none it throws: a search for campaigns
     without it would answer other installations' campaigns too. */
@@ -395,7 +382,7 @@ export async function runCampaigns({
       : new Map(),
     people: await peopleOf(db)
   };
-  const rules = await contactRules(db, now);
+  const rules = await rulesOf(db, ctx.people, now);
   const team = inner((await readDoc(db, "x.team"))?.value)?.rules?.lim ?? {},
     lim = (k: keyof typeof LIMITS) => (Number.isInteger(team[k]) && team[k] >= 0 ? team[k] : LIMITS[k]);
   const why = (e: unknown) => String(e instanceof Error ? e.message : e).split("\n")[0];
@@ -477,7 +464,7 @@ export async function runCampaigns({
                 ? "who this is is unknown, so the rules of contact cannot be checked"
                 : k !== handleOf(p)
                   ? "this person's LinkedIn details don't agree"
-                  : doneWith(p, need, ctx.needs) || (await rules.refusal(ruleOf(p, k, addressOf(p, "email")), seq));
+                  : doneWith(p, need, ctx.needs) || (await rules(p, k, addressOf(p, "email"), seq));
       if (!x) {
         if (k && p && to) wanted.set(k, { id, p, to });
         continue;

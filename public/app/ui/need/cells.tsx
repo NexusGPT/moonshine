@@ -8,9 +8,10 @@ import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { O01CO } from "../data.ts";
 import { fitIn } from "../need-people.ts";
+import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { Said } from "../searches/person.tsx";
-import { NoContact, None, Pill, Profile, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
+import { LeftCrm, NoContact, None, PersonMarks, Pill, Profile, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { saidOf } from "../verdicts.ts";
@@ -270,6 +271,22 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
   return crit ? <Reading K={K} p={p} c={crit} /> : null;
 }
 
+/** under the name: the town and the years, or that the CRM no longer lists them. The panel beside the list says the town */
+const Under = ({ K, p }: { K: App; p: Person }) =>
+  useGone(p.bo?.id) ? (
+    <LeftCrm id={p.bo?.id} />
+  ) : (
+    <small>
+      {K.city(p)}
+      {p.years_total == null ? "" : ` · ${p.years_total} years`}
+    </small>
+  );
+const InCrm = ({ p }: { p: Person }) =>
+  !useGone(p.bo?.id) && P.inCrm(p) ? (
+    <span className="ms-tdb" role="img" aria-label="In the CRM" data-tip="In the CRM">
+      <Icon name="database" />
+    </span>
+  ) : null;
 const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
   <span className="ms-twho">
     <small className="num" data-tip="Rank by score" data-s-rank="">
@@ -287,20 +304,10 @@ const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
           </span>
         ) : null}
       </span>
-      {P.noContact(p) ? (
-        <NoContact p={p} />
-      ) : (
-        <small>
-          {K.city(p)}
-          {p.years_total == null ? "" : ` · ${p.years_total} years`}
-        </small>
-      )}
+      {P.noContact(p) ? <NoContact p={p} /> : <Under K={K} p={p} />}
     </span>
-    {P.inCrm(p) ? (
-      <span className="ms-tdb" role="img" aria-label="In the CRM" data-tip="In the CRM">
-        <Icon name="database" />
-      </span>
-    ) : null}
+    {P.noContact(p) ? null : <PersonMarks K={K} p={p} small />}
+    <InCrm p={p} />
     <Profile of={p.short} href={p.linkedin} />
   </span>
 );

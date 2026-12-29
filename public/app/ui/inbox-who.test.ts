@@ -13,7 +13,7 @@ import { dayOf, meansOf, sayings } from "./inbox/said.ts";
 import { serverThreads } from "./inbox/received.ts";
 import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { sampleThreads } from "./inbox/sample.ts";
-import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
+import { entryOf, isOpenNeed, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
 import { fold } from "./fold.ts";
 import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
@@ -75,6 +75,7 @@ function page(
     dayLabel,
     tomorrowAt9,
     dayOf,
+    isOpenNeed,
     joinPeople,
     madeAt,
     entryOf,

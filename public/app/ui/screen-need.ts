@@ -96,7 +96,7 @@ import { removedHere } from "./people/members.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
 import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { clockSaid, timeWords } from "./searches/schedule.ts";
-import { fromCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
+import { copySource, fromCrm, inTheCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
 import { resetRequests } from "./need/requests.ts";
 import { tableModel, type Col, type Id, type Model } from "./table/model.ts";
 
@@ -1708,7 +1708,7 @@ function build() {
   const job = (p: Person) => (p.positions || [])[0] || {};
   /* the sample: every third person of the ranking is in the CRM */
   const sampleCrm = (p: Person) => (rankOf(APP).pos.get(p) || 0) % 3 === 1;
-  const inCrm = (p: Person) => (REAL() ? !!p.bo?.id : sampleCrm(p));
+  const inCrm = (p: Person) => (REAL() ? inTheCrm(p) : sampleCrm(p));
   const isNew = (p: Person) => {
     const n = data(APP).open;
     if (REAL()) return newIn(APP, n, p);
@@ -2136,7 +2136,7 @@ function build() {
   const srcOfP = (K: App, X: Needs, p: Person, n = X.open) =>
     REAL()
       ? p.src === "crm" || p.bo
-        ? { name: "CRM", ic: "database" }
+        ? copySource(p)
         : searchIn(n, p, X.searches) ||
           X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
       : X.searches[(rankOf(K).pos.get(p) || 0) % 3 === 1 ? 1 : 0];
