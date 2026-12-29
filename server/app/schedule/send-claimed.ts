@@ -8,7 +8,7 @@ import { faultOf, type Queryable } from "../db/database.ts";
 import { updateDoc } from "./docs.ts";
 import { noMail } from "./person.ts";
 import { type DueStep, type GoingPlan, inner, KEY, LOG, sentOf } from "./sequences.ts"; /* used at call time only */
-import type { PersonRun, SentStep, SequencesDoc, Why } from "./stored-docs.ts";
+import type { PersonRun, SentStep, SequencesDoc } from "./stored-docs.ts";
 
 /** Why a step waits a day: the service said the account is at a limit, so nothing went. */
 const AT_LIMIT = "the account is at its sending limit for now: tried again in a day";
@@ -20,12 +20,14 @@ export const takeBack = (db: Queryable) =>
   updateDoc(db, KEY, V => {
     let back = 0;
     for (const people of Object.values(inner(V).runs ?? {}))
-      for (const run of Object.values(people ?? {}))
-        for (const [i, x] of Object.entries(run?.steps ?? {}))
+      for (const run of Object.values(people ?? {})) {
+        const steps = run?.steps ?? {};
+        for (const [i, x] of Object.entries(steps))
           if (x.queued) {
-            delete run.steps[Number(i)];
+            delete steps[Number(i)];
             back++;
           }
+      }
     return back ? V : null;
   });
 
@@ -51,7 +53,7 @@ export async function sendClaimed({
     dryRuns: DueStep[] = [],
     late: DueStep[] = [],
     unsure: DueStep[] = [],
-    waiting: (DueStep & { why: Why })[] = [],
+    waiting: (DueStep & { why: string })[] = [],
     failed: (DueStep & { failed: string })[] = [],
     asksToWait = new Set<string>(); /* the accounts the service sends nothing more from today */
   let answers: ((D: SequencesDoc) => void)[] = []; /* not written yet */
@@ -61,7 +63,7 @@ export async function sendClaimed({
         x = r?.steps?.[p.i];
       if (r && x?.on === on) change(r, x, D);
     });
-  const back = (p: DueStep, held?: Partial<PersonRun>) =>
+  const back = (p: DueStep, held = {}) =>
     answer(p, r => {
       delete r.steps[p.i];
       Object.assign(r, held);
@@ -80,7 +82,7 @@ export async function sendClaimed({
     answers = [];
     return mine;
   };
-  const wait = (p: GoingPlan, why: Why, soon = false) => {
+  const wait = (p: GoingPlan, why: string, soon = false) => {
     waiting.push({ ...p, why });
     back(p, { held: why, ...(soon ? {} : { wait: on }) });
   };

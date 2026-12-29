@@ -35,8 +35,8 @@ type Seq = {
   fitNote: Fn<string>;
   hours: Fn<string>;
   overview: Fn<{ due: number }>;
-  where: Fn<{ next: string }>;
-  Q: { over: string };
+  where: Fn<{ next: string; at: number; done: number }>;
+  Q: { over: string; D: { enrolled: { [sequence: string]: string[] } } };
 } & { [method: string]: Fn };
 type Shared = {
   all(): { id: string }[];
@@ -398,7 +398,7 @@ test("a running sequence whose people are all held says Waiting and why; one per
 test("a step never sent again by itself asks a person: one that failed, or may have gone; one on its way, sent or skipped does not", () => {
   const { toSettle, settleStep } = recorded,
     step = { on: "2026-12-08", by: "timer" },
-    s = { ...sampleOf(0)[0], sent: 2 };
+    s = { sent: 2 };
   for (const run of [
     undefined,
     { steps: { 0: step } },
@@ -694,7 +694,7 @@ test("a person whose step failed, or may have gone, stands at that step, not pas
     at = run => {
       const Q = pageOf({ list: [s], enrolled: { s1: ["1"] }, runs: { s1: { 1: run } }, tests: [] }, "paused");
       Q.open(Q.K, "loaded");
-      const w: { at?: number; done?: number } = Q.where(Q.K, s, { id: "1" });
+      const w = Q.where(Q.K, s, { id: "1" });
       return [w.at, w.done];
     };
   assert.deepEqual(at({ steps: { 0: { ...step, failed: "the mailbox is full" } } }), [0, 0]);

@@ -147,7 +147,7 @@ test("a step that may have gone: a person says it went, and it counts as sent; o
 });
 
 test("a step on its way now, one sent, or an older record of it is not a person's to say: nothing is taken back, nothing goes twice", () => {
-  const runs = {
+  const runs: { [person: string]: PersonRun } = {
       p1: { steps: { 0: { ...claim } } },
       p2: { steps: { 0: { ...claim, dry: false } } },
       p3: { steps: { 0: { ...claim } }, held: MAY_HAVE_GONE }

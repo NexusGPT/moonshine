@@ -22,7 +22,7 @@ export const toSettle = (R: Run | undefined) => {
 };
 
 /** what a person says of that step, in the page's copy as the server will write it: that it went, or to send it again. Gives the step's number. */
-export const settleStep = (s: Seq, R: Run | undefined, how: "went" | "again") => {
+export const settleStep = (s: Pick<Seq, "sent">, R: Run | undefined, how: "went" | "again") => {
   const x = toSettle(R);
   if (!R?.steps || !x) return 0;
   R.settled = { [x.i]: { how, on: x.on } };
