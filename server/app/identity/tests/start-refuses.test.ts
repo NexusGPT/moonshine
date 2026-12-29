@@ -8,9 +8,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { startServer, stopServer, freePort } from "./start-server.ts";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { testDatabaseUrl } from "../../db/test-server.ts";
+import { portOf } from "../../../port-of.ts";
+import { testScratchDb } from "../../../../journeys/lib/scratch-db.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../../..");
@@ -64,6 +67,23 @@ for (const [why, db] of [
     assert.match(log, /the database (does not answer|does not exist)/);
   });
 }
+
+test("a port another process holds: the start ends with a non-zero exit, so no second server runs the jobs unseen", async () => {
+  const holder = net.createServer(),
+    port = await new Promise<number>(ok => holder.listen(0, "127.0.0.1", () => ok(portOf(holder)))),
+    scratch = await testScratchDb({ adminUrl: testDatabaseUrl("postgres"), prefix: "ms_scratch_coreid_port_" }),
+    env = { ...process.env, PORT: String(port), DATABASE_URL: scratch.url };
+  for (const k of ["APP_TWIN", "MOONSHINE_LISTEN", "MOONSHINE_TEST_HOOKS", "NODE_ENV", "MOONSHINE_SETTINGS"])
+    delete env[k];
+  try {
+    const r = spawnSync(process.execPath, [SERVER], { cwd: ROOT, env, encoding: "utf8", timeout: 30_000 });
+    assert.equal(r.status, 1, `exit ${r.status}: ${`${r.stdout}${r.stderr}`.slice(0, 1500)}`);
+    assert.match(r.stderr, /port \d+: EADDRINUSE\n.*no port could be opened/);
+  } finally {
+    holder.close();
+    await scratch.drop();
+  }
+});
 
 test("no database setting at all: the start does not listen and says in one sentence what to set", () => {
   const env = { ...process.env, PORT: P };

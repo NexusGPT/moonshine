@@ -3,8 +3,8 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { scratch, serve, call, addThread, addMessage, addPerson, NOW } from "./_harness.ts";
-import { receiveMessage, closeThread, readInbox, DEFAULT_LIMITS } from "../index.ts";
-import { inboxReadSchema } from "../../../../../src/contracts/screens/api-inbox.ts";
+import { receiveMessage, closeThread, handThread, readInbox, DEFAULT_LIMITS } from "../index.ts";
+import { inboxPayloadSchema, inboxReadSchema } from "../../../../../src/contracts/screens/api-inbox.ts";
 
 const LENA = "member-lena";
 const RUBEN = "member-ruben";
@@ -206,6 +206,62 @@ describe("api-inbox", () => {
     assert.deepEqual([(await seen(LENA)).ownedByMe, (await seen(LENA)).owner.memberId], [false, RUBEN]);
     assert.equal((await hand(RUBEN, LENA)).status, 200, "and back");
     assert.equal(await seen(RUBEN), undefined);
+  });
+
+  it("the conversations of a member who left stand in the Inbox of every lead of their team, who hand them on", async () => {
+    const [LEAD, OTHER] = ["member-zz-lead", "member-zz-other"],
+      ofRuben: import("../../../db/database.ts").Rows<{ teamId: string }> = await s.db.query(
+        "select team_id from membership where member_id = $1 order by effective_from desc, id desc limit 1",
+        [RUBEN]
+      ),
+      feed = async (memberId: string) =>
+        inboxPayloadSchema.parse(
+          await readInbox({ db: s.db }, { memberId, limits: DEFAULT_LIMITS, threadId: null, applicationId: null })
+        ).items,
+      seen = async (memberId: string) => {
+        const t = (await feed(memberId)).find(i => i.kind === "thread" && i.threadId === "thr-zz-left");
+        return t?.kind === "thread" ? [t.owner?.name, t.ownerLeft, t.accountLeft] : null;
+      },
+      hand = (memberId: string, to: string) =>
+        handThread({ db: s.db, publish: () => {} }, { memberId, threadId: "thr-zz-left", to }).then(
+          () => "handed on",
+          e => e.code
+        );
+    for (const [id, role, team] of [
+      [LEAD, "partner", ofRuben.rows[0].teamId],
+      [OTHER, "partner", "team-zz-other"]
+    ]) {
+      await s.db.query(
+        "insert into member (id, name, identity, identity_kind, sample) values ($1, $1, $1, 'nexus', true)",
+        [id]
+      );
+      if (team === "team-zz-other")
+        await s.db.query(
+          "insert into team (id, name, entity_id, sample) select $1, 'Another team', entity_id, true from team limit 1",
+          [team]
+        );
+      await s.db.query(
+        "insert into membership (id, member_id, team_id, role, effective_from, sample) values ($1, $2, $3, $4, '2026-01-01', true)",
+        [`ms-${id}`, id, team, role]
+      );
+    }
+    await addPerson(s.db, "person-zz-left", "Maud", "Verdier");
+    await addThread(s.db, { id: "thr-zz-left", connectionId: RUBEN_MAIL, personId: "person-zz-left", owner: RUBEN });
+    assert.equal(await seen(LEAD), null, "a colleague's conversation, while they are here");
+    assert.equal(await hand(LEAD, LENA), "forbidden");
+    const kind = "update member set identity_kind = $2 where id = $1";
+    await s.db.query(kind, [RUBEN, "local-removed"]);
+    try {
+      const name = (await seen(LEAD))?.[0];
+      assert.deepEqual(await seen(LEAD), [name, true, true]);
+      assert.equal(await seen(OTHER), null, "the lead of another team");
+      assert.equal(await hand(OTHER, OTHER), "forbidden");
+      assert.equal(await hand(LEAD, LENA), "handed on");
+      assert.deepEqual((await seen(LENA))?.slice(1), [false, true], "hers, on an account nobody can answer from");
+      assert.equal(await seen(LEAD), null, "it is Lena's now");
+    } finally {
+      await s.db.query(kind, [RUBEN, "nexus"]);
+    }
   });
 
   it("after 3 messages with no answer the thread warns; a 'no' closes it as refused", async () => {

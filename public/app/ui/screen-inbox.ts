@@ -311,10 +311,6 @@ function model() {
   const isMe = (who: Who | null | undefined) => who === ME;
   /** the reader cannot answer in it: only the account a conversation of the app's database is on can, whoever holds it */
   const locked = (t: Thread) => (t.srv ? !t.mine : holder(t) != null && !isMe(holder(t)));
-  const held = (K: App, t: Thread) => {
-    const who = holder(t);
-    return who == null ? "Nobody took it yet" : isMe(who) ? "Held by you" : `Held by ${nameOf(K, who)}`;
-  };
   /** the place of the need a conversation was about at a time: the one picked for it, else the one a sequence last wrote for by then */
   const placeOf = (t: Thread, at = newest([t])) => C(t).need ?? (t.who ? needAt(O01SEQ.wrote(t.who), at) : null);
   const needOf = (t: Thread) => XX.needs[placeOf(t) ?? -1] || null;
@@ -336,7 +332,7 @@ function model() {
   const saidIn = (K: App, t: Thread) =>
     messagesIn(t.msgs, C(t).replies || [], by => (isMe(by) ? "You" : firstOf(K, by)));
   const last = (K: App, t: Thread) => saidIn(K, t).at(-1);
-  const { stateLine, toOf, viaOf } = sayings({ CH, entry: C, holder, isMe, firstOf, waits });
+  const { held, stateLine, toOf, viaOf } = sayings({ CH, entry: C, holder, isMe, nameOf, firstOf, waits });
 
   /* ---------- the accounts that send ---------- */
   /* an account counts only when a server confirmed it; a sample state never does */

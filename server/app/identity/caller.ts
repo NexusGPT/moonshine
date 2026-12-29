@@ -28,6 +28,8 @@ import { probeMemberId } from "./probe-door.ts";
 import { signInInUse, sessionPerson } from "./signin.ts";
 import { testIdentityOn, fromThisMachine } from "./test-opening.ts";
 import { bindInvitation } from "./invitations.ts";
+import { goByOwnName } from "../usecases/team/own-name.ts";
+import { messageOf } from "../../connectors/errors.ts";
 import { forwarded } from "../test-hooks/hooks.ts";
 
 /** What reading the caller needs of a request: a gate asks before any route, so with no database. */
@@ -80,7 +82,11 @@ export async function resolveCaller(ctx: CallerCtx): Promise<Caller> {
     // housekeeping: it binds only the caller's own invitation, which the caller's next request would bind anyway; a page of
     // another site gains nothing from it (no outside call, no cost, no other person's data).
     if (ctx.db && p.email && !bound.has(p.id)) {
-      await bindInvitation(ctx.db, { accountId: p.id, email: p.email });
+      const joined = await bindInvitation(ctx.db, { accountId: p.id, email: p.email });
+      if (joined)
+        await goByOwnName(ctx.db, joined, { name: p.name, email: p.email }).catch(e =>
+          console.error(`[app:identity] an invited person keeps the name of the invitation: ${messageOf(e)}`)
+        );
       bound.add(p.id);
     }
     // administrator: the sign-in connector's own word about this session's account (the first account of an installation),

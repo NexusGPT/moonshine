@@ -140,7 +140,7 @@ function model() {
     if (ask === "remove")
       return {
         title: `Remove ${m.name} from ${APPBRAND.name}?`,
-        text: `${m.name} is signed out at once and cannot sign in again. Their records stay, with their name on them. You can invite them again later.`,
+        text: `${m.name} is signed out at once and cannot sign in again. Their records stay, with their name on them, and their conversations come to the Inbox of the team leads. You can invite them again later.`,
         does: `Remove ${m.name}`
       };
     if (ask === "reset")

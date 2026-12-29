@@ -289,6 +289,30 @@ describe("the job registry", () => {
     assert.equal(sends.length, 1, "a step recorded is never sent again");
   });
 
+  it("a server that stops waits for the answer of the send it is at", async () => {
+    let asked = () => {};
+    const sending = new Promise<void>(ok => {
+      asked = ok;
+    });
+    const slow = {
+      ...messaging,
+      connector: {
+        ...messaging.connector,
+        send: async input => {
+          asked();
+          await new Promise(ok => setTimeout(ok, 30));
+          return messaging.connector.send(input);
+        }
+      }
+    };
+    await startSchedule({ ...deps(), connectors: { ...connectors(), messaging: slow }, now: () => SEQ_NOW });
+    void timer.connector.tick("sequences");
+    await sending;
+    await stopSchedule();
+    const { runs } = (await getDoc(db, "x.sequences")).value;
+    assert.equal(runs.s1["roster-1"].steps[1].dry, true, "its answer is written before the server ends");
+  });
+
   it("outside the send window nothing goes", async () => {
     const run = createRunner({ ...deps(), now: () => new Date("2026-12-09T19:00:00Z") }); /* 20:00 in Brussels */
     const r = await run("sequences");

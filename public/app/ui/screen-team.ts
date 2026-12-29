@@ -508,7 +508,8 @@ function model() {
   const saved = (words: string, to: Partial<Ui> = {}) => {
     keep();
     set(to);
-    APP.toast(words);
+    /* said once it is: a refusal says its own words (store.ts), and what is not saved yet says that */
+    void AppStore.flush().then(() => AppStore.refused() || APP.toast(words));
   };
   /** The values the address asks for, once each time it names another state. */
   function follow(K: App, state: string) {

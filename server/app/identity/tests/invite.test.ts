@@ -21,6 +21,7 @@ import { readPersonByIdentity } from "../person-query.ts";
 import createLocal from "../../../../connectors/sign-in/local/index.ts";
 import { testScratchDb } from "../../../../journeys/lib/scratch-db.ts";
 import { portOf } from "../../../port-of.ts";
+import { getDoc, putDoc } from "../../schedule/tests/_scratch.ts";
 const pg = createRequire(import.meta.url)("pg");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATE = path.resolve(HERE, "../../migrations/run.ts");
@@ -136,6 +137,21 @@ test("the team lead invites an e-mail: it joins as a recruiter and lands in the 
     0,
     "the pending row was bound, not copied"
   );
+});
+
+test("somebody invited goes by the name they typed when they signed up, and the needs shared with them too; not by one a colleague has", async () => {
+  const names = async (email: string) =>
+      (await raw.query('select m.name from member m join "user" u on u.id = m.identity where u.email = $1', [email]))
+        .rows[0]?.name,
+    join = async (email: string, guess: string, typed: string) => {
+      const up = await signUp(email, typed, (await invite(email, guess)).body.once?.code);
+      await call("GET", "/api/screens/team", { cookie: sessionPair(up.setCookie) });
+      return names(email);
+    };
+  await putDoc(db, "x.needs", { v: 1, d: [{ need: "Planner", own: [{ n: "N Valder", i: "NV", ind: [] }] }] });
+  assert.equal(await join("n.valder@example.com", "N Valder", "Nora Valder"), "Nora Valder");
+  assert.deepEqual((await getDoc(db, "x.needs"))?.value.d[0].own, [{ n: "Nora Valder", i: "NV", ind: [] }]);
+  assert.equal(await join("n.valder2@example.com", "N Valder2", "Nora Valder"), "N Valder2", "taken: the guess stands");
 });
 
 test("an e-mail nobody invited is refused", async () => {

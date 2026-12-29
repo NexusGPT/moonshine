@@ -49,6 +49,7 @@ type Store = {
   get(k: string, d: Partial<Doc>): Doc;
   save(k: string): void;
   flush(): Promise<void>;
+  refused(): string;
   clearOutbox(): void;
   storedItem(k: string, item: object): boolean;
   keepById(base: Item[], mine: Item[], theirs: Item[], idOf: (x: Item) => string): { merged: Item[] };
@@ -84,7 +85,8 @@ function server() {
       S.rows[key] = { value: jsonb(JSON.parse(JSON.stringify(value))), at: "t" + ++S.tick };
     },
     apply(key, b) {
-      if (S.refuse[key]) return [S.refuse[key], { error: { code: "refused" } }];
+      if (S.refuse[key])
+        return [S.refuse[key], { error: { code: "refused", message: "Only a team lead changes this" } }];
       const cur = S.rows[key];
       if ("base" in b && (cur ? cur.at : null) !== b.base)
         return [409, { error: { code: "conflict" }, current: cur || { value: null, at: null } }];
@@ -112,7 +114,8 @@ const settle = async () => {
 /* page(S, ls, opts): store.ts started in a new context; opts.me the signed-in person, opts.now the clock, opts.search the address */
 function page(S: Server, ls, opts: Opts = {}) {
   const listeners: Record<string, ((e: object) => void)[]> = {},
-    clock = opts.clock || { now: Date.now() };
+    clock = opts.clock || { now: Date.now() },
+    delays: number[] = [];
   class PageDate extends Date {
     static now() {
       return clock.now;
@@ -128,7 +131,11 @@ function page(S: Server, ls, opts: Opts = {}) {
     Date: PageDate,
     location: { search: opts.search || "", reload() {}, replace() {} },
     document: { body: null, addEventListener() {}, getElementById: () => null, querySelector: () => null },
-    setTimeout: (f, ms) => (ms === 0 ? setImmediate(f) : 0),
+    setTimeout: (f, ms) => {
+      if (ms === 0) return setImmediate(f);
+      delays.push(ms);
+      return 0;
+    },
     clearTimeout() {},
     addEventListener: (t, f) => (listeners[t] = listeners[t] || []).push(f),
     XMLHttpRequest: class {
@@ -171,6 +178,7 @@ function page(S: Server, ls, opts: Opts = {}) {
   return {
     A,
     ctx,
+    delays,
     clock,
     fire: t => (listeners[t] || []).forEach(f => f({})),
     leave: () => (listeners.pagehide || []).forEach(f => f({})),
@@ -308,6 +316,43 @@ test("1: an entry the server refuses for good leaves (400, 403, 413, 426)", asyn
     await settle();
     assert.deepEqual(box(ls2), {}, "refused " + status + " at pagehide");
   }
+});
+
+test("a save refused for good is told in the server's words and never sent again; the other documents still go", async () => {
+  const S = server(),
+    p = page(S, storage());
+  S.refuse[KEY] = 403;
+  p.A.get(KEY, { items: [] });
+  p.A.save(KEY);
+  await p.A.flush();
+  assert.equal(p.A.refused(), "Not saved: Only a team lead changes this.");
+  assert.deepEqual([S.puts.length, p.delays.includes(5000)], [1, false]);
+  p.A.get("ui.other", { items: [] });
+  p.A.save("ui.other");
+  await p.A.flush();
+  assert.deepEqual(
+    S.puts.map(x => x.key),
+    [KEY, "ui.other"]
+  );
+});
+
+test("nobody is signed in any more: no try every 5 s, and what waits is in the outbox for the next sign-in", async () => {
+  const S = server(),
+    ls = storage(),
+    p = page(S, ls);
+  S.refuse[KEY] = 401;
+  p.A.get(KEY, { items: [] }).items.push({ id: "a1", name: "Ada Lovelace" });
+  p.A.save(KEY);
+  p.A.flush();
+  await settle();
+  assert.deepEqual([S.puts.length, p.delays.includes(5000)], [1, false]);
+  p.leave();
+  await settle();
+  delete S.refuse[KEY];
+  const q = page(S, ls);
+  assert.deepEqual(plainOf(q.A.get(KEY, { items: [] })), doc("Ada Lovelace"));
+  await q.A.flush();
+  assert.deepEqual(plainOf(S.rows[KEY].value.d), doc("Ada Lovelace"));
 });
 
 test("1: an entry older than 15 minutes is not shown and leaves, any person's", async () => {

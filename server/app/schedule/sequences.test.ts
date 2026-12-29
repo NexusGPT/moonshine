@@ -195,18 +195,6 @@ test("with real sending on, a person whose step 1 went as a dry run only gets st
   assert.equal(runOf(db).steps[1], undefined);
 });
 
-test("a step claimed whose answer was never written is never sent again: it may have gone", async () => {
-  const db = world({}, {}, [YSOLDE], {
-    "roster-1": { steps: { 0: { ch: "out", at: "12:03", on: "2026-12-01T11:03:00.000Z", by: "timer" } } }
-  });
-  for (const live of [false, true]) {
-    const m = messaging(SENT, undefined, live);
-    await run(db, m);
-    assert.equal(m.sends.length, 0);
-    assert.equal(runOf(db).held, "step 1 may have gone: its answer was not written");
-  }
-});
-
 test("Weekdays only: nothing on Saturday; the Monday after, step 1 goes", async () => {
   const db = world(),
     m = messaging();
@@ -306,7 +294,7 @@ test("the settings' hours: outside them nothing goes; inside them the step goes,
 test("a sequence with no owner, or an owner who is not a member, waits", async () => {
   for (const [owner, why] of [
     [null, "edit and save this sequence to send it from your own account"],
-    ["user-gone", "its owner is not a member of the team"]
+    ["user-gone", "its owner has left the team: pause it and start it again, and it goes from your own account"]
   ]) {
     const db = world({ owner }),
       m = messaging();
@@ -1334,7 +1322,12 @@ test("a campaign stays on the account it was started from: another owner, the ow
       { "user-1": { ...MEMBERS["user-1"], accounts: [LINE("LinkedIn", "acc-li-9")] } },
       "Ines's LinkedIn is signed in as another account than the one its campaign started from, and a campaign keeps its account: start a new sequence"
     ],
-    [{}, MEMBERS, "the owner's own LinkedIn account is not connected"]
+    [{}, MEMBERS, "the owner's own LinkedIn account is not connected"],
+    ...[{}, { owner: "user-2" }].map((by): (typeof cases)[number] => [
+      by,
+      OTHER,
+      "Ines has left the team, and this campaign can only send from their LinkedIn: duplicate the sequence, and add the people it has not written to"
+    ])
   ];
   for (const [seq, members, why] of cases) {
     const db = world(

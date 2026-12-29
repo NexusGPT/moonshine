@@ -84,6 +84,10 @@ export const inboxItemSchema = z.discriminatedUnion("kind", [
       status: z.enum(THREAD_STATUSES),
       owner: inboxTakerSchema.nullable(),
       ownedByMe: z.boolean(),
+      /** Its owner has left the team: a team lead reads it, and hands it to somebody. */
+      ownerLeft: z.boolean(),
+      /** The member whose account it is on has left the team: nobody can answer in it. */
+      accountLeft: z.boolean(),
       connectionId: idSchema,
       product: z.enum(PRODUCTS).nullable(),
       lastMessage: lastMessageSchema.nullable(),

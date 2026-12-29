@@ -2,6 +2,7 @@
    with one json column `data`; keys inside are the wire (camelCase) names of the payload schema.
    Its parameters: $1 the caller's member id, $2 silenceCount. */
 import { MESSAGE_STATE } from "./reply-message.ts";
+import { REMOVED_KIND } from "../../identity/invitations.ts";
 
 /** A timestamptz as ISO UTC with Z (the contract's moment). */
 export const iso = (expr: string) => `to_char((${expr}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -12,13 +13,24 @@ export const personJson = (
 ) => `json_build_object('id', ${p}.id, 'firstName', ${p}.first_name, 'lastName', ${p}.last_name,
   'name', btrim(${p}.first_name || ' ' || ${p}.last_name), 'headline', ${p}.headline, 'city', ${p}.location ->> 'city', 'sample', ${p}.sample)`;
 
-/** Threads the caller may read (signed choice 10): owned by them, or on one of their own accounts.
-    Columns: thread, account, last incoming time, unanswered count, last message, contact state. */
+/** Whether a member of this id has left the team. */
+const leftSql = (id: string) =>
+  `exists (select 1 from member gone where gone.id = ${id} and gone.identity_kind = '${REMOVED_KIND}')`;
+const inForce = (id: string, field: "role" | "team_id") => `(select ms.${field} from membership ms
+  where ms.member_id = ${id} and ms.effective_from <= current_date order by ms.effective_from desc, ms.id desc limit 1)`;
+/** Whether the member `me` may read, hand on and close the conversation of thread alias `t` on account alias `c`: it is theirs, it is on
+    their account, or they lead the team of the member who held it and has left. */
+export const theirsSql = (me: string, holder = "coalesce(t.owner_member_id, c.member_id)") =>
+  `coalesce(t.owner_member_id = ${me} or c.member_id = ${me} or (${leftSql(holder)}
+    and ${inForce(me, "role")} = 'partner' and ${inForce(me, "team_id")} = ${inForce(holder, "team_id")}), false)`;
+
+/** Threads the caller may read (theirsSql). Columns: thread, account, last incoming time, unanswered count, last message, contact state. */
 export const VISIBLE_THREADS = `
   vt as (
-    select t.*, c.member_id as account_member_id, c.product, c.state as connection_state
+    select t.*, c.member_id as account_member_id, c.product, c.state as connection_state,
+           ${leftSql("t.owner_member_id")} as owner_left, ${leftSql("c.member_id")} as account_left
       from thread t join connection c on c.id = t.connection_id
-     where t.owner_member_id = $1 or c.member_id = $1),
+     where ${theirsSql("$1")}),
   tstat as (
     select vt.id,
            max(m.at) filter (where m.direction = 'in') as last_in_at,

@@ -120,7 +120,7 @@ function received(K: App, it: ServerThread, me: Who): Thread | null {
   const lm = it.lastMessage,
     ms = lm ? Date.parse(lm.at) : Number.NaN,
     theirs = lm?.direction === "in",
-    own = it.ownedByMe ? me : (it.owner?.memberId ?? null),
+    own = it.ownedByMe ? me : it.ownerLeft ? null : (it.owner?.memberId ?? null),
     since = (Array.isArray(it.sent) ? it.sent : []).map(x => ({
       by: me,
       at: hhmm(Date.parse(x.at)),
@@ -152,6 +152,8 @@ function received(K: App, it: ServerThread, me: Who): Thread | null {
     srv: true,
     who: String(it.person.id),
     mine: !!it.mine,
+    ...(it.ownerLeft ? { left: it.owner?.name || "somebody" } : {}),
+    shut: !!it.accountLeft,
     need: null,
     own,
     wait,

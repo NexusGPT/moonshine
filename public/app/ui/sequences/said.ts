@@ -99,33 +99,55 @@ export const figuresOfSteps = (s: Seq, runs: { [personId: string]: Run }) => {
       : { sent: c.sent, after: c.replied, word: "replied" }
   );
 };
+/** why a running sequence writes to nobody although nothing stops it: the rules hold each person who still has a step to get ("" when one
+    may be written to, or only waits for an answer of the messaging service) */
+const heldAll = (steps: number, runs: (Run | undefined)[]) => {
+  const left = runs.filter(r => !r?.stopped && Object.values(r?.steps ?? {}).filter(x => x.on).length < steps);
+  const count = new Map<string, number>();
+  for (const r of left) {
+    const why = r?.wait ? "" : r?.held?.trim();
+    if (!why) return "";
+    count.set(why, (count.get(why) ?? 0) + 1);
+  }
+  const whys = [...count].sort((a, b) => b[1] - a[1]);
+  if (whys.length < 2) return whys.length ? `everybody left in it is held: ${whys[0][0]}` : "";
+  return `everybody left in it is held: ${whys.map(([why, n]) => `${why} (${n})`).join("; ")}`;
+};
 /** the lines that depend on the connection: whether it runs campaigns, and whether it sends dry runs; `now` gives the saved runs */
 export function linesOf(
   campaigns: () => boolean,
   times: ReturnType<typeof sendingTimes>,
   now: () => Runs,
+  inIt: (id: string) => string[],
   needState: (s: Pick<Seq, "need">) => string | undefined
 ) {
   const { dryNote, dryRuns, goesAt } = times;
   /** why a running sequence does not send, or why one paused or archived may still be sending, from its campaign's own record (runs[<id>]["@campaign"], the server's,
    *  server/app/schedule/sequence-campaigns.ts), else ""; such a sequence never shows as Running */
-  const waitsFor = (s: Pick<Seq, "id" | "state" | "need">, runs = now()) => {
+  const waitsFor = (s: Pick<Seq, "id" | "state" | "need" | "steps">, runs = now()) => {
     /* the sequences job sends nothing for such a need (server/app/schedule/sequences.ts needOf) */
     const need = needState(s);
     if (s.state === "active" && (need === "paused" || need === "filled")) return `its need is ${need}`;
     const c = campaigns() ? runs[s.id]?.["@campaign"] : null;
-    if (!c) return "";
+    const held =
+      s.state === "active"
+        ? heldAll(
+            s.steps.length,
+            inIt(s.id).map(id => runs[s.id]?.[id])
+          )
+        : "";
+    if (!c) return held;
     /* paused here, but the service did not take the pause yet */
     if (s.state !== "active") return (c.status === "active" && c.held?.trim()) || "";
     if (c.held?.trim()) return c.held.trim();
     return (
       { paused: "its campaign is paused", stopped: "its campaign was stopped: start a new sequence" }[c.status ?? ""] ??
-      ""
+      held
     );
   };
   /** a sequence as its next steps are planned: one that waits, or has no messaging to go by, plans nothing, as a paused one */
   const planOf = (s: Seq): Seq => (notReady("messaging") || waitsFor(s) ? { ...s, state: "paused" } : s);
-  const stateOf = (s: Pick<Seq, "id" | "state" | "need">, runs?: Runs): Said & { why?: string } => {
+  const stateOf = (s: Pick<Seq, "id" | "state" | "need" | "steps">, runs?: Runs): Said & { why?: string } => {
     const why = waitsFor(s, runs);
     if (why && s.state !== "active")
       return { st: "Not stopped yet", tone: "warn", ic: "hourglass", why: `Not stopped yet: ${why}` };

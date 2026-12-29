@@ -180,3 +180,26 @@ export function afterOthers(base: StoreDoc, mine: StoreDoc, theirs: StoreDoc): S
   sampleOut(base, mine, theirs);
   return mine;
 }
+/** Puts src into dst without changing dst's identity (screens hold references to the documents and their records). */
+export function place(dst: StoreDoc, src: StoreDoc): StoreDoc {
+  if (Array.isArray(dst) && Array.isArray(src)) {
+    const rec = records(dst, src),
+      moved = rec ? new Map(dst.map(e => [idOf(e), e])) : placed(src, dst, "gone");
+    const out = src.map((e, i) => {
+      const o = moved ? moved.get(rec ? idOf(e) : `${i}`) : dst[i];
+      return isObj(o) && isObj(e) && Array.isArray(o) === Array.isArray(e) ? place(o, e) : e;
+    });
+    dst.length = 0;
+    for (const e of out) dst.push(e);
+    return dst;
+  }
+  if (isObj(dst) && isObj(src) && !Array.isArray(dst) && !Array.isArray(src)) {
+    for (const k of readFrom(dst, src))
+      dst[k] =
+        isObj(dst[k]) && isObj(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k])
+          ? place(dst[k], src[k])
+          : src[k];
+    return dst;
+  }
+  return src;
+}

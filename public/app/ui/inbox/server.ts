@@ -59,7 +59,7 @@ export async function postHand(items: ServerThread[], threadId: string, to: stri
     return "Not handed over: the server could not be reached. Try again.";
   }
   const it = items.find(x => x.threadId === threadId);
-  if (it) Object.assign(it, { ownedByMe: mine, owner: { memberId: to } });
+  if (it) Object.assign(it, { ownedByMe: mine, owner: { memberId: to }, ownerLeft: false });
   return null;
 }
 

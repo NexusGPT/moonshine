@@ -15,6 +15,7 @@ import { addressOf } from "../person/address.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01INBOX } from "../screen-inbox.ts";
 import { SEQ } from "../screen-sequences.ts";
+import { toSettle } from "./records.ts";
 import { recordSaid, recordsLine } from "./said.ts";
 import type { Seq, Where } from "./types.ts";
 import { Channel, Line, Pill, Rich } from "./parts.tsx";
@@ -57,7 +58,8 @@ const Dots = ({ s, w }: { s: Seq; w: Where }) => (
 export function PersonPanel({ K, s, p }: Of & { p: Person }) {
   const w = SEQ.where(K, s, p),
     run = SEQ.runOf(K, s, p),
-    over = SEQ.stopped(w);
+    over = SEQ.stopped(w),
+    open = toSettle(run);
   return (
     <Side
       label={p.short}
@@ -114,6 +116,26 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
           })}
         />
       </section>
+      {open ? (
+        <section>
+          <Title>{open.failed ? `Step ${open.i + 1} did not go` : `Did step ${open.i + 1} go?`}</Title>
+          <p>
+            {open.failed
+              ? "It is not sent again by itself. Try again once the reason above is out of the way."
+              : `The messaging service gave no answer, so it is not sent again by itself. Look among the messages sent from ${SEQ.account(SEQ.CH[s.steps[open.i].ch].from).name}.`}
+          </p>
+          <div className="ms-bar">
+            {open.failed ? null : (
+              <Button variant="secondary" label="It went" onClick={() => SEQ.settle(K, p, "went")} />
+            )}
+            <Button
+              variant="secondary"
+              label={open.failed ? "Try again" : "Send it again"}
+              onClick={() => SEQ.settle(K, p, "again")}
+            />
+          </div>
+        </section>
+      ) : null}
       {w.next && w.day ? (
         <section>
           <Title>What goes next</Title>

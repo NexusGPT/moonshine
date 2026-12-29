@@ -55,6 +55,10 @@ export type Thread = {
   who?: string;
   /** on an account of the reader */
   mine?: boolean;
+  /** who held it and has left the team: nobody holds it now */
+  left?: string;
+  /** on the account of somebody who has left the team: nobody can answer in it */
+  shut?: boolean;
   /** started here, nothing written yet */
   fresh?: boolean;
   lang?: string;
@@ -101,7 +105,9 @@ export type ServerThread = {
   meaning?: string | null;
   product?: string;
   ownedByMe?: boolean;
-  owner?: { memberId: string } | null;
+  owner?: { memberId: string; name?: string } | null;
+  ownerLeft?: boolean;
+  accountLeft?: boolean;
 };
 export type Reply = { t: string; ch: string; day: string; note: string; on?: string; by?: Who };
 export type Entry = {

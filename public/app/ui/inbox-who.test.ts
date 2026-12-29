@@ -370,6 +370,17 @@ test("a conversation handed to a colleague is theirs on the server, and only its
     owner: { memberId: "m-jodie", name: "Jodie Varn", at: null }
   });
   assert.equal(again.desk.held(again.k, again.t()), "Held by Jodie Varn", "after a reload too");
+  const left = await load("m-ilse", {
+    ownedByMe: false,
+    connectionId: "acc-orrin",
+    owner: { memberId: "m-orrin", name: "Orrin Dask", at: null },
+    ownerLeft: true,
+    accountLeft: true
+  });
+  assert.equal(left.desk.held(left.k, left.t()), "Held by Orrin Dask, who left");
+  assert.deepEqual([left.desk.turnOf(left.t()), left.desk.locked(left.t()), left.t().shut], ["me", true, true]);
+  await left.desk.handOver(left.k, left.t(), "m-jodie");
+  assert.equal(left.desk.held(left.k, left.t()), "Held by Jodie Varn", "somebody holds it again");
   const at = "2026-01-02T09:00:00Z",
     lastMessage = { text: "Thursday? (invented)", at, direction: "out", author: { memberId: "m-ilse" } },
     wrote = async (memberId: string, item: object) =>
