@@ -1,5 +1,6 @@
 /* What the Inbox asks the app's server: the signed-in member's conversations, and a real answer. */
 import { readRefusals } from "../do-not-write.ts";
+import { tab } from "./tab.ts";
 import type { ServerMessage, ServerThread } from "./types.ts";
 
 type Read = {
@@ -65,20 +66,49 @@ export async function postHand(items: ServerThread[], threadId: string, to: stri
 
 const MAY_HAVE_GONE =
   "This may have been sent: no answer came back. Send the same text again, and it still goes only once.";
+/* the send of each conversation whose answer did not come back: the same words within a day carry the same key again, after a reload
+   too. The server holds a key of its own (reply-message.ts ASKED) only until it knows that the send went, which this page may not hear */
+type Asked = { v: string; key: string; at: number };
+const DAY = 24 * 60 * 60 * 1000;
+let asks: { [threadId: string]: Asked | undefined } | null = null;
+const asked = () => {
+  if (!asks)
+    try {
+      asks = JSON.parse(tab.get("asked") || "{}");
+    } catch {
+      /* not ours: nothing was asked */
+    }
+  asks ??= {};
+  return asks;
+};
+const keep = (threadId: string, a: Asked | undefined) => {
+  asked()[threadId] = a;
+  tab.put("asked", JSON.stringify(asked()));
+};
 /** posts a real answer. "dry": the server kept it as a dry run (real sending turned off meanwhile). A refusal comes back in the server's words */
 export async function postReply(threadId: string, v: string): Promise<{ went: "live" | "dry" } | { refused: string }> {
-  /* the server keeps the key of a send whose answer was lost, and goes by that one when the same text is asked again */
-  const key = `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const was = asked()[threadId],
+    now = Date.now(),
+    a =
+      was?.v === v && now - was.at < DAY
+        ? was
+        : { v, at: now, key: `rp-${now.toString(36)}-${Math.random().toString(36).slice(2, 12)}` };
+  keep(threadId, a);
   try {
     const r = await fetch("/api/actions/reply-message", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ threadId, text: v, key })
+        body: JSON.stringify({ threadId, text: v, key: a.key })
       }),
       j: { ok?: boolean; error?: { message?: string }; changes?: ({ after?: string } | null)[] } | null = await r
         .json()
         .catch(() => null);
-    if (!r.ok || j?.ok !== true) return { refused: (r.status !== 500 && j?.error?.message) || MAY_HAVE_GONE };
+    if (!r.ok || j?.ok !== true) {
+      /* refused, so nothing went; the key of an earlier press that may have gone stays */
+      if (a !== was && r.status >= 400 && r.status < 500) keep(threadId, undefined);
+      return { refused: (r.status !== 500 && j?.error?.message) || MAY_HAVE_GONE };
+    }
+    keep(threadId, undefined);
     return { went: j.changes?.some(c => c?.after === "live") ? "live" : "dry" };
   } catch {
     return { refused: MAY_HAVE_GONE };

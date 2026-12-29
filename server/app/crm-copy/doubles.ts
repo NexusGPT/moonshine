@@ -29,6 +29,7 @@ import {
   ensureState,
   stateIsMade
 } from "./schema.ts"; /* app_state: made at the server's start, once per database object */
+import { employerKey } from "../../../src/at-client.ts";
 import { positionsOf } from "../../../src/contracts/crm-connector.ts";
 import { z } from "zod";
 import { Invalid, namesOf, parseWith } from "./read/common.ts";
@@ -82,23 +83,6 @@ const PREFIX = "@server/crm-doubles.";
 const HEAD = PREFIX.length + 2 + 24; /* the key up to the end of the hash: `<PREFIX><type>.<24 hex>` */
 export const MAX_PEOPLE = 200;
 const MAX_CANDIDATES = 50; /* the copy's persons read per searched person for a name */
-const LEGAL_FORMS = new Set([
-  "sa",
-  "nv",
-  "bv",
-  "sas",
-  "sarl",
-  "srl",
-  "gmbh",
-  "ag",
-  "inc",
-  "llc",
-  "ltd",
-  "plc",
-  "corp",
-  "co",
-  "cv"
-]);
 const WHY = ["name", "employer"];
 
 /* ---- log: the route, a code and counts ---- */
@@ -245,15 +229,6 @@ const nameOf = (s: string | null) => {
   return w.length >= 2 ? w : null;
 };
 export const nameKey = (w: string[]) => [...w].sort().join(" ");
-/** An employer with no case, no accent, no dot and no legal form at its end, or null. */
-export function employerKey(s: string) {
-  const w = plain(s)
-    .replace(/\./g, "")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-  while (w.length > 1 && LEGAL_FORMS.has(w[w.length - 1])) w.pop();
-  return w.length ? w.join(" ") : null;
-}
 /** The past jobs of a person p: the full record's, else the list line's. */
 export const JOBS =
   "coalesce(nullif(p.raw_technical #> '{attributes,references}', '[]'), p.raw_list #> '{attributes,references}')";
