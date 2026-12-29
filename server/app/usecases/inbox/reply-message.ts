@@ -11,6 +11,8 @@
    that the pages know of them, as a sequence asks it, the opt-out last, right before the send. And someone
    nobody can tell apart: no CRM record, no LinkedIn handle and no address to ask it of.
    With real sending off the connector answers a dry run: nothing is written, and the screen keeps its own dry-run line.
+   The send's key is kept before the service is asked (ASKED), until its answer is known: the same words asked again after an answer
+   that was lost (a time limit, a stop of the server, a reload of the page) carry the same key, and the service sends them once.
    Sent: the message is written to the conversation (out, live, the service's id), keyed by account and the service's id, so
    the same key asked again (the service answers the same send) writes it once. After the write: `message.sent` to the caller.
    A connector's error is said in this file's words (SAY_REPLY); a refusal keeps the connector's own reason, which says what to do. */
@@ -34,6 +36,7 @@ export type Conversation = {
   channel: string;
   personId: string;
 };
+import { createHash } from "node:crypto";
 import { InboxError } from "./receive-message.ts";
 import { faultOf } from "../../db/database.ts";
 import { messageIdFor } from "./ids.ts";
@@ -60,6 +63,13 @@ const PUT = `insert into app_state (key, value, updated_by) values ($1, $2::json
 const THREAD_SQL = `select t.id, t.status, t.sample, t.connection_id, c.member_id, c.provider_account_id as account_id, s.value as kept,
     ${ruleSql("p", "$3")} as rule, p.profile_url, t.channel, t.person_id
   from thread t join connection c on c.id = t.connection_id join person p on p.id = t.person_id left join app_state s on s.key = $2 where t.id = $1`;
+/** The app_state row of an answer the service was asked to send, until what became of it is known: ASKED + the conversation's id, with
+    the key it was asked with and what its words hash to. The same words within a day are the same send. */
+export const ASKED = "@server/message-asked.";
+const ASKED_SQL = `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, 'inbox')
+  on conflict (key) do update set updated_at = now(), value = case when app_state.value ->> 'words' = excluded.value ->> 'words'
+    and app_state.updated_at > now() - interval '1 day' then app_state.value else excluded.value end
+  returning value ->> 'key' as key`;
 const LOG = "[app:inbox]";
 
 export const SAY_REPLY = {
@@ -75,11 +85,13 @@ export const SAY_REPLY = {
     "Not sent: this conversation is not linked to its LinkedIn thread yet. Answer it on LinkedIn, or here after their next reply.",
   notConnected: "Not sent: your LinkedIn account is not connected. Sign in again on Connections.",
   tooMany: "Not sent: too many messages at once. Try again in a few minutes.",
-  unavailable: "Not sent: the messaging service did not answer. Try again in a few minutes.",
+  unavailable: "This may have been sent: no answer came back. Send the same text again, and it still goes only once.",
   gone: "Not sent: this conversation is no longer on your LinkedIn account.",
   outsideContract: "Not sent: the messaging connector answered outside its contract."
 };
 /* no words: the connector's own */
+/* the codes after which the message may still go: the send's key is kept */
+const MAY_GO = ["unavailable", "rate-limited", "busy"];
 const ERROR_OF: { [code: string]: [import("../../router.ts").ErrorCode, string | null] | undefined } = {
   "not-connected": ["refused", SAY_REPLY.notConnected],
   refused: ["refused", null],
@@ -179,27 +191,42 @@ export async function replyMessage(
     if (no) throw new InboxError("refused", `Not sent: ${no}.`, "threadId");
   }
 
+  const asked: Rows<{ key: string }> = await db.query(ASKED_SQL, [
+    ASKED + threadId,
+    JSON.stringify({ key, words: createHash("sha256").update(text).digest("hex") })
+  ]);
+  const known = () => db.query("delete from app_state where key = $1", [ASKED + threadId]);
   let answer;
   try {
-    answer = await connector.reply({ account: t.accountId, threadId: kept.threadId, text, key });
+    answer = await connector.reply({ account: t.accountId, threadId: kept.threadId, text, key: asked.rows[0].key });
   } catch (err) {
     const fault = faultOf(err);
     const w = fault.name === "ConnectorError" ? ERROR_OF[String(fault.code)] : null;
     if (!w) throw err;
+    if (!MAY_GO.includes(String(fault.code))) await known();
     console.error(`${LOG} reply-message ${threadId}: the messaging connector answered ${fault.code}`);
     const own = err instanceof Error ? err.message : "";
     throw new InboxError(w[0], w[1] ?? `${own.startsWith("Not sent: ") ? "" : "Not sent: "}${own}.`, null);
   }
   const got = messaging.functions.reply.output.safeParse(answer);
   if (!got.success) throw new InboxError("internal", SAY_REPLY.outsideContract, null);
-  if (got.data.state === "dry-run") return { changes: [], sendMode: "dry run" };
+  if (got.data.state === "dry-run") {
+    await known();
+    return { changes: [], sendMode: "dry run" };
+  }
 
   const messageId = messageIdFor(t.connectionId, got.data.id);
-  const ins = await db.query(
-    `insert into message (id, connection_id, thread_id, text, at, sample, direction, send_mode, provider_message_id)
-     values ($1, $2, $3, $4, $5, false, 'out', 'live', $6) on conflict do nothing returning id`,
-    [messageId, t.connectionId, threadId, text, now.toISOString(), got.data.id]
-  );
+  const ins = await db
+    .query(
+      `insert into message (id, connection_id, thread_id, text, at, sample, direction, send_mode, provider_message_id)
+       values ($1, $2, $3, $4, $5, false, 'out', 'live', $6) on conflict do nothing returning id`,
+      [messageId, t.connectionId, threadId, text, now.toISOString(), got.data.id]
+    )
+    .catch(err => {
+      console.error(`${LOG} reply-message ${threadId}: it went, and could not be written here (${faultOf(err).code})`);
+      throw new InboxError("unavailable", SAY_REPLY.unavailable, null);
+    });
+  await known();
   if (ins.rows.length) publish(memberId, { event: "message.sent", payload: { threadId, messageId, sendMode: "live" } });
   return {
     changes: [{ record: "message", id: messageId, field: "sendMode", before: null, after: "live" }],

@@ -115,6 +115,8 @@ export function createDatabase({
       // An idle client that dies (a restart of the database, a dropped TLS link) emits
       // 'error' on the pool; unhandled, that event kills the process.
       made.on("error", e => console.error(`[db] idle connection lost: ${e.code ?? ""} ${e.message}`));
+      // One that dies while a transaction holds it emits its own, which the pool does not hear: its next statement fails, and is answered.
+      made.on("connect", c => c.on("error", e => console.error(`[db] connection lost: ${e.message}`)));
       pool = made;
     }
     return pool;

@@ -566,20 +566,21 @@ test("conversations that could not be read are said as such, and asked again on 
   assert.deepEqual(names(list.threads(used)), ["Wendel Tarrow"]);
 });
 
-test("a real answer pressed again after a refusal carries the same key; another text carries another", async () => {
-  const keys: string[] = [];
-  mock.method(globalThis, "fetch", async (_: string, o: { body: string }) => {
-    keys.push(JSON.parse(o.body).key);
-    return keys.length === 1
-      ? Response.json({ error: { message: "Paused." } }, { status: 409 })
-      : Response.json({ ok: true, changes: [{ after: "live" }] });
-  });
-  assert.deepEqual(await postReply("t", "Hello"), { refused: "Paused." });
-  assert.deepEqual(await postReply("t", "Hello"), { went: "live" });
-  await postReply("t", "Hello");
+test("a real answer refused is said in the server's words; with no answer from the server, that it may have been sent", async () => {
+  const answers = [
+    async () => Response.json({ error: { message: "Paused." } }, { status: 409 }),
+    async () => Response.json({ error: { message: "internal error" } }, { status: 500 }),
+    async () => Promise.reject(new TypeError("fetch failed")),
+    async () => Response.json({ ok: true, changes: [{ after: "live" }] })
+  ];
+  mock.method(globalThis, "fetch", () => answers.shift()?.());
+  const said: object[] = [];
+  for (let i = 0; i < 4; i++) said.push(await postReply("t", "Hello"));
   mock.restoreAll();
-  assert.equal(keys[0], keys[1]);
-  assert.notEqual(keys[1], keys[2], "a text that went is a new send when it is written again");
+  const mayHaveGone = {
+    refused: "This may have been sent: no answer came back. Send the same text again, and it still goes only once."
+  };
+  assert.deepEqual(said, [{ refused: "Paused." }, mayHaveGone, mayHaveGone, { went: "live" }]);
 });
 
 test("what a reply means, as the messaging service read it, shows until it is answered; a word it adds later shows nothing", () => {

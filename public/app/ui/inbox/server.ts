@@ -63,13 +63,12 @@ export async function postHand(items: ServerThread[], threadId: string, to: stri
   return null;
 }
 
-/* one key per text: a press again after an answer that was lost asks the same send, and the server writes it once */
-const KEYS = new Map<string, { v: string; key: string }>();
+const MAY_HAVE_GONE =
+  "This may have been sent: no answer came back. Send the same text again, and it still goes only once.";
 /** posts a real answer. "dry": the server kept it as a dry run (real sending turned off meanwhile). A refusal comes back in the server's words */
 export async function postReply(threadId: string, v: string): Promise<{ went: "live" | "dry" } | { refused: string }> {
-  const was = KEYS.get(threadId),
-    key = was?.v === v ? was.key : `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-  KEYS.set(threadId, { v, key });
+  /* the server keeps the key of a send whose answer was lost, and goes by that one when the same text is asked again */
+  const key = `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
   try {
     const r = await fetch("/api/actions/reply-message", {
         method: "POST",
@@ -79,11 +78,9 @@ export async function postReply(threadId: string, v: string): Promise<{ went: "l
       j: { ok?: boolean; error?: { message?: string }; changes?: ({ after?: string } | null)[] } | null = await r
         .json()
         .catch(() => null);
-    if (!r.ok || j?.ok !== true)
-      return { refused: j?.error?.message || "Not sent: the server could not answer. Try again." };
-    KEYS.delete(threadId);
+    if (!r.ok || j?.ok !== true) return { refused: (r.status !== 500 && j?.error?.message) || MAY_HAVE_GONE };
     return { went: j.changes?.some(c => c?.after === "live") ? "live" : "dry" };
   } catch {
-    return { refused: "Not sent: the server could not be reached. Try again." };
+    return { refused: MAY_HAVE_GONE };
   }
 }

@@ -77,8 +77,8 @@ export function memoryDb({ "@members": members = {}, "@sectors": sectors = {}, .
         rows: [
           {
             crmdnc: String(key).includes("dnc") || db.dnc.has(key),
-            crmdncmail: String(params[4]).includes("dnc"),
-            saidno: db.saidNo.has(String(params[7]))
+            crmdncmail: String(params[3]).includes("dnc"),
+            saidno: db.saidNo.has(String(params[6]))
           }
         ]
       };

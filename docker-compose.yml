@@ -6,6 +6,7 @@
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
     env_file: .env # POSTGRES_PASSWORD
     environment:
       POSTGRES_USER: moonshine
@@ -20,6 +21,7 @@ services:
 
   app:
     build: .
+    restart: unless-stopped
     env_file: .env # BETTER_AUTH_SECRET, APP_KEYS_SECRET, DATABASE_URL (to the db service)
     environment:
       PORT: ${MOONSHINE_PORT:-4000}

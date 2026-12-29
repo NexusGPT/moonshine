@@ -5,6 +5,7 @@
    SAMPLE, without a sign-in: the accounts, the sends and the last activity of the kit's own members. */
 import type { App, Member, Need, Needs, Person } from "../../../src/screen-types.ts";
 import type { SeqApi } from "./screen-sequences.ts";
+import { clientOf, employersNow } from "../../../src/at-client.ts";
 export type Acc = [state: string, detail: string];
 export type Today = { [limit: string]: number };
 type Accounts = { network?: boolean; email?: boolean; week?: number[]; today?: Today };
@@ -443,13 +444,12 @@ function model() {
                 .map(n => n.client)
             )
           ];
-  const rx = (n: string) => new RegExp("\\b" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
   const hasClient = (x: { p: Person; i: number; c: string | undefined }): x is AtClient => !!x.c;
   const atClient = (K: App, list: string[]) =>
     K.P.map((p, i) => ({
       p,
       i,
-      c: list.find(n => rx(n).test(((p.positions || [])[0] || {}).company || p.current || ""))
+      c: clientOf(employersNow(p), list)
     })).filter(hasClient);
 
   /* ---------- what the screen shows now ---------- */

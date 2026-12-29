@@ -43,7 +43,7 @@ const YSOLDE = {
   firstName: "Ysolde",
   email: "ysolde.vantreck@example.test",
   linkedin: "https://www.linkedin.com/in/inv-ysolde-vantreck",
-  positions: [{ company: "Brivane", title: "Planner" }]
+  positions: [{ company: "Talmerei", title: "Planner" }]
 };
 const MEMBERS: { [userId: string]: MemberRow } = { "user-1": { id: "member-1", name: "Ines Vandaal", accounts: [] } };
 const LINE = (product, id) => ({

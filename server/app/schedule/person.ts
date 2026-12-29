@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { Queryable, Rows } from "../db/database.ts";
 import type { JobNeed, JobPerson } from "./stored-docs.ts";
+import { employersNow } from "../../../src/at-client.ts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROFILE_RE = /^https?:\/\/([\w-]+\.)?linkedin\.com\/in\/[^/?#\s]+/i;
@@ -20,10 +21,7 @@ export const ruleOf = (p: JobPerson, url: string | null, email: string | null) =
   crmId: crmIdOf(p),
   mails: everyMail(p),
   appId: str(String(p.id ?? "")) || null,
-  experience: (Array.isArray(p.positions) ? p.positions : []).map(x => ({
-    company: x?.company,
-    current: x?.to == null
-  }))
+  experience: employersNow(p).map(company => ({ company, current: true }))
 });
 /** Adds the addresses the CRM holds of its people. Someone it no longer lists gets none from it. */
 export async function addCrmMails(db: Queryable, people: Map<string, JobPerson>) {

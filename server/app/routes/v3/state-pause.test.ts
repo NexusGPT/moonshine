@@ -8,6 +8,8 @@ import { ConnectorError } from "../../../connectors/errors.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import { BOUND, campaignWorld, campOf, type World } from "../../schedule/tests/_campaign-world.ts";
 import { service } from "../../schedule/tests/_campaign-service.ts";
+import { removeMember } from "../../usecases/team/remove-member.ts";
+import { IDENTITY_KIND } from "../../db/index.ts";
 import { MIN_GEN, routes } from "./state.ts";
 
 const S = service();
@@ -98,6 +100,29 @@ test("a need paused on the page: the campaign of its running sequence is paused 
     if (state === "paused") await soon(() => status() === "paused");
     else await new Promise(ok => setTimeout(ok, 30));
     assert.deepEqual([status(), S.asked.length > asked], state === "paused" ? ["paused", true] : ["active", false]);
+  }
+});
+
+test("a member removed from the team: the campaign that sends in their name is paused at once, a colleague's is not", async () => {
+  for (const [account, then] of [
+    ["user-1", "paused"],
+    ["user-2", "active"]
+  ]) {
+    const db = world(),
+      /* the member's rows, as the use case reads them: a recruiter of the caller's team, no administrator */
+      row = { id: "member-1", teamId: "team-1", role: "member", keyValue: account, identityKind: IDENTITY_KIND };
+    const out = await removeMember(
+      Object.assign(Object.create(null), {
+        tx: { query: async () => ({ rows: [{ ...row, meAdmin: false, admins: 1 }], rowCount: 1 }) },
+        me: { team: { id: "team-1" } },
+        input: { memberId: "member-1" }
+      })
+    );
+    assert.equal(status(), "active", "nothing before the commit");
+    await out.afterCommit?.(db);
+    if (then === "paused") await soon(() => status() === then);
+    else await new Promise(ok => setTimeout(ok, 30));
+    assert.equal(status(), then, account);
   }
 });
 

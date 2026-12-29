@@ -6,6 +6,7 @@ export type Thrown = { name?: string; code?: string; message: string };
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { putDoc } from "../../../schedule/tests/_scratch.ts";
+import { ConnectorError } from "../../../../connectors/errors.ts";
 import { scratch, addMessage } from "./_harness.ts";
 import { inboxPayloadSchema } from "../../../../../src/contracts/screens/api-inbox.ts";
 import { readInbox } from "../read-inbox.ts";
@@ -212,6 +213,62 @@ describe("reply-message on a database: who may be answered", () => {
         ["out", "live", "Invented answer."]
       ]
     );
+  });
+
+  it("an answer whose send was not answered goes out once, whatever page asks it again; other words are another send", async () => {
+    const { thread } = await open("lost-answer-invented");
+    const at: { [key: string]: string } = {},
+      keys: string[] = [];
+    let lost = true;
+    /* the service: one message a key, and its first answer is lost on the way */
+    const m = {
+      reply: async ({ text, key }: { text: string; key: string }) => {
+        keys.push(key);
+        at[key] ??= text;
+        if (lost) throw new ConnectorError("unavailable", "no answer within 25000 ms");
+        return { id: `msg_${key}`, state: "sent" as const };
+      }
+    };
+    const press = (key: string, text = "Invented answer.", db = s.db) =>
+      replyMessage({ db, publish: () => {}, messaging: m }, { ...ask(thread), key, text });
+    await assert.rejects(press("page-one"), /may have been sent/);
+    lost = false;
+    /* the message could not be written after it went: the same again */
+    const noWrite = {
+      query: (sql: string, p?: unknown[]) =>
+        sql.startsWith("insert into message") ? Promise.reject(new Error("no database")) : s.db.query(sql, p)
+    };
+    await assert.rejects(press("page-two", undefined, noWrite), /may have been sent/);
+    await press("page-three");
+    assert.deepEqual(at, { "page-one": "Invented answer." }, "the person got it once");
+    const { rows } = await s.db.query("select text from message where thread_id = $1 and direction = 'out'", [thread]);
+    assert.equal(rows.length, 1);
+    await press("page-four");
+    assert.deepEqual(
+      keys,
+      ["page-one", "page-one", "page-one", "page-four"],
+      "once it is known to have gone, the same words are a new send"
+    );
+    lost = true;
+    await assert.rejects(press("page-five", "Invented: one more thing."), /may have been sent/);
+    await assert.rejects(press("page-six", "Invented: something else."), /may have been sent/);
+    assert.deepEqual(keys.slice(4), ["page-five", "page-six"]);
+  });
+
+  it("an answer the service refused is a new send when it is asked again", async () => {
+    const { thread } = await open("refused-once-invented");
+    const keys: string[] = [];
+    const m = {
+      reply: async ({ key }: { key: string }) => {
+        keys.push(key);
+        if (keys.length === 1) throw new ConnectorError("refused", "Not sent: the account is paused");
+        return { id: `msg_${key}`, state: "sent" as const };
+      }
+    };
+    const press = (key: string) => replyMessage({ db: s.db, publish: () => {}, messaging: m }, { ...ask(thread), key });
+    await assert.rejects(press("refused-one"), /paused/);
+    await press("refused-two");
+    assert.deepEqual(keys, ["refused-one", "refused-two"]);
   });
 
   it("an answer that failed at the service after it was taken: the conversation says so, until it goes", async () => {

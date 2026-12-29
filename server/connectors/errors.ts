@@ -24,6 +24,8 @@ export class ConnectorError extends Error {
   code: ErrorCode;
   /** the seconds the outside service asks to wait */
   declare retryAfter?: number;
+  /** true when the service was not asked to send anything yet: the same send may be made again */
+  declare notSent?: boolean;
   /** true when the service took a paid ask but its answer could not be read: the caller counts its price */
   declare accepted?: boolean;
   /** with refused: the permissions the service did not give, in its own names; without them the key itself is wrong */

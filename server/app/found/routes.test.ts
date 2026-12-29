@@ -21,7 +21,7 @@ const ROUTES = [...PS.routes, ...RUN.routes, ...SIM.routes];
 
 /* the fake state table, and the answers of the contact rules' statements (`rule` decides per profile address) */
 /** The five values of ALLOWED_SQL (similar.ts). */
-export type RuleParams = [string | null, string[], string, boolean, string | null];
+export type RuleParams = [string | null, string[], string, string | null];
 let rule: (params: RuleParams) => { [column: string]: boolean } = () => ({});
 function fakeDb() {
   const rows = new Map(),
@@ -32,7 +32,7 @@ function fakeDb() {
     query: async (sql, params = []) => {
       const s = sql.replace(/\s+/g, " ").trim();
       asked.push(s);
-      if (/^select value from app_state where key = \$1/.test(s))
+      if (/^select value(, updated_at::text as at)? from app_state where key = \$1/.test(s))
         return { rows: rows.has(params[0]) ? [{ value: JSON.parse(rows.get(params[0])) }] : [] };
       if (/^select key, value from app_state where left\(key, length\(\$1\)\) = \$1/.test(s))
         return {
@@ -43,8 +43,7 @@ function fakeDb() {
         return { rows: [] };
       }
       if (/^select to_regclass/.test(s)) return { rows: [{ crm: false, state: true }] };
-      if (/^select exists/.test(s))
-        return { rows: [{ ...rule([params[0], params[1], params[2], params[3], params[4]]) }] };
+      if (/^select exists/.test(s)) return { rows: [{ ...rule([params[0], params[1], params[2], params[3]]) }] };
       /* the claim of a paid read (people-run.ts CLAIM_SQL, UNCLAIM_SQL): one holder a key */
       if (/^insert into app_state \(key, value\) values/.test(s) && /do nothing returning 1/.test(s)) {
         if (rows.has(params[0])) return { rows: [] };
@@ -176,9 +175,10 @@ test("a similar run calls the connector's similar(); the contact rules of the te
   db.rows.set("x.team", JSON.stringify({ v: 1, d: { rules: { wait: 45 } } }));
   let asked: RuleParams | null = null;
   /* the client rule: ps-1 works at the invented Talmerei, a client of the app; the window of the last contact is the team's 45 days */
+  db.rows.set("x.needs", JSON.stringify({ v: 1, d: [{ uid: "need-1", need: "Planner", client: "Talmerei" }] }));
   rule = params => {
     asked = params;
-    return { ownclient: params[1].includes("talmerei") && params[3] === false };
+    return {};
   };
   const t0 = Date.now();
   const a = await call("POST", "/api/v3/similar/run", { need: "need-1", seeds: [{ id: "ps-2" }], max: 10 });

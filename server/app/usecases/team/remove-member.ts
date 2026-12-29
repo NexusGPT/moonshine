@@ -4,10 +4,11 @@
    member stay), so no session finds a person for it any more (identity/person-query.ts) and it has no membership in
    force. After the commit (afterCommit, routes/team/_action.ts) the sign-in connector's endAccount, which ends the account's
    sessions at once and deletes the account (its password): the person's sign-in is refused, and the e-mail can be
-   invited again (a new member row). The last administrator of the installation cannot be removed (409), nor the last team
+   invited again (a new member row). The campaigns of their running sequences are paused right after (pauseOf). The last administrator of the installation cannot be removed (409), nor the last team
    lead of a team (409).
    A recruiter is refused by the action's own role check (partner); a team lead of another team by memberOfMyTeam. */
 
+import type { Out } from "../../routes/team/_action.ts";
 import type { TeamArgs, TeamLaneInput } from "../types.ts";
 import type { Rows } from "../../db/database.ts";
 import { change, refuse } from "./write.ts";
@@ -15,6 +16,8 @@ import { keepsLead, memberOfMyTeam } from "./scope.ts";
 import { IDENTITY_KIND } from "../../db/index.ts";
 import { PENDING_KIND, REMOVED_KIND } from "../../identity/invitations.ts";
 import { endAccount } from "../../identity/team-access.ts";
+import { pauseOf } from "../connections/pause-all.ts";
+import { messageOf } from "../../../connectors/errors.ts";
 import { productName } from "../../../settings/load.ts";
 
 export const LAST_ADMINISTRATOR = "The last administrator of this installation cannot be removed.";
@@ -22,7 +25,18 @@ export const LAST_ADMINISTRATOR = "The last administrator of this installation c
 export const SESSIONS_NOT_ENDED = "The member is removed, but their open sessions could not be ended: try again.";
 export const STILL_PENDING = "This person has not signed up yet: withdraw the invitation instead.";
 
-export async function removeMember({ tx, me, input }: TeamArgs<TeamLaneInput<"remove-member">>) {
+/** After the commit: the account ends, and its running campaigns are paused (not waited for: the sequences job does it again). */
+const leaving = (account: string): Pick<Out, "afterCommit" | "afterCommitFailed"> => ({
+  afterCommit: db => {
+    pauseOf(db, account).catch(e =>
+      console.error(`[app:team] remove-member: a pause did not reach the messaging service: ${messageOf(e)}`)
+    );
+    return endAccount(account);
+  },
+  afterCommitFailed: SESSIONS_NOT_ENDED
+});
+
+export async function removeMember({ tx, me, input }: TeamArgs<TeamLaneInput<"remove-member">>): Promise<Out> {
   const b = await memberOfMyTeam(tx, me, input.memberId);
   const found: Rows<{ keyValue: string; identityKind: string }> = await tx.query(
     "select identity as key_value, identity_kind from member where id = $1 for update",
@@ -36,8 +50,7 @@ export async function removeMember({ tx, me, input }: TeamArgs<TeamLaneInput<"re
       changes: [],
       undoId: null,
       touched: [b.id],
-      afterCommit: () => endAccount(row.keyValue),
-      afterCommitFailed: SESSIONS_NOT_ENDED
+      ...leaving(row.keyValue)
     };
   }
   if (row.identityKind !== IDENTITY_KIND)
@@ -57,7 +70,6 @@ export async function removeMember({ tx, me, input }: TeamArgs<TeamLaneInput<"re
     changes: [change("member", b.id, "access", "member", "removed")],
     undoId: null,
     touched: [b.id],
-    afterCommit: () => endAccount(row.keyValue),
-    afterCommitFailed: SESSIONS_NOT_ENDED
+    ...leaving(row.keyValue)
   };
 }

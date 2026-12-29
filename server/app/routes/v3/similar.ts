@@ -30,8 +30,8 @@
    else the settings' first values). A person the connector answers is dropped when (1) the app holds a person with the same profile
    address this app sent a message to in the last daysBetweenContacts days (a message they sent us, or a dry run, is no contact of ours),
    or a sequence sent a step to that address in that time (its run record: the timer's own setup or the service's campaign; a sequence
-   asking for its own next step is not held by its own), (2) contactOwnClientsPeople is false and their current employer is a
-   client of the app, (3) a rule of contact (firm or team) names an app person with that address or a client of that name, (4) the
+   asking for its own next step is not held by its own), (2) their current employer is a client the
+   Team screen rules out (rules/own-clients.ts), (3) a rule of contact (firm or team) names an app person with that address or a client of that name, (4) the
    person with that address asked not to be written to again and nobody lifted it (usecases/outreach/do-not-write.ts), (5) a CRM person with that address is
    marked do not contact (CRM's own link, else the link kept from their files: crm-copy/person-linkedin.ts).
    Kept like a people search, under the people search's own prefix (the run is one more run of people found for a need): table
@@ -82,6 +82,7 @@ import { bodyOf, objectOf } from "../_body.ts";
 import { faultOf } from "../../db/database.ts";
 import { refusedSql } from "../../usecases/outreach/do-not-write.ts";
 import { contactRules as teamRules, storedRules } from "../../rules/contact-rules.ts";
+import { ruledOut } from "../../rules/own-clients.ts";
 import { heldByColleague, whoNext, type Send } from "../../rules/who-next.ts";
 import { chunks, CLICK_RE, goesOn, ownsRun, samePress, saveRun as saveRunAs } from "./people-run.ts";
 import { connectorOf } from "./people-search.ts";
@@ -96,6 +97,7 @@ import {
   inner,
   went
 } from "../../schedule/sequences.ts"; /* used at call time only: sequences.ts imports this file */
+import { inFlight } from "../../schedule/contact.ts"; /* at call time only too */
 import { matchLinkSql } from "../../crm-copy/person-linkedin.ts"; /* the contact rule only (a refusal): a CRM person's link kept from their files */
 /* The older tool's switch, for server/app/logos/logo-find.ts only (no route here calls it). */
 
@@ -253,29 +255,27 @@ export type SimilarRunBody = z.infer<typeof similarRunBodySchema>;
 /* The one comparison of a person and an address: their LinkedIn handles, lower case (found/link.ts cuts the CRM's out of ALLOWED_SQL). */
 const HANDLE_SQL = handleSql;
 /* $1 the person's LinkedIn handle (lower case) or null, $2 their current employers (lower case), $3 the start of the
-   days-between-contacts window, $4 true when the people of the app's clients may be contacted,
-   $5 an e-mail address of the person or null (a CRM person holding it, trimmed, case ignored, as crm-copy/team.ts matches one),
-   $6 their record in the CRM or null, $7 their other addresses: "do not contact" is asked of all that is known of them,
-   $8 their id in the app or null: someone of the CRM may have no LinkedIn address, and a rule that names them or their "no" must hold. */
-const HIM = `(${HANDLE_SQL("p.profile_url")} = $1::text or p.id = $8::text)`;
+   days-between-contacts window, $4 an e-mail address of the person or null (a CRM person holding it, trimmed, case ignored, as crm-copy/team.ts matches one),
+   $5 their record in the CRM or null, $6 their other addresses: "do not contact" is asked of all that is known of them,
+   $7 their id in the app or null: someone of the CRM may have no LinkedIn address, and a rule that names them or their "no" must hold. */
+const HIM = `(${HANDLE_SQL("p.profile_url")} = $1::text or p.id = $7::text)`;
 export const ALLOWED_SQL = (
   crm: boolean,
   state = false
 ) => `select exists (select 1 from person p join thread t on t.person_id = p.id join message m on m.thread_id = t.id
            where ${HIM} and m.at >= $3::timestamptz
              and m.direction = 'out' and m.send_mode = 'live') as recent,
-  (not $4::boolean and exists (select 1 from client c where lower(btrim(c.name)) = any($2::text[]))) as ownclient,
   exists (select 1 from rule_of_contact r join person p on p.id = r.target->>'personId'
            where r.target->>'kind' = 'person' and ${HIM}) as personrule,
   exists (select 1 from rule_of_contact r join client c on c.id = r.target->>'clientId'
            where r.target->>'kind' = 'client' and lower(btrim(c.name)) = any($2::text[])) as clientrule,
-  ${state ? refusedSql("$1", "$8") : `exists (select 1 from thread t join person p on p.id = t.person_id where t.status = 'refused' and not t.sample and ${HIM})`} as saidno,
-  ($6::text is not null and ${crm ? "exists (select 1 from crm_person b where b.do_not_contact and b.id = $6::text)" : "false"}) as crmdncid,
+  ${state ? refusedSql("$1", "$7") : `exists (select 1 from thread t join person p on p.id = t.person_id where t.status = 'refused' and not t.sample and ${HIM})`} as saidno,
+  ($5::text is not null and ${crm ? "exists (select 1 from crm_person b where b.do_not_contact and b.id = $5::text)" : "false"}) as crmdncid,
   ${crm ? `exists (select 1 from crm_person b where $1::text is not null and b.do_not_contact and ${HANDLE_SQL(state ? matchLinkSql("b.linkedin_url", "b.id") : "b.linkedin_url")} = $1::text)` : "false"} as crmdnc,
-  (cardinality(array_remove($7::text[] || $5::text, null)) > 0 and ${
+  (cardinality(array_remove($6::text[] || $4::text, null)) > 0 and ${
     crm
       ? `exists (select 1 from crm_person b where b.do_not_contact and exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(b.emails) = 'array' then b.emails else '[]'::jsonb end) e
-           join unnest($7::text[] || $5::text) m on btrim(m) <> '' and lower(btrim(e)) = lower(btrim(m))))`
+           join unnest($6::text[] || $4::text) m on btrim(m) <> '' and lower(btrim(e)) = lower(btrim(m))))`
       : "false"
   }) as crmdncmail`;
 
@@ -293,7 +293,7 @@ const REFUSALS: [rule: string, words: import("../../schedule/stored-docs.ts").Wh
 ];
 
 /* The sequences' real sends, which only their run records hold (no message row): the sequence, LinkedIn handle, address
-   (lower case) and time of each step sent (sequences.ts went: never a dry run, a failure or an invitation not needed), the step's own
+   (lower case) and time of each step sent or that may have gone (never a dry run, a failure or an invitation not needed), the step's own
    address, else the one its person joined the campaign at. The document is written by pages too: any odd value counts for nothing. */
 const sequenceSends = (
   D:
@@ -313,7 +313,7 @@ const sequenceSends = (
   Object.entries(D?.runs ?? {}).flatMap(([seq, people]) =>
     Object.values(people ?? {}).flatMap(r =>
       Object.values(r?.steps ?? {})
-        .filter(went)
+        .filter(x => went(x) || inFlight(x))
         .map(x => {
           const to = String(x.to ?? r.to ?? "");
           return { seq, handle: handleOfValue(to), to: to.trim().toLowerCase(), at: Date.parse(x.on) };
@@ -342,7 +342,11 @@ export async function contactRules(db: Queryable, now: Date) {
   const D = rows[0]?.state === false ? null : inner((await readDoc(db, SEQUENCES))?.value),
     sent = sequenceSends(D),
     owners = new Map((D?.list ?? []).flatMap(q => (q.owner ? [[q.id, q.owner] as const] : []))),
-    next = whoNext(await storedRules(db));
+    stored = rows[0]?.state === false ? null : inner((await readDoc(db, "x.needs"))?.value),
+    needs = Array.isArray(stored) ? stored : [],
+    team = await storedRules(db),
+    next = whoNext(team),
+    atClient = ruledOut(team, { allowed: r.contactOwnClientsPeople, needs });
   const refusal = async (
     person: {
       url?: string | null;
@@ -367,7 +371,6 @@ export async function contactRules(db: Queryable, now: Date) {
       url,
       employers,
       recent.toISOString(),
-      r.contactOwnClientsPeople === true,
       email,
       person.crmId ?? null,
       person.mails ?? [],
@@ -377,6 +380,11 @@ export async function contactRules(db: Queryable, now: Date) {
     const mails = new Set([email, ...(person.mails ?? [])].flatMap(m => m?.trim().toLowerCase() || []));
     const theirs = sent.filter(q => (url && q.handle === url) || mails.has(q.to));
     x.recent ||= theirs.some(q => q.seq !== sequence && q.at >= recent.getTime());
+    const needId = D?.list?.find(q => q.id === sequence)?.needId;
+    x.ownclient = atClient(
+      { appId: person.appId, employers },
+      needs.find(n => needId != null && n?.uid === needId)?.need
+    );
     x.colleague = heldByColleague(theirs, owners, sequence, next, now);
     return REFUSALS.find(([k]) => x[k])?.[1] ?? null;
   };
