@@ -150,6 +150,7 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
     ...(rp.src
       ? { src: rp.src, filtered: Number(rp.filtered) || 0, ns: rp.ns || [], lb: rp.lb || [], ...saidOf(rp) }
       : {}),
+    ...(rp.ruledOut ? { ruledOut: rp.ruledOut } : {}),
     ...(S.runPrev?.length ? { prev: S.runPrev.slice() } : {})
   };
   countNew(K, S);

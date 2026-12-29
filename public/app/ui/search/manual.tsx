@@ -12,7 +12,7 @@ import { SOURCES, pressSource } from "./box.tsx";
 import { FieldOf } from "./field.tsx";
 import { SECS } from "./lists.ts";
 import { change, fieldOf, manualCount, nOf, openField } from "./manual.ts";
-import { M, data, fmt } from "./state.ts";
+import { M, data, fmt, forNeed } from "./state.ts";
 
 const sum = (list: SearchField[]) => list.reduce((n, g) => n + nOf(g), 0);
 
@@ -104,7 +104,7 @@ function Summary({ K, total }: { K: App; total: number }) {
           </ToggleButton>
         ))}
       </div>
-      <small>Earlier searches always included</small>
+      {forNeed(X) ? <small>People you already know join the need first</small> : null}
       <div data-s-sumhead="">
         <Title said={sum(X.groups)}>Your search</Title>
       </div>

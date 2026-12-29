@@ -69,9 +69,13 @@ test("the first search says it runs only while pages are read; ended, it says ho
     runSaid({ busy: false, source: "invented", found: 0, err: null }, true),
     {
       state: "Done",
-      text: `The first search on ${on} found nobody. The people below joined the need since.`
+      text: `The first search on ${on} found nobody new. The people below are not from this search.`
     },
     "never nobody found alone, above a list of people"
+  );
+  assert.equal(
+    runSaid({ busy: false, source: "invented", found: 0, err: null, ruled: 2 }, true).text,
+    `The first search on ${on} found nobody new to contact. 2 people were left out by your team's rules of contact. The people below are not from this search.`
   );
   assert.deepEqual(run({ found: 25, left: true }), {
     state: "Not finished",

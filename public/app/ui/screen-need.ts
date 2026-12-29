@@ -93,7 +93,7 @@ import { APP } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, searchIn, whoOf } from "./need-people.ts";
+import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
@@ -2139,7 +2139,7 @@ function build() {
     REAL()
       ? p.src === "crm" || p.bo
         ? copySource(p)
-        : searchIn(n, p, X.searches) ||
+        : sourceIn(n, p, X.searches) ||
           X.searches.find(s => s && p.search && s.name === p.search) || { name: "Not stated", ic: "circle-help" }
       : X.searches[(rankOf(K).pos.get(p) || 0) % 3 === 1 ? 1 : 0];
   function SN(s: Search | { name: string; ic: string }): string;

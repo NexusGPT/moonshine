@@ -1,6 +1,6 @@
 import type { App, RunAnswer, RunToken, SearchMiss, SearchRec } from "../../../../src/screen-types.ts";
 import { O01RUNMAX, pressKey, tellStop } from "../screen-search-read.ts";
-import { R, again, noPDL, shown, svcId } from "./base.ts";
+import { HELD, R, again, data, noPDL, shown, svcId } from "./base.ts";
 import { pdlBody } from "./body.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
@@ -103,9 +103,12 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     if (S.runId) S.runPrev = [...new Set([...(S.runPrev || []), S.runId])].slice(-20);
   }
   /* sent as already held, so nobody is paid for twice: the found people of its need, whichever search brought them, then its own */
-  const exclude = [...new Set([...boughtFor(needOfS(K, S)), ...(S.people || []).filter(p => p?.pdl).map(svcId)])]
-    .filter(Boolean)
-    .slice(-1000);
+  const need = HELD.m?.real ? needOfS(K, S) : null,
+    held = (before: string[] = []) =>
+      [...new Set([...before, ...boughtFor(needOfS(K, S)), ...(S.people || []).filter(p => p?.pdl).map(svcId)])]
+        .filter(Boolean)
+        .slice(-1000);
+  let exclude = held();
   /* the request in flight, the ask waiting to be made, the deadline */
   let cur: AbortController | null = null;
   let wait: ReturnType<typeof setTimeout> | undefined;
@@ -175,7 +178,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
           ? { runId }
           : more
             ? { runId: S.runId, max: mx }
-            : { criteria: pdlBody(S).criteria, exclude, max: mx, key: ckey, ...(notShown ? { notShown } : {}) }
+            : {
+                ...{ criteria: pdlBody(S).criteria, exclude, max: mx, key: ckey },
+                ...(need?.uid ? { needId: need.uid } : {}),
+                ...(notShown ? { notShown } : {})
+              }
       ),
       signal: ac.signal
     })
@@ -322,5 +329,14 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     if (rid && cur) cur.abort();
   }; /* Stop: no ask is made after it */
   fresh();
-  step(null);
+  if (more || !need) return step(null);
+  /* the people the agency knows join the need first, so that none of them is paid for */
+  import("../known.ts")
+    .then(async ({ addKnown, foundIds }) => {
+      const X = data(K);
+      await addKnown(K, X, need, undefined, X.searches[S.at ?? -1]);
+      exclude = held(foundIds(need));
+    })
+    .catch(() => undefined)
+    .then(() => live() && !cut && step(null));
 }

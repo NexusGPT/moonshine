@@ -1,4 +1,13 @@
-import type { Need, Person, PersonPrivate, RunToken, Sched, SearchRec, Widen } from "../../../../src/screen-types.ts";
+import type {
+  Need,
+  NeedAdded,
+  Person,
+  PersonPrivate,
+  RunToken,
+  Sched,
+  SearchRec,
+  Widen
+} from "../../../../src/screen-types.ts";
 export type { KwState } from "./keywords.ts";
 export type Model = { L: SearchRec[]; top: Person[]; inB: (p: Person) => boolean; n: number; real: boolean };
 /** `held`: the people the search had before this run, which are not counted as read by it */
@@ -62,7 +71,14 @@ export type RState = {
   bAsk?: boolean;
   bRetry?: number;
 };
-export type AddMeta = { s?: number; search?: string | null; run?: string | null; sx?: number };
+export type AddMeta = {
+  s?: number;
+  search?: string | null;
+  run?: string | null;
+  sx?: number;
+  /** who of them the agency knew before a search of the need, and who found them last */
+  known?: Map<Person, NeedAdded["known"]>;
+};
 export type VendorState = { v: string | null; p: Promise<string | null> | null; fail: boolean };
 export type SimSeed = { t: string; url?: string; id?: string | number; name?: string };
 export type SimWindow = { seeds: SimSeed[]; parts?: { [part: string]: { off?: boolean; inc?: string[] } } };

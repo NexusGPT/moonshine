@@ -824,6 +824,10 @@ export interface NeedAdded {
   sc?: number | null;
   /** what the people search said of them for this need when it found them, apart from the app's score */
   fit?: Pick<SearchFit, "score" | "reason">;
+  /** the agency knew them before any search of the need: who found them last, and when */
+  known?: { by: string | null; on: string | null };
+  /** the record of the CRM they were in the need as, before a search found the same person */
+  crm?: string;
 }
 
 /** What is kept apart from a found person: the whole record and what the rule engine never reads. */

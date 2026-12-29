@@ -1,6 +1,6 @@
 /* Who is in a need, by the identities it stores: "bo:" + the CRM's id of a person, else "id:" + their own id. A place in the list of people counts in the sample only, where that list never changes. */
 import type { Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
-import { storedRun } from "./need-dates.ts";
+import { dayWords, storedRun } from "./need-dates.ts";
 import type { Col } from "./table/model.ts";
 import { APPSERVICE } from "./words.ts";
 
@@ -53,6 +53,13 @@ export function searchIn(n: Pick<Need, "added"> | null | undefined, p: Known, se
   return m && s && (s.name === m.search || (m.run && [s.run?.id, ...(s.run?.prev ?? [])].includes(m.run)))
     ? s
     : undefined;
+}
+/** Where a person of a need comes from: the agency knew them before its search, and who found them last says so, else the search. */
+export function sourceIn(n: Pick<Need, "added"> | null | undefined, p: Known, searches: Search[]) {
+  const known = markIn(n, p)?.known;
+  if (!known) return searchIn(n, p, searches);
+  const day = known.on ? `, ${dayWords(new Date(known.on))}` : "";
+  return { name: `Found ${known.by ? `by ${known.by}` : "earlier"}${day}`, ic: "history" };
 }
 /** Whether a search found this person for the need. Many searches have the same name, of one need or of several, so the name counts only for
     a mark that keeps no place, as the first ones did, and for a search that ran. */

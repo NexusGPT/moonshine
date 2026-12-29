@@ -36,6 +36,8 @@ export type FirstRun = {
   err: string | null;
   reading?: boolean;
   left?: boolean;
+  /** how many of those it found the team's rules of contact keep out */
+  ruled?: number;
 };
 
 /** what the form keeps while the person types, so that a reload gives it back */

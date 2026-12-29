@@ -22,6 +22,7 @@ import { BigTable } from "../table/table.tsx";
 import { PersonCard, StatusMenu, drawPeople } from "./cells.tsx";
 import { crmHere } from "../people/members.ts";
 import { isReal } from "./facts.ts";
+import { KnownPeople } from "./known.tsx";
 import type { PartOf } from "./parts.tsx";
 
 const Go = ({ label, to, arg }: { label: string; to: string; arg?: string }) => (
@@ -337,6 +338,7 @@ export function People(part: PartOf) {
   return (
     <>
       <Setup K={K} n={n} />
+      <KnownPeople K={K} n={n} draw={() => P.again(K)} />
       {P.critOk(n) || saved ? null : <FirstCriterion {...part} />}
       {saved ? (
         <EmptyState
