@@ -42,11 +42,18 @@ export function yearsOf(sentence: string) {
 /* only words that name a person who does a job, so "VP Sales" stays */
 const SEVERAL =
   /((?:er|eur|or|ist|yst|ian|architect|consultant|accountant|assistant|agent|executive|representative|head|lead|clerk|nurse))s$/iu;
+const jobOf = (title: string) => title.split(/\s+(?:of|for)\s/iu, 1)[0];
 /** A title as one person has it: "Business analyst" for "Business analysts". The people search compares whole titles. The job is what
     stands before "of" or "for": "Heads of partners" is "Head of partners". */
 export function oneOf(title: string) {
-  const [job] = title.split(/\s+(?:of|for)\s/iu, 1);
+  const job = jobOf(title);
   return job.replace(SEVERAL, "$1") + title.slice(job.length);
+}
+/** The words of the sentence that oneOf read as this title: it may say it of several. */
+export function asSaid(sentence: string, title: string) {
+  const job = jobOf(title),
+    at = sentence.toLowerCase().indexOf(`${job}s${title.slice(job.length)}`.toLowerCase());
+  return at < 0 ? title : sentence.slice(at, at + title.length + 1);
 }
 
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,

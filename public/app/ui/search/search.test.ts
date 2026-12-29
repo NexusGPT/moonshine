@@ -21,7 +21,7 @@ const { Box } = await import("./box.tsx");
 const { runWords } = await import("../searches/crm.ts");
 const { avKind } = await import("./state.ts");
 const { eitherSaid, groupsSaid } = await import("./sentence.ts");
-const { readSentence } = await import("../searches/read-sentence.ts");
+const { asSaid, readSentence } = await import("../searches/read-sentence.ts");
 const { readOf } = await import("./sentence.ts");
 const { M, SR } = await import("./state.ts");
 const { TEXT_FILES, arrive, isText } = await import("./visit.ts");
@@ -160,6 +160,16 @@ test("a job title said of several people is asked as the title one person has", 
   /* the last word names what they do or sell, not how many they are */
   for (const title of ["Head of sales", "Director of logistics", "VP Sales", "Chief of staff"])
     assert.deepEqual(read(`${title} in Ghent`), [title]);
+});
+
+test("a title is marked where the sentence says it, of one person or of several", () => {
+  for (const [sentence, title, said] of [
+    ["Heads of operations in Ghent", "Head of operations", "Heads of operations"],
+    ["Business analysts in Brussels", "Business analyst", "Business analysts"],
+    ["Data analyst in Brussels", "Data analyst", "Data analyst"],
+    ["head of partners in Ghent", "Head of partners", "Head of partners"]
+  ])
+    assert.equal(asSaid(sentence, title), said);
 });
 
 test("with no AI, the box asks the people search for the title of one person", () => {
