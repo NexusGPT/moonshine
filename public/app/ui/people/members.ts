@@ -11,6 +11,7 @@ import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
+import { tabOf } from "../tab.ts";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 import type { Model } from "../table/model.ts";
 import type { Added, Memory, MyDoc, NewPerson, Place, Removal, Row } from "./types.ts";
@@ -63,8 +64,7 @@ export const Q: Memory = {
 };
 export const newForm = (from: Partial<NewPerson> = {}) => (Q.np = { ...noForm(), ...from });
 /** only the state "loaded" reads and writes the database: the drawn states stay as drawn */
-export const mine = (): MyDoc =>
-  AppStore.get("ui.people", { person: null, w: null, removed: {}, crm: [], seq: [], dups: {} }, 1);
+export const mine = (): MyDoc => AppStore.get("ui.people", { w: null, removed: {}, crm: [], seq: [], dups: {} }, 1);
 /** the people removed on this page, by their own id */
 export const removedHere = () => mine().removed || {};
 /** the place of the person a line stands for: "7-n2" is the seventh person under need 2 */
@@ -72,6 +72,13 @@ export const placeOf = (id: number | string) => (typeof id === "number" ? id : N
 /** the open person when the app holds them; a line that is only in the copy has no place */
 export const openPlace = () => (Q.open == null || String(Q.open).includes(":") ? null : placeOf(Q.open));
 const byId = (K: App, id: string | number) => K.P.findIndex(p => p.id === id);
+/** who is open beside the table is this tab's: the document is the team's */
+const tab = tabOf("people");
+const openId = (K: App) => String(K.P[openPlace() ?? -1]?.id ?? "");
+const openAt = (K: App, id: string) => {
+  Q.open = K.P.map(p => String(p.id)).indexOf(id);
+  if (Q.open < 0) Q.open = null;
+};
 
 export function load(K: App) {
   const my = mine(),
@@ -84,14 +91,13 @@ export function load(K: App) {
   Q.crm = new Set(places(my.crm || []));
   Q.seq = new Set(places(my.seq || []));
   Q.dup.done = new Set(places(Object.keys(my.dups || {})));
-  Q.open = my.person == null ? null : (places([my.person])[0] ?? null);
+  openAt(K, tab.get("open"));
 }
 function keep(K: App) {
   if (Q.last !== "loaded") return;
   const my = mine(),
-    id = (i: number) => K.P[i]?.id,
-    at = openPlace();
-  my.person = at == null ? null : (id(at) ?? null);
+    id = (i: number) => K.P[i]?.id;
+  tab.put("open", openId(K));
   my.removed = Object.fromEntries([...Q.removed].map(([i, r]) => [id(i), r]).filter(([i]) => i));
   my.crm = [...Q.crm].map(id).filter(Boolean);
   my.seq = [...Q.seq].map(id).filter(Boolean);
@@ -104,12 +110,14 @@ function keep(K: App) {
 
 /** The people of the app change their places in `change`: what this page holds by place is found again by id. */
 export function replaced(K: App, change: () => void) {
-  const { open } = Q;
+  const { open } = Q,
+    who = openId(K);
   keep(K);
   change();
   if (Q.last === "loaded") load(K);
   /* a line of the copy is open by its own key, which no change of places touches */
   if (String(open).includes(":")) Q.open = open;
+  else openAt(K, who);
   Q.M = null;
 }
 

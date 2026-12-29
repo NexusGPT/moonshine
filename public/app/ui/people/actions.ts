@@ -2,6 +2,7 @@
 import { APP } from "../../_kit/app.ts";
 import type { App, CrmLine, Need, Person } from "../../../../src/screen-types.ts";
 import { AppCrmWrite } from "../crm-write.ts";
+import { handleAt } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
 import { putAt } from "../need-join.ts";
 import { O01REASON } from "../reason.ts";
@@ -31,7 +32,8 @@ import {
   recordOf,
   table
 } from "./members.ts";
-import { openSheet } from "./state.ts";
+import { plainName } from "./doubles.ts";
+import { open, openSheet } from "./state.ts";
 import type { NewPerson } from "./types.ts";
 
 const people = (n: number) => plural(n, "person", "people");
@@ -103,6 +105,14 @@ export function openNew(from: string) {
   Q.sheet = "new";
   again();
 }
+/** who of People has this address: one address is one person */
+function hasLink(K: App, link: string) {
+  const at = (address: string | null | undefined) => handleAt(address) ?? address;
+  return link ? K.P.findIndex(p => at(p.linkedin) === at(link)) : -1;
+}
+/** who of People has the typed name. Two people can share one: it is said, and refuses nobody */
+export const namesake = (K: App, name: string) =>
+  name.trim() ? K.P.find((p, i) => plainName(p.name) === plainName(name) && !Q.removed.has(i)) : undefined;
 export function addPerson(K: App) {
   const f = Q.np,
     name = f.name.trim(),
@@ -112,6 +122,18 @@ export function addPerson(K: App) {
   if (!name) return K.toast("Type a name first");
   const link = webLink(f.link);
   if (f.link.trim() && !link) return K.toast("The link is not a web address");
+  const there = hasLink(K, link);
+  if (there > -1) {
+    const { name: known, bo } = K.P[there];
+    newForm();
+    if (Q.removed.has(there)) {
+      openSheet("removed");
+      return K.toast(`${known} was removed from People. Restore them here`);
+    }
+    Object.assign(Q, { sheet: null, open: null });
+    open(mode.copy && bo?.id ? bo.id : there);
+    return K.toast(`${known} is in People already`);
+  }
   const p: Person = {
     ...noDetails(),
     id: `${TYPED}${Date.now().toString(36)}`,

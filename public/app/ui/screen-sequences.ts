@@ -72,7 +72,7 @@ function model() {
   const { campaigns, kinds, locked, FIRST, LOCKED, fit, offers } = campaignRules(APPSERVICE, CH),
     times = sendingTimes(APPSENDING, APPSERVICE, () => new Date()),
     { plan, dueDay, goesAt, clock, nextAt, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
-    { waitsFor, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote } = linesOf(
+    { waitsFor, planOf, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote } = linesOf(
       campaigns,
       times,
       () => Q.D.runs,
@@ -230,7 +230,11 @@ function model() {
   const openStep = () => openSeq().steps[Q.step];
   const set = (K: App, to: Partial<State>) => {
     Object.assign(Q, to);
-    K.redraw();
+    if (Q.last !== "new" || (to.over ?? "new") === "new") return K.redraw();
+    /* the window the address asked for has closed: a reload opens the list, and the next "New sequence" the window again */
+    Q.last = "loaded";
+    K.setState("loaded");
+    K.go(VIEW);
   };
   /** whether a colleague removed the step open in the editor; a step they only moved keeps being the open one */
   const gone = (K: App) => {
@@ -332,7 +336,7 @@ function model() {
   /** where a person stands in a sequence, from their own run */
   function where(K: App, s: Seq, p: Person): Where {
     const R = runOf(K, s, p),
-      plan0 = notReady("messaging") ? null : nextStep(s, R, APPSENDING.zone, new Date(), dueDay()),
+      plan0 = nextStep(planOf(s), R, APPSENDING.zone, new Date(), dueDay()),
       next = plan0 ? goesAt(plan0.day) : "",
       done = Object.keys(R?.steps ?? {}).length,
       w: Where =
@@ -358,7 +362,7 @@ function model() {
   function overview(K: App) {
     const S = listed("all").filter(s => !needClosed(K, s)),
       { enrolled, runs } = Q.D,
-      F = figuresOf({ list: S, enrolled, runs }, APPSENDING.zone, new Date(), dueDay()),
+      F = figuresOf({ list: S.map(planOf), enrolled, runs }, APPSENDING.zone, new Date(), dueDay()),
       limit: { [k: string]: number } = { ...LIMITS, ...(O01TEAM?.rules().lim ?? {}) },
       today = plan().day === "Today",
       told = weekdays(

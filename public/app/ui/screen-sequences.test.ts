@@ -9,7 +9,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
-import { answered, dayAfter } from "./sequence-figures.ts";
+import { answered, dayAfter, figuresOf, LIMITS, nextStep, sentByWeek } from "./sequence-figures.ts";
 import { APPSERVICE } from "./words.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
@@ -18,6 +18,7 @@ import * as joining from "./sequences/joining.ts";
 import { sampleOf } from "./sequences/sample.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
+import { spread, weekdays } from "./needs/angles.ts";
 import { settingsSchema } from "../../../server/settings/schema.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,9 @@ type Seq = {
   guide: Fn<{ at: number; start: string; check: string; add: string }>;
   fitNote: Fn<string>;
   hours: Fn<string>;
+  overview: Fn<{ due: number }>;
+  where: Fn<{ next: string }>;
+  Q: { over: string };
 } & { [method: string]: Fn };
 type Shared = {
   all(): { id: string }[];
@@ -501,6 +505,44 @@ function shared(live: boolean, list: object[], enrolled: { [id: string]: string[
     });
   return { doc, api: Q.others };
 }
+/** the page itself over a document of its own: what its controls do, and what the address says then */
+function pageOf(doc: object, needState = "running") {
+  const X = {
+      needs: [{ need: "Invented planner", i: 0, state: needState }],
+      real: true,
+      needClosed: () => null,
+      openNeeds: () => []
+    },
+    at = { state: "new", address: "o01-sequences&state=new" },
+    K = {
+      P: [],
+      D: { people: [] },
+      idx: () => 0,
+      toast() {},
+      redraw: () => Q.open(K, at.state),
+      setState(state: string) {
+        at.state = state;
+        Q.open(K, state);
+      },
+      go(address: string) {
+        at.address = address;
+        Q.open(K, at.state);
+      }
+    },
+    Q = sequences(true, false, BRUSSELS, undefined, {
+      APP: K,
+      O01: () => X,
+      AppStore: { get: () => doc, save() {}, me: () => null },
+      notReady: () => false,
+      figuresOf,
+      nextStep,
+      sentByWeek,
+      spread,
+      weekdays,
+      LIMITS
+    });
+  return Object.assign(Q, { K, at });
+}
 const seqOf = (id: string, state: string, need: number | null = null) => ({
   id,
   name: `The ${id}`,
@@ -576,6 +618,26 @@ test("Add people offers the need's own first, ticks only the selected ones, and 
     ],
     "for no need, nobody is ticked, and a skip for one need says nothing"
   );
+});
+
+test("a sequence that waits has nobody due, in its figures and on each person's line", () => {
+  const list = [{ ...seqOf("s1", "active", 0), steps: [{ ch: "msg", d: 0 }] }],
+    Q = pageOf({ list, enrolled: { s1: ["1", "2"] }, runs: {}, tests: [] }, "paused"),
+    s = { ...seqOf("s1", "active", 0), steps: [{ ch: "msg", d: 0 }] };
+  Q.open(Q.K, "loaded");
+  assert.equal(Q.stateOf(s).st, "Waiting");
+  assert.equal(Q.overview(Q.K).due, 0);
+  assert.equal(Q.where(Q.K, s, { id: "1" }).next, "");
+});
+
+test("once New sequence has closed, a reload opens the list, not the window again", () => {
+  for (const act of ["use", "back"]) {
+    const Q = pageOf({ list: [], enrolled: {}, runs: {}, tests: [] });
+    Q.open(Q.K, "new");
+    assert.equal(Q.Q.over, "new");
+    Q[act](Q.K);
+    assert.deepEqual([Q.Q.over, Q.at], ["", { state: "loaded", address: "o01-sequences" }], act);
+  }
 });
 
 test("Add people leaves out those who are in the sequence already", () => {

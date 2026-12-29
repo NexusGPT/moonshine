@@ -125,27 +125,28 @@ export function copyView(copy: CopySeen, product: string, service = "the CRM"): 
   }
 }
 
-/** Whom the copy kept although the CRM no longer lists them; null when it kept nobody. An empty list offers no removal: its usual
-    cause is a permission or a filter in the CRM. */
+/** Whom the copy kept although the CRM no longer lists them; null when it kept nobody. First those with a decision to make. An empty
+    list offers no removal: its usual cause is a permission or a filter in the CRM. */
 function keptView({ hold, empty }: CopyState): CopyView | null {
   const line = { ...QUIET, icon: "user-minus", tone: "warn", admins: true } as const;
-  const none = (["people", "clients", "requests"] as const).find(list => empty?.[list]);
-  if (empty && none)
+  if (hold) {
+    const fewer = [
+      counted(hold.people, "fewer person", "fewer people"),
+      counted(hold.clients, "fewer client", "fewer clients")
+    ];
     return {
       ...line,
-      words: `The CRM lists no ${none}. Your ${empty[none].toLocaleString("en")} ${empty[none] === 1 ? "was" : "were"} kept.`,
-      act: "copy"
+      words: `The CRM lists ${fewer.filter(Boolean).join(" and ")}. ${hold.clients ? "Nothing" : "Nobody"} was removed.`,
+      act: "remove",
+      hold
     };
-  if (!hold) return null;
-  const fewer = [
-    counted(hold.people, "fewer person", "fewer people"),
-    counted(hold.clients, "fewer client", "fewer clients")
-  ];
+  }
+  const none = (["people", "clients", "requests"] as const).find(list => empty?.[list]);
+  if (!empty || !none) return null;
   return {
     ...line,
-    words: `The CRM lists ${fewer.filter(Boolean).join(" and ")}. ${hold.clients ? "Nothing" : "Nobody"} was removed.`,
-    act: "remove",
-    hold
+    words: `The CRM lists no ${none}. Your ${empty[none].toLocaleString("en")} ${empty[none] === 1 ? "was" : "were"} kept.`,
+    act: "copy"
   };
 }
 /** The one line about the copy, where it is drawn once: the first cause that is true. A list of people, clients or requests says

@@ -112,7 +112,7 @@ The contract test runs `viewPeople()` on the first view `views()` answers, then 
 
 Your CRM is copied into Moonshine's own tables (`server/app/crm-copy/contract-copy.ts`), so the People page and the client pages read the copy, not your CRM. "Copy now" under the CRM row of Connections does it at once, and the `crm-copy` job of the schedule does it once a day:
 
-- the copy of the day starts at 05:00 in the time zone of `sending_hours` in the settings, or at the first run of the job after it when the server was off. A copy that ended after 05:00, started by hand or not, is the day's;
+- the copy of the day starts at 05:00 in the time zone of `sending_hours` in the settings, or at the first run of the job after it when the server was off. A copy that ended after 05:00, started by hand or not, is the day's. When your CRM asked for a wait that is still on at 05:00, the copy of the day starts after it;
 - a CRM connected today is copied by itself from the next 05:00 on, so nothing starts while somebody still chooses whom to copy;
 - a refused key is not tried again each night: the copy waits until the key passes a test;
 - the sample connector, and a CRM without its key, are never copied by the job;
@@ -124,7 +124,7 @@ What a copy does:
 - people go to `crm_person`, clients to `crm_company`, open needs to `crm_opportunity`; only the fields of the contract's shapes are stored (a gender, a birth date or an age a connector answers is dropped);
 - a second copy writes the same lines again: nothing is doubled, only the times change;
 - a line your CRM no longer lists is marked removed, and only when its whole list was read with no failed page. It leaves the lists at once and is erased after 30 days, unless a need, a conversation or a sequence holds the person, or a colleague wrote a note about them. A client stays for a need, a note, a file or a mark of who decides. Listed again, it comes back under the same key;
-- an empty list removes nobody. People, or clients, wait when more than one in five of them, and at least ten, would go in one copy: they stay until your CRM lists them again, or until an administrator presses "Remove them" on Connections or on Home;
+- an empty list of people or of clients removes nobody. An empty list of open requests closes them all: the last one may close. People, or clients, wait when more than one in five of them, and at least ten, would go in one copy: they stay until your CRM lists them again, or until an administrator presses "Remove them" on Connections or on Home;
 - a line whose record does not hold the contract's shape is not written, and still counts as listed, so answer its `id` whatever else is wrong. When a record has no `id` that can be read, that copy removes nobody from that list;
 - `noEmail` is a person who opted out of e-mail, `noCalls` one who asked not to be called. Answer true or false only when your CRM says it; answer null, or leave the field out, when it does not (a field hidden from this key, a setting that names none). Silence never clears a mark that is there: only a false does. Neither means "do not contact": the marks show on the person, and an e-mail opt-out leaves the other channels open. They stay after the 30 days;
 - another CRM or another key put in place during a copy ends it: nothing of the new one is written under the old one's name;
@@ -142,7 +142,7 @@ A function throws `ConnectorError(code)` (`server/connectors/errors.ts`) with on
 
 - `not-connected`: the connector has no key or no sign-in yet: open Connections
 - `refused`: the outside service refused the key or the request
-- `unavailable`: the outside service did not answer in time
+- `unavailable`: the outside service did not answer
 - `rate-limited`: the outside service asks to wait before the next call
 - `not-found`: no record with this id
 - `invalid`: the input does not have the contract's shape

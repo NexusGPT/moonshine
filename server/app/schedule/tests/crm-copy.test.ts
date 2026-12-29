@@ -7,6 +7,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { ConnectorError } from "../../../connectors/errors.ts";
 import { createFixtureCrm } from "../../../connectors/fixtures/crm/index.mjs";
 import { type CrmSource, engineFor, statusOf, wireCrmSyncConnector } from "../../crm-copy/engine.ts";
+import { lastNightly } from "../../crm-copy/due.ts";
 import { ensureCrmCopy } from "../../crm-copy/schema.ts";
 import type { Rows } from "../../db/database.ts";
 import { copyJobRan, jobsStarted } from "../daily.ts";
@@ -46,18 +47,25 @@ beforeEach(async () => {
   asked = 0;
   fails = true;
 });
-const inMinutes = (n: number) => new Date(Date.now() + n * 60_000);
+/* the hours of these tests hang on no clock: what waits "nine minutes" would else cross 05:00 in one run a day */
+const FIVE = lastNightly(new Date(Date.now() + 24 * 3_600_000), "Europe/Brussels").getTime();
+const fromFive = (minutes: number) => new Date(FIVE + minutes * 60_000);
+const inMinutes = (n: number) => fromFive(7 * 60 + n);
 const job = async (now = new Date()) => (await runCrmCopy({ db: scratch.db, now })).note;
 const last = async () => {
   const { rows }: Rows<{ id: string; state: string }> = await scratch.db.query("select id, state from crm_sync_run");
   return rows[0];
 };
-/** A copy the CRM asked to wait ten minutes, by the button's own engine. */
-async function paused() {
+/** A copy the CRM asked to wait ten minutes, by the button's own engine; the times it wrote are put at `at`. */
+async function paused(at = inMinutes(0)) {
   const engine = engineFor(scratch.db, { crm });
   await engine.start({ kind: "manual" });
   await engine.idle();
   assert.equal((await last()).state, "stopped");
+  await scratch.db.query(
+    "update crm_sync_run set started_at = $1, ended_at = $1, progress = progress || jsonb_build_object('retryAt', $2::text)",
+    [at, new Date(at.getTime() + 10 * 60_000).toISOString()]
+  );
   fails = false;
   asked = 0;
   return { engine, id: (await last()).id };
@@ -207,6 +215,21 @@ test("a paused copy goes on once its time came, not before", async () => {
   assert.equal(await job(inMinutes(11)), `run ${id} resumed`);
   await engine.idle();
   assert.equal((await last()).state, "done");
+});
+
+test("the copy of the night waits as long as the CRM asked; the wait of a former key holds nobody", async () => {
+  await paused(fromFive(-4));
+  assert.equal(await job(fromFive(5)), "no run due");
+  assert.equal(asked, 0);
+  assert.match((await job(fromFive(7))) ?? "", /^nightly run/);
+  await engineFor(scratch.db, { crm }).idle();
+
+  await scratch.db.query("truncate crm_sync_run cascade");
+  fails = true;
+  await paused(fromFive(-4));
+  await connected(fromFive(-3));
+  assert.match((await job(fromFive(1))) ?? "", /^nightly run/);
+  await engineFor(scratch.db, { crm }).idle();
 });
 
 test("a sample CRM, one without its key, and no CRM: nothing is asked", async () => {

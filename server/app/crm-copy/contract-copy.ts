@@ -472,7 +472,8 @@ export function createContractCopy({
     const p = progress.objects[object];
     const { table } = LISTS[object];
     p.whole = true;
-    if (!p.read) return lg(object, "list-empty", { before: p.before });
+    /* the last open request may close; people and clients do not all leave in one night */
+    if (!p.read && object !== "needs") return lg(object, "list-empty", { before: p.before });
     if (p.unnamed) return;
     const gone = `${live(object)} and synced_at < (select started_at from crm_sync_run where id = $2)`;
     const chosen = object === "people" && (await choseOthers(tx, runId, progress.group));
@@ -896,8 +897,8 @@ export function createContractCopy({
     if (last?.made) return false;
     return !last?.refused || Date.parse((await passedAt()) ?? "") > Date.parse(last.endedAt ?? "");
   }
-  /** The schedule's call: goes on with a run a restart left behind; else, with `nightly`, starts the copy of the night when it is due;
-      else goes on with a paused run whose time came. */
+  /** The schedule's call: goes on with a run a restart left behind; else, with `nightly`, starts the copy of the night when it is due
+      and no wait the CRM asked for is still on; else goes on with a paused run whose time came. */
   async function tick({
     nightly = false,
     autorun = true,
@@ -915,22 +916,19 @@ export function createContractCopy({
       if (!taken) return { resumed: null, started: null };
       if (taken === "resumed") id = run.id;
     }
-    if (!id && nightly && (await nightDue(at))) {
+    const last = run ? null : await newest();
+    const again = last?.fresh ? Date.parse(last.progress.retryAt ?? "") : Number.NaN;
+    /* the copy of the night asks the same CRM: it too waits as long as that CRM asked */
+    if (!id && nightly && !(again > at) && (await nightDue(at))) {
       const s = await start({ kind: "nightly", by: "schedule", autorun });
       return { resumed: null, started: s.started ? s.id : null };
     }
-    if (!run) {
-      const last = await newest(),
-        due = Date.parse(last?.progress.retryAt ?? "") <= at;
-      if (last?.fresh && due && (await goOn(last.id))) id = last.id;
-      /* the server was off for too long, or the key is another one: nobody goes on with it, and the screens must not say so */ else if (
-        last?.progress.retryAt &&
-        !last.fresh
-      )
-        await db.query("update crm_sync_run set progress = progress - 'retryAt' where id = $1 and state = 'stopped'", [
-          last.id
-        ]);
-    }
+    if (last && again <= at && (await goOn(last.id))) id = last.id;
+    /* the server was off for too long, or the key is another one: nobody goes on with it, and the screens must not say so */
+    if (last?.progress.retryAt && !last.fresh)
+      await db.query("update crm_sync_run set progress = progress - 'retryAt' where id = $1 and state = 'stopped'", [
+        last.id
+      ]);
     if (id && autorun) lastLaunch = launch(id);
     return { resumed: id, started: null };
   }

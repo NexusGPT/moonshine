@@ -12,6 +12,7 @@ import {
   figuresOf,
   LIMITS,
   nextStep,
+  type Run,
   sendDay,
   sendTime,
   sentByWeek,
@@ -161,6 +162,16 @@ test("on a Friday after the sending hours, what is due goes on Monday, in the fi
 test("a person whose step failed has no next step: the job holds them", () => {
   const s = { id: "s1", steps: [{ d: 0 }, { d: 1 }] };
   assert.equal(nextStep(s, { steps: { 0: step("2026-12-20", "msg", { failed: "refused" }) } }, ZONE, NOW), null);
+});
+
+test("a person a rule holds back is not due; one who waits a day is due the day after", () => {
+  const s = { id: "s1", steps: [{ d: 0 }] },
+    of = (run: Run) => nextStep(s, run, ZONE, NOW)?.day;
+  assert.equal(of({ held: "contacted 3 days ago" }), undefined);
+  assert.equal(of({ held: "the account is at its limit", wait: NOW.toISOString() }), "2026-12-23");
+  assert.equal(of({ held: "the account is at its limit", wait: "2026-12-20T08:00:00Z" }), "2026-12-22", "asked again");
+  const runs = { s1: { p1: { held: "contacted 3 days ago" } } };
+  assert.equal(figuresOf({ list: [s], enrolled: { s1: ["p1", "p2"] }, runs }, ZONE, NOW).due[7], 1);
 });
 
 test("the next step goes in what is left of the sending hours, else tomorrow, on the clock of their zone", () => {

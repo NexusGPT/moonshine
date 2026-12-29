@@ -90,6 +90,13 @@ export async function compare(K: App) {
   if (shown()) again();
 }
 
+/** a name as it is compared: no capitals, one space between its words */
+export const plainName = (v: string | null | undefined) =>
+  String(v || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
 /** without a copy: each name is looked up in the CRM */
 export async function lookUp(K: App) {
   if (DB.look === "wait") return;
@@ -97,18 +104,13 @@ export async function lookUp(K: App) {
   const people = outside(K)
       .filter(p => String(p.name || "").trim())
       .slice(0, 20),
-    same = (v: string | null | undefined) =>
-      String(v || "")
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, " "),
     found = await Promise.all(people.map(p => data(K).crm.people({ kind: "candidates", q: p.name }))),
     none = found.find(r => !r || r.available === false);
   DB.byName = new Map();
   if (none !== undefined) Object.assign(DB, { look: "off", why: none?.reason || "" });
   else {
     people.forEach((p, i) => {
-      const l = found[i]?.people?.find(x => same(x.name) === same(p.name));
+      const l = found[i]?.people?.find(x => plainName(x.name) === plainName(p.name));
       if (l) DB.byName.set(p.id, l);
     });
     DB.look = "done";

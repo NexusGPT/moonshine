@@ -15,7 +15,7 @@ import { openImport } from "../import/open.ts";
 import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
-import { SAMPLES, addPerson, addToNeed, inIt, ofFile, remove, restore, restoreOfFile } from "./actions.ts";
+import { SAMPLES, addPerson, addToNeed, inIt, namesake, ofFile, remove, restore, restoreOfFile } from "./actions.ts";
 import { Photo } from "./cells.tsx";
 import { CP } from "./copy.ts";
 import { Double } from "./double.tsx";
@@ -137,6 +137,7 @@ export function AddToNeed({ K }: { K: App }) {
 
 function NewPersonForm({ K }: { K: App }) {
   const F = Q.np,
+    known = namesake(K, F.name),
     fields: [id: Exclude<keyof NewPerson, "src">, label: string, hint: string][] = [
       ["name", "Full name", "First and last name"],
       ["title", "Job title", ""],
@@ -209,6 +210,14 @@ function NewPersonForm({ K }: { K: App }) {
             value={F[id]}
             isRequired={id === "name"}
             hasAutoFocus={id === "name"}
+            status={
+              id === "name" && known
+                ? {
+                    type: "warning",
+                    message: `Already in People: ${[known.name, known.headline].filter(Boolean).join(", ")}`
+                  }
+                : undefined
+            }
             onChange={v => {
               F[id] = v;
               again();
