@@ -132,6 +132,19 @@ test("C1 through the route: an answer with `what` reaches the screen; one over 2
   assert.notEqual(bad.status, 200, "an answer over the contract is refused");
 });
 
+test("what the client says of the mission itself reaches the screen, each once, in the words of its label", async () => {
+  const term = (text: string, quote: string) => ({ text, kind: "other", date: null, quote });
+  const conditions = [
+    term("6-month assignment", "voor zes maanden"),
+    term("6-month assignment", "zes maanden"),
+    { text: "Send CVs by 20 January", kind: "deadline", date: "2027-01-20", quote: "vóór 20 januari" }
+  ];
+  fake.reply = () => ({ status: 200, body: envelope({ ...WITH, conditions }) });
+  const { status, body } = await call(routes, NAME, BODY);
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(body.terms, ["6-month assignment", "Send CVs by 20 January"]);
+});
+
 test("a wish about when or where somebody works weighs half of one about what they know", () => {
   const wish = (text: string, factor: "sector" | "experience" | "location" | "availability") => ({
     text,

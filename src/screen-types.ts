@@ -283,6 +283,8 @@ export interface Need {
   filledAt?: string;
   briefAnswers?: NewNeedFollowUp[];
   callQuestions?: string[];
+  /** what the client said of the mission itself: contract, length, rate, days on site */
+  terms?: string[];
   reference?: string;
   start?: string;
   startText?: string;

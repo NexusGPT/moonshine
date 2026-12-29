@@ -174,6 +174,16 @@ export function Brief(part: PartOf) {
         <div className="nd-rail">
           <Client {...part} />
           <Best {...part} />
+          {n.terms?.length ? (
+            <section>
+              <Title>Terms of the mission</Title>
+              <ul className="nd-ask">
+                {n.terms.map(t => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {n.briefAnswers?.length ? (
             <section>
               <Title>Hiring team answers</Title>

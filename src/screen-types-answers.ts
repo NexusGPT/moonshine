@@ -323,6 +323,8 @@ export interface ReadNeedAnswer {
   fields?: { [field: string]: string | number | string[] | null | undefined };
   criteria?: ReadNeedCriterion[];
   questions?: unknown;
+  /** what the client says of the mission, not of the person: contract, length, rate, days on site, deadline */
+  terms?: string[];
   search?: RawSearch | null;
   searchFields?: { key?: { groups?: unknown[] } };
   /** true when the canned runner answered: nothing was read from the text */

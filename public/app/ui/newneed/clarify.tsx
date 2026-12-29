@@ -62,6 +62,11 @@ export function Matters() {
           ))}
         </div>
       ) : null}
+      {S.terms.length ? (
+        <SaidLine
+          said={{ icon: "file-text", words: `Also said, not searched and not scored: ${S.terms.join(" · ")}` }}
+        />
+      ) : null}
       <List className="nn-matters">
         {list.map((line, i) => (
           <ListItem

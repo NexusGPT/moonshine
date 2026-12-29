@@ -56,6 +56,7 @@ const kept = (): Kept => ({
   dtouch: false,
   calls: [],
   followUps: [],
+  terms: [],
   extra: "",
   srch: null,
   most: 100,
@@ -124,7 +125,7 @@ export const named = () => !!(S.title.trim() || S.carry || request(O01X));
 /** another text of the job, from a request, a file or a ready-made one: a typed one it replaces is kept beside it */
 export function putText(text: string) {
   if (S.typed && S.jd.trim() && S.jd !== text) S.spare = { text: S.jd, crm: false };
-  Object.assign(S, { jd: text, typed: false, followUps: [], fpres: null, ai: null, aiSample: false });
+  Object.assign(S, { jd: text, typed: false, followUps: [], terms: [], fpres: null, ai: null, aiSample: false });
 }
 
 /* ---- the draft: in the database, the person's own ---- */
