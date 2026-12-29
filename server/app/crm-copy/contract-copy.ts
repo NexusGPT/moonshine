@@ -455,8 +455,10 @@ export function createContractCopy({
   const live = (object: CopyObject) =>
     `removed_at is null and ${LISTS[object].raw} ->> 'connector' = $1${object === "people" ? " and kind = 'candidate'" : ""}`;
 
-  /** Whether this run reads other people than the last one that read them all: whoever is outside was left out on purpose. */
+  /** Whether this run reads another group than the last one that read its people whole: whoever is outside was left out on purpose.
+      Never for everybody: whoever was in a group is among them. */
   async function choseOthers(tx: Queryable, runId: string, now: Progress["group"]) {
+    if (!now) return false;
     const { rows }: Rows<{ group: string | null }> = await tx.query(
       `select progress #>> '{group,id}' as "group" from crm_sync_run
        where id <> $1 and progress ->> 'connector' = $2 and progress #>> '{objects,people,whole}' = 'true'
@@ -464,7 +466,7 @@ export function createContractCopy({
        order by started_at desc limit 1`,
       [runId, name]
     );
-    return (rows[0]?.group ?? null) !== (now?.id ?? null);
+    return (rows[0]?.group ?? null) !== now.id;
   }
 
   /** The whole list was read: decides about the lines of this connector it no longer names. In the last page's transaction. */
