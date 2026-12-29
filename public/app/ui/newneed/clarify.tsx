@@ -6,7 +6,8 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { APP } from "../../_kit/app.ts";
 import { usePhone } from "../table/table.tsx";
-import { CHOICES, chosen, decide, held, question, rows, type Line } from "./clarify.ts";
+import { SaidLine } from "../missing.tsx";
+import { CHOICES, chosen, decide, held, notRead, question, rows, type Line } from "./clarify.ts";
 import { S, again, set } from "./state.ts";
 import { even } from "./weights.ts";
 
@@ -41,6 +42,7 @@ export function Matters() {
       <Title said="Important starts at twice the weight of nice-to-have. A question for the call stays in the brief, outside the score.">
         What matters for this hire?
       </Title>
+      <SaidLine said={notRead(S.jd)} />
       {S.followUps.length ? (
         <div className="nn-ask">
           <b>Confirm with the hiring team</b>
