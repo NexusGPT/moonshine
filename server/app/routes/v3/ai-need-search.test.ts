@@ -1,7 +1,8 @@
 // node --test ai-need-search.test.ts : the pure checks of _ai-need-search.ts (the search of read-need). Invented texts only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapNeedSearch, shapeFault, loose, KEYWORD_MAX_WORDS } from "./_ai-need-search.ts";
+import { loose, sameWords } from "../../../../src/quotes.ts";
+import { mapNeedSearch, shapeFault, KEYWORD_MAX_WORDS } from "./_ai-need-search.ts";
 
 const LISTS = {
   languages: ["English", "Dutch", "French"],
@@ -49,6 +50,25 @@ test("a from is compared without case and without runs of spaces, never without 
   assert.ok(m.search);
   assert.deepEqual(m.search.location, [{ value: "Namur", from: "INGÉNIEUR DATA à namur" }]);
   assert.equal(m.dropped.from, 1);
+});
+
+test("two quotes speak of the same words when one holds the other as whole words, or when they overlap in the text", () => {
+  const text = "They must already have worked with  Public tenders, all we buy goes through them. SQL is a plus.";
+  for (const [a, b, same] of [
+    ["They must already have worked with public tenders", "public tenders, all we buy goes through them", true],
+    ["They must already have worked with public tenders", "all we buy goes through them", false],
+    ["through them", "SQL is a plus", false],
+    ["They must have worked on  Regulatory reporting.", "worked on regulatory reporting", true],
+    ["SQL", "It would be great if they know SQL", true],
+    ["R", "regulatory reporting", false],
+    ["Python and R", "R", true],
+    ["C++", "C++ and Rust", true],
+    ["C", "C++ and Rust", false],
+    ["d’expérience, 3–5 ans", "3-5 ans", true],
+    ["l'assurance", "secteur de l’assurance", true],
+    ["", "SQL", false]
+  ] as const)
+    assert.equal(sameWords(a, b, text), same, `${a} | ${b}`);
 });
 
 test("the declared form: a wrong top level is a fault and no search", () => {

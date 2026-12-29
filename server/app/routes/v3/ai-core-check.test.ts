@@ -136,7 +136,7 @@ test("L1 the check step not ready (a StepError): the check fails open, outcome f
   const r = await post("read-need", { text: TEXT });
   assert.deepEqual(
     [r.body.search, r.body.searchFields, r.body.check.outcome],
-    [writerSearch(), searchToFields(writerSearch(), { required: AI.NEED_REQUIRED_GROUPS }), "failed"]
+    [writerSearch(), searchToFields(writerSearch(), { required: 1 }), "failed"]
   );
   assert.equal(checkCalls().length, 2);
 });
