@@ -13,11 +13,41 @@ export function employersNow({ positions, current }: Employed): string[] {
   ).filter(text);
 }
 
-const QUOTE = /[.*+?^${}()|[\]\\]/g;
+const LEGAL_FORMS = new Set([
+  "sa",
+  "nv",
+  "bv",
+  "sas",
+  "sarl",
+  "srl",
+  "gmbh",
+  "ag",
+  "inc",
+  "llc",
+  "ltd",
+  "plc",
+  "corp",
+  "co",
+  "cv"
+]);
+/** The name of a company with no case, no accent, no dot and no legal form at its end, or null. */
+export function employerKey(s: string) {
+  const w = s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\./g, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  while (w.length > 1 && LEGAL_FORMS.has(w[w.length - 1])) w.pop();
+  return w.length ? w.join(" ") : null;
+}
 /** The first of these clients somebody with these employers works at: its name stands as whole words in the name of one ("Brivane" in
     "Brivane Ghent", not in "Brivanell"). */
-export const clientOf = (employers: readonly string[], clients: readonly unknown[]): string | undefined =>
-  clients.filter(text).find(c => {
-    const name = c.trim().replace(QUOTE, "\\$&");
-    return employers.some(e => new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, "iu").test(e));
+export const clientOf = (employers: readonly string[], clients: readonly unknown[]): string | undefined => {
+  const at = employers.map(e => ` ${employerKey(e) ?? ""} `);
+  return clients.filter(text).find(c => {
+    const name = employerKey(c);
+    return name && at.some(e => e.includes(` ${name} `));
   });
+};

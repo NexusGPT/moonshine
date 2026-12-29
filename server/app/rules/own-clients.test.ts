@@ -76,6 +76,16 @@ test("a client's name is read as whole words, whatever its last sign, and a need
   assert.equal(clientOf(["Électra Services"], ["", "Électra"]), "Électra");
   assert.equal(clientOf(["Brivane (Ghent)"], ["Brivane (Ghent)"]), "Brivane (Ghent)");
   assert.equal(clientOf(["Harbour"], [""]), undefined);
+  assert.equal(clientOf(["Brivanell"], ["Brivane"]), undefined);
+});
+
+test("a client is the same one however its legal form is written, or left out", () => {
+  for (const [client, employer] of [
+    ["Brivane SA", "Brivane S.A."],
+    ["Brivane S.A.", "BRIVANE"],
+    ["Brivane", "Data Engineer at Brivane S.A. in Ghent"]
+  ])
+    assert.equal(clientOf([employer], [client]), client, `${client}, ${employer}`);
 });
 
 test("the employers of a person: those they have not left, else the line that says what they do now", () => {
