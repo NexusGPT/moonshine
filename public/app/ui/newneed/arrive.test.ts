@@ -53,7 +53,7 @@ test("a client a need was made for is offered again, also when the CRM does not 
     X = Object.assign(Object.create(null), {
       real: true,
       crm: [],
-      needs: [need("Example Insurance"), need("Example Insurance"), need("Folio Bank"), need("")]
+      needs: [need("Example Insurance"), need("Example Insurance"), need("Folio Bank"), need(""), need("No client")]
     }),
     row = { id: "1", name: "Folio Bank", sector: "", said: "Client in the CRM", isClient: true, picture: null },
     offered = (q: string) => {
