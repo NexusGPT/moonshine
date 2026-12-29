@@ -1,5 +1,6 @@
 /* What the start of a search holds while the page is open, and what it keeps for the next visit (ui.search): the sentence of each need,
-   the sources, the availability asked of the CRM and what a person changed on the pieces of the sentence. */
+   the availability asked of the CRM and what a person changed on the pieces of the sentence. The sources are not kept: each search
+   starts with every one. */
 import type { BoxState, SearchUi } from "../../../../src/screen-types-search.ts";
 import type { App, Needs } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
@@ -15,11 +16,12 @@ export const data = (K: App): Needs => {
 };
 
 export const FILE = { name: "Need from the client.pdf", meta: "PDF · 2 pages", ic: "file-text" };
+export const everySource = () => new Set(["LinkedIn", "CRM"]);
 export const M: MState = {
   q: "Contract and claim managers in Belgium with 5+ years on infrastructure projects, French and Dutch",
   fq: "",
   file: null,
-  src: new Set(["LinkedIn", "CRM"]),
+  src: everySource(),
   jd: "crm",
   grp: "titles",
   ff: "",

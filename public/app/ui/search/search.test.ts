@@ -23,7 +23,8 @@ const { avKind } = await import("./state.ts");
 const { eitherSaid, groupsSaid } = await import("./sentence.ts");
 const { readSentence } = await import("../searches/read-sentence.ts");
 const { readOf } = await import("./sentence.ts");
-const { TEXT_FILES, isText } = await import("./visit.ts");
+const { M, SR } = await import("./state.ts");
+const { TEXT_FILES, arrive, isText } = await import("./visit.ts");
 /** what the page holds, as each test sets it: `crm.available` is a CRM read live, which only the oldest path has */
 const X = {
   real: true,
@@ -165,4 +166,13 @@ test("with no AI, the box asks the people search for the title of one person", (
   assert.deepEqual(readOf(needs, "Business analysts in Brussels", null, "fail").fields.titles?.inc, [
     "Business analyst"
   ]);
+});
+
+test("a new search looks in every source, whatever the one before was set to", () => {
+  /* kept by an earlier version of the page */
+  Object.assign(SR(), { src: ["CRM"] });
+  M.src = new Set(["CRM"]);
+  M.q = "";
+  arrive(K);
+  assert.deepEqual([...M.src].sort(), ["CRM", "LinkedIn"]);
 });

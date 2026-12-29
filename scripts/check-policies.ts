@@ -178,9 +178,8 @@ const ACC_KEY =
 const SEAT =
   "the paid seat of the people search and its InMail channel: the boot answer has no label for them; kept for the connector assignment";
 const SERVICE_KEPT: Kept[] = [
-  { file: "public/app/ui/search/state.ts", part: 'src: new Set(["LinkedIn", "CRM"])', why: SRC_KEY },
+  { file: "public/app/ui/search/state.ts", part: 'new Set(["LinkedIn", "CRM"])', why: SRC_KEY },
   { file: "public/app/ui/search/state.ts", part: 'M.src.has("LinkedIn")', why: SRC_KEY },
-  { file: "public/app/ui/search/visit.ts", part: 'x === "LinkedIn" || x === "CRM"', why: SRC_KEY },
   { file: "public/app/ui/search/sentence.ts", part: 's === "LinkedIn" ? APPSERVICE.searchHead', why: SRC_KEY },
   { file: "public/app/ui/search/manual.tsx", part: "{ LinkedIn: total - crm, CRM: crm }", why: SRC_KEY },
   { file: "public/app/ui/search/box.tsx", part: 'id: "LinkedIn", icon: "linkedin"', why: SRC_KEY },

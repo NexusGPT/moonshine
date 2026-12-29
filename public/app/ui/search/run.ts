@@ -11,7 +11,7 @@ import { parseB } from "./lists.ts";
 import { newSession } from "./service.ts";
 import { spFields, spKey, spS, spSaveUse, SPU, swOff } from "./similar.ts";
 import { addRead, eitherSaid, manWhen, readOf } from "./sentence.ts";
-import { M, WAYS, asked, data, way } from "./state.ts";
+import { M, WAYS, asked, data, everySource, way } from "./state.ts";
 import type { ReadOut } from "./types.ts";
 
 /** the longest the page waits for the AI that reads a text: it answers in 19 to 25 s */
@@ -149,6 +149,7 @@ function booleanFields(text: string): { fields: Fields; kg: string[][] | null } 
 export function start(K: App) {
   const at = addRead(data(K));
   M.read = null;
+  M.src = everySource();
   O01SRGO(at);
   K.go("o01-searches", "s=" + at);
   K.setState("one");
