@@ -1,8 +1,25 @@
-/* The open requests of the CRM as New need lists them. */
+/* The clients to pick from and the open requests of the CRM, as New need lists them. */
 import type { Needs } from "../../../../src/screen-types.ts";
-import { requests } from "./copy.ts";
-import { S } from "./state.ts";
+import { fold } from "../fold.ts";
+import { plural } from "../words.ts";
+import { crmClients, requests } from "./copy.ts";
+import { S, clients } from "./state.ts";
 import type { Request } from "./types.ts";
+
+export type ClientRow = { name: string; said: string };
+/** the clients that hold the typed words: those a need was made for, then the others of the CRM */
+export function clientRows(X: Needs): ClientRow[] {
+  const q = fold(S.q.trim()),
+    ours = clients(X).filter(c => c.name && [c.name, ...c.teams].some(t => fold(t).includes(q))),
+    needs = (c: (typeof ours)[number]) => plural(c.needs.length, "need");
+  if (!X.real)
+    return ours.map(c => ({ name: c.name, said: `${needs(c)} · ${plural(c.teams.filter(Boolean).length, "team")}` }));
+  const inCrm = new Set(crmClients.list.map(c => fold(c.name)));
+  return [
+    ...ours.filter(c => !inCrm.has(fold(c.name))).map(c => ({ name: c.name, said: needs(c) })),
+    ...crmClients.list
+  ];
+}
 
 export type Listed = Request & { at: number };
 const myId = (X: Needs) => String(X.teamMe?.()?.id ?? "nobody known yet");

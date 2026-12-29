@@ -8,7 +8,7 @@ import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import type { Needs } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
+import { Title } from "../../_kit/react/page.tsx";
 import { Logo, NeedState } from "../need-parts.tsx";
 import { Pill } from "../table/cells.tsx";
 import { APPBRAND } from "../words.ts";
@@ -26,38 +26,23 @@ import {
 } from "./copy.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Again, ClientLogo, FindRequest, Line, Loading, RequestText, Requests } from "./parts.tsx";
-import { waiting } from "./listed.ts";
-import { S, clientOf, clients, request, teamsOf } from "./state.ts";
+import { type ClientRow, clientRows, waiting } from "./listed.ts";
+import { S, clientOf, request, teamsOf } from "./state.ts";
 import { source, sourceOf, weightsSaid } from "./weights.ts";
-import { fold } from "../fold.ts";
 
-type Row = { name: string; said: string };
 /* the first ones of a long list; the picked one is always among them */
 const FIRST = 11;
-
-function rowsOf(X: Needs): Row[] {
-  const q = fold(S.q.trim()),
-    list = X.real
-      ? crmClients.list
-      : clients(X)
-          .filter(c => [c.name, ...c.teams].some(t => fold(t).includes(q)))
-          .map(c => ({
-            name: c.name,
-            said: `${plus(c.needs.length, "need")} · ${plus(c.teams.filter(Boolean).length, "team")}`
-          }));
-  return list;
-}
 
 /** `own`: the person brings the text, so the client's first open request is not picked with it */
 export function Clients({ K, X, own = false }: StepOf & { own?: boolean }) {
   const [whole, setWhole] = useState(false),
-    list = rowsOf(X),
+    list = clientRows(X),
     q = S.q.trim(),
     known = [...list.map(c => c.name), ...X.crm.map(r => r.c)].some(n => n.toLowerCase() === q.toLowerCase()),
     mine = S.pool ? null : S.client,
     at = list.findIndex(c => c.name === mine),
     first = list.slice(0, whole ? undefined : FIRST),
-    cards: Row[] = [
+    cards: ClientRow[] = [
       /* a client typed here, one of a request, or one further down the list */
       ...(mine && !first.some(c => c.name === mine)
         ? [list[at] ?? { name: mine, said: request(X) || S.carry ? "From the CRM request" : "Typed by hand" }]
