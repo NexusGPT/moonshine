@@ -65,7 +65,8 @@ export function enter(K: App, st: string) {
       if (i > -1) R.added.add(i);
     }
   }
-  if (st !== R.last) {
+  /* a search just started opens although the page was left in the same state, with another one open */
+  if (st !== R.last || (st === "one" && R.goAt != null)) {
     R.last = st;
     toList();
     const at = new URLSearchParams(location.search).get("s"),
