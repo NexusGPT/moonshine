@@ -155,6 +155,7 @@ test("a job title said of several people is asked as the title one person has", 
   assert.deepEqual(read("Business analysts in Brussels, French and Dutch"), ["Business analyst"]);
   assert.deepEqual(read("Java developers with 5 years"), ["Java developer"]);
   assert.deepEqual(read("Heads of operations in Ghent"), ["Head of operations"]);
+  assert.deepEqual(read("Head of partners in Ghent"), ["Head of partners"], "whom they lead is no job of theirs");
   assert.deepEqual(read("Data analyst in Brussels"), ["Data analyst"]);
   /* the last word names what they do or sell, not how many they are */
   for (const title of ["Head of sales", "Director of logistics", "VP Sales", "Chief of staff"])
