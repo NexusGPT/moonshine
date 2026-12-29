@@ -64,7 +64,7 @@ export const sayings = ({ CH, entry, holder, isMe, nameOf, firstOf, waits }: Rul
     else if (waits(t))
       out.push(
         holder(t) == null
-          ? `Waiting${since}; nobody took it yet.`
+          ? `Waiting${since}; ${t.left ? "nobody holds it now" : "nobody took it yet"}.`
           : `Waiting on ${isMe(holder(t)) ? "you" : firstOf(K, holder(t))}${since}.`
       );
     else if (ms[ours]?.note) out.push(`The last message here: ${ms[ours].note}`);

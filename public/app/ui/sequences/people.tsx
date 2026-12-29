@@ -110,7 +110,7 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
           steps={s.steps}
           say={(x, i) => ({
             title: `Step ${i + 1} · ${SEQ.CH[x.ch].l}`,
-            text: SEQ.planned(s, w, i) || SEQ.sentAt(run?.steps?.[i]),
+            text: (!run?.steps?.[i] && SEQ.planned(s, w, i)) || SEQ.sentAt(run?.steps?.[i]),
             done: i < w.done,
             now: i === w.at && !over
           })}
@@ -122,9 +122,9 @@ export function PersonPanel({ K, s, p }: Of & { p: Person }) {
           <p>
             {open.failed
               ? "It is not sent again by itself. Try again once the reason above is out of the way."
-              : `The messaging service gave no answer, so it is not sent again by itself. Look among the messages sent from ${SEQ.account(SEQ.CH[s.steps[open.i].ch].from).name}.`}
+              : `The messaging service gave no answer, so it is not sent again by itself. Look for it in the ${SEQ.account(SEQ.CH[s.steps[open.i].ch].from).name} account it goes from.`}
           </p>
-          <div className="ms-bar">
+          <div className="ms-bar o01sq-ask">
             {open.failed ? null : (
               <Button variant="secondary" label="It went" onClick={() => SEQ.settle(K, p, "went")} />
             )}

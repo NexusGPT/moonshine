@@ -164,7 +164,7 @@ test("Results says of each step what its record says: a dry run only for a dry r
       "Not needed: already connected",
       "Failed: the account is off",
       "Skipped: opted out of e-mail in the CRM",
-      "Sending, not confirmed yet"
+      "Asked to send, no answer yet"
     ]
   );
   assert.equal(said.recordsLine(records), "1 sent, 1 dry run, 1 failed, 1 skipped, 2 other");
@@ -320,7 +320,7 @@ test("the guide says dry run only when the messaging connection sends dry runs",
     ]
   });
   assert.match(sequences(false).guide(s(0)).add, /Then it starts, in dry run/);
-  assert.match(sequences(false).guide(s(1)).add, /1 people, dry run/);
+  assert.match(sequences(false).guide(s(1)).add, /1 person, dry run/);
   for (const live of [true, null]) {
     const g = [0, 1].map(n => sequences(live).guide(s(n)).add).join(" | ");
     assert.doesNotMatch(g, /dry run/, `live ${live}`);
@@ -686,6 +686,20 @@ test("a sequence that waits has nobody due, in its figures and on each person's 
   assert.equal(Q.stateOf(s).st, "Waiting");
   assert.equal(Q.overview(Q.K).due, 0);
   assert.equal(Q.where(Q.K, s, { id: "1" }).next, "");
+});
+
+test("a person whose step failed, or may have gone, stands at that step, not past it", () => {
+  const s = { ...seqOf("s1", "active", 0), steps: ["msg", "msg"].map(ch => ({ ch, d: 0 })) },
+    step = { ch: "msg", on: "2026-12-08", by: "timer" },
+    at = run => {
+      const Q = pageOf({ list: [s], enrolled: { s1: ["1"] }, runs: { s1: { 1: run } }, tests: [] }, "paused");
+      Q.open(Q.K, "loaded");
+      const w: { at?: number; done?: number } = Q.where(Q.K, s, { id: "1" });
+      return [w.at, w.done];
+    };
+  assert.deepEqual(at({ steps: { 0: { ...step, failed: "the mailbox is full" } } }), [0, 0]);
+  assert.deepEqual(at({ steps: { 0: step }, held: "step 1 may have gone" }), [0, 0]);
+  assert.deepEqual(at({ steps: { 0: { ...step, dry: false } } }), [1, 1]);
 });
 
 test("once New sequence has closed, a reload opens the list, not the window again", () => {

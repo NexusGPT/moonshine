@@ -13,6 +13,9 @@
   align-items: center;
   gap: 8px;
 }
+.o01sq-ask {
+  margin-top: 10px;
+}
 .o01sq-ok {
   color: var(--good);
 }

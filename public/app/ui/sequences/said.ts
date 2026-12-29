@@ -51,7 +51,7 @@ export const recordSaid = (x: Sent): Said & { kind: "sent" | "dry" | "failed" | 
   if (x.failed) return { kind: "failed", st: `Failed: ${x.failed}`, tone: "bad", ic: "circle-alert" };
   if (x.skipped) return { kind: "skipped", st: `Skipped: ${x.skipped}`, tone: "warn", ic: "mail-x" };
   if (x.dry === true) return { kind: "dry", st: "Not sent: dry run", tone: "mute", ic: "flask-conical" };
-  if (x.dry !== false) return { kind: "other", st: "Sending, not confirmed yet", tone: "warn", ic: "hourglass" };
+  if (x.dry !== false) return { kind: "other", st: "Asked to send, no answer yet", tone: "warn", ic: "hourglass" };
   if (x.already) return { kind: "other", st: `Not needed: already ${x.already}`, tone: "mute", ic: "check" };
   return { kind: "sent", st: "Sent", tone: "good", ic: "check" };
 };
@@ -218,7 +218,9 @@ export function linesOf(
       at: s.people ? 3 : checked < n ? 1 : 2,
       start: `From "${s.ready}"`,
       check: `${checked} of ${n} checked`,
-      add: s.people ? `${s.people} people${dryNote()}` : `Then it starts${dryRuns() ? ", in dry run" : ""}`,
+      add: s.people
+        ? `${s.people} ${s.people === 1 ? "person" : "people"}${dryNote()}`
+        : `Then it starts${dryRuns() ? ", in dry run" : ""}`,
       /** the first step to check, -1 when every one is */
       next: s.steps.findIndex(x => !x.ok)
     };

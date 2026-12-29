@@ -19,7 +19,7 @@ import { wroteTo, type Wrote } from "./last-contact.ts";
 import { answered, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
-import { recordsOf, settleStep } from "./sequences/records.ts";
+import { recordsOf, settleStep, toSettle } from "./sequences/records.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
 import { firstDoc, sampleOf } from "./sequences/sample.ts";
 import { draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
@@ -340,7 +340,7 @@ function model() {
     const R = runOf(K, s, p),
       plan0 = nextStep(planOf(s), R, APPSENDING.zone, new Date(), dueDay()),
       next = plan0 ? goesAt(plan0.day) : "",
-      done = Object.keys(R?.steps ?? {}).length,
+      done = toSettle(R)?.i ?? Object.keys(R?.steps ?? {}).length,
       w: Where =
         R && done
           ? doneLine(R, s, done)
