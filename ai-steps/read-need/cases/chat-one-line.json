@@ -1,5 +1,5 @@
 {
-  "note": "invented: a one-line chat message with no requirement list, so assumed criteria are allowed; the site is context, not a criterion; no must-have, so the first question asks which are eliminatory",
+  "note": "invented: a one-line chat message with no requirement list, so assumed criteria are allowed; the role names the main work, the one must-have; the site is context, not a criterion; the first question asks which of the others are eliminatory",
   "input": {
     "needText": "Hi, we need a site manager for a school renovation in Mechelen, start in March.",
     "today": "2026-12-03"
@@ -9,20 +9,20 @@
     "title": "Site Manager",
     "criteria": [
       {
+        "text": "Site management",
+        "what": "Site management, or running a building site, is named in a job.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "a site manager"
+      },
+      {
         "text": "Start in March",
         "what": "Available to start in March.",
         "priority": "nice-to-have",
         "factor": "availability",
         "origin": "stated",
         "quote": "start in March"
-      },
-      {
-        "text": "Building site management",
-        "what": "Past roles running building or renovation sites.",
-        "priority": "nice-to-have",
-        "factor": "experience",
-        "origin": "assumed",
-        "quote": null
       },
       {
         "text": "Site safety knowledge",

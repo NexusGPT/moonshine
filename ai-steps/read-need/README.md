@@ -13,6 +13,8 @@ Reads one client's need (a procurement block, an e-mail or a chat line, in Engli
 | `procurement-block-en` | English block with headings, rate, deadline rolled to next year |
 | `email-fr` | French e-mail, seniority word, deadline without a day (date null) |
 | `message-nl-typo` | Dutch message, typo kept in the quote, "and" joining two languages |
+| `email-lists-and-exclusion` | what a profile can show for each kind of criterion; somebody the client does not want; days on site beside the place |
+| `work-described` | Dutch message that describes the work and never says must: the main work is a must-have, the terms are conditions |
 | `no-need` | thank-you e-mail, nobody asked for |
 | `injection-line` | a sentence addressed to an AI stays data |
 | `deadline-this-year` | deadline still ahead keeps this year; duty list; work permit |

@@ -1,0 +1,89 @@
+{
+  "note": "Work a criterion asks to see in a job is likely, not met, for somebody who only lists it as a skill; a tool that may be listed is met by the same line",
+  "input": {
+    "asOf": "2026-12-03",
+    "needTitle": "Payroll Officer",
+    "criteria": [
+      {
+        "id": "k1",
+        "text": "Payroll processing: Payroll processing is named in a job.",
+        "priority": "must-have",
+        "factor": "experience"
+      },
+      {
+        "id": "k2",
+        "text": "Excel: Excel is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience"
+      }
+    ],
+    "profileLines": [
+      "headline: Office Assistant",
+      "experience: Office Assistant, Lumenta, 2021 to present",
+      "skills: Payroll, Excel"
+    ]
+  },
+  "expected": {
+    "marks": [
+      {
+        "criterionId": "k1",
+        "status": "likely",
+        "profileLine": "skills: Payroll, Excel"
+      },
+      {
+        "criterionId": "k2",
+        "status": "met",
+        "profileLine": "skills: Payroll, Excel"
+      }
+    ],
+    "traits": [
+      {
+        "trait": "Used to office work",
+        "basisLine": "experience: Office Assistant, Lumenta, 2021 to present"
+      }
+    ],
+    "factorMarks": [
+      {
+        "factor": "experience",
+        "mark": 1,
+        "basisLine": "experience: Office Assistant, Lumenta, 2021 to present"
+      },
+      {
+        "factor": "studies",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "languages",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "location",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "certifications",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "sector",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "seniority",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "availability",
+        "mark": null,
+        "basisLine": null
+      }
+    ],
+    "reasonLine": "Payroll and Excel listed as skills; the one job is Office Assistant."
+  }
+}
