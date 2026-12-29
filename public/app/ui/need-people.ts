@@ -1,5 +1,6 @@
 /* Who is in a need, by the identities it stores: "bo:" + the CRM's id of a person, else "id:" + their own id. A place in the list of people counts in the sample only, where that list never changes. */
 import type { Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
+import { storedRun } from "./need-dates.ts";
 import type { Col } from "./table/model.ts";
 import { APPSERVICE } from "./words.ts";
 
@@ -52,6 +53,12 @@ export function searchIn(n: Pick<Need, "added"> | null | undefined, p: Known, se
   return m && s && (s.name === m.search || (m.run && [s.run?.id, ...(s.run?.prev ?? [])].includes(m.run)))
     ? s
     : undefined;
+}
+/** Whether a search found this person for the need. Many searches have the same name, of one need or of several, so the name counts only for
+    a mark that keeps no place, as the first ones did, and for a search that ran. */
+export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: Search, searches: Search[]) {
+  const m = markIn(n, p);
+  return !!m && (m.sx == null ? !!storedRun(s) && m.search === s.name : searchIn(n, p, searches) === s);
 }
 /** the higher score of the people search first, and who has none last */
 export const byFit = (n: Pick<Need, "added">, a: Known, b: Known) =>

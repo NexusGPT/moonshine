@@ -45,7 +45,7 @@ function Found({ K, X, people, reading }: StepOf & { people: Person[]; reading: 
   if (!people.length) return null;
   return (
     <>
-      <small>{reading ? "Found so far, best score first" : "Best score first"}</small>
+      <small>{reading ? "Found so far, best match first" : "Best match first"}</small>
       <SaidLine said={X.scoreLine(people)} />
       <List>
         {people.map(p => (

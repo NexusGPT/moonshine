@@ -491,6 +491,35 @@ test("two searches of one name each count the people they brought, in the need t
   assert.deepEqual(counts(), [3, 0]);
 });
 
+test("a search that has not run lists nobody, though earlier ones of the same name found people, in its need or in another", async () => {
+  const { HELD } = await import("./searches/base.ts"),
+    { model } = await import("./searches/model.ts"),
+    X = data(APP),
+    name = "Select manually, Prism",
+    [found] = APP.P.filter(p => p.id === "first"),
+    was = { all: X.searches.length, added: X.needs[3].added, search: found.search },
+    crit = { name, src: "LinkedIn", at: "2026-12-11T09:00:00.000Z" },
+    people = (at: number) => {
+      HELD.m = undefined;
+      return model(APP)
+        .L.find(s => s.at === at)
+        ?.people.map(p => p.id);
+    },
+    add = (o: object) => X.searches.push(JSON.parse(JSON.stringify({ ...crit, ...o }))) - 1;
+  found.search = name;
+  const ran = add({ need: 3, last: "2026-12-11T09:00:00.000Z" }),
+    mark = { id: "first", s: 0, sc: null, at: crit.at, search: name };
+  X.needs[3].added = [{ ...mark, sx: ran }];
+  const fresh = [add({ need: 3 }), add({ need: 2 })];
+  assert.deepEqual([ran, ...fresh].map(people), [["first"], [], []]);
+  X.needs[3].added = [mark];
+  assert.deepEqual([ran, ...fresh].map(people), [["first"], [], []], "a mark of before the place was kept");
+  X.searches.length = was.all;
+  X.needs[3].added = was.added;
+  found.search = was.search;
+  HELD.m = undefined;
+});
+
 test("a later search of a need, its criteria picked by hand, still asks for all of what the job text asked for", async () => {
   const { S } = await import("./newneed/state.ts"),
     { create } = await import("./newneed/create.ts"),
