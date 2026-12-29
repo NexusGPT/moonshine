@@ -91,7 +91,8 @@ export function verdictsFrom(a: Answer | null | undefined, criteria: Criterion[]
 }
 
 /**
- * Reads people against a need in the background, a few at a time, each one once per page for the same criteria and profile.
+ * Reads people against a need in the background, a few at a time, each one once per page for the same criteria and profile. A person
+ * held twice, by the need and by a search, is asked about once: every copy gets the answer.
  * @param o read: the person has new verdicts
  */
 export function profileReader<P extends Person>({
@@ -103,7 +104,7 @@ export function profileReader<P extends Person>({
   read: (p: P) => void;
   now?: () => Date;
 }): (people: P[], need: { key: string; title: string }, criteria: Criterion[]) => Promise<void> {
-  const asked = new Set();
+  const asked: Map<string, { copies: Set<P>; of: Record<string, Verdict> | null }> = new Map();
   const queue: Array<() => Promise<void>> = [];
   let running = 0;
   let idle: Array<() => void> = [];
@@ -128,8 +129,19 @@ export function profileReader<P extends Person>({
       for (const p of people) {
         const sig = signature(p, list),
           key = `${p.id}|${need.key}|${sig}`;
-        if (asked.has(key) || p.verdicts?.[need.key]?.sig === sig) continue;
-        asked.add(key);
+        if (p.verdicts?.[need.key]?.sig === sig) continue;
+        const give = (copy: P, of: Record<string, Verdict>) => {
+          copy.verdicts = { ...copy.verdicts, [need.key]: { sig, at: now().toISOString(), of } };
+          read(copy);
+        };
+        const before = asked.get(key);
+        if (before) {
+          before.copies.add(p);
+          if (before.of) give(p, before.of);
+          continue;
+        }
+        const one = { copies: new Set([p]), of: null };
+        asked.set(key, one);
         queue.push(async () => {
           try {
             const of = verdictsFrom(
@@ -141,8 +153,8 @@ export function profileReader<P extends Person>({
               list
             );
             if (!of) return;
-            p.verdicts = { ...p.verdicts, [need.key]: { sig, at: now().toISOString(), of } };
-            read(p);
+            asked.set(key, { ...one, of });
+            for (const copy of one.copies) give(copy, of);
           } catch (e) {
             console.info(`[app verdicts] ${p.id}: ${e}`);
           }

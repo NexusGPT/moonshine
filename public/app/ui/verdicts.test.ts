@@ -52,6 +52,31 @@ test("a person is read once, with no name or address sent, and the verdicts come
   assert.equal(verdictOf(p, NEED.key, CRIT, "n2")?.status, "probable");
 });
 
+test("a person held twice, by the need and by a search, is asked about once and both get the reading", async () => {
+  let asked = 0;
+  const reads: string[] = [];
+  let answerNow = (_: import("./verdicts.ts").Answer) => {};
+  const read = profileReader({
+    ask: () => {
+      asked++;
+      return new Promise(done => {
+        answerNow = done;
+      });
+    },
+    read: (p: import("./verdicts.ts").Person) => reads.push(String(p.name))
+  });
+  const [need, search, later] = ["need", "search", "later"].map(name => ({ ...person(), name }));
+  const first = read([need], NEED, CRIT),
+    second = read([search], NEED, CRIT);
+  answerNow(answer("met", "likely"));
+  await Promise.all([first, second]);
+  await read([later], NEED, CRIT);
+  assert.equal(asked, 1);
+  assert.deepEqual(reads, ["need", "search", "later"]);
+  for (const p of [need, search, later])
+    assert.equal(verdictOf(p, NEED.key, CRIT, "n1")?.status, "met", String(p.name));
+});
+
 test("a changed criterion or profile makes the reading old; a weight does not", () => {
   const p = person(),
     sig = signature(p, CRIT);
