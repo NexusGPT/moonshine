@@ -1,0 +1,75 @@
+{
+  "note": "invented: each `what` asks for a line a profile can hold (a place, a listed skill, a listed language, a current employer); the days on site stay in the quote; two named tools stay apart",
+  "input": {
+    "needText": "Hi,\n\nWe need a quality analyst for our plant in Ghent, two days a week on site. They must already have worked on GMP audits. French and Dutch are required, and Excel and Power BI would be nice. Please nobody who works at Medrova today.\n\nThanks,\nAn",
+    "today": "2026-12-03"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Quality Analyst",
+    "criteria": [
+      {
+        "text": "Near Ghent",
+        "what": "Lives in or near Ghent.",
+        "priority": "nice-to-have",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "in Ghent, two days a week on site"
+      },
+      {
+        "text": "GMP audit experience",
+        "what": "GMP audits are listed as a skill or named in a current or past job.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "They must already have worked on GMP audits."
+      },
+      {
+        "text": "French",
+        "what": "French is listed as a language.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "French and Dutch are required"
+      },
+      {
+        "text": "Dutch",
+        "what": "Dutch is listed as a language.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "French and Dutch are required"
+      },
+      {
+        "text": "Excel",
+        "what": "Excel is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Excel and Power BI would be nice"
+      },
+      {
+        "text": "Power BI",
+        "what": "Power BI is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Excel and Power BI would be nice"
+      },
+      {
+        "text": "No current Medrova employment",
+        "what": "The current employer is not Medrova.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Please nobody who works at Medrova today."
+      }
+    ],
+    "conditions": [],
+    "questions": [
+      "Can you confirm that prior GMP audit experience, both French and Dutch, and no current employment at Medrova are all screening requirements?",
+      "What proficiency level is needed in French and Dutch?",
+      "When should the analyst start?"
+    ]
+  }
+}

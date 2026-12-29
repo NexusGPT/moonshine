@@ -1,6 +1,7 @@
 /* What a found person's record says beside their career: when they were born, and how the people search itself judged them. */
 import type { Person, PersonPrivate } from "../../../../src/screen-types.ts";
 import { str } from "./base.ts";
+import { APPSERVICE } from "../words.ts";
 import { MONTHS, first } from "./contact.ts";
 
 /** the gender and the birth year a record gives, and the whole date for the hint */
@@ -18,6 +19,9 @@ const VERDICT: { [k: string]: { text: string; tone: "good" | "bad" | "warn"; ico
   not_met: { text: "Not met", tone: "bad", icon: "x" },
   not_shown: { text: "Not mentioned", tone: "warn", icon: "circle-help" }
 };
+/** what the people search's score measures, and its reason: it knows the search only, not the criteria of the need */
+export const fitSays = ({ reason }: { reason?: string | null }) =>
+  [`How well they fit the search that was sent, by ${APPSERVICE.search}.`, str(reason)].filter(Boolean).join(" ");
 /** the people search's own judgment of the person: never the app's score, never added to it. Null when it judged nothing */
 export function fitOf(p: Pick<Person, "fit">) {
   const f = p.fit && typeof p.fit === "object" ? p.fit : null;

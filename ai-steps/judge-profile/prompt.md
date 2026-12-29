@@ -134,7 +134,13 @@ A criterion with several parts takes the weakest part: any part `not met` → `n
 
 A location line in the asked place or region → `met`. A location line elsewhere → `not met`. No location line → `not stated`.
 
-### (i) Copying
+### (i) What the need leaves out
+
+A criterion can ask for what a person is NOT: 'The current employer is not Medrova', 'The current job title is not a junior'. A current job at another employer, or with another title, states it → `met`; copy that job's line. A current job that is the excluded one → `not met`; copy it. No current job → `not stated`.
+
+WRONG: criterion 'Not at the client: The current employer is not Medrova'; a line 'experience: Analyst, Lumenta, 2021 to present' → `not stated`. — The line names the current employer, and it is another one. RIGHT: `met`, with that line.
+
+### (j) Copying
 
 IMPORTANT: Copy the WHOLE line, character for character, including its part word and colon ('experience: ...'). Never shorten it, fix it, translate it or join two lines. The app checks every copied line against the input.
 

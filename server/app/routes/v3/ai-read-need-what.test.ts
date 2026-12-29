@@ -131,3 +131,30 @@ test("C1 through the route: an answer with `what` reaches the screen; one over 2
   const bad = await call(routes, NAME, BODY);
   assert.notEqual(bad.status, 200, "an answer over the contract is refused");
 });
+
+test("a wish about when or where somebody works weighs half of one about what they know", () => {
+  const wish = (text: string, factor: "sector" | "experience" | "location" | "availability") => ({
+    text,
+    what: "",
+    priority: "nice-to-have" as const,
+    factor,
+    origin: "stated" as const,
+    quote: text
+  });
+  const { criteria } = mapReadNeed({
+    noNeed: false,
+    title: "Quality Analyst",
+    criteria: [
+      wish("Food industry", "sector"),
+      wish("Power BI", "experience"),
+      wish("Near Ghent", "location"),
+      wish("Start in March", "availability")
+    ],
+    conditions: [],
+    questions: []
+  });
+  assert.deepEqual(
+    criteria.map(c => c.weight),
+    [2, 2, 1, 1]
+  );
+});

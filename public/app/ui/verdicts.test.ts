@@ -5,7 +5,17 @@ import { JSDOM } from "jsdom";
 import { noAi } from "./data.ts";
 import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
-import { mustRank, nameOf, noScore, profileReader, saidOf, signature, verdictOf, verdictsFrom } from "./verdicts.ts";
+import {
+  knownSaid,
+  mustRank,
+  nameOf,
+  noScore,
+  profileReader,
+  saidOf,
+  signature,
+  verdictOf,
+  verdictsFrom
+} from "./verdicts.ts";
 
 const CRIT = [
   { id: "n1", name: "Fluent English", must: true },
@@ -50,6 +60,31 @@ test("a person is read once, with no name or address sent, and the verdicts come
   assert.equal(reads, 1);
   assert.deepEqual(verdictOf(p, NEED.key, CRIT, "n1"), { status: "not_met", ev: "line not met" });
   assert.equal(verdictOf(p, NEED.key, CRIT, "n2")?.status, "probable");
+});
+
+test("a person held twice, by the need and by a search, is asked about once and both get the reading", async () => {
+  let asked = 0;
+  const reads: string[] = [];
+  let answerNow = (_: import("./verdicts.ts").Answer) => {};
+  const read = profileReader({
+    ask: () => {
+      asked++;
+      return new Promise(done => {
+        answerNow = done;
+      });
+    },
+    read: (p: import("./verdicts.ts").Person) => reads.push(String(p.name))
+  });
+  const [need, search, later] = ["need", "search", "later"].map(name => ({ ...person(), name }));
+  const first = read([need], NEED, CRIT),
+    second = read([search], NEED, CRIT);
+  answerNow(answer("met", "likely"));
+  await Promise.all([first, second]);
+  await read([later], NEED, CRIT);
+  assert.equal(asked, 1);
+  assert.deepEqual(reads, ["need", "search", "later"]);
+  for (const p of [need, search, later])
+    assert.equal(verdictOf(p, NEED.key, CRIT, "n1")?.status, "met", String(p.name));
 });
 
 test("a changed criterion or profile makes the reading old; a weight does not", () => {
@@ -97,6 +132,28 @@ test("at most four people are read at once, and one failure leaves the others re
   );
 });
 
+test("a reading that failed is asked for again a minute later, not at each drawing of the page", async () => {
+  for (const fails of [() => Promise.reject(new Error("no answer")), async () => null]) {
+    let at = 0,
+      asked = 0;
+    const read = profileReader({
+      ask: async () => (++asked === 1 ? fails() : answer("met", "met")),
+      read: () => {},
+      now: () => new Date(at)
+    });
+    const need = person(),
+      search = person();
+    await read([need, search], NEED, CRIT);
+    at = 59_000;
+    await read([need], NEED, CRIT);
+    assert.equal(asked, 1);
+    at = 60_000;
+    await read([need], NEED, CRIT);
+    assert.equal(asked, 2);
+    for (const p of [need, search]) assert.equal(verdictOf(p, NEED.key, CRIT, "n1")?.status, "met");
+  }
+});
+
 test("a must-have the profile does not state comes after the met ones and before a failed one", () => {
   assert.equal(mustRank([]), 0);
   assert.equal(mustRank([undefined]), 0, "not read yet: nothing to say");
@@ -130,6 +187,15 @@ test("under a criterion: nothing when nobody reads it, else what was read or tha
   assert.equal(saidOf({ status: "not_stated", pending: true, ev: "" }), "");
   assert.equal(saidOf({ status: "not_stated", pending: true, ev: "Not read yet: the AI reads it." }), "Not read yet");
   assert.equal(saidOf({ status: "probable", ev: "" }), "Likely");
+});
+
+test("a score says how many criteria the profile answers, unless it answers them all or nobody read it", () => {
+  const read = (...of: import("./verdicts.ts").Status[]) => of.map(status => ({ status }));
+  assert.equal(knownSaid(read("met", "not_stated", "probable", "not_met", "not_stated")), "3 of 5");
+  assert.equal(knownSaid(read("not_stated", "not_stated")), "0 of 2", "30 of 100 for somebody nothing is known of");
+  assert.equal(knownSaid(read("met", "not_met")), "");
+  assert.equal(knownSaid([{ status: "not_stated", pending: true }]), "");
+  assert.equal(knownSaid([]), "");
 });
 
 test("three people that nobody has read keep their order, and nobody is dropped", () => {

@@ -90,8 +90,11 @@ export function verdictsFrom(a: Answer | null | undefined, criteria: Criterion[]
   return of;
 }
 
+const AGAIN_AFTER = 60_000;
 /**
- * Reads people against a need in the background, a few at a time, each one once per page for the same criteria and profile.
+ * Reads people against a need in the background, a few at a time, each one once per page for the same criteria and profile. A person
+ * held twice, by the need and by a search, is asked about once: every copy gets the answer. One whose reading failed is asked about
+ * again, AGAIN_AFTER later at the soonest: each drawing of the page asks for everybody who has none.
  * @param o read: the person has new verdicts
  */
 export function profileReader<P extends Person>({
@@ -103,7 +106,7 @@ export function profileReader<P extends Person>({
   read: (p: P) => void;
   now?: () => Date;
 }): (people: P[], need: { key: string; title: string }, criteria: Criterion[]) => Promise<void> {
-  const asked = new Set();
+  const asked: Map<string, { copies: Set<P>; of: Record<string, Verdict> | null; failed?: number }> = new Map();
   const queue: Array<() => Promise<void>> = [];
   let running = 0;
   let idle: Array<() => void> = [];
@@ -128,8 +131,19 @@ export function profileReader<P extends Person>({
       for (const p of people) {
         const sig = signature(p, list),
           key = `${p.id}|${need.key}|${sig}`;
-        if (asked.has(key) || p.verdicts?.[need.key]?.sig === sig) continue;
-        asked.add(key);
+        if (p.verdicts?.[need.key]?.sig === sig) continue;
+        const give = (copy: P, of: Record<string, Verdict>) => {
+          copy.verdicts = { ...copy.verdicts, [need.key]: { sig, at: now().toISOString(), of } };
+          read(copy);
+        };
+        const before = asked.get(key);
+        if (before && !(before.failed != null && now().getTime() - before.failed >= AGAIN_AFTER)) {
+          before.copies.add(p);
+          if (before.of) give(p, before.of);
+          continue;
+        }
+        const one = { copies: new Set([...(before?.copies ?? []), p]), of: null };
+        asked.set(key, one);
         queue.push(async () => {
           try {
             const of = verdictsFrom(
@@ -140,10 +154,11 @@ export function profileReader<P extends Person>({
               }),
               list
             );
-            if (!of) return;
-            p.verdicts = { ...p.verdicts, [need.key]: { sig, at: now().toISOString(), of } };
-            read(p);
+            if (!of) throw new Error("the answer holds no reading");
+            asked.set(key, { ...one, of });
+            for (const copy of one.copies) give(copy, of);
           } catch (e) {
+            asked.set(key, { ...one, failed: now().getTime() });
             console.info(`[app verdicts] ${p.id}: ${e}`);
           }
         });
@@ -160,6 +175,13 @@ const SAID: Record<Status, string> = { met: "Met", probable: "Likely", not_state
     reads it: the line at the head of the list says that once. */
 export const saidOf = (r: { status: Status; pending?: boolean; ev?: string }) =>
   r.pending ? (r.ev ? "Not read yet" : "") : SAID[r.status];
+
+/** How much of a score rests on the profile: "4 of 8" criteria answered. A silent one counts a little (data.ts neutral), so a person
+    nothing is known of has a score too. "" when all are answered, and while nobody read the person. */
+export function knownSaid(reads: { status: Status; pending?: boolean }[]) {
+  const known = reads.filter(r => r.status !== "not_stated").length;
+  return known === reads.length || reads.some(r => r.pending) ? "" : `${known} of ${reads.length}`;
+}
 
 /** Where a person stands on the must-haves: 0 none is open, 1 one is to check (the profile does not say), 2 one is failed. */
 export const mustRank = (musts: Array<Status | undefined>) =>

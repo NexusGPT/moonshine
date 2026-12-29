@@ -1763,7 +1763,7 @@ function build() {
         v: p => String(job(p).company || "").trim()
       },
       ...fitCol(mine(APP), p => fitIn(X.open, p)),
-      { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 196 : 84, t: "num", v: p => X.scoreOf(p) },
+      { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 240 : 100, t: "num", v: p => X.scoreOf(p) },
       ...M.crit.map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,

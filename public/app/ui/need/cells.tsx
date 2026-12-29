@@ -11,7 +11,19 @@ import { fitIn } from "../need-people.ts";
 import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { Said } from "../searches/person.tsx";
-import { LeftCrm, NoContact, None, PersonMarks, Pill, Profile, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
+import {
+  Answered,
+  LeftCrm,
+  NoContact,
+  None,
+  PersonMarks,
+  Pill,
+  Profile,
+  StepPill,
+  Text,
+  Tokens,
+  Two
+} from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { saidOf } from "../verdicts.ts";
@@ -96,6 +108,7 @@ const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => <Html html
 export const Match = ({ K, p, size = 30 }: { K: App; p: Person; size?: number }) => (
   <span className="nd-score">
     <Ring K={K} p={p} size={size} />
+    <Answered K={K} p={p} />
     {P.failsGate(p) ? (
       <span data-tip={`Out of the list: fails a must-have (${P.mustsOf(p, "not_met")})`} data-s-gate="fails">
         <Badge variant="error" label="Fails a must-have" />

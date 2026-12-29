@@ -16,7 +16,7 @@ import { EV, R, again, data, nameOf, pid, pst, sc, str } from "./base.ts";
 import { canAsk, isWhole, reachOf } from "./contact.ts";
 import { Contact } from "./contact.tsx";
 import { Ring } from "./marks.tsx";
-import { fitOf } from "./judged.ts";
+import { fitOf, fitSays } from "./judged.ts";
 import { fitHere, inNeed, isSkipped } from "./need-add.ts";
 import { addPerson, closePerson, skip, step, widenBy } from "./people-moves.ts";
 import { walk } from "./people-table.ts";
@@ -32,10 +32,10 @@ const Part = ({ id, name, children }: { id: string; name: string; children: Reac
   </section>
 );
 
-/** its score of a person as a line of a table shows it; its reason on hover */
+/** its score of a person as a line of a table shows it; what it measures and its reason on hover */
 export const Said = ({ fit }: { fit: Person["fit"] }) =>
   fit?.score == null ? null : (
-    <b className="num" data-fit-score="" data-tip={fit.reason || undefined}>
+    <b className="num" data-fit-score="" data-tip={fitSays(fit)}>
       {fit.score}
     </b>
   );
@@ -45,7 +45,7 @@ export function Fit({ fit }: { fit: Person["fit"] }) {
   const f = fitOf({ fit });
   if (!f) return null;
   return (
-    <Part id="fit" name="Search fit">
+    <Part id="fit" name="Fit with the search">
       <div data-search-fit="">
         {f.score == null ? null : (
           <p>

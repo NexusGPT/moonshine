@@ -5,7 +5,7 @@ Reads one client's need (a procurement block, an e-mail or a chat line, in Engli
 - `prompt.md`: the prompt (owned by the prompts lane).
 - `input.schema.json`: `{ needText, today }`, the shape the v3 route sends (`server/app/routes/v3/_ai-map.ts`, `readNeedInput`). No field about a person.
 - `output.schema.json`: `{ noNeed, title, criteria[{ text, what, priority, factor, origin, quote }], conditions[{ text, kind, date, quote }], questions[] }`, the task's own output; the route maps it to the screen's answer.
-- `cases/*.json`: seven invented cases.
+- `cases/*.json`: invented cases.
 
 | Case | Shape |
 |---|---|

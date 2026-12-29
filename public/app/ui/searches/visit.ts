@@ -7,7 +7,7 @@ import { askCost } from "./cost.ts";
 import { runCrm } from "./crm.ts";
 import { runApp } from "./in-app.ts";
 import { model } from "./model.ts";
-import { needOfS } from "./need-add.ts";
+import { needOfS, takeScores } from "./need-add.ts";
 import { peopleTable, fresh, isRunning } from "./people-table.ts";
 import { loadFull, rdAuto } from "./reads.ts";
 import { askPDL } from "./run.ts";
@@ -134,6 +134,7 @@ function judge(K: App, S: SearchRec) {
   const open = personOf(K),
     ps = [...new Set([...peopleTable(K, S).look().rows, ...(open ? [open] : [])])].filter(p => !p.lite);
   if (ps.length) X.judge(ps, X.open);
+  if (takeScores(K, S)) queueMicrotask(() => again(K));
 }
 /** the address names the search and its state, so a reload shows the same people and runs nothing; what it carried else stays */
 function address(K: App, S: SearchRec | null) {
