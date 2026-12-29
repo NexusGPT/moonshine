@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { el } from "../../../server/page-of.ts";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
-import { fitOf } from "./searches/judged.ts";
+import { fitOf, fitSays } from "./searches/judged.ts";
 import { pdlPerson, spanOf } from "./searches/person.ts";
+import { start as startWords } from "./words.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIC = "https://pics.example.com/invented-person.jpg";
@@ -125,4 +126,10 @@ test("a person with no job today is named by their headline, not by a job that i
     ]
   );
   assert.equal(pdlPerson({ id: "p3", name: "Invented Three" }, 0).current, "Role not given");
+});
+
+test("the people search's score says what it measures: the search that was sent, not the need", () => {
+  startWords();
+  assert.match(fitSays({ reason: "Right title." }), /^How well they fit the search that was sent, .+\. Right title\.$/);
+  assert.match(fitSays({}), /search that was sent, [^.]+\.$/);
 });
