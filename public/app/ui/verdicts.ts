@@ -154,7 +154,7 @@ export function profileReader<P extends Person>({
               }),
               list
             );
-            if (!of) return;
+            if (!of) throw new Error("the answer holds no reading");
             asked.set(key, { ...one, of });
             for (const copy of one.copies) give(copy, of);
           } catch (e) {
