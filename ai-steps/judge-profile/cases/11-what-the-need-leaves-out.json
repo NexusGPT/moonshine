@@ -1,0 +1,96 @@
+{
+  "note": "What a person is not: another current employer meets 'not Medrova', and a junior title fails 'no junior'; a listed skill meets a criterion that asks for one",
+  "input": {
+    "asOf": "2026-12-03",
+    "needTitle": "Quality Analyst",
+    "criteria": [
+      {
+        "id": "k1",
+        "text": "Not at the client: The current employer is not Medrova.",
+        "priority": "must-have",
+        "factor": null
+      },
+      {
+        "id": "k2",
+        "text": "No junior: The current job title is not a junior or a trainee.",
+        "priority": "nice-to-have",
+        "factor": "seniority"
+      },
+      {
+        "id": "k3",
+        "text": "GMP audits: GMP audits are listed as a skill or named in a job.",
+        "priority": "must-have",
+        "factor": "experience"
+      }
+    ],
+    "profileLines": ["experience: Junior Quality Analyst, Lumenta, 2021 to present", "skills: GMP audits, Excel"]
+  },
+  "expected": {
+    "marks": [
+      {
+        "criterionId": "k1",
+        "status": "met",
+        "profileLine": "experience: Junior Quality Analyst, Lumenta, 2021 to present"
+      },
+      {
+        "criterionId": "k2",
+        "status": "not met",
+        "profileLine": "experience: Junior Quality Analyst, Lumenta, 2021 to present"
+      },
+      {
+        "criterionId": "k3",
+        "status": "met",
+        "profileLine": "skills: GMP audits, Excel"
+      }
+    ],
+    "traits": [
+      {
+        "trait": "Uses audit methods",
+        "basisLine": "skills: GMP audits, Excel"
+      }
+    ],
+    "factorMarks": [
+      {
+        "factor": "experience",
+        "mark": 4,
+        "basisLine": "experience: Junior Quality Analyst, Lumenta, 2021 to present"
+      },
+      {
+        "factor": "studies",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "languages",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "location",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "certifications",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "sector",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "seniority",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "availability",
+        "mark": null,
+        "basisLine": null
+      }
+    ],
+    "reasonLine": "Current employer: Lumenta; GMP audits listed as a skill; current title: Junior Quality Analyst."
+  }
+}
