@@ -472,7 +472,8 @@ export function createContractCopy({
     const p = progress.objects[object];
     const { table } = LISTS[object];
     p.whole = true;
-    if (!p.read) return lg(object, "list-empty", { before: p.before });
+    /* the last open request may close; people and clients do not all leave in one night */
+    if (!p.read && object !== "needs") return lg(object, "list-empty", { before: p.before });
     if (p.unnamed) return;
     const gone = `${live(object)} and synced_at < (select started_at from crm_sync_run where id = $2)`;
     const chosen = object === "people" && (await choseOthers(tx, runId, progress.group));

@@ -87,6 +87,11 @@ test("who the copy kept is one line on the CRM's row, with an administrator's bu
   assert.deepEqual(line(empty(248, 0, 0)).slice(2), ["The CRM lists no people. Your 248 were kept.", "Copy now"]);
   assert.equal(line(empty(0, 6, 3))[2], "The CRM lists no clients. Your 6 were kept.", "the first that is true");
   assert.equal(line(empty(0, 0, 1))[2], "The CRM lists no requests. Your 1 was kept.");
+  assert.deepEqual(
+    line({ ...empty(0, 6, 0), hold }).slice(2),
+    ["The CRM lists 245 fewer people. Nobody was removed.", "remove", "Copy now"],
+    "an empty list of clients does not hide who waits for an answer"
+  );
   assert.equal(line(empty(248, 0, 0), false)[3], undefined);
 
   assert.equal(line({ hold }, true, "partial")[3], "remove");

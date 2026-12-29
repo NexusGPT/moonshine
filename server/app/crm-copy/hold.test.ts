@@ -174,17 +174,19 @@ test("a chosen group with nobody in it removes nobody; once it holds people, who
   assert.deepEqual(await lines("people"), [40, 0, 208]);
 });
 
-test("an empty list removes nobody, of any kind; requests close by the week, so only an empty list of them waits", async () => {
+test("an empty list of people or clients removes nobody; the last open request may close, so an empty list of those is an answer", async () => {
   await copied({ people: upTo(12, person), clients: upTo(4, client), needs: upTo(30, need) });
   await copied({});
-  for (const [object, n] of [
-    ["people", 12],
-    ["clients", 4],
-    ["needs", 30]
-  ] as const)
-    assert.deepEqual(await lines(object), [n, 0, 0], object);
-  await copied({ people: upTo(12, person), clients: upTo(4, client), needs: upTo(1, need) });
-  assert.deepEqual(await lines("needs"), [1, 0, 29]);
+  assert.deepEqual(
+    [await lines("people"), await lines("clients"), await lines("needs")],
+    [
+      [12, 0, 0],
+      [4, 0, 0],
+      [0, 0, 30]
+    ]
+  );
+  const empty = { people: 12, clients: 4, requests: 0 };
+  assert.deepEqual(await holdOf(db, CRM), { empty }, "nothing is said of the requests");
 });
 
 test("another CRM's lines are neither counted nor removed", async () => {
@@ -295,22 +297,53 @@ test("a copy brings one back while the removal waits for the same lines: nobody 
   }
 });
 
-test("an empty list says how many were kept of each, offers nobody to remove, and its hold waits until the list has somebody", async () => {
+test("an empty list says how many were kept, offers nobody to remove, and its hold waits until the list has somebody", async () => {
   const people = upTo(30, person),
-    needs = upTo(5, need);
-  await copied({ people, clients: upTo(2, client), needs });
-  await copied({ people: people.slice(0, 3), clients: upTo(2, client), needs });
+    clients = upTo(2, client);
+  await copied({ people, clients });
+  await copied({ people: people.slice(0, 3), clients });
   const { token } = await heldNames(db, CRM);
-  await copied({ people: [], clients: upTo(2, client), needs: [] });
-  assert.deepEqual(await holdOf(db, CRM), { empty: { people: 30, clients: 0, requests: 5 } });
+  await copied({ clients });
+  assert.deepEqual(await holdOf(db, CRM), { empty: { people: 30, clients: 0, requests: 0 } });
   const asked = await heldNames(db, CRM);
   assert.deepEqual([asked.people, asked.clients, asked.names], [0, 0, []]);
   for (const t of [token, asked.token]) assert.ok("now" in (await removeHeld(db, CRM, t)));
   assert.deepEqual(await lines("people"), [30, 27, 0]);
-  await copied({ people: people.slice(0, 3), clients: upTo(2, client), needs });
+  await copied({ people: people.slice(0, 3), clients });
   assert.deepEqual(await holdOf(db, CRM), { hold: { people: 27, clients: 0 } });
-  await copied({ people, clients: upTo(2, client), needs });
+  await copied({ people, clients });
   assert.deepEqual(await holdOf(db, CRM), {});
+});
+
+test("an empty list of clients hides neither the people on hold nor their removal", async () => {
+  await copied({ people: upTo(30, person), clients: upTo(4, client) });
+  await copied({ people: upTo(3, person) });
+  const empty = { people: 0, clients: 4, requests: 0 };
+  assert.deepEqual(await holdOf(db, CRM), { hold: { people: 27, clients: 0 }, empty });
+  const { token } = await heldNames(db, CRM);
+  assert.deepEqual(await removeHeld(db, CRM, token), { removed: { people: 27, clients: 0 } });
+  assert.deepEqual(await lines("clients"), [4, 0, 0]);
+});
+
+test("a later copy that read somebody ends the word of an empty list, even when it did not reach the end", async () => {
+  const people = upTo(150, person);
+  await copied({ people });
+  await copied({});
+  assert.deepEqual(await holdOf(db, CRM), { empty: { people: 150, clients: 0, requests: 0 } });
+  const none = async () => ({ items: [] });
+  const connector: CrmLists = {
+    listPeople: async input => {
+      if (input.after) throw new Error("the second page fails");
+      return { items: people.slice(0, 100), next: "100" };
+    },
+    listClients: none,
+    listNeeds: none
+  };
+  const copy = createContractCopy({ db, name: CRM, connector, log: () => {}, sleep: async () => {} });
+  await copy.start({ kind: "manual" });
+  await copy.idle();
+  assert.deepEqual(await holdOf(db, CRM), {}, "the CRM lists people again");
+  assert.deepEqual(await lines("people"), [150, 0, 0]);
 });
 
 test("a CRM that lists nobody says nothing when nobody was here, and that another CRM's people were kept when they were", async () => {

@@ -2,8 +2,8 @@
    their removal, which only an administrator's press makes.
 
    A press removes exactly the lines its question counted. The question carries a token of those lines; the removal reads them again
-   under a lock, and another token removes nobody. While the last list of the CRM is empty nobody is on hold: a permission or a filter
-   is the usual cause, and it is fixed in the CRM. */
+   under a lock, and another token removes nobody. While a list of the CRM is empty nobody of it is on hold: a permission or a filter
+   is the usual cause, and it is fixed in the CRM. The other list keeps its own. */
 
 import { createHash } from "node:crypto";
 import type { CopyState, Held } from "../../../src/contracts/setup.ts";
@@ -18,12 +18,16 @@ const NAMES = 3;
 
 /** The lines of one CRM that are not removed; $1 is its name. */
 const live = (object: CopyObject) => `removed_at is null and ${LISTS[object].raw} ->> 'connector' = $1`;
-/** How many lines of a list were kept by an empty one: those there, when the last list read to its end held nothing. The former CRM's
-    count too: a new one's empty list removes none of that kind, whatever its other lists hold (engine.ts). */
+/** Whether a list held nothing when it was last read to its end; a later copy that read somebody ends that. */
+const emptied = (object: CopyObject) =>
+  `coalesce((select progress -> 'objects' -> '${object}' ->> 'read' = '0' from crm_sync_run
+     where progress ->> 'connector' = $1 and (progress -> 'objects' -> '${object}' ->> 'whole' = 'true'
+       or progress -> 'objects' -> '${object}' ->> 'read' <> '0') order by started_at desc limit 1), false)`;
+const held = (list: "people" | "clients") => `${live(list)} and missing_since is not null and not ${emptied(list)}`;
+/** How many lines of a list were kept by an empty one. The former CRM's count too: a new one's empty list removes none of that kind,
+    whatever its other lists hold (engine.ts). Of the requests only those: this CRM's own close with its list (closeList). */
 const emptySql = (object: CopyObject, only = "") =>
-  `case when (select progress -> 'objects' -> '${object}' ->> 'read' from crm_sync_run
-     where progress ->> 'connector' = $1 and progress -> 'objects' -> '${object}' ->> 'whole' = 'true'
-     order by started_at desc limit 1) = '0'
+  `case when ${emptied(object)}
    then (select count(*) from ${LISTS[object].table} where removed_at is null and ${ofACrm(LISTS[object])}${only}) else 0 end::int`;
 const EMPTY_SQL = `select ${emptySql("people")} as people, ${emptySql("clients")} as clients,
   ${emptySql("needs", ` and state = ${OPEN_STATE}`)} as requests`;
@@ -38,27 +42,25 @@ async function emptyOf(db: Queryable, name: string): Promise<CopyState["empty"]>
 /** What the last copies of this CRM kept, for the state every screen reads: figures only. Nothing to say: no field. */
 export async function holdOf(db: Queryable, name: string): Promise<Pick<CopyState, "hold" | "empty">> {
   const empty = await emptyOf(db, name);
-  if (empty) return { empty };
   const {
     rows: [hold]
   }: Rows<NonNullable<CopyState["hold"]>> = await db.query(
-    `select (select count(*)::int from crm_person where ${live("people")} and missing_since is not null) as people,
-       (select count(*)::int from crm_company where ${live("clients")} and missing_since is not null) as clients`,
+    `select (select count(*)::int from crm_person where ${held("people")}) as people,
+       (select count(*)::int from crm_company where ${held("clients")}) as clients`,
     [name]
   );
-  return hold.people || hold.clients ? { hold } : {};
+  return { ...(hold.people || hold.clients ? { hold } : {}), ...(empty ? { empty } : {}) };
 }
 
 type Line = { id: string; name: string };
 async function linesHeld(db: Queryable, name: string, lock = "") {
-  if (await emptyOf(db, name)) return { people: [], clients: [] };
   const people: Rows<Line> = await db.query(
     `select id, concat_ws(' ', first_name, last_name) as name from crm_person
-     where ${live("people")} and missing_since is not null order by id ${lock}`,
+     where ${held("people")} order by id ${lock}`,
     [name]
   );
   const clients: Rows<Line> = await db.query(
-    `select crm_id as id, name from crm_company where ${live("clients")} and missing_since is not null order by crm_id ${lock}`,
+    `select crm_id as id, name from crm_company where ${held("clients")} order by crm_id ${lock}`,
     [name]
   );
   return { people: people.rows, clients: clients.rows };

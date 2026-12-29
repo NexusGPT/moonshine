@@ -30,7 +30,7 @@ export type CopyState = {
   late?: true;
   /** how many the CRM no longer lists and nobody removed: a list was suddenly much shorter. An administrator decides */
   hold?: { people: number; clients: number };
-  /** how many were kept of each list that the CRM answered empty. There is no hold then */
+  /** how many were kept of each list that the CRM answered empty: nobody of that list is on hold. Requests: a former CRM's only */
   empty?: { people: number; clients: number; requests: number };
 };
 /** A copy that ended, for the History (GET /api/v3/crm-sync, history): how, and what it did with each list. Figures only. */
