@@ -73,12 +73,12 @@ Read the whole text, then list every requirement it places on the person. Each c
 
 **Splitting and grouping:**
 - "Or" keeps one criterion: "Master in a technical or legal field" is one criterion, and so are alternative fields of experience or alternative degrees.
-- "And" splits only when it joins two languages or two different factors: "Fluent Dutch and French" is two criteria, each quoting the same phrase.
-- Parts of one kind and one priority make one criterion, even on separate lines: the tools of one family. Years of experience, each language, each must-have and the degree stay their own criteria, except in the count step. The label names the parts when they fit in 5 words, else their family; the quote is the most telling part.
+- "And" splits only when it joins two languages, two or three named tools, or two different factors: "Fluent Dutch and French" is two criteria, and so is "SQL and Power BI", each quoting the same phrase. A profile lists them one by one, and one of the two is worth knowing.
+- Parts of one kind and one priority make one criterion, even on separate lines: more than three tools of one family. Years of experience, each language, each must-have and the degree stay their own criteria, except in the count step. The label names the parts when they fit in 5 words, else their family; the quote is the most telling part.
 - A level word in the role's title or first sentence ("Senior", "confirmé", "ervaren") is a stated seniority criterion; quote the words that carry it.
 - A requirement with an escape ("or equivalent by experience") keeps the escape in its quote and its `what`, not in its label.
 - Count the criteria before you write them: aim for at most 8, assumed ones included. While the count is over 8, take the next step and stop as soon as it is 8 or fewer:
-  1. Merge the nice-to-have tool, programming language and platform lines of the role's stack into ONE criterion: the label names the stack ("Backend stack"), the quote is its most telling line, `what` names the tools. Must-have tools merge by family only (languages and frameworks, data stores, cloud, monitoring).
+  1. When the role's stack names more than three, merge its nice-to-have tool, programming language and platform lines into ONE criterion: the label names the stack ("Backend stack"), the quote is its most telling line, `what` names the tools. Must-have tools merge by family only (languages and frameworks, data stores, cloud, monitoring).
   2. Merge the seniority criterion into the years-of-experience criterion, when both have the same priority.
   3. Drop assumed criteria, then criteria from duties, then qualities a CV cannot show ("a team player", "le sens du service").
   A merge joins parts of one priority only. Nothing else stated is dropped: still over 8, keep them all. A text with 8 or fewer is not merged further.
@@ -146,7 +146,27 @@ Propose assumed criteria only when the text has no requirement list and no requi
 
 The label is English, at most 5 words, digits for numbers ("5 years", never "five years"), no full stop, not a sentence. It carries the core; an escape ("or equivalent") and the alternatives ("Master or Bachelor", "or a related field") go in `what`.
 
-`what` is one English sentence of at most 20 words, on every criterion, stated or assumed: the evidence a recruiter looks for on a CV, not the label again.
+`what` is one English sentence of at most 20 words, on every criterion, stated or assumed: the line of a profile that shows it, not the label again. The app reads it against an online profile. Such a profile holds a headline, a place, dated jobs (title, employer, years), listed skills, languages with a level, degrees and certificates. It never says how well somebody worked, how many days they come on site, or what they are not. Ask only for what one of its lines can say:
+
+| The criterion is about | `what` |
+|---|---|
+| a skill, a tool, a standard, a field of practice | "SQL is listed as a skill or named in a job." |
+| a language | "French is listed as a language, at a working level or above." |
+| a place, or days on site there | "Lives in or near Brussels." The label names the place alone ("Near Brussels"); the days stay in the quote |
+| a sector | "A job at an insurer or a bank, now or before." |
+| years in a kind of work | "Jobs as a business or functional analyst that add up to 4 to 8 years." |
+| a level, or a kind of person the client does not want | "The current job title is not a junior, a trainee or a head of department." |
+| nobody of the client | "The current employer is not Medrova." The client is named |
+| a start date | "A start date, a notice period or an end of contract that allows 1 February." |
+
+WRONG: label "French", what "French used in meetings with stakeholders." — no profile says it, so everybody who lists French reads as unknown.
+RIGHT: "French is listed as a language, at a working level or above."
+
+WRONG: "They must have worked on GMP audits" → what "A past project lists work on GMP audits." — most profiles hold the word in their list of skills and no project at all, so a listed skill would not count.
+RIGHT: "GMP audits are listed as a skill or named in a job." The same for "write their own queries" or "hands-on with": the skill is what a profile lists.
+
+WRONG: label "Brussels, 3 days on site", what "Can work on site 3 days a week." — a profile gives a place, never the days.
+RIGHT: label "Near Brussels", what "Lives in or near Brussels."
 
 GOOD: "5 years in contract management", what "Past roles managing contracts for 5 years or more." (shape only).
 POOR: "The candidate must have at least five years of experience in contract management." — a sentence, a spelled number, 13 words.
@@ -195,7 +215,7 @@ POOR: "Contract Manager for the infrastructure projects of the client" — inclu
 ### `criteria` (array<object>)
 Each object has:
 - `text` (string): short English label, at most 5 words, digits for numbers, no full stop, not a sentence.
-- `what` (string): one English sentence, at most 20 words: the CV evidence that meets the criterion; not the label.
+- `what` (string): one English sentence, at most 20 words: the line of a profile that meets the criterion, as Step 3d gives it; not the label.
 - `priority` (enum: `must-have` | `nice-to-have`).
 - `factor` (enum: `experience` | `studies` | `languages` | `location` | `certifications` | `sector` | `seniority` | `availability`).
 - `origin` (enum: `stated` | `assumed`).
