@@ -197,7 +197,8 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
       skills: uniq([...byFactor("experience"), ...byFactor("certifications"), ...byFactor("studies")])
     },
     noNeed: out?.noNeed === true,
-    questions: list(out?.questions).map(str).filter(Boolean)
+    questions: list(out?.questions).map(str).filter(Boolean),
+    terms: uniq(list(out?.conditions).map(c => str(c.text)))
   };
 }
 

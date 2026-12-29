@@ -1,0 +1,78 @@
+{
+  "note": "invented: the client describes the work and never says must; the main work is a must-have all the same, and the length, the days on site and the kind of contract are conditions",
+  "input": {
+    "needText": "Hallo,\n\nWe zoeken versterking voor onze loondienst in Hasselt, vanaf februari, voor zes maanden.\nJe verwerkt maandelijks de lonen van ongeveer 400 bedienden en je beantwoordt vragen van medewerkers. We werken met Excel.\nTwee dagen per week op kantoor, dinsdag is verplicht. Freelance kan.\n\nGroeten,\nEls Voorbeeld",
+    "today": "2026-12-03"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Payroll Officer",
+    "criteria": [
+      {
+        "text": "Near Hasselt",
+        "what": "Lives in or near Hasselt.",
+        "priority": "nice-to-have",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "in Hasselt"
+      },
+      {
+        "text": "Start in February",
+        "what": "A start date, a notice period or an end of contract that allows February.",
+        "priority": "nice-to-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "vanaf februari"
+      },
+      {
+        "text": "Payroll processing",
+        "what": "Payroll processing is named in a job.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Je verwerkt maandelijks de lonen van ongeveer 400 bedienden"
+      },
+      {
+        "text": "Employee payroll questions",
+        "what": "Answering employees' payroll questions is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "je beantwoordt vragen van medewerkers"
+      },
+      {
+        "text": "Excel",
+        "what": "Excel is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "We werken met Excel"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "6 months",
+        "kind": "other",
+        "date": null,
+        "quote": "voor zes maanden"
+      },
+      {
+        "text": "On site 2 days a week, Tuesday fixed",
+        "kind": "other",
+        "date": null,
+        "quote": "Twee dagen per week op kantoor, dinsdag is verplicht"
+      },
+      {
+        "text": "Freelance possible",
+        "kind": "other",
+        "date": null,
+        "quote": "Freelance kan"
+      }
+    ],
+    "questions": [
+      "Which of living near Hasselt, the February start and Excel are eliminatory?",
+      "Which languages does the person need, and at which level?",
+      "What rate does the client have in mind?"
+    ]
+  }
+}

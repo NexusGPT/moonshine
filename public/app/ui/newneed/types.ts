@@ -85,6 +85,8 @@ export type Kept = {
   dtouch: boolean;
   calls: NewNeedCriterion[];
   followUps: NewNeedFollowUp[];
+  /** what the text says of the mission, not of the person */
+  terms: string[];
   /** the line being typed under "What matters" */
   extra: string;
   srch: NewNeedSearch | null;

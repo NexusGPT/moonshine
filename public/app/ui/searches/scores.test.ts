@@ -5,16 +5,17 @@ import { test } from "node:test";
 import { shared } from "../shared.ts";
 import { sc } from "./base.ts";
 import { takeScores } from "./need-add.ts";
-import { mustRankOf, rowsOf } from "./rows.ts";
+import { MUSTS } from "../verdicts.ts";
+import { isOut, mustRankOf, rowsOf } from "./rows.ts";
 
 /* the few parts of a page's object that a test needs */
 const part = v => v;
 
 test("a search opened again shows the score its people have in the need, and asks for the ones nobody read", () => {
   const held = [
-      { id: "pdl-1", pdl: true, xf: 1, score: 61, rank: 1 },
+      { id: "pdl-1", pdl: true, xf: 1, score: 61, rank: MUSTS.open },
       { id: "pdl-2", pdl: true, xf: 1, score: null, rank: 0 },
-      { id: "pdl-3", pdl: true, xf: 1, score: 20, rank: 2 }
+      { id: "pdl-3", pdl: true, xf: 1, score: 20, rank: MUSTS.failed }
     ],
     asked: string[] = [],
     lines = ["pdl-1", "pdl-2", "pdl-3", "pdl-9"].map(id => part({ id, pdl: true, lite: true, computed: false })),
@@ -35,23 +36,30 @@ test("a search opened again shows the score its people have in the need, and ask
     "one the need does not hold stays without a score"
   );
   assert.deepEqual(asked, ["pdl-2"]);
-  assert.equal(mustRankOf(K, lines[2]), 2, "a must-have failed in the need is failed here");
+  assert.equal(mustRankOf(K, lines[2]), MUSTS.failed, "a must-have failed in the need is failed here");
   assert.equal(takeScores(K, S), false, "nothing new: the page is not drawn again");
 });
 
 test("the first search of a need lists the need's own people: in the order of our score, not of the people search's", () => {
   /* the page keeps them as found people, with a score that no list of a search worked out */
   const found = [
-      { id: "pdl-a", pdl: true, xf: 1, score: 21, rank: 1, fit: { score: 88 } },
-      { id: "pdl-b", pdl: true, xf: 1, score: 50, rank: 1, fit: { score: 23 } },
-      { id: "pdl-c", pdl: true, xf: 1, score: 61, rank: 2, fit: { score: 94 } },
-      { id: "pdl-d", pdl: true, xf: 1, score: 30, rank: 1, fit: { score: 48 } }
+      { id: "pdl-a", pdl: true, xf: 1, score: 21, rank: MUSTS.open, fit: { score: 88 } },
+      { id: "pdl-b", pdl: true, xf: 1, score: 50, rank: MUSTS.open, fit: { score: 23 } },
+      { id: "pdl-c", pdl: true, xf: 1, score: 61, rank: MUSTS.failed, fit: { score: 94 } },
+      { id: "pdl-d", pdl: true, xf: 1, score: 30, rank: MUSTS.open, fit: { score: 48 } },
+      { id: "pdl-e", pdl: true, xf: 1, score: 77, rank: MUSTS.likely, fit: { score: 40 } },
+      { id: "pdl-f", pdl: true, xf: 1, score: 12, rank: MUSTS.met, fit: { score: 12 } }
     ].map(part),
     K = part({ P: found }),
     S = part({ k: "x0", people: found, crit: [] });
   assert.deepEqual(
     rowsOf(K, S).map(p => sc(K, p)),
-    [50, 30, 21, 61],
-    "a failed must-have comes last, whatever its score"
+    [12, 77, 50, 30, 21, 61],
+    "who meets every must-have, then one only likely, then one open; a failed one comes last, whatever its score"
+  );
+  assert.deepEqual(
+    found.map(p => isOut(K, p)),
+    [false, false, true, false, false, false],
+    "only a failed one is out of the list"
   );
 });

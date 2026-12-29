@@ -79,6 +79,7 @@ import { must, near, one, qsa } from "./dom.ts";
 import { AppStore } from "./store.ts";
 import { tellFits } from "./found-feedback.ts";
 import { APPSERVICE, APPWORDS } from "./words.ts";
+import { MUSTS } from "./verdicts.ts";
 import { O01CLOCK, O01ME, O01NEEDSHUT, O01SNAME, O01X } from "./data.ts";
 import { CW } from "./search/crit.ts";
 import { sentenceOf } from "./search/state.ts";
@@ -1629,10 +1630,9 @@ function build() {
   };
   /* On the need table the row shows the
      label beside the score, is greyed, ranks and sorts by score after every person who passes; the funnel counts are unchanged. */
-  const GATE_WORD = "Fails a must-have";
-  /* 0 every must-have is met, 1 one is to check, 2 one is failed: the order of the people before their score */
+  /* the order of the people before their score (verdicts.ts MUSTS) */
   const mustRankOf = (K: App, p: Person) => (K && p && data(K).scoreOf(p) != null ? data(K).model.mustRank(p) : 0);
-  const failsGate = (K: App, p: Person) => mustRankOf(K, p) === 2;
+  const failsGate = (K: App, p: Person) => mustRankOf(K, p) === MUSTS.failed;
   /** The must-haves with this status, by name. */
   const mustsOf = (K: App, p: Person, status: string) => {
     const { musts, read } = data(K).model;

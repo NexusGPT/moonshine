@@ -8,6 +8,7 @@ import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
 import {
   knownSaid,
+  MUSTS,
   mustRank,
   nameOf,
   noScore,
@@ -155,12 +156,14 @@ test("a reading that failed is asked for again a minute later, not at each drawi
   }
 });
 
-test("a must-have the profile does not state comes after the met ones and before a failed one", () => {
+test("the must-haves order people: all met, one only likely, one the profile does not state, one failed", () => {
   assert.equal(mustRank([]), 0);
   assert.equal(mustRank([undefined]), 0, "not read yet: nothing to say");
-  assert.equal(mustRank(["met", "probable"]), 0);
-  assert.equal(mustRank(["met", "not_stated"]), 1);
-  assert.equal(mustRank(["not_stated", "not_met"]), 2);
+  assert.equal(mustRank(["met", "met"]), MUSTS.met);
+  assert.equal(mustRank(["met", "probable"]), MUSTS.likely);
+  assert.equal(mustRank(["probable", "not_stated"]), MUSTS.open);
+  assert.equal(mustRank(["not_stated", "not_met"]), MUSTS.failed);
+  assert.deepEqual([MUSTS.met, MUSTS.likely, MUSTS.open, MUSTS.failed], [0, 1, 2, 3]);
 });
 
 /** The place of a score as a screen draws it. */

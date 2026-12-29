@@ -169,7 +169,9 @@ function Assessment() {
         <>
           <div className="nn-band">
             <b>Must-have, yes or no</b>
-            <small>A person who fails one is ranked below everyone who passes.</small>
+            <small>
+              The main work, and what the client requires. A person who fails one is ranked below everyone who passes.
+            </small>
           </div>
           <Lines of={musts} />
           <div className="nn-band">

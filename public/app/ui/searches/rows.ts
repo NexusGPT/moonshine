@@ -6,15 +6,16 @@ import { fitHere, heldOf } from "./need-add.ts";
 import { best, rankOf } from "./own.ts";
 import { nm } from "./person.ts";
 import { RD, RDH } from "./reads.ts";
+import { MUSTS } from "../verdicts.ts";
 
-/** the order before the score: 0 every must-have is met, 1 one is to check, 2 one is failed */
+/** the order before the score (verdicts.ts MUSTS) */
 export const mustRankOf = (K: App, p: Person) => {
   /* a person whose record is not read yet, or was read in a round still going, stays in place until the end */
   if ((p.lite && p.vendor === "renidly") || RDH.has(p)) return 0;
   const X = data(K);
   return X.critOK() ? X.model.mustRank(p.lite ? heldOf(K, p) : p) : 0;
 };
-export const isOut = (K: App, p: Person) => mustRankOf(K, p) === 2;
+export const isOut = (K: App, p: Person) => mustRankOf(K, p) === MUSTS.failed;
 /** people of the search who are not out of its list */
 export const inList = (K: App, S: SearchRec) => S.people.filter(p => !isOut(K, p)).length;
 

@@ -12,6 +12,7 @@ import { timeWords } from "../searches/schedule.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
 import { type PartOf, many } from "./parts.tsx";
+import { MUSTS } from "../verdicts.ts";
 
 function Banners({ K, n }: { K: App; n: Need }) {
   const top = P.ranked(),
@@ -79,7 +80,7 @@ function Banners({ K, n }: { K: App; n: Need }) {
     );
   }
   if (!first) return null;
-  const meet = top.filter(p => !P.failsGate(p)).length,
+  const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
     scored = top.every(p => P.data(K).scoreOf(p) != null);
   return (
     <Banner
@@ -174,6 +175,16 @@ export function Brief(part: PartOf) {
         <div className="nd-rail">
           <Client {...part} />
           <Best {...part} />
+          {n.terms?.length ? (
+            <section>
+              <Title>Terms of the mission</Title>
+              <ul className="nd-ask">
+                {n.terms.map(t => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {n.briefAnswers?.length ? (
             <section>
               <Title>Hiring team answers</Title>

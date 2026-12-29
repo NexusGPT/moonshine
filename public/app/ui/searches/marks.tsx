@@ -5,8 +5,14 @@ import { Answered } from "../table/cells.tsx";
 import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
 import { heldOf } from "./need-add.ts";
-import { isOut } from "./rows.ts";
+import { isOut, mustRankOf } from "./rows.ts";
+import { MUSTS } from "../verdicts.ts";
 
+/** why somebody with a higher score can stand lower */
+const AFTER: { [rank: number]: string } = {
+  [MUSTS.likely]: "After those who meet every must-have: one is only likely",
+  [MUSTS.open]: "After those who meet every must-have: the profile does not say one of them"
+};
 /** the score in its ring; with no confirmed criteria, a dashed ring that opens them */
 export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; of?: SearchRec }) {
   const v = sc(K, p),
@@ -31,9 +37,11 @@ export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; o
       data-tip={
         out
           ? "Out of the list: fails a must-have"
-          : v != null && p.pdl
-            ? "Read by the AI on the criteria of this need"
-            : undefined
+          : v == null
+            ? undefined
+            : [p.pdl && "Read by the AI on the criteria of this need", AFTER[mustRankOf(K, p)]]
+                .filter(Boolean)
+                .join(". ") || undefined
       }
     >
       <Html html={v != null && p.pdl ? K.ring(p, size) : data(K).ringOf(p, size)} />

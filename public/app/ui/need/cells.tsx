@@ -26,7 +26,7 @@ import {
 } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
-import { saidOf } from "../verdicts.ts";
+import { MUSTS, saidOf } from "../verdicts.ts";
 import { APPWORDS } from "../words.ts";
 import { isReal, gradeOf } from "./facts.ts";
 
@@ -113,9 +113,16 @@ export const Match = ({ K, p, size = 30 }: { K: App; p: Person; size?: number })
       <span data-tip={`Out of the list: fails a must-have (${P.mustsOf(p, "not_met")})`} data-s-gate="fails">
         <Badge variant="error" label="Fails a must-have" />
       </span>
-    ) : P.mustRankOf(p) === 1 ? (
+    ) : P.mustRankOf(p) === MUSTS.open ? (
       <span data-tip={`The profile does not say: ${P.mustsOf(p, "not_stated")}`} data-s-gate="check">
         <Badge variant="warning" label="Must-have to check" />
+      </span>
+    ) : P.mustRankOf(p) === MUSTS.likely ? (
+      <span
+        data-tip={`Comes after those who meet every must-have. Likely, but no job, level or date shows it: ${P.mustsOf(p, "probable")}`}
+        data-s-gate="likely"
+      >
+        <Badge variant="neutral" label="Must-have likely" />
       </span>
     ) : null}
   </span>

@@ -122,11 +122,12 @@ function takeCriteria(list: ReadNeedCriterion[]) {
   const moved = mine.filter(c => !c.must && was[c.id] !== S.w[c.id]).map(c => `${c.name} ${was[c.id]} to ${S.w[c.id]}`);
   S.wline = moved.length ? `Your weights were scaled so the sum stays 100: ${moved.join(", ")}.` : "";
 }
-function takeReading(r: ReadNeedAnswer, over: boolean) {
+export function takeReading(r: ReadNeedAnswer, over: boolean) {
   /* the sample runner answers with one fixed job: nothing of it is said to come from this text */
   const sample = !!(r.criteriaSample ?? r.sample),
     { fields = {} } = r;
   S.followUps = questions(S.followUps, sample ? [] : r.questions);
+  S.terms = sample ? [] : (r.terms ?? []);
   if (r.title && !S.titled && !sample) S.title = String(r.title);
   S.fpres = sample
     ? null

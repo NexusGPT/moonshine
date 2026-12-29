@@ -45,13 +45,14 @@ export function create(): Need {
   return n;
 }
 
-function brief(X: Needs, n: Need) {
+export function brief(X: Needs, n: Need) {
   const { pick } = S,
     answered = S.followUps.filter(q => q.answer.trim());
   /* the sample's needs share one model: this one has criteria of its own */
   if (!real() && S.ac.length) n.critMade = true;
   if (answered.length) n.briefAnswers = answered;
   if (S.calls.length) n.callQuestions = S.calls.map(c => (c.callMust ? `Must-have · ${c.name}` : c.name));
+  if (S.terms.length) n.terms = S.terms;
   if (S.jd.trim()) Object.assign(n, { jobText: S.jd.trim(), started: true });
   if (pick?.reviews?.length) {
     n.reviews = pick.reviews;

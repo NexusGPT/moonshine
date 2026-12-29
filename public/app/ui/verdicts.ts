@@ -183,9 +183,17 @@ export function knownSaid(reads: { status: Status; pending?: boolean }[]) {
   return known === reads.length || reads.some(r => r.pending) ? "" : `${known} of ${reads.length}`;
 }
 
-/** Where a person stands on the must-haves: 0 none is open, 1 one is to check (the profile does not say), 2 one is failed. */
+/** Where a person stands on the must-haves, the order of the people before their score, as must-haves are in no score: all met, one only
+    likely, one open (the profile does not say), one failed. */
+export const MUSTS = { met: 0, likely: 1, open: 2, failed: 3 } as const;
 export const mustRank = (musts: Array<Status | undefined>) =>
-  musts.includes("not_met") ? 2 : musts.includes("not_stated") ? 1 : 0;
+  musts.includes("not_met")
+    ? MUSTS.failed
+    : musts.includes("not_stated")
+      ? MUSTS.open
+      : musts.includes("probable")
+        ? MUSTS.likely
+        : MUSTS.met;
 
 /** A name for a criterion typed as a sentence: its first part, and a long one says that it was cut. The sentence itself stays the
     description the AI reads. */
