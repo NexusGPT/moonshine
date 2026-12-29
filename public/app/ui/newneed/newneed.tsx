@@ -133,6 +133,7 @@ function Steps({ K, step }: { K: App; step: string }) {
             key={s.id}
             step={i}
             label={s.label}
+            isOptional={s.id === "calibrate"}
             status={i > at && i <= S.max ? "success" : undefined}
             isDisabled={!can && i !== at}
             {...(can ? { "data-s-step": s.id } : {})}
