@@ -3,6 +3,7 @@
 import { APP } from "../../_kit/app.ts";
 import type { App, Member, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { isFromFile } from "../copy-ids.ts";
+import { recordKey } from "../crm-links.ts";
 import { O01CLOCK } from "../data.ts";
 import { dayTime, lastContact } from "../last-contact.ts";
 import { notReady } from "../not-connected.ts";
@@ -261,7 +262,7 @@ const third = (p: Person) => (ranks().pos.get(p) ?? 0) % 3 === 1;
 /** what the page holds is true: a signed-in person's data, or the copy of the CRM */
 const known = (K: App) => isReal(K) || mode.copy;
 export const inCrm = (K: App, p: Person) =>
-  known(K) ? !!p.bo?.id && !isFromFile(p.bo.id) : third(p) || Q.crm.has(idx(K, p)) || msAll(K, p).some(m => m.s >= 5);
+  known(K) ? !!recordKey(p) : third(p) || Q.crm.has(idx(K, p)) || msAll(K, p).some(m => m.s >= 5);
 export type Source = "search" | "CRM" | "file" | "cv" | "hand";
 export function sourceOf(K: App, p: Person): Source {
   if (!known(K)) return third(p) ? "CRM" : ranks().pos.get(p) === 5 ? "cv" : "search";
@@ -288,7 +289,7 @@ export function ownerOf(K: App, p: Person): Member | { n: string } | null {
   const own = data(K).needs[0]?.own || [];
   return own.length ? own[idx(K, p) % own.length] : null;
 }
-export const recordOf = (K: App, p: Person) => (known(K) ? recordNo(p.bo?.id) : `BND-${24113 + idx(K, p) * 137}`);
+export const recordOf = (K: App, p: Person) => (known(K) ? recordNo(recordKey(p)) : `BND-${24113 + idx(K, p) * 137}`);
 /** the last contact with a person: what, when, an icon; the sample's come from their furthest step */
 export function lastOf(K: App, p: Person, s: number): { said: string; when: string; icon: string } {
   const none = { said: "No message yet", when: "", icon: "message-square" };

@@ -10,7 +10,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { isFromFile } from "../copy-ids.ts";
+import { recordKey } from "../crm-links.ts";
 import { CopyAge } from "../copying.tsx";
 import { DoNotWrite, StopWriting } from "../do-not-write.tsx";
 import { dayTime } from "../last-contact.ts";
@@ -20,7 +20,7 @@ import type { Place } from "../people/types.ts";
 import { addNote } from "../person-notes.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { Clip, Failed, Part, Values } from "./parts.tsx";
-import { LIST, copyOf, readAgain, recordOf } from "./record.ts";
+import { LIST, copyOf, readAgain, recordFor } from "./record.ts";
 import { channel, setChannel } from "./state.ts";
 import { activityOf, allNotes, talkWith } from "./talk.ts";
 
@@ -28,7 +28,7 @@ type Of = { K: App; p: Person };
 
 /** the CRM record that could not be read, with "Try again"; nothing when it was read */
 export function NotRead({ K, p }: Of) {
-  const r = recordOf(p.bo?.id);
+  const r = recordFor(p);
   return r?.st === "off" ? (
     <Failed title="The CRM copy did not answer" why={r.why} again={() => readAgain(K, p)} />
   ) : null;
@@ -58,12 +58,15 @@ function facts(K: App, p: Person): [name: string, value: string | null | undefin
       ["Daily rate wished", "650 to 720 EUR"]
     ];
   const { bo } = p,
-    q = copyOf(bo?.id);
+    id = recordKey(p),
+    q = copyOf(id),
+    /* a person the app found keeps what it found: the record says its own */
+    said = bo?.id ? { title: p.headline || job?.title, place: p.location } : { title: q?.title, place: q?.city };
   return [
-    ["Record", recordNo(bo?.id)],
+    ["Record", recordNo(id)],
     ["State in the CRM", bo?.state?.label],
-    ["Title", p.headline || job?.title],
-    ["Location", p.location],
+    ["Title", said.title],
+    ["Location", said.place],
     ["Availability", freeOn(bo?.availability)],
     ["Owner", bo?.owner?.name],
     ["In the CRM since", longDay(bo?.since)],
@@ -74,7 +77,7 @@ function facts(K: App, p: Person): [name: string, value: string | null | undefin
 }
 export function Record({ K, p }: Of) {
   const real = isReal(K);
-  if (real && (!p.bo?.id || isFromFile(p.bo.id)))
+  if (real && !recordKey(p))
     return (
       <Part title="CRM record">
         <p className="z">Not in the CRM. This person {p.bo?.id ? "came from a file" : "was found outside the CRM"}.</p>
@@ -126,7 +129,7 @@ export function Conversations({ K, p, places }: Of & { places: Place[] }) {
       value,
       label: value === "all" ? `All ${all.length}` : `${value} ${all.filter(x => x.kind === value).length}`
     })),
-    waits = recordOf(p.bo?.id)?.st === "loading";
+    waits = recordFor(p)?.st === "loading";
   return (
     <>
       <NotRead K={K} p={p} />

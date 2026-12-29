@@ -5,7 +5,7 @@ import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { isReal, longDay } from "../people/members.ts";
 import { Clip, Part } from "../person/parts.tsx";
-import { recordOf } from "../person/record.ts";
+import { recordFor } from "../person/record.ts";
 import { Record } from "../person/tabs.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { addToCrm, crmFields, crmWriter, inCrm } from "./actions.ts";
@@ -71,7 +71,7 @@ function NotThere({ K, p }: Of) {
 }
 export function Crm({ K, p }: Of) {
   if (!inCrm(K, p)) return <NotThere K={K} p={p} />;
-  const read = recordOf(p.bo?.id),
+  const read = recordFor(p),
     past: Did[] = isReal(K)
       ? (read?.history ?? []).map(h => ({
           icon: "history",

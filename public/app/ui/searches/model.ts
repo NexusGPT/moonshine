@@ -7,6 +7,7 @@ import { peopleOf } from "./crm.ts";
 import { offOf } from "./keywords.ts";
 import { load } from "./own.ts";
 import { matchApp } from "./in-app.ts";
+import { recordKey } from "../crm-links.ts";
 import { critFrom, critSig, decideAll, moveOut, put, savePdl } from "./keep.ts";
 import { countNew, inRuns, needOfS, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
@@ -20,7 +21,7 @@ export function model(K: App) {
   const X = data(K),
     RL = !!X.real,
     top = RL ? [] : [...K.P].sort((a, b) => (X.scoreOf(b) || 0) - (X.scoreOf(a) || 0)),
-    inB = RL ? (p: Person) => !!p?.bo : (p: Person) => top.indexOf(p) % 3 === 1;
+    inB = RL ? (p: Person) => !!recordKey(p) : (p: Person) => top.indexOf(p) % 3 === 1;
   const crit = X.groups
     .filter(g => g.inc.length || g.exc.length)
     .map(g => ({ id: g.id, l: g.l, ic: g.ic, inc: [...g.inc], exc: [...g.exc] }));

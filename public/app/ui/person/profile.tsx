@@ -9,7 +9,7 @@ import { data, isReal } from "../people/members.ts";
 import { O01SRP } from "../screen-searches-prof.ts";
 import { APPSERVICE } from "../words.ts";
 import { Clip, Cv, Files, FullInfo, type Job, Jobs, Part, Values } from "./parts.tsx";
-import { recordOf } from "./record.ts";
+import { recordFor } from "./record.ts";
 import { NotRead } from "./tabs.tsx";
 import { type Spoken, between, decode, languages, list, newest, span } from "./text.ts";
 import type { CrmPerson } from "./types.ts";
@@ -148,8 +148,9 @@ function Found({ K, p }: Of) {
 }
 
 export function Profile({ K, p }: Of) {
+  /* whoever is only linked to a record keeps the profile the app found: it says more */
   const id = String(p.bo?.id ?? ""),
-    record = isReal(K) && id ? recordOf(id) : null,
+    record = isReal(K) && id ? recordFor(p) : null,
     copy = record?.copy.person;
   if (record && !copy)
     return record.st === "loading" ? (
