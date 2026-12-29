@@ -85,3 +85,7 @@ test("a ConnectorError holds only the facts its connector added", () => {
   const told = Object.assign(new ConnectorError("refused"), { missing: ["people.read"], mark: "rights" });
   assert.deepEqual([told.code, told.missing, told.mark], ["refused", ["people.read"], "rights"]);
 });
+
+test("an outage is not called slow: the same code covers a refused connection, a 500 and a wait that ran out", () => {
+  assert.equal(new ConnectorError("unavailable").message, "the outside service did not answer");
+});

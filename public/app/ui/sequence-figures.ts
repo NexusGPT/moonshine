@@ -47,7 +47,14 @@ export type StepRecord = {
   skipped?: string;
   by?: string;
 };
-export type Run = { steps?: Record<string, StepRecord>; stopped?: unknown; accepted?: boolean };
+export type Run = {
+  steps?: Record<string, StepRecord>;
+  stopped?: unknown;
+  accepted?: boolean;
+  /** why the job holds the next step, and since when it asks no more for a day (server/app/schedule/sequences.ts) */
+  held?: string;
+  wait?: string;
+};
 export type Sequence = { id: string; state?: string; rules?: boolean[]; steps: Array<{ d?: number; cond?: unknown }> };
 
 /** The first day from `day` on which the sequence sends: Monday for a weekend day, unless its rule "Weekdays only" (rules[1]) is off. */
@@ -56,7 +63,7 @@ export function sendDay(s: Pick<Sequence, "rules">, day: string) {
   return late && s.rules?.[1] !== false ? dayAfter(day, late) : day;
 }
 
-/** The next step of a person and its day; null when they are stopped, done, held by a failed step, or wait for an acceptance.
+/** The next step of a person and its day; null when they are stopped, done, held by a rule or a failed step, or wait for an acceptance.
  * @param from the first day something can still go: today, or tomorrow once the sending hours are over */
 export function nextStep(s: Sequence, r: Run | undefined, zone: string, now: Date = new Date(), from?: string) {
   const dayOf = dayIn(zone),
@@ -65,9 +72,11 @@ export function nextStep(s: Sequence, r: Run | undefined, zone: string, now: Dat
     step = s.steps.findIndex((_, k) => !done[k]);
   if (r?.stopped || (s.state && s.state !== "active") || Object.values(done).some(x => x?.failed)) return null;
   if (step < 0 || (s.steps[step].cond && r?.accepted !== true)) return null;
-  const before = done[step - 1],
+  if (r?.held && !r.wait) return null;
+  const again = r?.held && r.wait ? dayAfter(dayOf(r.wait), 1) : first,
+    before = done[step - 1],
     at = step === 0 || !before?.on ? first : dayAfter(dayOf(before.on), Number(s.steps[step].d) || 0);
-  return { step, day: sendDay(s, at < first ? first : at) };
+  return { step, day: sendDay(s, [first, again, at].sort()[2]) };
 }
 
 /** A step that left for real: a dry run, a failure, a step that was already sent elsewhere and a skipped one did not. */

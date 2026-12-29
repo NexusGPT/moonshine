@@ -27,7 +27,7 @@ const TEST_QUERY = "Brivane";
 const REASON: { [code: string]: string } = {
   refused: "the tool refused the key or the request",
   "rate-limited": "the tool asks to wait before the next call",
-  unavailable: "the tool did not answer in time"
+  unavailable: "the tool did not answer"
 };
 
 export default function create({

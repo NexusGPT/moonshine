@@ -13,7 +13,6 @@ export type Row = { id: Id; p?: Person; line?: CrmLine; m?: Place; client?: stri
 export type Removal = { why: string; by?: string; at: string };
 /** what a person changes on this page, kept by person id ("ui.people") */
 export type MyDoc = {
-  person: string | number | null;
   w: number | null;
   /** the view of the table, for the person */
   view?: string;

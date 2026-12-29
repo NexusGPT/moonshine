@@ -9,6 +9,7 @@ export type Run = {
   steps?: { [step: string]: Sent };
   stopped?: boolean | string;
   held?: string;
+  wait?: string;
   status?: string;
   accepted?: boolean;
 };

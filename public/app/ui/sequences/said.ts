@@ -1,4 +1,5 @@
 /* How a sequence and a person's run in it stand, in words. */
+import { notReady } from "../not-connected.ts";
 import type { Need } from "../../../../src/screen-types.ts";
 import { dayTime } from "../last-contact.ts";
 import { dayAfter, sendDay, stepCounts } from "../sequence-figures.ts";
@@ -122,6 +123,8 @@ export function linesOf(
       ""
     );
   };
+  /** a sequence as its next steps are planned: one that waits, or has no messaging to go by, plans nothing, as a paused one */
+  const planOf = (s: Seq): Seq => (notReady("messaging") || waitsFor(s) ? { ...s, state: "paused" } : s);
   const stateOf = (s: Pick<Seq, "id" | "state" | "need">, runs?: Runs): Said & { why?: string } => {
     const why = waitsFor(s, runs);
     if (why && s.state !== "active")
@@ -200,5 +203,5 @@ export function linesOf(
   };
   const fitNote = (s: Pick<Seq, "fitted">) =>
     s.fitted?.length ? `Changed to run as a campaign: ${s.fitted.join("; ")}.` : "";
-  return { waitsFor, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote };
+  return { waitsFor, planOf, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote };
 }

@@ -25,7 +25,7 @@ A function throws `ConnectorError(code)` (`server/connectors/errors.ts`) with on
 
 - `not-connected`: the connector has no key or no sign-in yet: open Connections
 - `refused`: the outside service refused the key or the request
-- `unavailable`: the outside service did not answer in time
+- `unavailable`: the outside service did not answer
 - `rate-limited`: the outside service asks to wait before the next call
 - `not-found`: no record with this id
 - `invalid`: the input does not have the contract's shape
