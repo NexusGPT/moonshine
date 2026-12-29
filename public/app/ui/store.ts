@@ -31,7 +31,7 @@ import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { afterOthers, idOf, isObj, merge, place } from "./store-merge.ts";
+import { afterOthers, isObj, merge, place } from "./store-merge.ts";
 
 export type CrmBody = { available?: boolean; reason?: string };
 export type SigninData = { access?: string };
@@ -560,14 +560,13 @@ export function start() {
             break;
           }
           signedOut = r.status === 401;
+          if (r.ok || forGood(r)) delete OVR[key];
           /* refused for good (somebody who is no team lead any more): sent again it is refused again, so the line says why, once */
           if (forGood(r)) {
-            delete OVR[key];
             refused = await refusalOf(r);
             continue;
           }
           if (!r.ok) throw new Error("the save answered " + r.status);
-          delete OVR[key];
           online = true;
           lastError = null;
         } catch (e) {
