@@ -56,7 +56,7 @@ export function searchIn(n: Pick<Need, "added"> | null | undefined, p: Known, se
 }
 /** Whether a search found this person for the need. Many searches have the same name, of one need or of several, so the name counts only for
     a mark that keeps no place, as the first ones did, and for a search that ran. */
-export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: Search, searches: Search[]) {
+export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: Partial<Search>, searches: Search[]) {
   const m = markIn(n, p);
   return !!m && (m.sx == null ? !!storedRun(s) && m.search === s.name : searchIn(n, p, searches) === s);
 }
