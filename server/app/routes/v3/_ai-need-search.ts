@@ -1,6 +1,7 @@
 /* Pure part of the search that POST /api/v3/ai/read-need returns beside { title, criteria, fields } (ai.ts).
    Not a route: the router skips a file that starts with "_". No I/O, no clock, no log. */
 
+import { loose, sameWords } from "../../../../src/quotes.ts";
 import { protectedTraitOf } from "./ai-reasons.ts";
 export type Found = { value: string; from: string };
 export type FoundLanguage = { value: string; level: string | null; from: string };
@@ -50,13 +51,6 @@ const LANGS: readonly ("fr" | "nl" | "en")[] = Object.freeze(["fr", "nl", "en"])
 
 const isObj = (v: unknown): v is { [key: string]: unknown } => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-/** Case and runs of spaces do not count when a `from` is looked for in the text. */
-export const loose = (s: unknown) =>
-  String(s ?? "")
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** null when the answer has its declared form, else the fault (names a key, never a value). */
@@ -217,5 +211,33 @@ export function mapNeedSearch(
     },
     fault: null,
     dropped
+  };
+}
+
+/**
+ * The search as the client's must-haves want it: { search, required: how many of its first groups of keywords are required }.
+ * The two steps read the text apart, so a must-have and its words meet by the client's own words that both quote. Its group comes right
+ * after the core one and is required; the others are only offered. Years that a criterion calls a wish leave the search, and a note says so:
+ * as a filter they would leave people out.
+ */
+export function searchMusts(search: NeedSearch, criteria: { type: string; quote: string }[], text: string) {
+  const speaksOf = (type: string, from: string | undefined) =>
+    criteria.some(c => c.type === type && sameWords(c.quote, from ?? "", text));
+  const [core, ...rest] = search.keywords,
+    musts = rest.filter(g => !g.offered && speaksOf("hard", g.from)),
+    { years } = search,
+    wished = years && speaksOf("soft", years.from) && !speaksOf("hard", years.from);
+  return {
+    required: 1 + musts.length,
+    search: {
+      ...search,
+      keywords: core ? [core, ...musts, ...rest.filter(g => !musts.includes(g))] : [],
+      ...(wished
+        ? {
+            years: null,
+            notes: [...search.notes, `"${years.from}" is a wish: it counts in the score and leaves nobody out.`]
+          }
+        : {})
+    }
   };
 }

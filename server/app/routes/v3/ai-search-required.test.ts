@@ -1,5 +1,5 @@
 // node --test server/app/routes/v3/ai-search-required.test.ts : the required and offered keyword groups of the two routes that answer
-// searchFields require 1 group, write-search's fields 3; the others are offered in key.more. Through the app's router over HTTP, both AI
+// searchFields: the first group and those of the client's must-haves, or write-search's first 3; the others are offered in key.more. Through the app's router over HTTP, both AI
 // steps faked by the FAKE step runner of _ai-fake-runner.ts (no AI call). Invented texts only.
 // AI_ROUTE_FILE / WRITE_SEARCH_ROUTE_FILE=<absolute path> test another copy (beside this file, its name starting with "_").
 import test, { before, after, beforeEach } from "node:test";
@@ -146,4 +146,66 @@ test("G5 sample: the steps answered by the canned runner with sample true give s
   fake.reply = req => ({ output: req.step === SEARCH_STEP ? SEARCH_OUT : READ_OUT, sample: true });
   assert.equal((await post("read-need", { text: TEXT })).body.sample, true);
   assert.equal((await post("write-search", { sentence: TEXT })).body.sample, true);
+});
+
+const said = (text, priority, quote, factor = "experience") => ({ text, priority, factor, origin: "stated", quote });
+const EMAIL =
+  "We look for a business analyst, 4 to 8 years as an analyst. They must already have worked on regulatory reporting. " +
+  "Solvency II or IFRS 17 is ideal. It would be great if they know SQL.";
+const EMAIL_READ = {
+  ...READ_OUT,
+  title: "Business analyst",
+  criteria: [
+    said("4 to 8 years as analyst", "nice-to-have", "4 to 8 years as an analyst"),
+    said("Regulatory reporting", "must-have", "They must already have worked on regulatory reporting."),
+    said("Solvency II or IFRS 17", "nice-to-have", "Solvency II or IFRS 17 is ideal"),
+    said("SQL", "nice-to-have", "It would be great if they know SQL")
+  ]
+};
+const EMAIL_SEARCH = {
+  ...SEARCH_OUT,
+  location: [],
+  languages: [],
+  keywords: [
+    kw("Business analysis", ["business analyst"], "business analyst"),
+    kw("SQL", ["sql"], "SQL"),
+    kw("Regulatory reporting", ["regulatory reporting"], "worked on regulatory reporting"),
+    kw("Solvency II or IFRS 17", ["solvency ii", "ifrs 17"], "Solvency II or IFRS 17")
+  ],
+  years: { min: 4, max: 8, from: "4 to 8 years as an analyst" }
+};
+const answers = (read, search) => {
+  fake.reply = req => ({ status: 200, body: envelope(req.step === SEARCH_STEP ? search : read) });
+};
+
+test("what the client requires is searched, and a wish is only offered", async () => {
+  answers(EMAIL_READ, EMAIL_SEARCH);
+  const { searchFields, search } = (await post("read-need", { text: EMAIL })).body;
+  assert.deepEqual(searchFields.key.labels, ["Business analysis", "Regulatory reporting"]);
+  assert.deepEqual(
+    searchFields.key.more.map(g => g.label),
+    ["SQL", "Solvency II or IFRS 17"]
+  );
+  assert.deepEqual(
+    search.keywords.slice(0, 2).map(g => g.concept),
+    ["Business analysis", "Regulatory reporting"],
+    "the page takes the first groups as the required ones"
+  );
+});
+
+test("years the client only wishes for leave nobody out, and the notes say so; required ones stay a filter", async () => {
+  answers(EMAIL_READ, EMAIL_SEARCH);
+  const wished = (await post("read-need", { text: EMAIL })).body;
+  assert.deepEqual([wished.search.years, wished.searchFields.years], [null, undefined]);
+  assert.match(wished.search.notes.join(" "), /4 to 8 years as an analyst.*leaves nobody out/);
+  const [years, ...others] = EMAIL_READ.criteria;
+  answers({ ...EMAIL_READ, criteria: [{ ...years, priority: "must-have" }, ...others] }, EMAIL_SEARCH);
+  const required = (await post("read-need", { text: EMAIL })).body;
+  assert.deepEqual(required.searchFields.years, { inc: [], range: { min: 4, max: 8 } });
+});
+
+test("years no criterion speaks of stay a filter: nothing says that they are a wish", async () => {
+  answers({ ...EMAIL_READ, criteria: EMAIL_READ.criteria.slice(1) }, EMAIL_SEARCH);
+  const { searchFields } = (await post("read-need", { text: EMAIL })).body;
+  assert.deepEqual(searchFields.years, { inc: [], range: { min: 4, max: 8 } });
 });

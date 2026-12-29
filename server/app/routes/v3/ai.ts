@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { resolveCaller } from "../../identity/caller.ts";
 import { bodyOf, objectOf } from "../_body.ts";
-import { mapNeedSearch } from "./_ai-need-search.ts";
+import { mapNeedSearch, searchMusts } from "./_ai-need-search.ts";
 import { searchToFields } from "./_ai-search-fields.ts";
 import {
   CORE_CHECK_TIMING,
@@ -128,7 +128,6 @@ const askOnce =
 
 /** The step that writes the search of a text. */
 export const NEED_SEARCH_STEP = "write-keywords";
-export const NEED_REQUIRED_GROUPS = 1;
 /** The time the search task may take, counted from the start of the route; the same as read-need. Tests shorten it. */
 export const SEARCH_TIMING = { timeoutMs: STEP_TIMING.timeoutMs };
 const SEARCH_LOG = "[app:v3-ai] need-to-search";
@@ -321,10 +320,14 @@ export const routes = [
          name is searchFields: `fields` is already read-need's own answer (location, jobTitles, years, ...) and stays as it is. */
       const s = await searching;
       console.error(s.line.replace(`${SEARCH_LOG}:`, `${SEARCH_LOG}: req=${ctx.requestId}`));
+      /* a canned sample's criteria are of another text */
+      const { search, required } = s.search
+        ? searchMusts(s.search, got.sample ? [] : answer.criteria, text)
+        : { search: null, required: undefined };
       return {
         ...answer,
-        search: s.search,
-        searchFields: searchToFields(s.search, { required: NEED_REQUIRED_GROUPS }),
+        search,
+        searchFields: searchToFields(search, { required }),
         check: s.check,
         sample: got.sample || s.sample,
         criteriaSample: got.sample,

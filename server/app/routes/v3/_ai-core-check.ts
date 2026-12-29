@@ -26,7 +26,7 @@ export type CheckAnswer = {
   add?: { term: string; lang: Lang; from: string }[];
 };
 export type Reading = { drop: Map<string, string>; add: { term: string; lang: Lang }[]; ignored: number };
-import { loose } from "./_ai-need-search.ts";
+import { loose } from "../../../../src/quotes.ts";
 import { protectedTraitOf } from "./ai-reasons.ts";
 import { KEY_GROUP_WORDS_MAX, KEY_WORD_CHARS_MAX } from "./people-search.ts";
 

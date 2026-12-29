@@ -14,6 +14,7 @@ import { add, adding, change, flip, remove, setWeight, undo } from "./list.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Line } from "./parts.tsx";
 import { changed, read, readAlone } from "./read.ts";
+import { inSearch } from "./search.ts";
 import { SearchCard } from "./search-card.tsx";
 import { S, again } from "./state.ts";
 import { source, takeOver, total, weightsSaid } from "./weights.ts";
@@ -39,6 +40,7 @@ function Criterion({ c }: { c: NewNeedCriterion }) {
                 : "From the job text"}
           </small>
         ) : null}
+        <p data-s-searched="">{inSearch(S.srch, c, S.jd) ? "In the search" : "Not in the search"}</p>
       </td>
       <td className="nn-w">
         {c.must ? null : (
