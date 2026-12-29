@@ -496,6 +496,21 @@ test("a copy that runs already is followed, and a start that works makes an earl
   assert.deepEqual(f.now(), ["whole", 9]);
 });
 
+test('"Copy now" with another list, while a copy runs, reaches the server, also when this page started that one', async t => {
+  const f = followed(t);
+  const starts = () => f.asked.filter(a => a === "POST /api/v3/crm-sync/start").length;
+  f.copy.follow();
+  await f.pass(0);
+  assert.deepEqual([f.now(), f.copy.mine()], [["copying", 3], false]);
+  const drawn = f.at.redraws;
+  await f.copy.start();
+  await f.pass(0);
+  assert.deepEqual([starts(), f.now(), f.copy.mine()], [1, ["copying", 3], true]);
+  assert.ok(f.at.redraws > drawn, "it is drawn as started here, though no figure moved");
+  await f.copy.start();
+  assert.equal(starts(), 2);
+});
+
 test("the copies that ended are there for the History while another runs", async t => {
   const f = followed(t);
   const history = [{ at: "2026-12-24T10:00:00Z", state: "partial", objects: {} }];
