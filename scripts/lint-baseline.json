@@ -71,7 +71,7 @@
     "public/app/ui/ai-sample-line.ts": 3,
     "public/app/ui/copy-sample.ts": 3,
     "public/app/ui/copy.ts": 4,
-    "public/app/ui/crm-write.ts": 13,
+    "public/app/ui/crm-write.ts": 10,
     "public/app/ui/data.ts": 50,
     "public/app/ui/need-doc.ts": 77,
     "public/app/ui/place-pick.ts": 1,

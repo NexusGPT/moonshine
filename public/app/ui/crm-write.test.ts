@@ -19,7 +19,16 @@ registerHooks({
       ? { url: "data:text/javascript,export const openPanel = () => ({ draw() {}, close() {} })", shortCircuit: true }
       : next(name, context)
 });
+/* once somebody is saved the page is told and drawn again */
+const { emptyPage } = await import("../../../scripts/lib/load-tsx.ts");
+const { CustomEvent } = emptyPage();
+Object.assign(globalThis, { CustomEvent });
+history.replaceState(null, "", "/?nostore=1");
+document.body.innerHTML = '<div id="app"></div>';
 (await import("./words.ts")).start();
+(await import("./store.ts")).start();
+(await import("../_kit/app.ts")).start();
+(await import("./copy.ts")).start();
 const crm = await import("./crm-write.ts"),
   { S, must } = crm;
 const settled = () => new Promise(r => setTimeout(r));

@@ -30,7 +30,7 @@ export const Events = ({ xs }: { xs: Did[] }) => (
 );
 
 function NotThere({ K, p }: Of) {
-  const { on, why, busy } = crmWriter(K),
+  const { on, named, why, busy } = crmWriter(K),
     f = crmFields(p),
     facts = [
       ["Name", f.name],
@@ -41,14 +41,20 @@ function NotThere({ K, p }: Of) {
     ];
   return (
     <Part title="Not in the CRM yet" said={isReal(K) ? null : "sample"}>
-      <p>{APPBRAND.name} would create this candidate record</p>
-      <MetadataList columns="single" label={{ position: "start", width: 112 }}>
-        {facts.map(([name, value]) => (
-          <MetadataListItem key={name} label={name}>
-            {value || <span className="z">Not stated</span>}
-          </MetadataListItem>
-        ))}
-      </MetadataList>
+      {named ? (
+        <p>You see what the CRM takes, and can leave a field out, before anything is written.</p>
+      ) : (
+        <>
+          <p>{APPBRAND.name} would create this candidate record</p>
+          <MetadataList columns="single" label={{ position: "start", width: 112 }}>
+            {facts.map(([name, value]) => (
+              <MetadataListItem key={name} label={name}>
+                {value || <span className="z">Not stated</span>}
+              </MetadataListItem>
+            ))}
+          </MetadataList>
+        </>
+      )}
       {on ? null : (
         <p>
           <small>

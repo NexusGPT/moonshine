@@ -5,6 +5,7 @@
    (its value is the kind: "candidate", "note" or "state"; data-crm-person="<index in People>" names the person, else the person of
    the open person page). It never opens by itself and sends nothing on open but one read: GET /api/v3/crm/write. One click sends exactly one
    POST /api/v3/crm/write { kind, person, fields, leftOut }; a field left out is in leftOut and never in fields.
+   A CRM that names the fields it takes is offered these only, once the server said which; any other is offered all the record can hold.
    A person marked "Do not contact" in CRM gets a note only, never a message draft.
    Values: only what the person record holds. A value the record lacks shows "Not stated" and is not sent (real mode shows no invented
    value). The words Moonshine chooses itself (the source, the state "Sourced", the comment) are named as such in the code below.
@@ -30,14 +31,20 @@ export type Fld = RoleFld | ChipFld | TextFld;
 export type WriteAnswer = {
   written?: boolean;
   crmId?: string | number | null;
+  /** their record in the copy of the CRM */
+  key?: string | null;
   available?: boolean;
   reason?: string;
   exists?: boolean;
+  /** the key was refused, or a permission of it: no field is to change */
+  byKey?: boolean;
   error?: { message?: string; field?: string };
   field?: string;
 };
 export type WriteOpts = { kind?: string; type?: string; text?: string; need?: string; to?: string };
+import { O01COPY } from "./copy.ts";
 import { isFromFile } from "./copy-ids.ts";
+import { LINKS, linkNow, mailsOf } from "./crm-links.ts";
 import { recordNo } from "./people/members.ts";
 import { AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE, APPWORDS } from "./words.ts";
@@ -47,7 +54,7 @@ import { near } from "./dom.ts";
 
 export type WriteBody = {
   kind: string;
-  person: { id: string; name: string | null; linkedin: string | null; crmId: string | null };
+  person: { id: string; name: string | null; linkedin: string | null; emails: string[]; crmId: string | null };
   fields: { [key: string]: string };
   leftOut: string[];
 };
@@ -98,6 +105,9 @@ export const S: {
   open: boolean;
   kind: string;
   person: Person | null;
+  /** what the page that opened it said of the need */
+  asked: WriteOpts;
+  /** empty for a new record until the server said what the CRM takes */
   F: Fld[];
   choose: boolean;
   /** the field being changed, and what is typed in it */
@@ -106,13 +116,18 @@ export const S: {
   phase: string;
   reason: string;
   field: string | null;
+  byKey: boolean;
+  /** the CRM was asked to write and nobody knows whether it did */
+  maybe: boolean;
   crmId: string | number | null;
-  server: { mode: string; enabled: boolean; reason: string } | null;
+  /** fields: those the CRM takes, null when it names none */
+  server: { mode: string; enabled: boolean; reason: string; fields: string[] | null } | null;
   sent: number;
 } = {
   open: false,
   kind: "candidate",
   person: null,
+  asked: {},
   F: [],
   choose: false,
   edit: null,
@@ -120,6 +135,8 @@ export const S: {
   phase: "review",
   reason: "",
   field: null,
+  byKey: false,
+  maybe: false,
   crmId: null,
   server: null,
   sent: 0
@@ -204,6 +221,15 @@ function fld(
 export const has = (v: FldValue | undefined) =>
   Array.isArray(v) ? v.length > 0 : v && typeof v === "object" ? !!v.title : str(v) !== "";
 
+/** offered only to a CRM that names them: the others have the past roles, and the source */
+const BY_NAME = ["company", "linkedin"];
+/** the fields of the panel, as far as the CRM takes them */
+function offered(kind: string, p: Person, o: WriteOpts) {
+  const all: Fld[] = fieldsOf(kind, p, o),
+    takes = S.server?.fields;
+  if (kind !== "candidate") return all;
+  return all.filter(f => (takes ? takes.includes(f.k) : !BY_NAME.includes(f.k)));
+}
 function fieldsOf(kind: string, p: Person, o: WriteOpts) {
   if (kind === "note")
     return [
@@ -236,9 +262,11 @@ function fieldsOf(kind: string, p: Person, o: WriteOpts) {
     fld("first", "First name", "user", first, { who: true }),
     fld("last", "Last name", "user", last, { who: true }),
     fld("title", "Title", "briefcase", str(p.headline || p.title || (pos[0] && pos[0].title)), { who: true }),
+    fld("company", "Company", "building-2", str(pos[0]?.company)),
     fld("town", "Town", "map-pin", town, { who: true }),
     fld("country", "Country", "globe", country, { who: true }),
     fld("email", "Email", "mail", str(p.email || p.contact?.workEmail || p.contact?.emails?.[0]?.address)),
+    fld("linkedin", `${APPSERVICE.networkHead} profile`, "link", linkOf(p)),
     fld("source", "Source", "link", linkOf(p) ? "LinkedIn" : "Moonshine", {
       pick: ["LinkedIn", "Moonshine", "Referral", "Other"]
     }) /* Moonshine's choice: where the person was found; "LinkedIn" only with a link CRM may take (linkOf) */,
@@ -271,6 +299,11 @@ const leftOut = () => S.F.filter(f => !f.on && has(f.v)).map(f => f.k);
 export const missingNeed = () => S.F.some(f => f.need && !has(f.v));
 export const sample = () => !(S.server && S.server.mode === "real");
 export const enabled = () => !!(S.server && S.server.enabled === true);
+/** the CRM names its fields. Any other is told as before: a candidate record, with the recruiter as owner */
+export const named = () => !!S.server?.fields;
+/** both parts of the name are left out, and a record has a name */
+export const nameless = () =>
+  named() && S.kind === "candidate" && !sends().some(f => f.k === "first" || f.k === "last");
 
 /* the signed-in person: the store's answer (real), else the kit's sample member (marked sample with the panel) */
 export function me() {
@@ -310,11 +343,17 @@ async function readServer() {
     const b = await r.json().catch(() => null);
     S.server =
       r.ok && b && typeof b.enabled === "boolean"
-        ? { mode: str(b.mode), enabled: b.enabled, reason: str(b.reason) }
-        : { mode: "", enabled: false, reason: `The server did not say whether writing is on (answer ${r.status})` };
+        ? { mode: str(b.mode), enabled: b.enabled, reason: str(b.reason), fields: b.fields ?? null }
+        : {
+            mode: "",
+            enabled: false,
+            reason: `The server did not say whether writing is on (answer ${r.status})`,
+            fields: null
+          };
   } catch (e) {
-    S.server = { mode: "", enabled: false, reason: "The server did not answer" };
+    S.server = { mode: "", enabled: false, reason: "The server did not answer", fields: null };
   }
+  if (S.person && !S.F.length) S.F = offered(S.kind, S.person, S.asked);
   draw();
 }
 /** a field as it is sent: the CRM is written with texts (server/app/routes/v3/crm-write.ts) */
@@ -324,6 +363,8 @@ const asText = (f: Fld) =>
     : vtext(f);
 function bodyOf() {
   const p = who(),
+    link = get("linkedin"),
+    mail = get("email"),
     fields: { [key: string]: string } = {};
   for (const f of sends()) fields[f.k] = asText(f);
   return {
@@ -331,20 +372,33 @@ function bodyOf() {
     person: {
       id: p.id != null ? String(p.id) : crmNo(p) || str(p.name),
       name: str(p.name) || null,
-      linkedin: linkOf(p) || null,
+      /* the address and the e-mails also when their field is left out: the CRM is asked by them whether it knows this person */
+      linkedin: (link && vtext(link)) || linkOf(p) || null,
+      emails: [...new Set([mail ? vtext(mail) : "", str(p.email), ...mailsOf(p)])].filter(Boolean),
       crmId: crmNo(p) || null
     },
     fields,
     leftOut: leftOut()
   };
 }
+/** The person is in the copy of the CRM now. The pages of the others find that out by its version, a minute later at most; this one knows. */
+function learned(p: Person, key: string | null | undefined) {
+  if (key) linkNow(p, key);
+  LINKS.key = "";
+  O01COPY.forget();
+  document.dispatchEvent(new CustomEvent("app:imported"));
+  APP.redraw();
+}
 export async function write() {
   keep();
-  if (S.phase === "writing" || !enabled() || !sends().length || missingNeed()) return;
-  const body = bodyOf();
+  if (S.phase === "writing" || !enabled() || !sends().length || missingNeed() || nameless()) return;
+  const p = who(),
+    body = bodyOf();
   S.sent = Object.keys(body.fields).length;
   S.phase = "writing";
   S.edit = null;
+  S.maybe = false;
+  S.byKey = false;
   draw();
   /* the panel was closed, and maybe opened on someone else, before the CRM answered */
   const { F } = S,
@@ -361,27 +415,36 @@ export async function write() {
   } catch (e) {
     if (left()) return;
     S.phase = "failed";
+    S.maybe = S.kind === "candidate";
     S.reason = "The server did not answer";
     return draw();
   }
-  if (left()) return;
   b = b || {};
-  if (r.status === 200 && b.written === true && b.crmId != null) {
+  if (!left()) answered(r.status, b);
+  /* also when nobody looks at this panel any more */
+  if (b.written === true || b.exists === true) learned(p, b.key);
+}
+/** what the panel says of an answer */
+function answered(status: number, b: WriteAnswer) {
+  if (status === 200 && b.written === true && b.crmId != null) {
     S.phase = "written";
     S.crmId = String(b.crmId);
-  } else if (r.status === 200 && b.available === false) {
+  } else if (status === 200 && b.available === false) {
     S.phase = "off";
     S.reason = str(b.reason) || "Writing to the CRM is switched off on this server";
-  } else if (r.status === 409 && b.exists === true) {
+  } else if (status === 409 && b.exists === true) {
     S.phase = "exists";
     S.crmId = b.crmId != null ? String(b.crmId) : "";
-  } else if (r.status === 422) {
+  } else if (status === 422) {
     S.phase = "refused";
-    S.reason = str((b.error && b.error.message) || b.reason) || "No reason given";
-    S.field = (b.error && b.error.field) || b.field || null;
+    S.byKey = b.byKey === true;
+    S.reason = str(b.error?.message || b.reason) || "No reason given";
+    S.field = b.error?.field || b.field || null;
   } else {
     S.phase = "failed";
-    S.reason = `The server answered ${r.status}${b.error && b.error.message ? ": " + str(b.error.message) : ""}`;
+    /* only a refusal, or a server that says so, is sure that nobody was written */
+    S.maybe = S.kind === "candidate" && !(status >= 400 && status < 500) && b.written !== false;
+    S.reason = `The server answered ${status}${b.error?.message ? `: ${str(b.error.message)}` : ""}`;
   }
   draw();
 }
@@ -453,12 +516,16 @@ function open(person: Person | null | undefined, opts?: WriteOpts) {
     open: true,
     kind,
     person,
-    F: fieldsOf(kind, person, o),
+    asked: o,
+    server: null,
+    F: kind === "candidate" ? [] : fieldsOf(kind, person, o),
     choose: false,
     edit: null,
     phase: "review",
     reason: "",
     field: null,
+    byKey: false,
+    maybe: false,
     crmId: null,
     sent: 0
   });

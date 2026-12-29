@@ -2,6 +2,7 @@
    for this page alone (its activity, a draft, what was written in a dry run) lives on the person, under the place of the need. */
 import type { App, Person, PersonNeedRecord } from "../../../../src/screen-types.ts";
 import { recordKey } from "../crm-links.ts";
+import { AppCrmWrite } from "../crm-write.ts";
 import { data, idx, isReal, steps } from "../people/members.ts";
 import { decode } from "../person/text.ts";
 import { blank, O01REASON } from "../reason.ts";
@@ -107,9 +108,11 @@ export async function addTo(K: App, p: Person, sequence: { id: string; name: str
 
 const WRITE = "/api/v3/crm/write";
 const OFF = "Writing to the CRM is not on yet";
-/** whether the CRM connector takes a new record: asked once per page load */
-const writer: { on: boolean; why: string; asked: boolean; busy: boolean } = {
+/** whether the CRM connector takes a new record: asked once per page load. named: it says which fields, so the window shows and writes
+    them (../crm-write.ts); one that names none takes the record this page shows */
+const writer: { on: boolean; named: boolean; why: string; asked: boolean; busy: boolean } = {
   on: false,
+  named: false,
   why: OFF,
   asked: false,
   busy: false
@@ -120,8 +123,9 @@ async function askWriter(K: App) {
   writer.asked = true;
   try {
     const r = await fetch(WRITE, { headers: { accept: "application/json" } }),
-      a: { enabled?: boolean; reason?: string } = await r.json();
+      a: { enabled?: boolean; reason?: string; fields?: string[] | null } = await r.json();
     writer.on = r.ok && a.enabled === true;
+    writer.named = !!a.fields;
     writer.why = a.reason || OFF;
   } catch {
     /* no answer: it stays off */
@@ -130,7 +134,7 @@ async function askWriter(K: App) {
 }
 export function crmWriter(K: App) {
   if (isReal(K) && !writer.asked) void askWriter(K);
-  return isReal(K) ? writer : { on: true, why: "", busy: false };
+  return isReal(K) ? writer : { on: true, named: false, why: "", busy: false };
 }
 export const inCrm = (K: App, p: Person) =>
   isReal(K) ? !!recordKey(p) : kept(K, p).bo || P.addedToCrm(p) || P.inCrm(p) || P.stepOf(p) >= 5;
@@ -178,6 +182,7 @@ export async function addToCrm(K: App, p: Person) {
     return P.addToCrm([idx(K, p)]);
   }
   if (!writer.on || writer.busy) return;
+  if (writer.named) return void AppCrmWrite.open(p, { need: data(K).open.need });
   writer.busy = true;
   K.redraw();
   K.toast(await write(K, p).catch(() => "The server did not answer"));
