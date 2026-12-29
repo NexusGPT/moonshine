@@ -76,7 +76,9 @@ function load({
     get: (k, seed) => store[k] || (store[k] = seed()),
     save: k => {
       saved[k] = JSON.parse(JSON.stringify(store[k]));
-    }
+    },
+    flush: async () => {},
+    refused: () => ""
   };
   w.O01CLOCK = { todayAt: () => "09:00" };
   w.TEAM = {

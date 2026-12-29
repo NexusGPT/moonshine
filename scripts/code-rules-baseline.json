@@ -10,7 +10,7 @@
     "public/app/ui/lists.ts": 4738,
     "public/app/ui/need-doc.ts": 4192,
     "public/app/ui/screen-need.ts": 1334,
-    "public/app/ui/store.ts": 44,
+    "public/app/ui/store.ts": 40,
     "server/app/crm-copy/tests/doubles.test.ts": 51,
     "server/app/identity/tests/hardening.test.ts": 122,
     "server/app/keywords/sector-words.ts": 344,
@@ -19,7 +19,7 @@
     "server/app/routes/v3/crm-copy.test.ts": 94,
     "server/app/routes/v3/people-search.test.ts": 1056,
     "server/app/routes/v3/people-search.ts": 834,
-    "server/app/schedule/sequences.test.ts": 961
+    "server/app/schedule/sequences.test.ts": 955
   },
   "hand-made-controls": {
     "public/app/_kit/app.ts": 2,

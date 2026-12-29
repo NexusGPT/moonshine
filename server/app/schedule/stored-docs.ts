@@ -38,6 +38,8 @@ export type SentStep = StepRecord & {
   to?: string;
   account?: string;
   guessed?: boolean;
+  /** claimed, and its turn in the run has not come: nothing went yet */
+  queued?: boolean;
 };
 /** A campaign's refusal of a person, kept with what it was asked from. */
 export type Refusal = { why: Why; at: string; of: string; again?: boolean };
@@ -108,7 +110,19 @@ export type PeoplePageDoc = { added?: JobPerson[]; removed?: { [person: string]:
 export type JobNeed = Partial<
   Pick<
     Need,
-    "id" | "uid" | "need" | "client" | "state" | "boId" | "jobText" | "closes" | "seed" | "cr" | "added" | "gone"
+    | "id"
+    | "uid"
+    | "need"
+    | "client"
+    | "state"
+    | "boId"
+    | "jobText"
+    | "closes"
+    | "seed"
+    | "cr"
+    | "added"
+    | "gone"
+    | "own"
   >
 >;
 export type TeamDoc = { rules?: { lim?: { [channel: string]: number } } };

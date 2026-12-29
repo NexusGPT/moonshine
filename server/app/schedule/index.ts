@@ -15,9 +15,11 @@
      service is not connected (refused() of server/connectors/gate.ts), the jobs that use it change nothing: { ok: true, note }.
    startSchedule(deps) starts the scheduled-jobs connector of the settings with the six jobs, each every
      settings.timer.every_minutes (connections-hourly-check every 60 minutes), on the server's clock (test-hooks now: the real time unless a test clock is set), and under
-     the test opening (MOONSHINE_TEST_HOOKS=1) registers each job so a test can run it at once; stopSchedule() stops it. The outside caller's address is
+     the test opening (MOONSHINE_TEST_HOOKS=1) registers each job so a test can run it at once; stopSchedule() stops it, once the send
+     it is at has its answer (STOP_MS at most). The outside caller's address is
      routes/schedule/jobs.ts (POST /api/schedule/<job>). */
 
+import { setTimeout as sleep } from "node:timers/promises";
 import { runCrmCopy } from "./crm-copy.ts";
 import { copyJobRan, jobsStarted } from "./daily.ts";
 import { runSearches } from "./searches.ts";
@@ -68,6 +70,7 @@ export function createRunner({
   settings,
   now = () => new Date(),
   crm,
+  stopping,
   log = l => console.log(l)
 }: {
   db: import("../db/database.ts").Database;
@@ -75,6 +78,7 @@ export function createRunner({
   settings?: Settings | null;
   now?: () => Date;
   crm?: Parameters<typeof runOptOuts>[0]["crm"];
+  stopping?: () => boolean;
   log?: (line: string) => void;
 }) {
   const periodMinutes = settings?.timer?.every_minutes ?? 5;
@@ -112,7 +116,8 @@ export function createRunner({
         clock: now,
         name,
         hours: settings?.sending_hours,
-        load
+        load,
+        stopping
       });
     },
     "connections-hourly-check": () => runConnectionsCheck({ db, connectors, now: now() }),
@@ -144,12 +149,22 @@ export function createRunner({
   };
 }
 
+const STOP_MS = 4_000;
+/* the runs going on now, and whether the server is stopping: a run of sends then ends after the one it is at */
+const going = new Set<Promise<unknown>>();
+let stopping = false;
 let started: { stop: (input: Record<string, never>) => Promise<unknown> } | null = null;
 export async function startSchedule(deps: Parameters<typeof createRunner>[0]) {
   await stopSchedule();
   const timer = connectorOf(deps.connectors, "scheduled-jobs");
   const everyMinutes = deps.settings?.timer?.every_minutes ?? 5;
-  const run = createRunner({ now: hooksNow, ...deps });
+  stopping = false;
+  const runner = createRunner({ now: hooksNow, stopping: () => stopping, ...deps });
+  const run = (name: string) => {
+    const out = runner(name);
+    going.add(out);
+    return out.finally(() => going.delete(out));
+  };
   /* under the test opening a test can run each job at once (test-hooks runJob), the same run the timer calls */
   if (hooksOn()) for (const name of JOB_NAMES) registerJob(name, () => run(name));
   const out = await timer.start({
@@ -166,5 +181,7 @@ export async function stopSchedule() {
   const t = started;
   started = null;
   jobsStarted(null);
+  stopping = true;
   await t.stop({});
+  if (going.size) await Promise.race([Promise.allSettled(going), sleep(STOP_MS, null, { ref: false })]);
 }

@@ -15,15 +15,19 @@ import { APPBRAND, APPSERVICE } from "../words.ts";
 import { type Of, Sign } from "./parts.tsx";
 import { byMail } from "./said.ts";
 
-/** a colleague holds it, or it is on their account: it can be read, asked for, or answered from a conversation of one's own */
+/** why the reader cannot answer in it: a colleague holds it, or it is on the account of a colleague or of somebody who left */
+const readOnly = ({ K, t }: Of) => {
+  if (t.shut)
+    return "This conversation is on the account of somebody who left the team: nobody can answer in it. Write to them from your own account.";
+  return t.srv
+    ? "This conversation is on a colleague's account, and only they can answer in it: ask them to."
+    : `${INBOX.nameOf(K, INBOX.holder(t))} holds this conversation: ask them to answer, or to hand it over under Held by.`;
+};
+/** it can be read, asked for, or answered from a conversation of one's own */
 const ReadOnly = ({ K, t }: Of) => (
   <div className="o01ib-box o01ib-ro">
     <Icon name="lock" />
-    <span>
-      {t.srv
-        ? "This conversation is on a colleague's account, and only they can answer in it: ask them to."
-        : `${INBOX.nameOf(K, INBOX.holder(t))} holds this conversation: ask them to answer, or to hand it over under Held by.`}
-    </span>
+    <span>{readOnly({ K, t })}</span>
     <Button label="New thread" icon={<Icon name="plus" />} data-s-nt={t.p} onClick={() => INBOX.newThread(K, t.p)} />
   </div>
 );

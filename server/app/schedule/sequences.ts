@@ -64,7 +64,7 @@
    need open, the owner's account still connected with the same id, the rules of contact, the window (and the rule
    "Weekdays only") on the clock; anything changed, or a check that could not be made, the claim is taken back and the step
    waits for the next run. Then
-   send({ channel, to, text }). The answer is written on the record: "sent" dry: false (only such steps count in the
+   send({ channel, to, text }) (send-claimed.ts). The answer is written on the record right after: "sent" dry: false (only such steps count in the
    sequence's sent), "dry-run" dry: true, a throw failed: <why>. When the service did not answer: asked for nothing yet (notSent), the
    claim is taken back and the next run tries again; else the message may have gone, so the claim stays and is never sent again.
    A messaging connector that runs campaigns of steps itself (startCampaign) sends none of this: each sequence goes as its
@@ -150,7 +150,6 @@ export type Going = {
 export type PlanOf = DueStep & { from: string };
 export type GoingPlan = PlanOf & Going;
 export type Plan = (PlanOf & Held) | GoingPlan;
-import { ConnectorError } from "../../connectors/errors.ts";
 import { contactedElsewhere, ELSEWHERE, inFlight, placeOf, rulesOf, TWICE, whoIs, writtenHere } from "./contact.ts";
 import { addCrmMails, addressOf, noMail, str, valuesOf } from "./person.ts";
 import { stepDue, awaitsAcceptance, inHours, zonePlace } from "./when.ts";
@@ -166,15 +165,12 @@ import { PER_SEND_MAX } from "../usecases/outreach/constants.ts";
 import { OPTED_OUT, whyNoEmail } from "../usecases/outreach/no-email.ts";
 import { isSampleText } from "../usecases/outreach/sample-text.ts";
 import { runCampaigns, CAMPAIGN } from "./sequence-campaigns.ts";
+import { sendClaimed, takeBack } from "./send-claimed.ts";
 
 export const KEY = "x.sequences";
-/** Why a step waits a day: the service said the account is at a limit, so nothing went. */
-const AT_LIMIT = "the account is at its sending limit for now: tried again in a day";
-/** Why a step waits for the next run: the service was away before it was asked to send. */
-const NO_ANSWER = "the messaging service did not answer: tried again in a few minutes";
 /** Why a person removed on the People screen gets nothing more: held, and taken out of a campaign. */
 export const REMOVED = "removed on the People screen";
-const LOG = "[app:schedule] sequences:";
+export const LOG = "[app:schedule] sequences:";
 /* The screen's channels (screen-sequences.ts CH) as the messaging connectors name them (dry-run/index.ts CHANNELS). */
 const CHANNEL_OF: { [step: string]: string[] | undefined; msg: string[] } = {
   out: ["email"],
@@ -406,9 +402,10 @@ async function accountsOf(db: Queryable, memberId: string | undefined) {
   ]);
   return rows;
 }
+export const OWNER_LEFT = "its owner has left the team: pause it and start it again, and it goes from your own account";
 /**
- * The owners of the sequences of these steps, by the user id the server bound: { name, accounts } of the member (their
- * connection rows), or null when no member has that id.
+ * The owners of the sequences of these steps, and those their campaigns were started by, by the user id the server bound: { name,
+ * accounts } of the member (their connection rows), or null when no member has that id.
  */
 export async function ownersOf(
   db: Queryable,
@@ -418,7 +415,7 @@ export async function ownersOf(
   const out = new Map();
   for (const id of new Set(
     due
-      .map(d => D.list.find(s => s.id === d.seq)?.owner)
+      .flatMap(d => [D.list.find(s => s.id === d.seq)?.owner, D.runs?.[d.seq]?.[CAMPAIGN]?.owner])
       .filter(v => v != null)
       .map(String)
   )) {
@@ -490,7 +487,7 @@ function planOf(
   if (ruleOn(s, 3)) return { why: 'waiting for approval: the rule "Ask me before each send" is on' };
   if (s.owner == null) return { why: "edit and save this sequence to send it from your own account" };
   const owner = owners.get(String(s.owner));
-  if (!owner) return { why: "its owner is not a member of the team" };
+  if (!owner) return { why: OWNER_LEFT };
   const rec = run?.steps?.[d.i];
   if (rec?.failed) return { why: `step ${d.i + 1} failed: ${rec.failed}` };
   if (rec && typeof rec.dry !== "boolean") return { why: `step ${d.i + 1} may have gone: its answer was not written` };
@@ -648,7 +645,7 @@ const recordOf = (D: SequencesDoc | null | undefined, d: DueStep) => D?.runs?.[d
 export const sentOf = (D: SequencesDoc, seq: string) =>
   Object.values(D.runs?.[seq] ?? {}).reduce((a, r) => a + Object.values(r?.steps ?? {}).filter(went).length, 0);
 
-/** clock: the time at each send; name: the messaging connector's; load: another connector by its name. */
+/** clock: the time at each send; name: the messaging connector's; load: another connector by its name; stopping: whether the server stops. */
 export async function runSequences({
   db,
   messaging,
@@ -656,6 +653,7 @@ export async function runSequences({
   clock = () => now,
   name = null,
   load = null,
+  stopping = () => false,
   hours
 }: {
   db: Queryable;
@@ -664,9 +662,11 @@ export async function runSequences({
   clock?: () => Date;
   name?: string | null;
   load?: Parameters<typeof pauseLeft>[3];
+  stopping?: () => boolean;
   hours?: Hours;
 }): Promise<{ ok: boolean; note: string }> {
   hours ??= loadSettings().sending_hours;
+  await takeBack(db);
   if (typeof messaging.startCampaign === "function")
     return runCampaigns({ db, messaging, now, name, hours }); /* the service sends the steps itself */
   await pauseLeft(db, now, name, load);
@@ -865,7 +865,8 @@ export async function runSequences({
         by: "timer",
         channel: p.channel,
         to: p.to,
-        ...(p.account ? { account: p.account } : {})
+        ...(p.account ? { account: p.account } : {}),
+        queued: true
       };
       claimed.push(p);
     }
@@ -923,86 +924,16 @@ export async function runSequences({
         !a.sample
     );
   };
-  const sent: DueStep[] = [],
-    failed: (DueStep & { failed: string })[] = [],
-    dryRuns: DueStep[] = [],
-    late: DueStep[] = [],
-    waiting: (DueStep & { why: string; soon?: true })[] = [],
-    unsure: DueStep[] = [],
-    asksToWait = new Set<string>(); /* the accounts the service sends nothing more from today */
-  for (const p of claimed) {
-    const from = `${p.channel} ${p.account}`;
-    if (asksToWait.has(from)) {
-      waiting.push({ ...p, why: AT_LIMIT });
-      continue;
-    }
-    const may = await goes(p).catch(e => {
-      console.log(`${LOG} ${p.seq} step ${p.i + 1} back to wait: a check failed (${faultOf(e).code ?? "no code"})`);
-      return false;
-    });
-    if (!may) {
-      late.push(p);
-      continue;
-    }
-    try {
-      ((
-        await messaging.send({
-          channel: p.channel,
-          to: p.to,
-          text: p.text,
-          ...(p.subject ? { subject: p.subject } : {}),
-          ...(p.account ? { account: p.account } : {})
-        })
-      ).state === "sent"
-        ? sent
-        : dryRuns
-      ).push(p);
-    } catch (e) {
-      const code = faultOf(e).code;
-      if (e instanceof ConnectorError && e.notSent && (code === "unavailable" || code === "not-connected"))
-        waiting.push({ ...p, why: NO_ANSWER, soon: true });
-      else if (code === "unavailable") unsure.push(p);
-      else if (code === "rate-limited") {
-        asksToWait.add(from);
-        waiting.push({ ...p, why: AT_LIMIT });
-      } else if (code === "not-yet") waiting.push({ ...p, why: noMail(String(faultOf(e).message)) });
-      else failed.push({ ...p, failed: noMail(e instanceof Error ? e.message : String(e)) || "the send failed" });
-    }
-  }
+  const { sent, dryRuns, late, unsure, waiting, failed } = await sendClaimed({
+    db,
+    messaging,
+    claimed,
+    on,
+    goes,
+    stopping
+  });
   for (const p of waiting)
     if (D0.runs?.[p.seq]?.[p.person]?.held !== p.why) console.log(`${LOG} ${p.seq} step ${p.i + 1} held: ${p.why}`);
-  if (claimed.length) {
-    await updateDoc(db, KEY, V => {
-      const D = inner(V);
-      for (const p of waiting) {
-        const r = D.runs[p.seq][p.person];
-        if (recordOf(D, p)?.on === on) {
-          delete r.steps[p.i];
-          Object.assign(r, { held: p.why }, p.soon ? {} : { wait: on });
-        }
-      }
-      for (const p of sent) {
-        const r = recordOf(D, p);
-        if (r && r.on === on) r.dry = false;
-      }
-      for (const p of dryRuns) {
-        const r = recordOf(D, p);
-        if (r && r.on === on) r.dry = true;
-      }
-      for (const p of failed) {
-        const r = recordOf(D, p);
-        if (r && r.on === on) r.failed = p.failed;
-      }
-      for (const p of late) {
-        if (recordOf(D, p)?.on === on) delete D.runs[p.seq][p.person].steps[p.i];
-      }
-      for (const id of new Set(sent.map(p => p.seq))) {
-        const s = D.list?.find(x => x.id === id);
-        if (s) s.sent = sentOf(D, id);
-      }
-      return V;
-    });
-  }
   const dry = dryRuns.length;
   const note =
     `${due.length} step${due.length === 1 ? "" : "s"} due: ${dry} dry run, ${sent.length} sent, ${holding + waiting.length} held${skipped ? `, ${skipped} skipped` : ""}${late.length ? `, ${late.length} back to wait` : ""}` +

@@ -12,6 +12,8 @@ export type Run = {
   wait?: string;
   status?: string;
   accepted?: boolean;
+  /** what a person said of a step, for the server to take in with the save (server/app/routes/v3/state.ts settle) */
+  settled?: { [step: string]: { how: "went" | "again"; on?: string } };
 };
 export type Runs = { [sequenceId: string]: { [personId: string]: Run } };
 export type Seq = {

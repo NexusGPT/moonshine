@@ -12,6 +12,7 @@ type Rules = {
   entry(t: Thread): Entry;
   holder(t: Thread): Who | null;
   isMe(who: Who | null | undefined): boolean;
+  nameOf(K: App, who: Who | null | undefined): string;
   firstOf(K: App, who: Who | null | undefined): string;
   waits(t: Thread): boolean;
 };
@@ -39,7 +40,12 @@ const MEANS = new Map([
 /** what their last reply means, in words; "" when the messaging service did not say */
 export const meansOf = (t: Pick<Thread, "meaning">) => MEANS.get(t.meaning ?? "") ?? "";
 
-export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => ({
+export const sayings = ({ CH, entry, holder, isMe, nameOf, firstOf, waits }: Rules) => ({
+  held: (K: App, t: Thread) => {
+    const who = holder(t);
+    if (who == null) return t.left ? `Held by ${t.left}, who left` : "Nobody took it yet";
+    return isMe(who) ? "Held by you" : `Held by ${nameOf(K, who)}`;
+  },
   /** who must answer and since when, and which colleague wrote before */
   stateLine: (K: App, t: Thread) => {
     const c = entry(t),
@@ -58,7 +64,7 @@ export const sayings = ({ CH, entry, holder, isMe, firstOf, waits }: Rules) => (
     else if (waits(t))
       out.push(
         holder(t) == null
-          ? `Waiting${since}; nobody took it yet.`
+          ? `Waiting${since}; ${t.left ? "nobody holds it now" : "nobody took it yet"}.`
           : `Waiting on ${isMe(holder(t)) ? "you" : firstOf(K, holder(t))}${since}.`
       );
     else if (ms[ours]?.note) out.push(`The last message here: ${ms[ours].note}`);

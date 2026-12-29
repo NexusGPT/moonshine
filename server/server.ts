@@ -366,7 +366,8 @@ async function handler(req: http.IncomingMessage, res: http.ServerResponse) {
   }
 }
 
-const servers: http.Server[] = [];
+const servers: http.Server[] = [],
+  refused = new Set<number>();
 if (!LISTEN.wide) console.log(narrowLine(LISTEN));
 for (const p of LISTEN.ports) {
   // a throw nobody catches would stop the server for everyone
@@ -377,7 +378,15 @@ for (const p of LISTEN.ports) {
       else send(res, 500, { error: "internal error" });
     })
   );
-  srv.on("error", (e: NodeJS.ErrnoException) => console.error(`[server] port ${p}: ${e.code}`));
+  srv.on("error", (e: NodeJS.ErrnoException) => {
+    console.error(`[server] port ${p}: ${e.code}`);
+    refused.add(p);
+    /* a second start on a port in use would show no page, and still run the scheduled jobs beside the first */
+    if (refused.size === new Set(LISTEN.ports).size) {
+      console.error("[server] no port could be opened: this start ends");
+      process.exit(1);
+    }
+  });
   srv.listen(p, LISTEN.host, () =>
     console.log(`[server] ${APP.slug} v${VERSION} on :${p} (${LISTEN.host ?? "every interface"})`)
   );

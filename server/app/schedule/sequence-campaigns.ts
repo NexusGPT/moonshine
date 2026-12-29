@@ -92,7 +92,7 @@ import { handleOf, handleOfValue } from "../found/identity.ts";
 import { minutesIn } from "../usecases/campaigns/clock.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { addressOf, str, valuesOf } from "./person.ts";
-import { KEY, LIMITS, REMOVED, inner, ruleOn, needOf, peopleOf, ownersOf, sectorOf } from "./sequences.ts";
+import { KEY, LIMITS, REMOVED, inner, ruleOn, needOf, peopleOf, OWNER_LEFT, ownersOf, sectorOf } from "./sequences.ts";
 import { isSampleText } from "../usecases/outreach/sample-text.ts";
 
 export const CAMPAIGN = "@campaign";
@@ -190,7 +190,7 @@ function holdOf(s: Sequence, ctx: Pick<PlanCtx, "needs" | "owners">): Waits | Go
   if (st.why) return st;
   if (s.owner == null) return { why: "edit and save this sequence to send it from your own account" };
   const owner = ctx.owners.get(String(s.owner));
-  if (!owner) return { why: "its owner is not a member of the team" };
+  if (!owner) return { why: OWNER_LEFT };
   const line = owner.accounts.find(
     a => a.product === "LinkedIn" && a.state === "connected" && a.messagingAccountId && !a.sample
   );
@@ -205,10 +205,12 @@ function holdOf(s: Sequence, ctx: Pick<PlanCtx, "needs" | "owners">): Waits | Go
 const own: <O extends object, K extends keyof O>(o: O | null | undefined, k: K) => O[K] | undefined = (o, k) =>
   o && typeof o === "object" && Object.hasOwn(o, k) ? o[k] : undefined;
 /** The campaign was started from another account than the owner's own one now: the sequence waits, saying what happened. */
-const rebound = (rec: CampaignRecord, s: Sequence, h: Waits | Goes, name: string | undefined): Why | null => {
+const rebound = (rec: CampaignRecord, s: Sequence, h: Waits | Goes, owners: PlanCtx["owners"]): Why | null => {
   if (!rec.campaign || s.owner == null) return null;
   const from = rec.ownerName || "another member",
-    who = str(name).split(/\s+/)[0] || "a teammate";
+    who = str(owners.get(String(s.owner))?.name).split(/\s+/)[0] || "a teammate";
+  if (rec.owner && !owners.get(rec.owner))
+    return `${from} has left the team, and this campaign can only send from their LinkedIn: duplicate the sequence, and add the people it has not written to`;
   if (rec.owner !== String(s.owner))
     return `${who} changed or started this sequence, but its campaign can only send from ${from}'s LinkedIn, the account it started from: ${from} can take it back by pausing it and starting it again, or start a new sequence to send from ${who}'s`;
   return h.account && rec.account !== h.account
@@ -520,7 +522,7 @@ export async function runCampaigns({
       );
     }
     for (const c of theirs) if (c.id !== rec.campaign) await setStatus(seq, c.id, "stopped");
-    const moved = s && h0 && rebound(rec, s, h0, ctx.owners.get(String(s.owner))?.name);
+    const moved = s && h0 && rebound(rec, s, h0, ctx.owners);
     let h: Settled["h"] = moved ? { why: moved } : h0,
       want: CampaignStatus = !s ? "stopped" : live && s.state === "active" && h && !h.why ? "active" : "paused";
     let status: string | null = null;

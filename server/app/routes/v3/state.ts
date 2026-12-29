@@ -198,8 +198,10 @@ const answerMe = (me: Me) => ({ userId: me.userId, email: me.email });
      from its owner's accounts). A new
      sequence, or one whose sends the save changes, gets the writer, whatever the page sent; any other keeps its stored owner
      (none for one made before owners were kept, until someone changes it).
-   - runs: the sequences job's alone. Whatever a page sends under runs is dropped and the stored runs stay as they are, with one
-     page action: a person stopped on the page (stopped: true, "Stopped by you"), when they are not stopped yet.
+   - runs: the sequences job's alone. Whatever a page sends under runs is dropped and the stored runs stay as they are, with two
+     page actions: a person stopped on the page (stopped: true, "Stopped by you"), when they are not stopped yet; and what a person
+     says of a step the job never sends again by itself, one that failed or may have gone (settled: { <step>: { how: "went" | "again", on } },
+     on being that of the record they saw).
    In place; the value is answered. */
 export const OWNED_KEY = "x.sequences";
 /** A sequence's or a person's id as x.sequences keys by it: Moonshine's id characters only, and never a name an object
@@ -233,6 +235,21 @@ const active = (value: unknown) => {
   const D = inner(value);
   return (isObj(D) && Array.isArray(D.list) ? D.list : []).filter(s => s?.state === "active").map(s => String(s.id));
 };
+/** What a person says of a step of the timer: that it went, or to send it again. Only a step that failed, or one a later run found
+    without an answer (it holds the person): never one on its way now. */
+function settle(run: Obj | null, settled: Obj | null) {
+  const steps = own(run, "steps");
+  for (const i of Object.keys(settled ?? {})) {
+    const said = own(settled, i),
+      x = own(steps, i),
+      noAnswer = x?.dry === undefined && !x?.failed && typeof run?.held === "string";
+    if (!run || !steps || x?.by !== "timer" || x.on !== said?.on || !(x.failed || noAnswer)) continue;
+    if (said?.how === "again") delete steps[i];
+    else if (said?.how === "went" && noAnswer) x.dry = false;
+    else continue;
+    delete run.held;
+  }
+}
 export function keepSequences(value: unknown, stored: unknown, writer: string | null | undefined) {
   const D = inner(value),
     S = inner(stored);
@@ -253,7 +270,9 @@ export function keepSequences(value: unknown, stored: unknown, writer: string | 
   for (const [seq, people] of Object.entries(own(D, "runs") ?? {})) {
     if (!safeKey(seq) || !people || typeof people !== "object") continue;
     for (const [person, r] of Object.entries(people)) {
-      if (!safeKey(person) || !r || typeof r !== "object" || r.stopped !== true) continue;
+      if (!safeKey(person) || !r || typeof r !== "object") continue;
+      settle(own(own(runs, seq), person), own(r, "settled"));
+      if (r.stopped !== true) continue;
       const bySeq = own(runs, seq) ?? (runs[seq] = {}),
         mine = own(bySeq, person) ?? (bySeq[person] = { steps: {} });
       if (!mine.stopped) mine.stopped = true;

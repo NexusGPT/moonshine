@@ -687,6 +687,8 @@ export interface Store {
   uid(): string;
   fresh(): Set<string>;
   older(): boolean;
+  /** the words of a save the server refused for good, or "" */
+  refused(): string;
   has(key: string): boolean;
   keys(): string[];
   fromStore(key: string): boolean;

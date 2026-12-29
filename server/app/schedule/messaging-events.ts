@@ -69,6 +69,7 @@ import { KEY, inner, sentOf, peopleOf } from "./sequences.ts";
 import { CAMPAIGN, applyMove } from "./sequence-campaigns.ts";
 import { safeKey } from "../routes/v3/state.ts";
 import { loadSettings } from "../../settings/load.ts";
+import { REMOVED_KIND } from "../identity/invitations.ts";
 
 export const CURSOR_KEY = "@server/messaging-events";
 export const PAGES = 10;
@@ -80,8 +81,9 @@ export const UNREAD =
   "A reply came that could not be read here: open the conversation on the network to read it, and stop the person if they ask.";
 const PUT = `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, $3)
   on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`;
-const CONNECTION_SQL =
-  "select id, member_id from connection where provider_account_id = $1 order by (product = 'LinkedIn') desc, id limit 1";
+/* somebody removed and invited again signs in to the same account: it is on two lines then, and the new one is theirs */
+const CONNECTION_SQL = `select id, member_id from connection where provider_account_id = $1
+  order by exists (select 1 from member b where b.id = member_id and b.identity_kind = '${REMOVED_KIND}'), (product = 'LinkedIn') desc, id limit 1`;
 const SENT_SQL = `insert into message (id, connection_id, thread_id, text, at, sample, direction, send_mode, provider_message_id)
   values ($1, $2, $3, $4, $5, false, 'out', 'live', $6) on conflict do nothing`;
 const PEOPLE_SQL = `select id from person where ${handleSql("profile_url")} = $1 order by id limit 2`;

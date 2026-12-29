@@ -1,10 +1,11 @@
 /* Use case: hand a conversation to a colleague who can sign in (hand-thread): from then on it stands in their Inbox too (read-sql.ts
-   VISIBLE_THREADS), and it stays in the one of its account, which alone can answer in it (reply-message.ts). Only the thread's
-   owner, or the holder of its account, may hand it on. After the write: record.changed, to both. */
+   VISIBLE_THREADS), and it stays in the one of its account, which alone can answer in it (reply-message.ts). Only somebody who
+   reads it may hand it on (theirsSql). After the write: record.changed, to both. */
 import type { Queryable, Rows } from "../../db/database.ts";
 import type { Publish } from "../types.ts";
 import { InboxError } from "./receive-message.ts";
 import { NOT_YOURS_THREAD } from "./constants.ts";
+import { theirsSql } from "./read-sql.ts";
 import { PENDING_KIND, REMOVED_KIND } from "../../identity/invitations.ts";
 
 export async function handThread(
@@ -12,7 +13,7 @@ export async function handThread(
   { memberId, threadId, to }: { memberId: string; threadId: string; to: string }
 ) {
   const { rows }: Rows<{ before: string | null; mine: boolean; there: boolean; done: number }> = await db.query(
-    `with prev as (select t.id, t.owner_member_id, coalesce(t.owner_member_id = $2 or c.member_id = $2, false) as mine,
+    `with prev as (select t.id, t.owner_member_id, ${theirsSql("$2")} as mine,
                           exists (select 1 from member where id = $3 and identity_kind not in ('${PENDING_KIND}', '${REMOVED_KIND}')) as there
                      from thread t left join connection c on c.id = t.connection_id where t.id = $1),
           done as (update thread t set owner_member_id = $3 from prev where t.id = prev.id and prev.mine and prev.there returning t.id)

@@ -25,7 +25,7 @@
    bindInvitation(db, { accountId, email }) -> the member id bound, or null: at the first sign-in of an account with
    that e-mail, the pending row becomes the account's member row (identity = the account id, kind IDENTITY_KIND). */
 
-import type { Queryable } from "../db/database.ts";
+import type { Queryable, Rows } from "../db/database.ts";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { IDENTITY_KIND } from "../db/index.ts";
 import { listenPlan } from "./listen.ts";
@@ -174,7 +174,7 @@ export function invitationCheck(
 export async function bindInvitation(db: Queryable, { accountId, email }: { accountId?: unknown; email?: unknown }) {
   const e = norm(email);
   if (!e || !accountId) return null;
-  const r = await db.query(
+  const r: Rows<{ id: string }> = await db.query(
     `update member set identity = $1, identity_kind = $2
       where identity_kind = $3 and identity = $4
         and not exists (select 1 from member o where o.identity_kind = $2 and o.identity = $1)

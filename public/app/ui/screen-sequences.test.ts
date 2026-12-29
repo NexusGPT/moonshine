@@ -13,6 +13,7 @@ import { answered, dayAfter, figuresOf, LIMITS, nextStep, sentByWeek } from "./s
 import { APPSERVICE } from "./words.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
+import * as recorded from "./sequences/records.ts";
 import * as said from "./sequences/said.ts";
 import * as joining from "./sequences/joining.ts";
 import { sampleOf } from "./sequences/sample.ts";
@@ -34,8 +35,8 @@ type Seq = {
   fitNote: Fn<string>;
   hours: Fn<string>;
   overview: Fn<{ due: number }>;
-  where: Fn<{ next: string }>;
-  Q: { over: string };
+  where: Fn<{ next: string; at: number; done: number }>;
+  Q: { over: string; D: { enrolled: { [sequence: string]: string[] } } };
 } & { [method: string]: Fn };
 type Shared = {
   all(): { id: string }[];
@@ -69,6 +70,7 @@ function sequences(
     campaignRules,
     readySequences,
     ...said,
+    ...recorded,
     sampleOf,
     ...joining,
     sendingTimes,
@@ -162,7 +164,7 @@ test("Results says of each step what its record says: a dry run only for a dry r
       "Not needed: already connected",
       "Failed: the account is off",
       "Skipped: opted out of e-mail in the CRM",
-      "Sending, not confirmed yet"
+      "Asked to send, no answer yet"
     ]
   );
   assert.equal(said.recordsLine(records), "1 sent, 1 dry run, 1 failed, 1 skipped, 2 other");
@@ -318,7 +320,7 @@ test("the guide says dry run only when the messaging connection sends dry runs",
     ]
   });
   assert.match(sequences(false).guide(s(0)).add, /Then it starts, in dry run/);
-  assert.match(sequences(false).guide(s(1)).add, /1 people, dry run/);
+  assert.match(sequences(false).guide(s(1)).add, /1 person, dry run/);
   for (const live of [true, null]) {
     const g = [0, 1].map(n => sequences(live).guide(s(n)).add).join(" | ");
     assert.doesNotMatch(g, /dry run/, `live ${live}`);
@@ -338,7 +340,7 @@ test("the sending hours say Weekdays only while the rule Weekdays only is on", (
 test("a running sequence whose campaign does not send says Waiting with the campaign's own why, never Running; the own setup and a campaign that sends say Running", () => {
   const C = sequences(true, true),
     plain = sequences(true, false),
-    s = { id: "s1", state: "active" };
+    s = { id: "s1", state: "active", steps: [] };
   const runs = c => ({ s1: { "@campaign": c } }),
     said = (Q, c) => {
       const { st, why = "" } = Q.stateOf(s, runs(c));
@@ -361,15 +363,71 @@ test("a running sequence whose campaign does not send says Waiting with the camp
     "the own setup has no campaign"
   );
   assert.equal(
-    C.stateOf({ id: "s1", state: "paused" }, runs({ status: "active", held: "x" })).why,
+    C.stateOf({ id: "s1", state: "paused", steps: [] }, runs({ status: "active", held: "x" })).why,
     "Not stopped yet: x",
     "a pause the service did not take is said"
   );
   assert.equal(
-    C.stateOf({ id: "s1", state: "paused" }, runs({ status: "paused", held: "x" })).st,
+    C.stateOf({ id: "s1", state: "paused", steps: [] }, runs({ status: "paused", held: "x" })).st,
     "Paused",
     "a sequence paused on the page says Paused"
   );
+});
+
+test("a running sequence whose people are all held says Waiting and why; one person who may be written to, or who is waited for, and it runs", () => {
+  const S = sequences(true),
+    s = { id: "s1", state: "active", steps: [{ ch: "li" }, { ch: "li" }] },
+    at = "works at a client of the agency",
+    of = (...runs) => {
+      S.Q.D.enrolled.s1 = runs.map((_, i) => `p${i}`);
+      const { st, why = "" } = S.stateOf(s, { s1: Object.fromEntries(runs.map((r, i) => [`p${i}`, r])) });
+      return why || st;
+    },
+    held = { steps: {}, held: at },
+    done = { steps: { 0: { on: "2026-12-01", dry: false }, 1: { on: "2026-12-08", dry: false } } };
+  assert.equal(of(held, held, { stopped: "replied" }, done), `Waiting: everybody left in it is held: ${at}`);
+  assert.equal(
+    of(held, held, { steps: {}, held: "no e-mail address" }),
+    `Waiting: everybody left in it is held: ${at} (2); no e-mail address (1)`
+  );
+  for (const other of [undefined, { steps: {} }, { steps: {}, held: "waiting for the invitation", wait: "2026-12-01" }])
+    assert.equal(of(held, other), "Running");
+  assert.equal(of(done), "Running", "nobody is left to hold");
+});
+
+test("a step never sent again by itself asks a person: one that failed, or may have gone; one on its way, sent or skipped does not", () => {
+  const { toSettle, settleStep } = recorded,
+    step = { on: "2026-12-08", by: "timer" },
+    s = { sent: 2 };
+  for (const run of [
+    undefined,
+    { steps: { 0: step } },
+    { steps: { 0: { ...step, dry: false } }, held: "waiting for the invitation to be accepted" },
+    { steps: { 0: { ...step, dry: false, skipped: "opted out of e-mail" } }, held: "no profile link" },
+    { steps: { 0: step }, held: "step 1 may have gone", stopped: "replied" }
+  ]) {
+    assert.equal(toSettle(run), null);
+    assert.equal(settleStep(s, run, "again"), 0);
+  }
+  const gone = () => ({ steps: { 0: { ...step, dry: false }, 1: { ...step } }, held: "step 2 may have gone" }),
+    [went, again] = [gone(), gone()];
+  assert.equal(settleStep(s, went, "went"), 2);
+  assert.deepEqual(went, {
+    steps: { 0: { ...step, dry: false }, 1: { ...step, dry: false } },
+    settled: { 1: { how: "went", on: "2026-12-08" } }
+  });
+  assert.equal(s.sent, 3);
+  settleStep(s, again, "again");
+  assert.deepEqual(again, {
+    steps: { 0: { ...step, dry: false } },
+    settled: { 1: { how: "again", on: "2026-12-08" } }
+  });
+  assert.equal(s.sent, 3);
+  assert.deepEqual(toSettle({ steps: { 0: { ...step, failed: "the mailbox is full" } } }), {
+    i: 0,
+    on: "2026-12-08",
+    failed: true
+  });
 });
 
 test("Add people only adds: those ticked join the people already in the sequence; leaving someone unticked never takes them out", () => {
@@ -628,6 +686,20 @@ test("a sequence that waits has nobody due, in its figures and on each person's 
   assert.equal(Q.stateOf(s).st, "Waiting");
   assert.equal(Q.overview(Q.K).due, 0);
   assert.equal(Q.where(Q.K, s, { id: "1" }).next, "");
+});
+
+test("a person whose step failed, or may have gone, stands at that step, not past it", () => {
+  const s = { ...seqOf("s1", "active", 0), steps: ["msg", "msg"].map(ch => ({ ch, d: 0 })) },
+    step = { ch: "msg", on: "2026-12-08", by: "timer" },
+    at = run => {
+      const Q = pageOf({ list: [s], enrolled: { s1: ["1"] }, runs: { s1: { 1: run } }, tests: [] }, "paused");
+      Q.open(Q.K, "loaded");
+      const w = Q.where(Q.K, s, { id: "1" });
+      return [w.at, w.done];
+    };
+  assert.deepEqual(at({ steps: { 0: { ...step, failed: "the mailbox is full" } } }), [0, 0]);
+  assert.deepEqual(at({ steps: { 0: step }, held: "step 1 may have gone" }), [0, 0]);
+  assert.deepEqual(at({ steps: { 0: { ...step, dry: false } } }), [1, 1]);
 });
 
 test("once New sequence has closed, a reload opens the list, not the window again", () => {

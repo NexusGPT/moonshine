@@ -45,6 +45,8 @@ select count(*)::int as n from (
 /** Refuses a change that takes this member from the leads of their team when no other lead of it can sign in. */
 export async function keepsLead(tx: Queryable, b: { id: string; teamId: string; role: string }, field: string) {
   if (b.role !== "partner") return;
+  /* one change of a team's leads at a time: two who step down together would each still count the other */
+  await tx.query("select id from team where id = $1 for update", [b.teamId]);
   const { rows }: Rows<{ n: number }> = await tx.query(OTHER_LEADS_SQL, [b.teamId, b.id, PENDING_KIND, REMOVED_KIND]);
   if (!rows[0].n) throw refuse("conflict", LAST_LEAD, field);
 }

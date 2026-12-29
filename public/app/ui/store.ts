@@ -31,7 +31,7 @@ import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { afterOthers, idOf, isObj, merge, placed, readFrom, records } from "./store-merge.ts";
+import { afterOthers, isObj, merge, place } from "./store-merge.ts";
 
 export type CrmBody = { available?: boolean; reason?: string };
 export type SigninData = { access?: string };
@@ -559,8 +559,14 @@ export function start() {
             lastError = OLDER_LINE();
             break;
           }
+          signedOut = r.status === 401;
+          if (r.ok || forGood(r)) delete OVR[key];
+          /* refused for good (somebody who is no team lead any more): sent again it is refused again, so the line says why, once */
+          if (forGood(r)) {
+            refused = await refusalOf(r);
+            continue;
+          }
           if (!r.ok) throw new Error("the save answered " + r.status);
-          delete OVR[key];
           online = true;
           lastError = null;
         } catch (e) {
@@ -575,10 +581,11 @@ export function start() {
         }
       }
       badge();
-      /* a failed write tries again in 5 s; a key changed while its write was on its way leaves now (the store's short wait) */
+      /* a failed write tries again in 5 s, unless nobody is signed in: what waits stays in the outbox until they are; a key changed
+         while its write was on its way leaves now (the store's short wait) */
       if (failed) {
         clearTimeout(timer);
-        timer = setTimeout(flush, 5000);
+        if (!signedOut) timer = setTimeout(flush, 5000);
       } else if ([...dirty].some(k => !busy.has(k))) {
         clearTimeout(timer);
         timer = setTimeout(flush, 400);
@@ -642,7 +649,7 @@ export function start() {
       unsure.delete(key);
       if (sent[key] && sent[key].n === n) delete sent[key];
       /* answered: held (ok), or refused for good (any 4xx but 401, 408, 409 and 429): the entry of this write leaves */
-      if (r.ok || (r.status >= 400 && r.status < 500 && ![401, 408, 409, 429].includes(r.status))) outDone(key, n);
+      if (r.ok || forGood(r)) outDone(key, n);
       if (r.ok) {
         let j = null;
         try {
@@ -740,6 +747,19 @@ export function start() {
     let OLDER = false;
     const OLDER_LINE = () =>
       "This tab runs an older " + ((APPBRAND && APPBRAND.name) || "app") + ". Reload to keep working.";
+    /* what the server refused for good, in its words, and whether it knows nobody of this tab any more */
+    let refused = "",
+      signedOut = false;
+    const forGood = (r: Response) => r.status >= 400 && r.status < 500 && ![401, 408, 409, 429].includes(r.status);
+    const refusalOf = async (r: Response) => {
+      const j: { error?: { message?: string } } | null = await r.json().catch(() => null);
+      return `Not saved: ${j?.error?.message || `the server answered ${r.status}`}.`;
+    };
+    /* why this tab saves something no more: a line that stays, with the way on */
+    const stopLine = () =>
+      OLDER
+        ? OLDER_LINE()
+        : refused || (signedOut ? "You are signed out, so your last change is not saved. Sign in to save it." : "");
     const NID = "uid",
       uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
     function keepById<T>(
@@ -794,34 +814,12 @@ export function start() {
       });
       return { merged, map, added };
     }
-    /* Puts src into dst without changing dst's identity (screens hold references to the documents and their records). */
-    function place(dst: StoreDoc, src: StoreDoc): StoreDoc {
-      if (Array.isArray(dst) && Array.isArray(src)) {
-        const rec = records(dst, src),
-          moved = rec ? new Map(dst.map(e => [idOf(e), e])) : placed(src, dst, "gone");
-        const out = src.map((e, i) => {
-          const o = moved ? moved.get(rec ? idOf(e) : `${i}`) : dst[i];
-          return isObj(o) && isObj(e) && Array.isArray(o) === Array.isArray(e) ? place(o, e) : e;
-        });
-        dst.length = 0;
-        out.forEach(e => dst.push(e));
-        return dst;
-      }
-      if (isObj(dst) && isObj(src) && !Array.isArray(dst) && !Array.isArray(src)) {
-        for (const k of readFrom(dst, src))
-          dst[k] =
-            isObj(dst[k]) && isObj(src[k]) && Array.isArray(dst[k]) === Array.isArray(src[k])
-              ? place(dst[k], src[k])
-              : src[k];
-        return dst;
-      }
-      return src;
-    }
     /* A small mark at the bottom left, only when a change could not be saved. */
     function badge() {
       if (OFF || !document.body) return;
       let el = document.getElementById("app-store-badge");
-      if (OLDER) {
+      const stop = stopLine();
+      if (stop) {
         let o = document.getElementById("app-store-badge");
         if (!o) {
           o = document.createElement("div");
@@ -830,15 +828,15 @@ export function start() {
         }
         o.style.cssText =
           "position:fixed;left:12px;bottom:12px;z-index:9999;font:500 12px/1.3 Inter,system-ui,sans-serif;background:#111827;color:#fff;border-radius:8px;padding:6px 6px 6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px";
-        if (o.dataset.older !== "1") {
-          o.dataset.older = "1";
+        if (o.dataset.stop !== stop) {
+          o.dataset.stop = stop;
           o.setAttribute("role", "alert");
           o.textContent = "";
           const t = document.createElement("span");
-          t.textContent = OLDER_LINE();
+          t.textContent = stop;
           const b = document.createElement("button");
           b.type = "button";
-          b.textContent = "Reload";
+          b.textContent = signedOut ? "Sign in" : "Reload";
           b.style.cssText =
             "font:600 12px/1 Inter,system-ui,sans-serif;background:#fff;color:#111827;border:0;border-radius:6px;padding:5px 9px;cursor:pointer";
           b.addEventListener("click", () => location.reload());
@@ -912,7 +910,7 @@ export function start() {
         put(k)
           .then(
             r => {
-              if (!r.ok) dirty.add(k);
+              if (!r.ok && !forGood(r)) dirty.add(k);
             },
             () => dirty.add(k)
           )
@@ -987,6 +985,7 @@ export function start() {
       fresh: () => FRESH,
       gen: GEN,
       older: () => OLDER,
+      refused: () => refused,
       saveBody,
       readCopy,
       rule,

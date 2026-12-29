@@ -19,6 +19,7 @@ import { wroteTo, type Wrote } from "./last-contact.ts";
 import { answered, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
+import { recordsOf, settleStep, toSettle } from "./sequences/records.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
 import { firstDoc, sampleOf } from "./sequences/sample.ts";
 import { draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
@@ -76,6 +77,7 @@ function model() {
       campaigns,
       times,
       () => Q.D.runs,
+      id => Q.D.enrolled[id] ?? doc()?.enrolled[id] ?? [],
       s => needOf(APP, s)?.state
     );
 
@@ -338,7 +340,7 @@ function model() {
     const R = runOf(K, s, p),
       plan0 = nextStep(planOf(s), R, APPSENDING.zone, new Date(), dueDay()),
       next = plan0 ? goesAt(plan0.day) : "",
-      done = Object.keys(R?.steps ?? {}).length,
+      done = toSettle(R)?.i ?? Object.keys(R?.steps ?? {}).length,
       w: Where =
         R && done
           ? doneLine(R, s, done)
@@ -405,16 +407,7 @@ function model() {
       .sort((a, b) => String(a.w.day).localeCompare(String(b.w.day)))
       .slice(0, 3);
   const figures = (s: Seq) => figuresOfSteps(s, Q.D.runs[s.id] ?? {});
-  /** every step the job recorded, step by step */
-  const records = (K: App, s: Seq) => {
-    const by = new Map(K.P.map(p => [pid(K, p), p]));
-    return Object.entries(Q.D.runs[s.id] || {})
-      .flatMap(([id, run]) => {
-        const p = by.get(id);
-        return p ? Object.entries(run.steps || {}).map(([i, r]) => ({ p, i: +i, r })) : [];
-      })
-      .sort((a, b) => a.i - b.i || String(a.r.at).localeCompare(String(b.r.at)));
-  };
+  const records = (K: App, s: Seq) => recordsOf(Q.D.runs[s.id] ?? {}, new Map(K.P.map(p => [pid(K, p), p])));
   /* ---------- Write with AI: POST ai/write-message; the step changes only on a real answer (ai-draft.ts) ---------- */
   type UiDoc = { lang: { [key: string]: string } };
   let UI: UiDoc | null = null;
@@ -743,11 +736,17 @@ function model() {
     pickFilter: (K: App, filter: string) => set(K, { filter }),
     pickPerson: (K: App, i: number) => set(K, { person: Q.person === i ? -1 : i }),
     stop(K: App, p: Person) {
-      const RR = (Q.D.runs[Q.sel] ??= {}),
-        r = (RR[pid(K, p)] ??= { steps: {} });
-      r.stopped = true;
+      ((Q.D.runs[Q.sel] ??= {})[pid(K, p)] ??= { steps: {} }).stopped = true;
       save();
       K.toast("Stopped for this person");
+      K.redraw();
+    },
+    /** what a person says of a step that is never sent again by itself (said.ts toSettle): it went, or send it again */
+    settle(K: App, p: Person, how: "went" | "again") {
+      const n = settleStep(openSeq(), runOf(K, openSeq(), p), how);
+      if (!n) return;
+      save();
+      K.toast(how === "went" ? `Step ${n} counts as sent` : `Step ${n} goes again`);
       K.redraw();
     },
     askPeople(K: App) {
