@@ -84,7 +84,8 @@ import { refusedSql } from "../../usecases/outreach/do-not-write.ts";
 import { contactRules as teamRules, storedRules } from "../../rules/contact-rules.ts";
 import { ruledOut } from "../../rules/own-clients.ts";
 import { heldByColleague, whoNext, type Send } from "../../rules/who-next.ts";
-import { chunks, CLICK_RE, goesOn, ownsRun, samePress, saveRun as saveRunAs } from "./people-run.ts";
+import { CLICK_RE } from "./_people-search-bodies.ts";
+import { chunks, goesOn, ownsRun, samePress, saveRun as saveRunAs } from "./people-run.ts";
 import { connectorOf } from "./people-search.ts";
 import { personOf, failOf, costOf, similarCostOf } from "../../found/people-connector.ts";
 import { handleOfValue, handleSql } from "../../found/identity.ts";
@@ -347,6 +348,7 @@ export async function contactRules(db: Queryable, now: Date) {
     team = await storedRules(db),
     next = whoNext(team),
     atClient = ruledOut(team, { allowed: r.contactOwnClientsPeople, needs });
+  const needOf = (id: string | null) => needs.find(n => id != null && n?.uid === id);
   const refusal = async (
     person: {
       url?: string | null;
@@ -381,16 +383,15 @@ export async function contactRules(db: Queryable, now: Date) {
     const mails = new Set([email, ...(person.mails ?? [])].flatMap(m => m?.trim().toLowerCase() || []));
     const theirs = sent.filter(q => (url && q.handle === url) || mails.has(q.to));
     x.recent ||= theirs.some(q => q.seq !== sequence && q.at >= recent.getTime());
-    x.ownclient = atClient(
-      { appId: person.appId, employers },
-      needs.find(n => needId != null && n?.uid === needId)
-    );
+    x.ownclient = atClient.holds({ appId: person.appId, employers }, needOf(needId));
     x.colleague = heldByColleague(theirs, owners, sequence, next, now);
     return REFUSALS.find(([k]) => x[k])?.[1] ?? null;
   };
   return {
     allowed: async (person: Parameters<typeof refusal>[0]) => !(await refusal(person)),
     refusal,
+    /** the companies nobody is recruited from, for a need */
+    companies: (needId: string | null) => atClient.companies(needOf(needId)),
     rules,
     notApplied
   };

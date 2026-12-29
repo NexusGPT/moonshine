@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { contactRules } from "../routes/v3/similar.ts";
 import { ruleOf } from "../schedule/person.ts";
+import { ruledOut } from "./own-clients.ts";
 import { putDoc, scratchDatabase } from "../schedule/tests/_scratch.ts";
 import { clientOf, employersNow } from "../../../src/at-client.ts";
 
@@ -83,6 +84,13 @@ test("somebody brought back may be written to: for the need named there, or for 
   assert.equal(await why("Brivane", "s2"), RULED);
   await rules({ back: ["p1"], why: { p1: { scope: "every need", reason: "" } } });
   assert.equal(await why("Brivane", "s2"), null);
+});
+
+test("the companies told to a people search are names, each once: a need with no client gives none", () => {
+  const needs = [{ need: "Buyer", client: "No client" }, { need: "Planner", client: "Brivane" }, { need: "Cook" }];
+  const { companies } = ruledOut(null, { allowed: false, needs });
+  assert.deepEqual(companies(needs[0]), ["Brivane"]);
+  assert.deepEqual(companies(needs[1]), ["Brivane"]);
 });
 
 test("a client's name is read as whole words, whatever its last sign, and a need with no client rules out nobody", () => {

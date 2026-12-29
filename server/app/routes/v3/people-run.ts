@@ -48,6 +48,7 @@ import type { Database, Rows } from "../../db/database.ts";
 import type { Caller } from "../../identity/caller.ts";
 import type { Criteria, CriteriaPage } from "../../../connectors/contracts/people-search.ts";
 import type { Door as PeopleDoor } from "../../found/people-connector.ts";
+import type { Why } from "../../schedule/stored-docs.ts";
 /** One run's document, as it is saved (the header names its fields). */
 export type Run = {
   v?: number;
@@ -86,6 +87,12 @@ export type Run = {
   notSearched?: CriteriaPage["notSearched"];
   filtered?: number;
   leftOutBy?: CriteriaPage["leftOutBy"];
+  /** the need the search is for */
+  needId?: string;
+  /** the companies nobody was recruited from when the run started: a page asked again must ask the same */
+  notFrom?: string[];
+  /** how many people the team's rules of contact kept out, by reason; they were paid for, so they count in max */
+  ruledOut?: { why: Why; n: number }[];
   /** the connector can also answer the people whose profile does not say a criterion; notShown: this run asked for them */
   asksNotShown?: boolean;
   notShown?: boolean;
@@ -99,6 +106,7 @@ import { bodyOf } from "../_body.ts";
 import { faultOf } from "../../db/database.ts";
 import * as bodies from "./_people-search-bodies.ts";
 export { RUN_MAX_LIMIT, PERSON_IDS_MAX } from "./_people-search-bodies.ts";
+import { rulesOfSearch } from "../../rules/of-search.ts"; /* at call time only: it imports similar.ts, which imports this file */
 import { criteriaOf, keywordsCutOf, recordUsage, logSafe, ask, connectorOf } from "./people-search.ts";
 import {
   queryOf,
@@ -280,7 +288,6 @@ export async function contactOnce(
 
 /* ---- one run per click: the screen sends one click key per press of Search; a second start with the same key answers the same run ---- */
 export const CLICK_PREFIX = "@server/people-click.";
-export const CLICK_RE = /^[A-Za-z0-9_-]{8,80}$/;
 const CLICK_SQL =
   "insert into app_state (key, value) values ($1, jsonb_build_object('runId', $2::text, 'at', now())) on conflict (key) do nothing returning 1";
 const clickOf = (who: Caller, ck: string) => `${CLICK_PREFIX}${who.userId ?? ""}.${ck}`;
@@ -499,12 +506,28 @@ const waitOf = (err: unknown) =>
 const isFault = (err: unknown) =>
   !!err && typeof err === "object" && "name" in err && (err.name === "ConnectorError" || err.name === "KeyFault");
 
+/** How many more people a run may still pay for. */
+const roomOf = (run: Run) => run.max - run.taken - (run.ruledOut ?? []).reduce((n, x) => n + x.n, 0);
+export const oneMore = (all: NonNullable<Run["ruledOut"]> = [], why: Why) =>
+  all.some(x => x.why === why) ? all.map(x => (x.why === why ? { why, n: x.n + 1 } : x)) : [...all, { why, n: 1 }];
+/** The criteria with these companies left out as well, after those the search itself leaves out. */
+export function leavingOut(c: Criteria, companies: string[]): Criteria {
+  if (!companies.length) return c;
+  const comp = c.fields?.comp ?? { inc: [], exc: [], range: null };
+  return { ...c, fields: { ...c.fields, comp: { ...comp, exc: [...new Set([...comp.exc, ...companies])] } } };
+}
+
 /* ---- a run goes on: pages of the connector's search() ---- */
 /** Reads up to `pages` pages; answers the new people (not in exclude, not taken before). Writes nothing but the people documents. */
 async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: string) {
   const got: Person[] = [];
   const seen = new Set([...(run.ids || []), ...(run.exclude || [])]);
   if (waitsUntil(run) > Date.now()) return got; /* the connector asked to wait: no page before retryAt */
+  /* read before anything is paid for */
+  const rules = await rulesOfSearch(ctx.db, run.needId ?? null, new Date()),
+    kept: Person[] = [];
+  run.notFrom ??= rules.companies;
+  const criteria = leavingOut(run.criteria, run.notFrom);
   for (let i = 0; i < pages && run.status === "running"; i++) {
     if (!(await goesOn(ctx.db, id))) {
       run.status = "stopped";
@@ -517,13 +540,13 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
        with the same search, so the page is paid once. */
     const key = `page-${id}-${run.pages || 0}`;
     /* the page's size as it was first asked, on its retries too: the same key with another body (max raised meanwhile) is refused */
-    const size = Number.isInteger(run.pageSize) ? run.pageSize : run.max - run.taken;
+    const size = Number.isInteger(run.pageSize) ? run.pageSize : roomOf(run);
     /* shortcut: the size kept is the room left, and the connector caps it with its own page size (APP_PRISM_PAGE_SIZE) as it sends, so
        changing that setting while a page waits sends another body and loses that one page; keep the size as sent if that setting moves */
     let r;
     try {
       r = await searchPageOf(pc, {
-        criteria: run.criteria,
+        criteria,
         query: run.query,
         page: run.next ?? undefined,
         criteriaFirst: run.by === "criteria",
@@ -574,21 +597,27 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
     if (r.asksNotShown) run.asksNotShown = true;
     if (r.leavesOut) run.leavesOut = r.leavesOut;
     if (run.found == null && Number.isInteger(r.total)) run.found = r.total;
-    const room = run.max - run.taken;
-    const fresh: Person[] = [];
-    for (const p of r.people) {
-      if (fresh.length >= room) break;
-      if (!p || seen.has(p.id)) continue;
-      seen.add(p.id);
-      fresh.push({ ...personOf(p, pc.name), id: p.id });
+    const room = roomOf(run);
+    const fresh: Person[] = [],
+      held: Person[] = [];
+    for (const raw of r.people) {
+      if (fresh.length + held.length >= room) break;
+      if (!raw || seen.has(raw.id)) continue;
+      seen.add(raw.id);
+      const p = { ...personOf(raw, pc.name), id: raw.id },
+        why = await rules.why(p);
+      if (why) run.ruledOut = oneMore(run.ruledOut, why);
+      (why ? held : fresh).push(p);
     }
     got.push(...fresh);
+    kept.push(...held);
+    if (held.length) run.exclude = [...(run.exclude ?? []), ...held.map(p => p.id)];
     if (r.search && fresh.length) run.searches = [...(run.searches ?? []), { id: r.search, ids: fresh.map(p => p.id) }];
     run.taken += fresh.length;
     if (!fresh.length) run.idle = (run.idle || 0) + 1;
     run.next = Number.isInteger(r.next) || (typeof r.next === "string" && r.next) ? r.next : null;
     if (run.next == null) run.status = "done";
-    else if (run.taken >= run.max) run.status = "done";
+    else if (roomOf(run) <= 0) run.status = "done";
     else if ((run.idle || 0) >= callBudget(run.max)) {
       run.status = "done";
       run.next = null;
@@ -598,19 +627,20 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
   }
   run.total = run.status === "running" ? (run.found != null ? Math.min(run.found, run.max) : null) : run.taken;
   run.ids = [...(run.ids || []), ...got.map(p => p.id)];
-  if (got.length) {
-    await savePeople(ctx.db, id, run, got);
+  if (got.length) await savePeople(ctx.db, id, run, got);
+  /* somebody the rules keep out was paid for all the same: they are found again, should the rules change */
+  if (got.length + kept.length)
     missOf(
       run,
       await afterPage(ctx.db, {
         runId: id,
         vendor: pc.name,
         userId: run.userId ?? null,
-        people: got,
+        needId: run.needId ?? null,
+        people: [...got, ...kept],
         budget: budgetOf(ctx)
       })
     );
-  }
   run.at = new Date().toISOString();
   return got;
 }
@@ -625,6 +655,7 @@ const progressOf = (run: Partial<Run>) => ({
   ...(run.status === "done" && run.next != null ? { more: true } : {}),
   ...(Number.isInteger(run.filtered) ? { filtered: run.filtered } : {}),
   ...(Array.isArray(run.leftOutBy) ? { leftOutBy: run.leftOutBy } : {}),
+  ...(run.ruledOut ? { ruledOut: run.ruledOut } : {}),
   ...(run.asksNotShown ? { asksNotShown: true } : {}),
   ...(run.notShown ? { notShown: true } : {}),
   ...(run.leavesOut ? { leavesOut: run.leavesOut } : {})
@@ -680,7 +711,7 @@ export const routes = [
       if (b.exclude != null && (!Array.isArray(b.exclude) || b.exclude.some(x => typeof x !== "string")))
         ctx.fail("invalid", "exclude must be a list of ids", "exclude");
       const ck = b.key ?? b.clickKey;
-      if (ck != null && (typeof ck !== "string" || !CLICK_RE.test(ck)))
+      if (ck != null && (typeof ck !== "string" || !bodies.CLICK_RE.test(ck)))
         ctx.fail("invalid", "key is the click key of one press: 8 to 80 letters, digits, - or _", "key");
       const id = randomUUID(),
         kCut = keywordsCutOf(b.criteria || {});
@@ -714,6 +745,7 @@ export const routes = [
         ranked: ranks(c),
         ...(byCriteria(pc) ? { by: "criteria" } : {}),
         ...(b.notShown ? { notShown: true } : {}),
+        ...(b.needId ? { needId: b.needId } : {}),
         ...(kCut ? { keywordsCut: kCut } : {})
       };
       await put(ctx.db, RUN_PREFIX + id, {
