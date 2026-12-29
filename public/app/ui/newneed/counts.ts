@@ -1,7 +1,9 @@
 /* How many people match the search of a new need, and the request it is asked with. A count is a number only and spends nothing. */
-import { O01X } from "../data.ts";
+import { copyAsk } from "../crm-copy.ts";
 import { nothingConnected, notReady } from "../not-connected.ts";
+import type { askedOf } from "../search-asked.ts";
 import { notAsked, pdlBody } from "../searches/body.ts";
+import { plural } from "../words.ts";
 import { fieldsOf, required, wordsOf, type Fields } from "./search.ts";
 import { S, draw, real } from "./state.ts";
 
@@ -45,21 +47,23 @@ export async function countPeople(fields: Fields, place = S.place ?? ""): Promis
     return { n: null, why: "The people search did not answer" };
   }
 }
-/** the CRM's own total for the first words of the search; null when it gives none */
-async function countCrm(words: string) {
-  const { crm } = O01X;
-  if (!words) return 0;
-  if (typeof crm.people !== "function" || crm.available === false) return null;
-  try {
-    const a = await crm.people({ kind: "candidates", q: words, page: 1 });
-    return a && a.available !== false && Number.isFinite(Number(a.total)) ? Number(a.total) : null;
-  } catch {
-    return null;
-  }
+/** how many people of the app's copy of the CRM have the first words of the search; null when nobody counted them */
+export async function countCrm(words: string): Promise<number | null> {
+  if (!words) return null;
+  const { available, total } = await copyAsk("POST", "/people", { kind: "candidate", q: words, limit: 0 });
+  return available === true && typeof total === "number" ? total : null;
+}
+
+/** what is said of that count once the search ran: a search the people search answers never asks the CRM */
+export function crmSaid(n: number | null, asked: ReturnType<typeof askedOf>) {
+  if (n == null) return "The CRM was not counted for this search.";
+  if (asked === "crm") return `${plural(n, "person", "people")} found in the CRM.`;
+  if (!n) return "Nobody in the CRM has these words.";
+  return `${plural(n, "person", "people")} in the CRM ${n === 1 ? "has" : "have"} these words too. This search did not ask the CRM.`;
 }
 
 type Counts = { people: number | null; crm: number | null; busy: boolean; why: string; out: string[] };
-export const N: Counts = { people: 0, crm: 0, busy: false, why: "", out: [] };
+export const N: Counts = { people: 0, crm: null, busy: false, why: "", out: [] };
 let sig = "",
   timer: ReturnType<typeof setTimeout> | undefined;
 /** counts again 0.4 s after the last change of the search; the answer for an older search is dropped */
@@ -81,7 +85,7 @@ export function recount() {
   if (now === sig) return;
   sig = now;
   clearTimeout(timer);
-  if (!Object.keys(fields).length) return void Object.assign(N, { people: 0, crm: 0, busy: false, why: "" });
+  if (!Object.keys(fields).length) return void Object.assign(N, { people: 0, crm: null, busy: false, why: "" });
   N.busy = true;
   timer = setTimeout(async () => {
     const [people, crm] = await Promise.all([countPeople(fields), countCrm(words)]);

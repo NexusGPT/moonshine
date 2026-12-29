@@ -3,12 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readAnew } from "../read-ahead.ts";
 import { start as startStore, startAddresses } from "../store.ts";
-import { chosen, decide, question, questions, rows } from "./clarify.ts";
+import { chosen, decide, notRead, question, questions, rows } from "./clarify.ts";
 
 /** what the start answer says of the AI: the page's store, on a fake server */
-async function setAi(state: "none" | "ready") {
+async function setAi(state: "none" | "ready", admin = true) {
   const part = { status: 200, body: {} };
-  const app = { connectors: { "ai-steps": { name: "folio", label: "Folio", state } }, skipped: [], admin: true };
+  const app = { connectors: { "ai-steps": { name: "folio", label: "Folio", state } }, skipped: [], admin };
   const put = {
     window: { addEventListener() {} },
     document: { addEventListener() {} },
@@ -74,6 +74,23 @@ test("with no AI connected the lines of the text are offered at once, as nothing
   assert.equal(rows(s).length, 3, "one connected over the page takes nothing away before it is asked to read");
   s.ai = "ok";
   assert.equal(rows(s).length, 0);
+});
+
+test("with no AI the page says that nobody read the text, and what to do", async () => {
+  const words =
+    "No AI read this text. Only simple words were found in it, so requirements may be missing: check them by hand.";
+  await setAi("none");
+  const jd = "French required.",
+    said = notRead({ jd, ai: null });
+  assert.deepEqual([said?.words, said?.act?.connect], [words, "ai-steps"]);
+  await setAi("none", false);
+  const member = notRead({ jd, ai: null });
+  assert.deepEqual([member?.words, member?.act], [`${words} An administrator connects an AI.`, undefined]);
+  assert.equal(notRead({ jd: " ", ai: null }), null, "there is no text to read");
+  await setAi("ready");
+  assert.equal(notRead({ jd, ai: null }), null);
+  assert.equal(notRead({ jd, ai: "ok" }), null);
+  assert.deepEqual(notRead({ jd, ai: "fail" })?.words, words, "one is connected and did not answer");
 });
 
 test("an essential call question survives a draft reload outside the assessment", () => {

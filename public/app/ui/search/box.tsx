@@ -21,7 +21,7 @@ import { ADD, SIX, piecesOf, wordOf } from "./marks.ts";
 import { type Row, boxKey, closeMenu, menuOf, openAdd, openPiece, pick, pressWord, typed, undo } from "./pieces.ts";
 import { canRun, run } from "./run.ts";
 import { onAnswer } from "./service.ts";
-import { AV, B, FILE, M, SR, avLabel, data, picked } from "./state.ts";
+import { AV, B, FILE, M, avLabel, data, picked } from "./state.ts";
 import { TEXT_FILES, fileFinds, takeFile, takePaste } from "./visit.ts";
 
 export const SOURCES = [
@@ -30,8 +30,6 @@ export const SOURCES = [
 ];
 export function pressSource(K: App, id: string) {
   if (!M.src.delete(id)) M.src.add(id);
-  SR().src = [...M.src];
-  AppStore.save("ui.search");
   K.redraw();
 }
 

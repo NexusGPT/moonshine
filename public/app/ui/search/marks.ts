@@ -3,7 +3,7 @@
 import type { BoxAnswer, BoxPiece } from "../../../../src/screen-types-search.ts";
 import type { ReadNeedAnswer } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
-import { readSentence } from "../searches/read-sentence.ts";
+import { asSaid, readSentence } from "../searches/read-sentence.ts";
 import { AppStore } from "../store.ts";
 import { placeEnd } from "../town-country.ts";
 import { EX, M, OV } from "./state.ts";
@@ -151,8 +151,9 @@ const localSpans = (s: string) => {
     if (O01X)
       for (const c of readSentence(O01X, s))
         for (const v of c.inc || []) {
-          const a = lo.indexOf(String(v).toLowerCase());
-          if (v && a >= 0) out.push({ key: c.id, a, b: a + String(v).length, src: "local", unsure: "" });
+          const said = c.id === "titles" ? asSaid(s, String(v)) : String(v),
+            a = lo.indexOf(said.toLowerCase());
+          if (v && a >= 0) out.push({ key: c.id, a, b: a + said.length, src: "local", unsure: "" });
         }
   } catch (e) {
     console.info("[app search] local reading: " + e);

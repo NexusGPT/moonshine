@@ -425,7 +425,6 @@ export interface SearchUi {
   sim?: { [need: string]: SimilarSettings };
   q?: string;
   bool?: string;
-  src?: string[];
   presets?: {
     at: string;
     need: number;

@@ -10,7 +10,7 @@ export default function mount(kit, ctx) {
   });
   const how = frame.body.ownerDocument.createElement("p");
   how.textContent =
-    "Each AI step runs as one Nexus AI task. Make the twelve tasks once with pnpm run setup:nexus-ai, then set the lines it prints and restart.";
+    "Each AI step, such as reading a need, runs as a task kept on Nexus. Make the tasks once: run pnpm run setup:nexus-ai in the app's folder on the server, set the lines it prints in the server's environment, and restart the app.";
   const key = kit.keyBox({ label: "Key of the Nexus task API", last4: ctx.state.last4 });
   const line = kit.stateLine(ctx.state.state);
   const test = kit.testButton(async () => {

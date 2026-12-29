@@ -5,7 +5,23 @@ import { boolFrom, prep } from "./lists.ts";
 import { resetList } from "./manual.ts";
 import { DET, FROM, foundOf, readNeed } from "./marks.ts";
 import { newSession, read } from "./service.ts";
-import { DR, EX, FILE, M, MST, SR, TAQ, WAYS, data, sentenceOf, forNeed, resetB, setDraft, way } from "./state.ts";
+import {
+  DR,
+  EX,
+  FILE,
+  M,
+  MST,
+  SR,
+  TAQ,
+  WAYS,
+  data,
+  everySource,
+  forNeed,
+  resetB,
+  sentenceOf,
+  setDraft,
+  way
+} from "./state.ts";
 
 /** what an earlier visit kept, read once */
 function kept(K: App) {
@@ -15,7 +31,6 @@ function kept(K: App) {
   /* no invented draft for a signed-in person */
   if (data(K).real) M.bool = "";
   if (typeof r.bool === "string") M.bool = r.bool;
-  if (Array.isArray(r.src)) M.src = new Set(r.src.filter(x => x === "LinkedIn" || x === "CRM"));
 }
 
 /** a need holds the box: its sentence, nothing read in it yet */
@@ -43,6 +58,8 @@ export function arrive(K: App) {
   const keep = DR.keep;
   /* no click asked for it: opened by its address or by a key, so for no need */
   if (!DR.at && !keep) DR.for = null;
+  /* what "Full screen" and a search asked for in a need bring along keeps its sources */
+  if (!keep && !DR.run) M.src = everySource();
   DR.at = 0;
   DR.keep = false;
   DR.shown = DR.for;

@@ -61,7 +61,7 @@ function Criterion({ c }: { c: NewNeedCriterion }) {
         <Button
           size="sm"
           variant="ghost"
-          label={c.must ? "Make it scored" : "Make it a must-have"}
+          label={c.must ? "Count it in the score" : "Make it a must-have"}
           data-s-ctype={c.id}
           onClick={() => flip(c)}
         />

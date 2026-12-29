@@ -1,7 +1,7 @@
 /* The card "What matters for this hire?": how each line is assessed, by a must-have, by a weight, or by a question kept for the first call.
    With no live reader it offers short excerpts of the text word for word; nothing enters the assessment until the person decides. */
 import type { NewNeedCriterion, NewNeedFollowUp } from "../../../../src/screen-types-answers.ts";
-import { notReady } from "../not-connected.ts";
+import { type Said, nothingConnected, notReady } from "../not-connected.ts";
 import type { State } from "./types.ts";
 
 export const CHOICES = [
@@ -48,6 +48,17 @@ function excerpts(text: string) {
         )
     )
   ].slice(0, 6);
+}
+const NOT_READ = "No AI read this text.";
+/** what the page says over criteria that no AI drafted, with none connected or one that did not answer: they are words found in the text,
+    not what it asks for */
+export function notRead({ jd, ai }: Pick<Assessed, "jd" | "ai">): Said | null {
+  if (!jd.trim()) return null;
+  const none = nothingConnected("ai-steps"),
+    words = `${NOT_READ} Only simple words were found in it, so requirements may be missing: check them by hand.`,
+    said = { tone: "warn", lead: NOT_READ, words } as const;
+  if (none) return { ...none, ...said, words: none.act ? words : `${words} An administrator connects an AI.` };
+  return ai === "fail" ? { icon: "info", ...said } : null;
 }
 /** no AI reads the text, or one was connected over the page and was not asked to yet: the excerpts stay */
 const unread = (s: Assessed) => notReady("ai-steps") || (!s.ai && s.autoRead === s.jd);

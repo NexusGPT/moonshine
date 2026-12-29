@@ -9,10 +9,11 @@ import { Title, plus } from "../../_kit/react/page.tsx";
 import { SaidLine } from "../missing.tsx";
 import { many } from "../need/parts.tsx";
 import { O01NEEDPPL } from "../screen-need.ts";
+import { askedOf } from "../search-asked.ts";
 import { O01SRGO } from "../screen-searches.ts";
 import { shared } from "../shared.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
-import { SAMPLE, N, noSource } from "./counts.ts";
+import { SAMPLE, N, crmSaid, noSource } from "./counts.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Line } from "./parts.tsx";
 import { made, runSaid } from "./run.ts";
@@ -120,10 +121,7 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
       ) : null}
       {waits ? <SaidLine said={none} /> : null}
       {run && sources().includes("CRM") ? (
-        <Line icon="database">
-          The CRM is read from its copy in {APPBRAND.name}:{" "}
-          {N.crm == null ? "it gave no count for this search." : `${many(N.crm)} found in the CRM.`}
-        </Line>
+        <Line icon="database">{crmSaid(N.crm, askedOf(sources().join(" and ")))}</Line>
       ) : null}
       {!X.real && people.length ? <Progress found={people.length} /> : null}
       <Found K={K} X={X} people={people} reading={state === "Running"} />

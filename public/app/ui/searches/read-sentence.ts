@@ -39,6 +39,23 @@ export function yearsOf(sentence: string) {
   };
 }
 
+/* only words that name a person who does a job, so "VP Sales" stays */
+const SEVERAL =
+  /((?:er|eur|or|ist|yst|ian|architect|consultant|accountant|assistant|agent|executive|representative|head|lead|clerk|nurse))s$/iu;
+const jobOf = (title: string) => title.split(/\s+(?:of|for)\s/iu, 1)[0];
+/** A title as one person has it: "Business analyst" for "Business analysts". The people search compares whole titles. The job is what
+    stands before "of" or "for": "Heads of partners" is "Head of partners". */
+export function oneOf(title: string) {
+  const job = jobOf(title);
+  return job.replace(SEVERAL, "$1") + title.slice(job.length);
+}
+/** The words of the sentence that oneOf read as this title: it may say it of several. */
+export function asSaid(sentence: string, title: string) {
+  const job = jobOf(title),
+    at = sentence.toLowerCase().indexOf(`${job}s${title.slice(job.length)}`.toLowerCase());
+  return at < 0 ? title : sentence.slice(at, at + title.length + 1);
+}
+
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,
  the languages named, the job title words before "in" or "with", every other part as a skill (when the skills list knows it) or a keyword. */
 export function readSentence(X: Needs, text: unknown) {
@@ -116,7 +133,7 @@ export function readSentence(X: Needs, text: unknown) {
     tm = head.match(/^\s*(.+?)\s+(in|with|who|having|for)\b/i),
     title = str(tm ? tm[1] : head).replace(/^(an?|the)\s+/i, "");
   if (title && !/^\d/.test(title)) {
-    add("titles", title);
+    add("titles", oneOf(title));
     rest = rest.replace(title, " , ");
   }
   /* every other part: a skill when the skills list or the seed knows it, else a keyword */

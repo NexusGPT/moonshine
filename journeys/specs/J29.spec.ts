@@ -173,14 +173,14 @@ test("J29: Set the search of a new need", async ({ page, app, ids, plant }) => {
     await expect(page.locator("[data-s-count-ps]"), m + " (the people search's count, a number)").toHaveText(
       /^\d[\d,]*$/
     );
-    // no CRM can be read here, so none gives a count: its part is left out, not shown as a dash
-    await expect(page.locator("[data-s-counts]"), m + " (no dash for the CRM)").not.toContainText(/–|CRM/);
-    // nor does a people search that gives none before a run
+    // the copy of the CRM holds requests here and no person: it was counted, and has nobody
+    await expect(page.locator("[data-s-count-crm]"), m + " (the CRM's count, from the app's copy)").toHaveText("0");
+    // a people search that gives no count before a run is left out, not shown as a dash
     await page.route("**/api/v3/people-search/count", r => r.fulfill({ json: { total: null, unknown: true } }));
     const none = page.waitForResponse("**/api/v3/people-search/count");
     await page.reload();
     await none;
-    await expect(page.locator("[data-s-counts]"), m + " (no count: nothing is said)").toHaveCount(0);
+    await expect(page.locator("[data-s-counts]"), m + " (no count: only the CRM's is said)").toHaveText("0 in the CRM");
     await page.unroute("**/api/v3/people-search/count");
     await page.reload();
     await expect(page.locator("[data-s-count-ps]"), m + " (the count again)").toHaveText(/^\d[\d,]*$/);

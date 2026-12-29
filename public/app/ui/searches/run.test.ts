@@ -10,6 +10,7 @@ import { runToNeed } from "./need-add.ts";
 import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
 import { loadRun } from "./run-more.ts";
+import { enter } from "./visit.ts";
 import { missText } from "./why.ts";
 
 /* the few parts of a page's object that a test needs */
@@ -250,4 +251,18 @@ test("Read more takes no more at once than the search may take in a run, and lea
   for (let j = 0; j < 30; j++) await Promise.resolve();
   assert.deepEqual(asked, [{ runId: "run-4", max: 12 }]);
   assert.deepEqual([S.max, stored.max], [6, 6]);
+});
+
+test("the search just started is the one that opens and runs, also when another one was open before", () => {
+  Object.assign(globalThis, { location: { search: "?view=o01-searches&s=1" } });
+  const at = "2026-12-01T09:00:00.000Z",
+    searches = ["Planners", "Business analysts"].map(name => ({ name, src: "LinkedIn", at, f: { rep: "once" } })),
+    K = part({ P: [], state: () => "one", arg: () => null });
+  Object.assign(data(K), { searches, count: (l: unknown[]) => l.length });
+  HELD.m = undefined;
+  /* the page was left with the first search open, and its code is there: it is drawn first in the state it was left in */
+  Object.assign(R, { init: true, last: "one", sel: 0, go: null, goAt: 1 });
+  enter(K, "one");
+  assert.deepEqual([R.sel, R.go, R.goAt], [1, 1, null]);
+  Object.assign(R, { sel: null, go: null, last: "" });
 });

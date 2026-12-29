@@ -15,8 +15,8 @@ start();
 const { shared } = await import("../shared.ts"),
   { S } = await import("./state.ts"),
   { enter } = await import("./arrive.ts"),
-  { listed, waiting } = await import("./listed.ts"),
-  { requests } = await import("./copy.ts");
+  { clientRows, listed, waiting } = await import("./listed.ts"),
+  { crmClients, requests } = await import("./copy.ts");
 
 test('"From a job description" opens an empty text to paste in: no client, no pool and no request is chosen', () => {
   shared.O01 = () => Object.assign(Object.create(null), { needs: [], crm: [] });
@@ -46,4 +46,27 @@ test('"Mine only" keeps the requests of the signed-in person, and none while nob
   assert.equal(waiting(X), 1);
   X.teamMe = () => null;
   assert.equal(listed(X).length, 0);
+});
+
+test("a client a need was made for is offered again, also when the CRM does not hold it", () => {
+  const need = (client: string) => ({ client, domain: "", tone: "", clientTeam: "" }),
+    X = Object.assign(Object.create(null), {
+      real: true,
+      crm: [],
+      needs: [need("Example Insurance"), need("Example Insurance"), need("Folio Bank"), need(""), need("No client")]
+    }),
+    row = { id: "1", name: "Folio Bank", sector: "", said: "Client in the CRM", isClient: true, picture: null },
+    offered = (q: string) => {
+      S.q = q;
+      return clientRows(X).map(c => [c.name, c.said]);
+    };
+  crmClients.list = [row];
+  assert.deepEqual(offered(""), [
+    ["Example Insurance", "2 needs"],
+    ["Folio Bank", "Client in the CRM"]
+  ]);
+  crmClients.list = [];
+  assert.deepEqual(offered("example ins"), [["Example Insurance", "2 needs"]]);
+  assert.deepEqual(offered("Invented Rail"), []);
+  S.q = "";
 });

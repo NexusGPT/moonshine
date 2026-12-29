@@ -71,6 +71,8 @@ export type CopyBody = {
   sort?: string;
   dir?: string;
   q?: string;
+  /** of the people */
+  kind?: string;
   exclude?: (string | number | null | undefined)[];
 };
 import { must, near, one, qsa } from "./dom.ts";

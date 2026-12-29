@@ -468,9 +468,8 @@ export function SearchCard({ X }: { X: Needs }) {
         <Html html={O01WW.card("nn")} className="nn-scene" />
       ) : s ? (
         <>
-          {noAi && text ? (
-            <SaidLine said={noAi} />
-          ) : text && unread ? (
+          {/* that no AI read the text is said once, over the criteria (clarify.tsx) */}
+          {noAi && text ? null : text && unread ? (
             <Line
               icon="info"
               act={
