@@ -93,6 +93,8 @@ export const NAMES = {
   person_city: "city",
   person_country: "country",
   person_no_email: "hs_email_optout",
+  person_linkedin: "hs_linkedin_url",
+  person_do_not_contact: "" /* a yes/no property of the agency's own; HubSpot has none for every channel */,
   person_skills: "" /* a multiple checkboxes property of skills (values joined by ;), none when empty */,
   client_name: "name",
   client_site: "domain",
@@ -326,6 +328,8 @@ export function createHubspot({
     N.person_city,
     N.person_country,
     N.person_no_email,
+    N.person_linkedin,
+    N.person_do_not_contact,
     N.person_skills
   );
   const CLIENT_PROPS = props(N.client_name, N.client_site);
@@ -344,6 +348,15 @@ export function createHubspot({
 
   /** "Unsubscribed from all email": HubSpot leaves it empty for whoever never did. Absent from the answer, nothing is known */
   const optedOut = (v: string | null | undefined) => (v === undefined ? null : v === "true");
+  /** The same of the property an agency named: any other word than yes or no would read as "nobody said no", so it is refused */
+  const doNotContact = (v: string | null | undefined) => {
+    if (v && v !== "true" && v !== "false")
+      throw new ConnectorError(
+        "invalid",
+        `the setting person_do_not_contact names ${N.person_do_not_contact}, which is not a yes/no property in HubSpot`
+      );
+    return optedOut(v);
+  };
   const person = (c: Hs, notes: Hs[] = []) => {
     const p = c.properties ?? {};
     const title = text(p[N.person_job_title]),
@@ -372,7 +385,9 @@ export function createHubspot({
         }))
         .filter((h: Hist): h is Hist & { at: string } => h.at != null && h.at !== "")
         .sort((a, b) => b.at.localeCompare(a.at)),
-      noEmail: optedOut(p[N.person_no_email])
+      noEmail: optedOut(p[N.person_no_email]),
+      ...(N.person_linkedin && p[N.person_linkedin] !== undefined ? { linkedin: text(p[N.person_linkedin]) } : {}),
+      ...(N.person_do_not_contact ? { doNotContact: doNotContact(p[N.person_do_not_contact]) } : {})
     };
   };
   const client = (o: Hs) => ({
@@ -559,14 +574,19 @@ export function createHubspot({
         const useKey = given || liveKey();
         const missing: Set<string> = new Set();
         const read: Set<string> = new Set();
-        const optOut = String(N.person_no_email);
         let hidden: { hidden?: string[] } = {};
         for (const r of READS) {
           try {
             const { results } = await call("GET", r.route, { query: r.query, scope: r.scope }, useKey);
             /* a property HubSpot does not have is left out of the answer: every contact would read as "not known" */
             const contact = r.scope === SCOPE.contacts && results?.[0]?.properties;
-            if (contact && optOut && !Object.hasOwn(contact, optOut)) hidden = { hidden: [optOut.slice(0, 80)] };
+            const unseen = contact
+              ? ["person_no_email", "person_linkedin", "person_do_not_contact"].filter(
+                  setting => N[setting] && !Object.hasOwn(contact, N[setting])
+                )
+              : [];
+            if (contact) doNotContact(contact[N.person_do_not_contact]);
+            if (unseen.length) hidden = { hidden: unseen.map(setting => `${N[setting]} (${setting})`.slice(0, 80)) };
             read.add(r.scope);
           } catch (e) {
             if (!(e instanceof ConnectorError) || !e.missing) return failureOf(e);

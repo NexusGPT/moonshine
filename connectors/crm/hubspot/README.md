@@ -135,6 +135,8 @@ Each HubSpot name below is in the table `NAMES` at the top of `index.ts`; the se
 | person `headline` | `person_job_title: jobtitle` |
 | person `email` | `person_email: email` |
 | person `noEmail` | `person_no_email: hs_email_optout` ("Unsubscribed from all email"): `true` opted out, `false` or empty did not; null when HubSpot leaves the property out of its answer. Read on a test account on 25 December 2026: `true` for a contact opted out of all e-mail, empty for the others. **The limit:** a contact who unsubscribed from one type of e-mail only (the link under a one-to-one e-mail does that) still reads as "did not opt out", and Moonshine may write to them: mark them "Unsubscribed from all email" in HubSpot to stop it. A name HubSpot does not know is told by the test (`hidden`) |
+| person `linkedin` | `person_linkedin: hs_linkedin_url` ("LinkedIn URL", HubSpot's own): the address, null when it is empty, left out when HubSpot leaves the property out of its answer. Read on a test account on 29 December 2026: null on every contact without one |
+| person `doNotContact` | `person_do_not_contact` (none by default): HubSpot knows an opt-out of e-mail only, so an agency that marks people for every channel names its own property here. It must be a yes/no property (a single checkbox): any other word is refused, by the test and by the copy, for it would read as nobody said no |
 | person `location` | `person_city: city`, `person_country: country` ("city, country") |
 | person `skills` | `person_skills` (none by default): a multiple checkboxes property, its values split on `;` |
 | person `positions` | one position: the job title and `person_company: company`, no days |

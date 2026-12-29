@@ -16,6 +16,7 @@
               "city": "Antwerp",
               "country": "Belgium",
               "hs_email_optout": "true",
+              "hs_linkedin_url": "https://www.linkedin.com/in/inv-maelis-drovanek",
               "hs_object_id": "51001",
               "createdate": "2026-02-03T08:15:00.000Z",
               "lastmodifieddate": "2026-11-20T10:02:00.000Z"
@@ -36,6 +37,7 @@
               "city": "Liege",
               "country": "Belgium",
               "hs_email_optout": "false",
+              "hs_linkedin_url": null,
               "hs_object_id": "51002",
               "createdate": "2026-02-04T09:00:00.000Z",
               "lastmodifieddate": "2026-10-01T14:30:00.000Z"
@@ -56,6 +58,7 @@
               "city": "Leuven",
               "country": null,
               "hs_email_optout": null,
+              "hs_linkedin_url": null,
               "hs_object_id": "51003",
               "createdate": "2026-03-10T11:45:00.000Z",
               "lastmodifieddate": "2026-09-12T16:20:00.000Z"
@@ -76,6 +79,7 @@
               "city": "Ghent",
               "country": "Belgium",
               "hs_email_optout": "false",
+              "hs_linkedin_url": null,
               "hs_object_id": "51004",
               "createdate": "2026-04-22T07:30:00.000Z",
               "lastmodifieddate": "2026-04-22T07:30:00.000Z"
@@ -106,6 +110,7 @@
               "city": "Namur",
               "country": "Belgium",
               "hs_email_optout": null,
+              "hs_linkedin_url": null,
               "hs_object_id": "51005",
               "createdate": "2026-05-02T12:00:00.000Z",
               "lastmodifieddate": "2026-08-30T09:10:00.000Z"
@@ -126,6 +131,7 @@
               "city": null,
               "country": null,
               "hs_email_optout": "false",
+              "hs_linkedin_url": null,
               "hs_object_id": "51006",
               "createdate": "2026-05-15T13:20:00.000Z",
               "lastmodifieddate": "2026-07-01T08:00:00.000Z"
@@ -146,6 +152,7 @@
               "city": null,
               "country": null,
               "hs_email_optout": null,
+              "hs_linkedin_url": null,
               "hs_object_id": "51007",
               "createdate": "2026-06-01T10:00:00.000Z",
               "lastmodifieddate": "2026-06-01T10:00:00.000Z"
@@ -174,6 +181,7 @@
               "city": "Namur",
               "country": "Belgium",
               "hs_email_optout": null,
+              "hs_linkedin_url": null,
               "hs_object_id": "51005",
               "createdate": "2026-05-02T12:00:00.000Z",
               "lastmodifieddate": "2026-08-30T09:10:00.000Z"
@@ -199,6 +207,7 @@
           "city": "Antwerp",
           "country": "Belgium",
           "hs_email_optout": "true",
+          "hs_linkedin_url": "https://www.linkedin.com/in/inv-maelis-drovanek",
           "hs_object_id": "51001",
           "createdate": "2026-02-03T08:15:00.000Z",
           "lastmodifieddate": "2026-11-20T10:02:00.000Z"
@@ -263,6 +272,7 @@
           "city": "Liege",
           "country": "Belgium",
           "hs_email_optout": "false",
+          "hs_linkedin_url": null,
           "hs_object_id": "51002",
           "createdate": "2026-02-04T09:00:00.000Z",
           "lastmodifieddate": "2026-10-01T14:30:00.000Z"
@@ -286,6 +296,7 @@
           "city": "Leuven",
           "country": null,
           "hs_email_optout": null,
+          "hs_linkedin_url": null,
           "hs_object_id": "51003",
           "createdate": "2026-03-10T11:45:00.000Z",
           "lastmodifieddate": "2026-09-12T16:20:00.000Z"
@@ -309,6 +320,7 @@
           "city": "Ghent",
           "country": "Belgium",
           "hs_email_optout": "false",
+          "hs_linkedin_url": null,
           "hs_object_id": "51004",
           "createdate": "2026-04-22T07:30:00.000Z",
           "lastmodifieddate": "2026-04-22T07:30:00.000Z"
@@ -332,6 +344,7 @@
           "city": "Namur",
           "country": "Belgium",
           "hs_email_optout": null,
+          "hs_linkedin_url": null,
           "hs_object_id": "51005",
           "createdate": "2026-05-02T12:00:00.000Z",
           "lastmodifieddate": "2026-08-30T09:10:00.000Z"
@@ -355,6 +368,7 @@
           "city": null,
           "country": null,
           "hs_email_optout": "false",
+          "hs_linkedin_url": null,
           "hs_object_id": "51006",
           "createdate": "2026-05-15T13:20:00.000Z",
           "lastmodifieddate": "2026-07-01T08:00:00.000Z"
@@ -378,6 +392,7 @@
           "city": null,
           "country": null,
           "hs_email_optout": null,
+          "hs_linkedin_url": null,
           "hs_object_id": "51007",
           "createdate": "2026-06-01T10:00:00.000Z",
           "lastmodifieddate": "2026-06-01T10:00:00.000Z"
@@ -1076,6 +1091,7 @@
               "city": "Antwerp",
               "country": "Belgium",
               "hs_email_optout": "true",
+              "hs_linkedin_url": "https://www.linkedin.com/in/inv-maelis-drovanek",
               "hs_object_id": "51001",
               "createdate": "2026-02-03T08:15:00.000Z",
               "lastmodifieddate": "2026-11-20T10:02:00.000Z"
@@ -1096,6 +1112,7 @@
               "city": "Liege",
               "country": "Belgium",
               "hs_email_optout": "false",
+              "hs_linkedin_url": null,
               "hs_object_id": "51002",
               "createdate": "2026-02-04T09:00:00.000Z",
               "lastmodifieddate": "2026-10-01T14:30:00.000Z"
@@ -1124,6 +1141,7 @@
               "city": "Ghent",
               "country": "Belgium",
               "hs_email_optout": "false",
+              "hs_linkedin_url": null,
               "hs_object_id": "51004",
               "createdate": "2026-04-22T07:30:00.000Z",
               "lastmodifieddate": "2026-04-22T07:30:00.000Z"

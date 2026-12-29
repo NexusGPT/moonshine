@@ -44,7 +44,8 @@ test("a contact is a person: name, job title, company, city and country, e-mail,
       { at: "2026-11-12T09:30Z", kind: "note", text: "Invented call: open to a planner role." },
       { at: "2026-10-20T15:00Z", kind: "note", text: "Invented note: met at an invented fair & asked for news." }
     ],
-    noEmail: true
+    noEmail: true,
+    linkedin: "https://www.linkedin.com/in/inv-maelis-drovanek"
   });
 });
 
@@ -64,10 +65,40 @@ test("a contact who unsubscribed from all e-mail says so, and one HubSpot says n
   );
   assert.equal(
     new URL(f.seen[0].url).searchParams.get("properties"),
-    "firstname,lastname,email,jobtitle,company,city,country,hs_email_optout",
+    "firstname,lastname,email,jobtitle,company,city,country,hs_email_optout,hs_linkedin_url",
     "and nothing else is asked for"
   );
   assert.equal((await hubspot().getPerson({ id: "51001" })).noEmail, true);
+});
+
+/** What the connector says of contacts that hold these properties. */
+const peopleWith = async (said: object[], own?: { person_do_not_contact: string }) => {
+  const f = fakeFetch(200, { results: said.map((properties, i) => ({ id: String(i + 1), properties })) });
+  return (await createHubspot({ key: INVENTED_KEY, fetch: f, own }).listPeople({})).items;
+};
+
+test("a contact's LinkedIn address: an empty one is said to be empty, one HubSpot leaves out is not known", async () => {
+  const address = "https://www.linkedin.com/in/inv-maelis-drovanek",
+    people = await peopleWith([{ hs_linkedin_url: address }, { hs_linkedin_url: "" }, { hs_linkedin_url: null }, {}]);
+  assert.deepEqual(
+    people.map(p => p.linkedin),
+    [address, null, null, undefined]
+  );
+});
+
+test('"do not contact" is read from the property an agency names, and from no other', async () => {
+  const said = [{ dnc: "true" }, { dnc: "false" }, { dnc: "" }, { dnc: null }, {}],
+    marks = async (own?: { person_do_not_contact: string }) => (await peopleWith(said, own)).map(p => p.doNotContact);
+  assert.deepEqual(await marks({ person_do_not_contact: "dnc" }), [true, false, false, false, null]);
+  assert.deepEqual(await marks(), [undefined, undefined, undefined, undefined, undefined]);
+  const f = fakeFetch(200, { results: [] });
+  await createHubspot({ key: INVENTED_KEY, fetch: f, own: { person_do_not_contact: "dnc" } }).listPeople({});
+  assert.match(f.seen[0].url, /[=,]dnc(,|&|$)|%2Cdnc(%2C|&|$)/, "HubSpot is asked for it");
+  await assert.rejects(
+    peopleWith([{ dnc: "Yes" }], { person_do_not_contact: "dnc" }),
+    e => isError("invalid")(e) && /person_do_not_contact.*dnc.*yes\/no/.test(String(e)),
+    "a list of words is never read as nobody said no"
+  );
 });
 
 test("a contact with no name is named by its e-mail; empty fields are null", async () => {

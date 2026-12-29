@@ -206,8 +206,16 @@ test("the account that was reached: the window says which opt-outs the copy read
     el(open([], { state: { state: "connected", ...state } }).doc, ".ck-account").textContent ?? "";
   assert.match(said({}), /Only contacts unsubscribed from all email show as "No e-mail"/);
   assert.match(
-    said({ hidden: ["hs_emial_optout"] }),
-    /HubSpot gives no hs_emial_optout, so nobody will show as "No e-mail"/
+    said({ hidden: ["hs_emial_optout (person_no_email)"] }),
+    /HubSpot gives no hs_emial_optout, so nobody will show as "No e-mail"\. Correct the setting person_no_email/
+  );
+  assert.match(
+    said({ hidden: ["linkedin (person_linkedin)"] }),
+    /HubSpot gives no linkedin, so a contact is not recognised when a search finds them\. Correct the setting person_linkedin/
+  );
+  assert.match(
+    said({ hidden: ["dnc (person_do_not_contact)"] }),
+    /HubSpot gives no dnc, so nobody will show as "Do not contact"\. Correct the setting person_do_not_contact/
   );
 });
 
