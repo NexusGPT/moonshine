@@ -173,6 +173,13 @@ const SAID: Record<Status, string> = { met: "Met", probable: "Likely", not_state
 export const saidOf = (r: { status: Status; pending?: boolean; ev?: string }) =>
   r.pending ? (r.ev ? "Not read yet" : "") : SAID[r.status];
 
+/** How much of a score rests on the profile: "4 of 8" criteria answered. A silent one counts a little (data.ts neutral), so a person
+    nothing is known of has a score too. "" when all are answered, and while nobody read the person. */
+export function knownSaid(reads: { status: Status; pending?: boolean }[]) {
+  const known = reads.filter(r => r.status !== "not_stated").length;
+  return known === reads.length || reads.some(r => r.pending) ? "" : `${known} of ${reads.length}`;
+}
+
 /** Where a person stands on the must-haves: 0 none is open, 1 one is to check (the profile does not say), 2 one is failed. */
 export const mustRank = (musts: Array<Status | undefined>) =>
   musts.includes("not_met") ? 2 : musts.includes("not_stated") ? 1 : 0;

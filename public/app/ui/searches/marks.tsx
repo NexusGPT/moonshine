@@ -1,8 +1,10 @@
 /* The marks of a person that the list, the panel and the first page share: the score, and what the CRM says of their time. */
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
+import { Answered } from "../table/cells.tsx";
 import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
+import { heldOf } from "./need-add.ts";
 import { isOut } from "./rows.ts";
 
 /** the score in its ring; with no confirmed criteria, a dashed ring that opens them */
@@ -25,7 +27,7 @@ export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; o
     );
   return (
     <span
-      className={out ? "srs-out" : ""}
+      className={`nd-score ${out ? "srs-out" : ""}`}
       data-tip={
         out
           ? "Out of the list: fails a must-have"
@@ -35,6 +37,7 @@ export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; o
       }
     >
       <Html html={v != null && p.pdl ? K.ring(p, size) : data(K).ringOf(p, size)} />
+      {v == null ? null : <Answered K={K} p={p.lite ? heldOf(K, p) : p} />}
     </span>
   );
 }

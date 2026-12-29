@@ -67,7 +67,7 @@ function cols(): Col<Person>[] {
     ...(best(K, S) ? [match] : []),
     ...(timed ? [status] : []),
     ...fitCol(S.people, p => fitHere(K, S, p)),
-    { id: "score", l: "Score", g: "Fit", w: 70, t: "num", v: p => sc(K, p) },
+    { id: "score", l: "Score", g: "Fit", w: 100, t: "num", v: p => sc(K, p) },
     {
       id: "role",
       l: "Current role",

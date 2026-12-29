@@ -8,6 +8,7 @@ import { type Linked, refusalOf, refusedNow, sourceOf } from "../do-not-write.ts
 import { webLink } from "../dom.ts";
 import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { knownSaid } from "../verdicts.ts";
 import { APPSERVICE } from "../words.ts";
 import { fold } from "../fold.ts";
 
@@ -26,6 +27,20 @@ export const StepPill = ({ v }: { v: string }) => {
   const i = P.STEPS.indexOf(v);
   return i < 0 ? <Pill tone="mute" icon="minus" label={v} /> : <Pill tone={P.STONE[i]} icon={P.SIC[i]} label={v} />;
 };
+/** beside a score: how many of the scored criteria the profile answers, nothing when it answers them all */
+export function Answered({ K, p }: { K: App; p: Person }) {
+  const { model } = P.data(K),
+    said = knownSaid(model.scored.map(c => model.read(p, c)));
+  return said ? (
+    <small
+      className="num"
+      data-known=""
+      data-tip={`The profile answers ${said} scored criteria. The others count for little.`}
+    >
+      {said}
+    </small>
+  ) : null;
+}
 /** nobody writes to them: they asked it (their words on hover), or the CRM or their file says so */
 export const NoContact = ({ p }: { p?: Linked }) => {
   const r = refusedNow(p) ? refusalOf(p) : null;

@@ -14,7 +14,7 @@ import { fitIn } from "../need-people.ts";
 import { addressOf } from "../person/address.ts";
 import { Fit, Past, pastOf } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
-import { NoLongerInCrm, PersonMarks, Pill, StepPill } from "../table/cells.tsx";
+import { Answered, NoLongerInCrm, PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { plural } from "../words.ts";
 import { Why } from "./why.tsx";
 
@@ -148,7 +148,12 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
       mark={<Html html={K.av(p, 40)} />}
       title={p.short}
       sub={p.current}
-      end={<Html html={P.data(K).ringOf(p, 34)} />}
+      end={
+        <span className="nd-score">
+          <Html html={P.data(K).ringOf(p, 34)} />
+          <Answered K={K} p={p} />
+        </span>
+      }
       onClose={close}
       bar={
         <>

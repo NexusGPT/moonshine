@@ -5,7 +5,17 @@ import { JSDOM } from "jsdom";
 import { noAi } from "./data.ts";
 import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
-import { mustRank, nameOf, noScore, profileReader, saidOf, signature, verdictOf, verdictsFrom } from "./verdicts.ts";
+import {
+  knownSaid,
+  mustRank,
+  nameOf,
+  noScore,
+  profileReader,
+  saidOf,
+  signature,
+  verdictOf,
+  verdictsFrom
+} from "./verdicts.ts";
 
 const CRIT = [
   { id: "n1", name: "Fluent English", must: true },
@@ -155,6 +165,15 @@ test("under a criterion: nothing when nobody reads it, else what was read or tha
   assert.equal(saidOf({ status: "not_stated", pending: true, ev: "" }), "");
   assert.equal(saidOf({ status: "not_stated", pending: true, ev: "Not read yet: the AI reads it." }), "Not read yet");
   assert.equal(saidOf({ status: "probable", ev: "" }), "Likely");
+});
+
+test("a score says how many criteria the profile answers, unless it answers them all or nobody read it", () => {
+  const read = (...of: import("./verdicts.ts").Status[]) => of.map(status => ({ status }));
+  assert.equal(knownSaid(read("met", "not_stated", "probable", "not_met", "not_stated")), "3 of 5");
+  assert.equal(knownSaid(read("not_stated", "not_stated")), "0 of 2", "30 of 100 for somebody nothing is known of");
+  assert.equal(knownSaid(read("met", "not_met")), "");
+  assert.equal(knownSaid([{ status: "not_stated", pending: true }]), "");
+  assert.equal(knownSaid([]), "");
 });
 
 test("three people that nobody has read keep their order, and nobody is dropped", () => {
