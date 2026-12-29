@@ -1,6 +1,7 @@
 /* The CRM write route of "Add to the CRM" (public/app/ui/crm-write.ts).
 
    GET  /api/v3/crm/write  -> { mode, enabled, reason, fields }
+        mode: "sample" when the CRM in use is the sample, else "real": the page marks a write that reaches nobody;
         enabled: the installation's CRM connector can write (it has the contract's optional writeCandidate,
         server/connectors/contracts/crm.ts); reason: null when it can, else the words the page shows on its button;
         fields: those the CRM takes (the connector's writeFields), null when it names none.
@@ -24,7 +25,7 @@
 import type { Ctx } from "../../router.ts";
 import type { CrmConnector } from "../../../connectors/contracts/crm.ts";
 /** What the route uses of the CRM connector. */
-export type WriteSource = Pick<CrmConnector, "label" | "getPerson" | "writeCandidate" | "writeFields">;
+export type WriteSource = Pick<CrmConnector, "label" | "sample" | "getPerson" | "writeCandidate" | "writeFields">;
 import { z } from "zod";
 import { crmInUse } from "../../crm-copy/engine.ts";
 import { type SavingCrm, savePerson } from "../../crm-copy/save-person.ts";
@@ -59,7 +60,8 @@ const canWrite = (c: WriteSource): c is WriteSource & SavingCrm["connector"] => 
 async function writer(
   ctx: Ctx
 ): Promise<
-  { crm: SavingCrm; fields: readonly string[] | null; reason?: undefined } | { crm?: undefined; reason: string }
+  | { crm: SavingCrm; mode: "real" | "sample"; fields: readonly string[] | null; reason?: undefined }
+  | { crm?: undefined; reason: string }
 > {
   let now: InUse | null;
   try {
@@ -72,9 +74,9 @@ async function writer(
   }
   if (!now?.connector) return { reason: WRITE_OFF };
   const { name, connector } = now;
-  return canWrite(connector)
-    ? { crm: { name, connector }, fields: connector.writeFields ?? null }
-    : { reason: NO_WRITE };
+  if (!canWrite(connector)) return { reason: NO_WRITE };
+  const { sample, writeFields = null } = connector;
+  return { crm: { name, connector }, mode: sample ? "sample" : "real", fields: writeFields };
 }
 
 /** Who calls: their account, null for the app's own token. */
@@ -157,7 +159,7 @@ export const routes = [
       await caller(ctx);
       const w = await writer(ctx);
       return {
-        mode: crmMode(),
+        mode: w.crm ? w.mode : crmMode(),
         enabled: Boolean(w.crm),
         reason: w.crm ? null : w.reason,
         fields: w.crm ? w.fields : null

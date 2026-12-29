@@ -110,7 +110,7 @@ test("W6 GET: enabled true when the CRM connector can write, false with the reas
   process.env.CRM_MODE = "sample";
   let r = await call("GET");
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(r.body, { mode: "sample", enabled: true, reason: null, fields: null });
+  assert.deepEqual(r.body, { mode: "real", enabled: true, reason: null, fields: null });
   wireCrmWriter(inUse(reading));
   r = await call("GET");
   assert.deepEqual(r.body, { mode: "sample", enabled: false, reason: NO_WRITE, fields: null });
@@ -216,6 +216,13 @@ test("W6 POST: a CRM that is silent when asked to write may have written; one th
     assert.equal(r.status, 503);
     assert.deepEqual(r.body, { error: { code: "unavailable", message: why, field: null }, written: false });
   }
+});
+
+test("W6 GET: a write is a sample only when the CRM in use is one, whatever the older switch of the environment says", async () => {
+  delete process.env.CRM_MODE;
+  assert.equal((await call("GET")).body.mode, "real");
+  wireCrmWriter(inUse({ ...writing, sample: true }));
+  assert.equal((await call("GET")).body.mode, "sample");
 });
 
 test("W6: the fields the CRM takes are told, null when it names none", async () => {
