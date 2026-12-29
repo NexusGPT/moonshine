@@ -45,7 +45,7 @@ function Found({ K, X, people, reading }: StepOf & { people: Person[]; reading: 
   if (!people.length) return null;
   return (
     <>
-      <small>{reading ? "Found so far, best score first" : "Found, best score first"}</small>
+      <small>{reading ? "Found so far, best score first" : "Best score first"}</small>
       <SaidLine said={X.scoreLine(people)} />
       <List>
         {people.map(p => (
@@ -81,7 +81,7 @@ const Progress = ({ found }: { found: number }) => (
 function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
   const { frun: run } = S,
     failed = !!run && !run.busy && !!run.err && !run.source,
-    said = run && runSaid(run),
+    said = run && runSaid(run, people.length > 0),
     from = sources()
       .map(s => (s === "CRM" ? "the CRM" : APPSERVICE.search))
       .join(" and "),

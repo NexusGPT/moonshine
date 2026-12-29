@@ -98,7 +98,7 @@ import { removedHere } from "./people/members.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
 import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { clockSaid, timeWords } from "./searches/schedule.ts";
-import { copySource, fromCrm, inTheCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
+import { copySource, fromCrm, inTheCrm, isReal, requestOf, snapshot, startOf, gradeOf } from "./need/facts.ts";
 import { resetRequests } from "./need/requests.ts";
 import { tableModel, type Col, type Id, type Model } from "./table/model.ts";
 
@@ -1775,7 +1775,7 @@ function build() {
           t: c.must ? "enum" : "num",
           opts: c.must ? LVS : undefined,
           group: !!c.must,
-          v: p => (X.scoreOf(p) == null ? null : c.must ? lvl(M.read(p, c)) : M.read(p, c).v)
+          v: p => (X.scoreOf(p) == null ? null : (c.must ? lvl : gradeOf)(M.read(p, c)))
         })
       ),
       { id: "exp", g: "Background", l: "Experience", w: 124, t: "num", u: "years", v: p => p.years_total ?? "" },

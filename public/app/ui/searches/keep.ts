@@ -7,7 +7,7 @@ import type {
   SearchFieldState,
   SearchRec
 } from "../../../../src/screen-types.ts";
-import { lastEdu, mail, tel } from "./facts.ts";
+import { groups, lastEdu, mail, tel } from "./facts.ts";
 import { ST, data, itemOf, privOf, str } from "./base.ts";
 import { pdlBody } from "./body.ts";
 
@@ -151,11 +151,16 @@ export function critFrom(X: Needs, fields: { [fieldId: string]: SearchFieldState
     ...(old || []).filter(c => !ids.has(c.id))
   ];
 }
-export function fieldsOf(X: Needs, crit: SearchCrit[]) {
-  const o: { [fieldId: string]: { inc: string[]; exc: string[]; range: (number | null)[] | null } } = {};
-  crit.forEach(c => {
+/** the fields a search is kept with: its criteria, and its keywords in their groups, or they would be read back as one group of which any
+    word will do */
+export function fieldsOf(X: Needs, S: SearchRec) {
+  const o: { [fieldId: string]: SearchFieldState } = {},
+    kg = groups(S);
+  S.crit.forEach(c => {
     if (X.groups.some(g => g.id === c.id)) o[c.id] = { inc: [...c.inc], exc: [...c.exc], range: c.range || null };
   });
+  if (o.key && kg.length) Object.assign(o.key, { groups: kg, labels: (S.kgl || []).slice(0, kg.length) });
+  if (o.key && S.kgo?.length) o.key.more = S.kgo;
   return o;
 }
 /* Write the changed keys of a search into its item of X.searches. Plain JSON only. */

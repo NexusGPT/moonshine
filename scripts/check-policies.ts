@@ -180,10 +180,10 @@ const SEAT =
 const SERVICE_KEPT: Kept[] = [
   { file: "public/app/ui/search/state.ts", part: 'new Set(["LinkedIn", "CRM"])', why: SRC_KEY },
   { file: "public/app/ui/search/state.ts", part: 'M.src.has("LinkedIn")', why: SRC_KEY },
-  { file: "public/app/ui/search/sentence.ts", part: 's === "LinkedIn" ? APPSERVICE.searchHead', why: SRC_KEY },
   { file: "public/app/ui/search/manual.tsx", part: "{ LinkedIn: total - crm, CRM: crm }", why: SRC_KEY },
   { file: "public/app/ui/search/box.tsx", part: 'id: "LinkedIn", icon: "linkedin"', why: SRC_KEY },
-  { file: "public/app/ui/search/read-box.tsx", part: 's === "LinkedIn" ? APPSERVICE.searchHead', why: SRC_KEY },
+  { file: "public/app/ui/search-asked.ts", part: 'source === "LinkedIn" ? APPSERVICE.searchHead', why: SRC_KEY },
+  { file: "public/app/ui/search-asked.ts", part: '["LinkedIn", "CRM"].filter(sourceReady)', why: SRC_KEY },
   { file: "public/app/ui/search/read-box.tsx", part: 's === "LinkedIn" ? "linkedin"', why: SRC_KEY },
   { file: "public/app/ui/data.ts", part: 'src: "LinkedIn", ic: "linkedin"', why: SRC_KEY },
   { file: "public/app/ui/searches/samples.ts", part: 'src: "LinkedIn"', why: SRC_KEY },

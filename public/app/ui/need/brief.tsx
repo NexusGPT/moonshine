@@ -7,8 +7,8 @@ import type { App, Need } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Title, plus } from "../../_kit/react/page.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { readyHeads, sourceHead } from "../search-asked.ts";
 import { timeWords } from "../searches/schedule.ts";
-import { APPSERVICE } from "../words.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
 import { type PartOf, many } from "./parts.tsx";
@@ -49,7 +49,8 @@ function Banners({ K, n }: { K: App; n: Need }) {
   }
   if (running.length) {
     const r = P.runOf(running[0]),
-      from = [...new Set(running.map(s => s.src).filter(Boolean))].join(" and ") || `${APPSERVICE.searchHead} and CRM`;
+      from =
+        [...new Set(running.flatMap(s => s.src?.split(" and ") ?? []))].map(sourceHead).join(" and ") || readyHeads();
     return (
       <Banner
         status="info"

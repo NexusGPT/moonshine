@@ -10,9 +10,9 @@ import type {
   SearchField,
   WriteSearchAnswer
 } from "../../../../src/screen-types.ts";
+import { sourceHead } from "../search-asked.ts";
 import { offOf } from "../searches/keywords.ts";
 import { oneOf } from "../searches/read-sentence.ts";
-import { APPSERVICE } from "../words.ts";
 import { DET, RID, nw, piecesOf, wordAt } from "./marks.ts";
 import { AV, M, OV, WAYS, avKind, picked } from "./state.ts";
 import type { Piece, ReadOut } from "./types.ts";
@@ -353,7 +353,7 @@ export function addRead(X: Needs) {
     name:
       (Wn ? Wn[1] : R.way === "file" ? "From a file" : "From a sentence") +
       ", " +
-      (src.map(s => (s === "LinkedIn" ? APPSERVICE.searchHead : s)).join(" and ") || "no source"),
+      (src.map(sourceHead).join(" and ") || "no source"),
     src: src.length === 1 ? src[0] : src.join(" and "),
     ic: src.length === 1 && src[0] === "CRM" ? "database" : "search",
     sched: "Once, " + day,

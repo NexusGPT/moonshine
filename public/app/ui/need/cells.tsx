@@ -28,7 +28,7 @@ import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { saidOf } from "../verdicts.ts";
 import { APPWORDS } from "../words.ts";
-import { isReal } from "./facts.ts";
+import { isReal, gradeOf } from "./facts.ts";
 
 /** the steps a person or the ticked people can be put at, then Skipped */
 export function StatusMenu(props: {
@@ -127,7 +127,7 @@ function Reading({ K, p, c }: { K: App; p: Person; c: Criterion }) {
   const r = X.model.read(p, c),
     level = P.lvl(r),
     said = saidOf(r);
-  if (c.must)
+  if (c.must || gradeOf(r) == null)
     return (
       <span data-tip={`${level}, ${said}`}>
         <Pill tone={P.LV[level][0]} icon={P.LV[level][1]} label={level} />

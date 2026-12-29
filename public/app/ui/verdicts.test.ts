@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { noAi } from "./data.ts";
+import { gradeOf } from "./need/facts.ts";
 import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
 import {
@@ -246,4 +247,10 @@ test("a criterion typed as a sentence keeps its words in its name, and one cut s
     "Has led a team of at least ten people through the move of a…"
   );
   assert.equal(nameOf(" "), "New criterion");
+});
+
+test("a scored criterion the profile does not speak of has no value: it is not a 0", () => {
+  assert.equal(gradeOf({ status: "not_stated", v: 0 }), null);
+  assert.equal(gradeOf({ status: "not_met", v: 0 }), 0);
+  assert.equal(gradeOf({ status: "met", v: 10 }), 10);
 });

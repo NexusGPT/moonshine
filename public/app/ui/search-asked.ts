@@ -20,6 +20,10 @@ export const sourceWords = (sources: string[]) =>
     .filter(sourceReady)
     .map(s => (s === "CRM" ? s : APPSERVICE.search))
     .join(" and ") || "no source";
+/** A source as a title names it. */
+export const sourceHead = (source: string) => (source === "LinkedIn" ? APPSERVICE.searchHead : source);
+/** The sources that can be searched now, for a title: "" when there is none. */
+export const readyHeads = () => ["LinkedIn", "CRM"].filter(sourceReady).map(sourceHead).join(" and ");
 /** What a search is missing: the people search, or the CRM for a search of the CRM alone. Null when nothing is. */
 export const missing = (sources: string) =>
   nothingConnected(sources === "CRM" && !notReady("people-search") ? "crm" : "people-search");
