@@ -1,6 +1,7 @@
 /* "A person at a client is ruled out" of the team's rules of contact (public/app/ui/screen-team.ts): who it holds, by the same list the
-   card shows. The list a person saved, else the client of every need; with neither, nobody. Somebody brought back on that card may be
-   written to again, for every need or for the one named there. Asked by contactRules (routes/v3/similar.ts). */
+   card shows. The list a person saved, else the client of every need. Whatever it says, nobody is taken from the client of the need itself,
+   nor from the agency. Somebody brought back on that card may be written to again, for every need or for the one named there. Asked by
+   contactRules (routes/v3/similar.ts). */
 import { z } from "zod";
 import { clientOf } from "../../../src/at-client.ts";
 import type { JobNeed } from "../schedule/stored-docs.ts";
@@ -16,13 +17,13 @@ const Brought = z.object({
 export function ruledOut(
   rules: StoredRules | null,
   { allowed, needs }: { allowed: boolean; needs: readonly JobNeed[] }
-): (person: { appId?: string | null; employers: string[] }, need?: string) => boolean {
+): (person: { appId?: string | null; employers: string[] }, need?: Pick<JobNeed, "need" | "client">) => boolean {
   const saved = rules?.cliEdited === true && Array.isArray(rules.clients) ? rules.clients : null,
     clients: unknown[] = allowed ? [] : (saved ?? needs.map(n => n?.client)),
     { back, why } = Brought.parse(rules ?? {});
   return ({ appId, employers }, need) => {
-    if (!clientOf(employers, clients)) return false;
+    if (!clientOf(employers, [...clients, need?.client, rules?.agency])) return false;
     const scope = appId && back.includes(appId) ? why[appId]?.scope : undefined;
-    return !scope || (scope !== EVERY_NEED && scope !== need);
+    return !scope || (scope !== EVERY_NEED && scope !== need?.need);
   };
 }

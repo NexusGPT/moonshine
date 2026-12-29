@@ -321,7 +321,7 @@ const sequenceSends = (
     )
   );
 
-/** { allowed(person), refusal(person, sequence?), rules } for one run: allowed is true when no rule of contact refuses the person;
+/** { allowed(person), refusal(person, sequence?, needId?), rules } for one run: allowed is true when no rule of contact refuses the person;
     refusal names the first rule that does, or null. A sequence asking for its own step names itself: its own sends never hold it.
     Throws on a database failure. */
 export async function contactRules(db: Queryable, now: Date) {
@@ -356,7 +356,8 @@ export async function contactRules(db: Queryable, now: Date) {
       mails?: string[];
       appId?: string | null;
     },
-    sequence: string | null = null
+    sequence: string | null = null,
+    needId: string | null = D?.list?.find(q => q.id === sequence)?.needId ?? null
   ) => {
     const url = handleOfValue(person.url);
     const employers = [
@@ -380,10 +381,9 @@ export async function contactRules(db: Queryable, now: Date) {
     const mails = new Set([email, ...(person.mails ?? [])].flatMap(m => m?.trim().toLowerCase() || []));
     const theirs = sent.filter(q => (url && q.handle === url) || mails.has(q.to));
     x.recent ||= theirs.some(q => q.seq !== sequence && q.at >= recent.getTime());
-    const needId = D?.list?.find(q => q.id === sequence)?.needId;
     x.ownclient = atClient(
       { appId: person.appId, employers },
-      needs.find(n => needId != null && n?.uid === needId)?.need
+      needs.find(n => needId != null && n?.uid === needId)
     );
     x.colleague = heldByColleague(theirs, owners, sequence, next, now);
     return REFUSALS.find(([k]) => x[k])?.[1] ?? null;
