@@ -217,27 +217,16 @@ export function mapNeedSearch(
 /**
  * The search as the client's must-haves want it: { search, required: how many of its first groups of keywords are required }.
  * The two steps read the text apart, so a must-have and its words meet by the client's own words that both quote. Its group comes right
- * after the core one and is required; the others are only offered. Years that a criterion calls a wish leave the search, and a note says so:
- * as a filter they would leave people out.
+ * after the core one and is required; the others are only offered. Years and languages stay as the search step wrote them: it leaves out
+ * those the text only wishes for, while a criterion under a plain "Requirements" is a nice-to-have too.
  */
 export function searchMusts(search: NeedSearch, criteria: { type: string; quote: string }[], text: string) {
-  const speaksOf = (type: string, from: string | undefined) =>
-    criteria.some(c => c.type === type && sameWords(c.quote, from ?? "", text));
   const [core, ...rest] = search.keywords,
-    musts = rest.filter(g => !g.offered && speaksOf("hard", g.from)),
-    { years } = search,
-    wished = years && speaksOf("soft", years.from) && !speaksOf("hard", years.from);
+    musts = rest.filter(
+      g => !g.offered && criteria.some(c => c.type === "hard" && sameWords(c.quote, g.from ?? "", text))
+    );
   return {
     required: 1 + musts.length,
-    search: {
-      ...search,
-      keywords: core ? [core, ...musts, ...rest.filter(g => !musts.includes(g))] : [],
-      ...(wished
-        ? {
-            years: null,
-            notes: [...search.notes, `"${years.from}" is a wish: it counts in the score and leaves nobody out.`]
-          }
-        : {})
-    }
+    search: { ...search, keywords: core ? [core, ...musts, ...rest.filter(g => !musts.includes(g))] : [] }
   };
 }
