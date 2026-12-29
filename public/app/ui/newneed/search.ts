@@ -8,6 +8,7 @@ import type {
   RawSearch,
   ReadNeedAnswer
 } from "../../../../src/screen-types-answers.ts";
+import { sameWords } from "../../../../src/quotes.ts";
 import { eitherSaid } from "../search/sentence.ts";
 
 export type Fields = { [field: string]: NewNeedFieldValue };
@@ -183,13 +184,24 @@ export const booleanOf = (s: NewNeedSearch) =>
     .filter(words => words.length)
     .map(words => `(${words.map(x => `"${x.word}"`).join(" OR ")})`)
     .join(" AND ");
-/** the values of a search in a line of words */
+/** the values that are searched in a line of words: an offered group is not */
 export const valuesSaid = (s: NewNeedSearch) => [
   ...s.location.map(x => x.value),
   ...s.languages.map(x => x.value),
-  ...s.keywords.map(groupName),
+  ...required(s).map(groupName),
   ...(s.years ? [`${yearsSaid(s.years)} years`] : [])
 ];
+
+/** whether a criterion is part of the search: a value of it rests on the same words of the text, or, for one with no quote, a keyword is
+    its very name */
+export function inSearch(s: NewNeedSearch | null, { name, quote }: { name: string; quote?: string }, text: string) {
+  if (!s) return false;
+  const must = required(s);
+  if (!quote) return must.some(g => [g.concept, ...wordsOf(g).map(x => x.word)].some(w => same(w, name)));
+  return [...LISTS.flatMap(l => s[l.id]), ...must, ...(s.years ? [s.years] : [])].some(x =>
+    sameWords(x.from, quote, text)
+  );
+}
 
 /* ---- one search against another ---- */
 

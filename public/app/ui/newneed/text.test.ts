@@ -14,7 +14,7 @@ for (const [name, value] of Object.entries({
 const { localSearch } = await import("./text.ts"),
   { S } = await import("./state.ts"),
   { bodyOf } = await import("./counts.ts"),
-  { fieldsOf, readSearchForm, valuesSaid } = await import("./search.ts");
+  { fieldsOf, inSearch, readSearchForm, valuesSaid } = await import("./search.ts");
 
 const TEXT = `We are looking for a data engineer in Berlin.
 Must have:
@@ -103,4 +103,36 @@ test("an answer with no most asks for no most, and the form shows none", () => {
 test("the search said in a line of words names its years: they leave people out", () => {
   const s = localSearch("Data engineer in Berlin, at least 5 years of experience");
   assert.deepEqual(s && valuesSaid(s), ["Berlin", "5 or more years"]);
+});
+
+test("what a need says of its search is what is searched: an offered group of keywords is not, and neither is a criterion with no words in it", () => {
+  const group = (concept: string, from: string, offered = false) => ({
+      concept,
+      fr: [],
+      nl: [],
+      en: [concept.toLowerCase()],
+      from,
+      offered
+    }),
+    s = readSearchForm({
+      location: [{ value: "Brussels", from: "We are in Brussels" }],
+      languages: [{ value: "Dutch", from: "French and Dutch" }],
+      keywords: [
+        group("Regulatory reporting", "worked on regulatory reporting"),
+        group("SQL", "write SQL queries", true)
+      ]
+    });
+  assert.deepEqual(valuesSaid(s), ["Brussels", "Dutch", "Regulatory reporting"]);
+  for (const [quote, searched] of [
+    ["They must have worked on regulatory reporting.", true],
+    ["We are in Brussels, three days a week on site.", true],
+    ["French and Dutch", true],
+    ["No head of regulatory reporting please", false],
+    ["It would be great if they write SQL queries", false],
+    ["4 to 8 years as an analyst", false]
+  ] as const)
+    assert.equal(inSearch(s, { name: "Any", quote }, ""), searched, quote);
+  assert.equal(inSearch(s, { name: "regulatory Reporting" }, ""), true, "typed by hand, a keyword of the search");
+  assert.equal(inSearch(s, { name: "Reporting" }, ""), false, "typed by hand, only a part of one");
+  assert.equal(inSearch(null, { name: "French", quote: "French and Dutch" }, ""), false);
 });
