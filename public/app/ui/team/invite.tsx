@@ -114,7 +114,7 @@ export function Invite({ K, ms }: { K: App; ms: MemberRow[] }) {
               {lim.inv} invitations, {lim.msg} messages a day
             </li>
             <li>Second contact after {CREW.waitOf()} days</li>
-            <li>{plural(CREW.clientList(K).length, "client")} ruled out</li>
+            <li>Nobody recruited from {plural(CREW.notFrom(K).length, "company", "companies")}</li>
             <li>{CREW.WHO[who][0]}</li>
           </ul>
         </div>

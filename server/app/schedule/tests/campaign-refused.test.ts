@@ -66,7 +66,7 @@ test("a sequence archived, restored and started again goes on with its own campa
 
 test("somebody who works at the client of the need never joins its campaign, and one already in it is taken out", async () => {
   const at = { person: { positions: [{ company: "Brivane Ghent", title: "Planner" }] } },
-    why = "works at a client of the agency";
+    why = "works at a company the agency does not recruit from";
   const fresh = campaignWorld({}, {}, at),
     S = service();
   await tick(fresh, S);

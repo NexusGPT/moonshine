@@ -47,7 +47,7 @@ function Totals({ K, ms }: { K: App; ms: MemberRow[] }) {
           {f.bad ? <small className="w">{f.bad} to fix</small> : <small>all fine</small>}
         </Figure>
         <Figure name="Ruled out now" value={f.out} quiet={!f.out}>
-          <small>at a client of the agency</small>
+          <small>at a company you do not recruit from</small>
         </Figure>
       </Figures>
     </div>

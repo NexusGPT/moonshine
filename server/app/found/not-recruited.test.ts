@@ -106,7 +106,7 @@ test("somebody at a company nobody is recruited from does not join the need, and
   const a = await run({ criteria, needId: "n1", max: 10 });
   assert.deepEqual(ids(a), ["free", "otherclient"], "the client of another need is not on the list the team saved");
   assert.equal(a.progress.taken, 2);
-  assert.deepEqual(a.progress.ruledOut, [{ why: "works at a client of the agency", n: 3 }]);
+  assert.deepEqual(a.progress.ruledOut, [{ why: "works at a company the agency does not recruit from", n: 3 }]);
   const { rows } = await db.query("select need_id from found_person_source where run_id = $1", [a.runId]);
   assert.deepEqual(
     rows.map(r => r.needId),

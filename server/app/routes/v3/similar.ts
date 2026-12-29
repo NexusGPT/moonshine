@@ -290,7 +290,7 @@ const REFUSALS: [rule: string, words: import("../../schedule/stored-docs.ts").Wh
   ["saidno", "asked not to be written to again"],
   ["colleague", "a colleague wrote to them first, and the team's rules keep others from writing"],
   ["recent", "contacted within the team's wait between contacts"],
-  ["ownclient", "works at a client of the agency"]
+  ["ownclient", "works at a company the agency does not recruit from"]
 ];
 
 /* The sequences' real sends, which only their run records hold (no message row): the sequence, LinkedIn handle, address

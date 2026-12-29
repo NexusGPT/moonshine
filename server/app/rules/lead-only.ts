@@ -1,4 +1,4 @@
-/* Which rules of contact only a team lead changes: the daily limits, the wait, the clients ruled out and who may write next. The rest of
+/* Which rules of contact only a team lead changes: the daily limits, the wait, the companies nobody is recruited from, the agency's own among them, and who may write next. The rest of
    the "x.team" document (a person brought back for a need, with the reason) is any member's. */
 import type { Queryable } from "../db/database.ts";
 import { readPersonByIdentity } from "../identity/person-query.ts";
@@ -18,6 +18,7 @@ function decided(value: unknown) {
     lim.mail,
     r.wait ?? null,
     r.cliEdited === true ? r.clients : null,
+    r.agency || null,
     r.who ?? ANYONE,
     r.free ?? 2
   ]);

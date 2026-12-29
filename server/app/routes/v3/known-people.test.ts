@@ -192,8 +192,8 @@ test("whom the team may not contact is told apart, with the reason, and one the 
   const a = await known([["buyer"]]);
   assert.deepEqual(who(a), ["free"]);
   assert.deepEqual(a.ruledOut.map(x => [x.who.from === "crm" ? x.who.id : x.who.person.id, x.why]).sort(), [
-    ["candidate:6", "works at a client of the agency"],
-    ["listed", "works at a client of the agency"],
+    ["candidate:6", "works at a company the agency does not recruit from"],
+    ["listed", "works at a company the agency does not recruit from"],
     ["marked", "marked do not contact"]
   ]);
 });
