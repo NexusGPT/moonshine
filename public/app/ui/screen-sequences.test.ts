@@ -33,6 +33,9 @@ type Seq = {
   guide: Fn<{ at: number; start: string; check: string; add: string }>;
   fitNote: Fn<string>;
   hours: Fn<string>;
+  overview: Fn<{ due: number }>;
+  where: Fn<{ next: string }>;
+  Q: { over: string };
 } & { [method: string]: Fn };
 type Shared = {
   all(): { id: string }[];
