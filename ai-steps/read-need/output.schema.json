@@ -17,7 +17,7 @@
         "properties": {
           "text": { "type": "string", "minLength": 1, "description": "English label, at most 5 words." },
           "what": { "type": "string", "minLength": 1, "description": "One English sentence: the CV evidence." },
-          "priority": { "type": "string", "enum": ["must-have", "nice-to-have"] },
+          "priority": { "type": "string", "enum": ["must-have", "main-work", "nice-to-have"] },
           "factor": {
             "type": "string",
             "enum": [

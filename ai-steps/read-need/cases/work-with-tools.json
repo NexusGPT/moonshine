@@ -1,0 +1,80 @@
+{
+  "note": "invented: the work and its tools in one sentence; the main work names no tool, so that a data engineer whose jobs list none still meets it, and each tool is a criterion of its own",
+  "input": {
+    "needText": "Hi,\n\nWe want to strengthen our data team in Ghent. You will build and maintain data pipelines in Spark and Airflow for our analysts. French is a plus. 3 days a week in the office. Start in March, for 12 months.\n\nThanks,\nAn Example",
+    "today": "2026-12-03"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Data Engineer",
+    "criteria": [
+      {
+        "text": "Near Ghent",
+        "what": "Lives in or near Ghent.",
+        "priority": "nice-to-have",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "in Ghent"
+      },
+      {
+        "text": "Data engineering",
+        "what": "Data engineering, or building data pipelines, is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "You will build and maintain data pipelines"
+      },
+      {
+        "text": "Spark",
+        "what": "Spark is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Spark and Airflow"
+      },
+      {
+        "text": "Airflow",
+        "what": "Airflow is listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Spark and Airflow"
+      },
+      {
+        "text": "French",
+        "what": "French is listed as a language, at a working level or above.",
+        "priority": "nice-to-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "French is a plus"
+      },
+      {
+        "text": "Start in March",
+        "what": "A start date, a notice period or an end of contract that allows March.",
+        "priority": "nice-to-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Start in March"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "On site 3 days a week",
+        "kind": "other",
+        "date": null,
+        "quote": "3 days a week in the office"
+      },
+      {
+        "text": "12 months",
+        "kind": "other",
+        "date": null,
+        "quote": "for 12 months"
+      }
+    ],
+    "questions": [
+      "Which of living near Ghent, Spark, Airflow and the March start are eliminatory?",
+      "Which seniority and how many years do you need?",
+      "What rate does the client have in mind?"
+    ]
+  }
+}

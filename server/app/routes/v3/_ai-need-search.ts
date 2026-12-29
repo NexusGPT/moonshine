@@ -217,13 +217,14 @@ export function mapNeedSearch(
 /**
  * The search as the client's must-haves want it: { search, required: how many of its first groups of keywords are required }.
  * The two steps read the text apart, so a must-have and its words meet by the client's own words that both quote. Its group comes right
- * after the core one and is required; the others are only offered. Years and languages stay as the search step wrote them: it leaves out
- * those the text only wishes for, while a criterion under a plain "Requirements" is a nice-to-have too.
+ * after the core one and is required; the others are only offered. The main work is what the core group asks for: the rest of its quote,
+ * the tools of a sentence or the second half of a role, stays offered. Years and languages stay as the search step wrote them: it leaves
+ * out those the text only wishes for, while a criterion under a plain "Requirements" is a nice-to-have too.
  */
-export function searchMusts(search: NeedSearch, criteria: { type: string; quote: string }[], text: string) {
+export function searchMusts(search: NeedSearch, criteria: { priority: string; quote: string | null }[], text: string) {
   const [core, ...rest] = search.keywords,
     musts = rest.filter(
-      g => !g.offered && criteria.some(c => c.type === "hard" && sameWords(c.quote, g.from ?? "", text))
+      g => !g.offered && criteria.some(c => c.priority === "must-have" && sameWords(c.quote ?? "", g.from ?? "", text))
     );
   return {
     required: 1 + musts.length,

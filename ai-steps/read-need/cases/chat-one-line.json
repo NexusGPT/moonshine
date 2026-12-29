@@ -11,7 +11,7 @@
       {
         "text": "Site management",
         "what": "Site management, or running a building site, is named in a job.",
-        "priority": "must-have",
+        "priority": "main-work",
         "factor": "experience",
         "origin": "stated",
         "quote": "a site manager"

@@ -155,7 +155,7 @@ export function readNeedInput(body: { text: string }, today: string) {
   return { needText: str(body.text), today };
 }
 
-const WEIGHT: { [priority: string]: number } = { "must-have": 3, stated: 2, assumed: 1 };
+const WEIGHT = { must: 3, stated: 2, assumed: 1 };
 /* when and where somebody works can be arranged on a call: half of what they know or have done */
 const ARRANGED = new Set(["location", "availability"]);
 
@@ -172,10 +172,10 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
     title,
     criteria: crit.map(c => ({
       name: str(c.text),
-      type: c.priority === "must-have" ? "hard" : "soft",
+      type: c.priority === "nice-to-have" ? "soft" : "hard",
       weight:
-        c.priority === "must-have"
-          ? WEIGHT["must-have"]
+        c.priority !== "nice-to-have"
+          ? WEIGHT.must
           : c.origin === "assumed" || ARRANGED.has(c.factor)
             ? WEIGHT.assumed
             : WEIGHT.stated,
