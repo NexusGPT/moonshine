@@ -466,12 +466,15 @@ test("L5 an SVG picture of the connector is answered as SVG in a sandbox, so a s
 
 test("L5b comments before an SVG are passed over, and a file of nothing else is refused at once", async () => {
   const picture = (text: string) => ({
-      picture: { type: "svg" as const, base64: Buffer.from(text).toString("base64") },
-      via: "test"
-    }),
-    began = performance.now();
-  assert.equal(await icon.pictureOf?.(picture("<!---->".repeat(28))), null);
-  assert.ok(performance.now() - began < 500, "each comment doubled the time");
+    picture: { type: "svg" as const, base64: Buffer.from(text).toString("base64") },
+    via: "test"
+  });
+  for (const text of ["<!---->".repeat(28), "<!--".repeat(37_500)]) {
+    const began = performance.now();
+    assert.equal(await icon.pictureOf?.(picture(text)), null);
+    const took = Math.round(performance.now() - began);
+    assert.ok(took < 500, `${took} ms for ${text.length} signs`);
+  }
   assert.equal(
     (await icon.pictureOf?.(picture("<?xml version='1.0'?><!-- made by hand --><svg xmlns='x'/>")))?.type,
     "image/svg+xml"

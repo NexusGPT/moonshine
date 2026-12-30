@@ -67,12 +67,13 @@ export const PICTURE_TYPES = Object.freeze({
   webp: "image/webp",
   svg: "image/svg+xml"
 });
+/* a comment left open runs to the end, so the text is read once however many are opened */
 const isSvg = (b: Buffer) =>
   /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(
     b
       .toString("utf8")
       .replace(/^﻿/, "")
-      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<!--[\s\S]*?(-->|$)/g, "")
   );
 
 /** A connector's answer as { type, body }, or null: none, outside the contract, over IMAGE_MAX, or bytes not of the type said. */

@@ -293,7 +293,7 @@ export default function create({
   /* A conversation that cannot be read never holds back the replies after it, a wish not to be written to among them. It alone is at fault
      only while the service still lists the conversations: with those out too, the error is thrown and every reply waits for the service. */
   async function alone(err: unknown) {
-    if (["not-found", "rate-limited"].includes(codeOf(err) ?? "")) throw err;
+    if (codeOf(err) === "not-found" || codeOf(err) === "rate-limited") throw err;
     await call("GET", "/threads?limit=1");
     return {};
   }

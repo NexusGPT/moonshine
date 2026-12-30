@@ -8,11 +8,15 @@ import { liveConnector, check, end } from "./_live.ts";
 
 const c = await liveConnector("drive-renidly-info");
 const t = await c.connect.test({});
-check("connect.test() with the key of the environment answers connected", t.state === "connected", t.reason);
+check(
+  "connect.test() with the key of the environment answers connected",
+  t.state === "connected",
+  t.state === "failed" ? t.reason : undefined
+);
 const wrong = ["invented", "wrong", "key", String(Date.now())].join("-");
 const w = await c.connect.test({ key: wrong });
 check("a wrong key answers failed with a reason", w.state === "failed" && typeof w.reason === "string", w.state);
-check("the reason does not hold the key", !String(w.reason).includes(wrong));
+check("the reason does not hold the key", w.state === "failed" && !w.reason.includes(wrong));
 const actions: ("search" | "profile")[] = ["search", "profile"];
 for (const action of actions) {
   const k = await c.cost({ action });
