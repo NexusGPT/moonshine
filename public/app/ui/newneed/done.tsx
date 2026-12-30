@@ -16,7 +16,7 @@ import { APPBRAND, APPSERVICE } from "../words.ts";
 import { SAMPLE, noSource } from "./counts.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Line } from "./parts.tsx";
-import { made, runSaid } from "./run.ts";
+import { asksNothing, made, runSaid } from "./run.ts";
 import { scheduleSaid } from "./schedule.ts";
 import { valuesSaid } from "./search.ts";
 import { S, again, clearDraft, request, restart, sources } from "./state.ts";
@@ -87,6 +87,7 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
       .join(" and "),
     /* the people the agency knew are there before the search ran */
     waits = !run && !(X.real ? made(X)?.run : people.length),
+    empty = asksNothing(),
     none = noSource(),
     state = said ? said.state : waits ? "Not run yet" : "Done";
   return (
@@ -98,7 +99,7 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
           </span>
         }
         end={
-          (waits || failed) && !none && S.first === "now" && S.madeAt != null ? (
+          (waits || failed) && !none && !empty && S.first === "now" && S.madeAt != null ? (
             <Button
               size="sm"
               variant="secondary"
@@ -114,6 +115,11 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
       </Title>
       {run ? (
         <Line icon={run.busy ? "loader" : failed ? "cloud-off" : "search"}>{said?.text}</Line>
+      ) : waits && empty ? (
+        <Line icon="search">
+          The search says nobody to look for yet. Add a title, a place or a skill to it under Searches on the need, then
+          run it there.
+        </Line>
       ) : waits ? (
         <Line icon="search">
           The search has not run on this need yet. Its people show here, and under People on the need, once it runs
