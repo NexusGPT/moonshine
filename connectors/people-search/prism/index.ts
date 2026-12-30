@@ -55,7 +55,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { typedNow } from "../../_lib/typed-now.ts";
 import { isRecord, maybe, num, raw, str } from "../../_lib/outside.ts";
-import { ConnectorError } from "../../../server/connectors/errors.ts";
+import { ConnectorError, failedTest } from "../../../server/connectors/errors.ts";
 import { keyFor } from "../../../server/connectors/keys.ts";
 import { prismCall } from "../../_lib/prism-client/call.ts";
 import { BASE, BASE_VAR, KEY_FILE_VAR, KEY_VAR, LOGO, REASONS, settingKey } from "../../_lib/prism-client/config.ts";
@@ -119,6 +119,10 @@ const Balance = z.object({ available_credits: z.number().min(0) });
 const Details = z.object({ available: num }).catch({});
 const Contact = z.object({ email: str, phone: str }).catch({});
 
+/** The service gave no answer, or none that can be read: not the failure of a search, which it names. */
+const unanswered = (e: unknown): e is ConnectorError =>
+  e instanceof ConnectorError && e.code === "unavailable" && !("failure" in e && e.failure);
+
 export default async function create({ settings = null, env = process.env, db = null, typedKey = null }: Given = {}) {
   const recorded = settings == null;
   const base = String(env[BASE_VAR] || "").trim() || BASE;
@@ -155,8 +159,11 @@ export default async function create({ settings = null, env = process.env, db = 
      available: it is asked once more for as many, under its own key made of the page's, so the same page asked again is the same ask.
      shortcut: credits added or spent between two asks of one page change that key; keep the size as sent with the run if it ever costs */
   const searchFor = async (route: string, body: object, max: number, key?: string) => {
+    /* an answer that never came: the service may have run and charged the search, so the caller waits and asks again with its own key */
     const ask = (n: number, idem?: string) =>
-      call("POST", route, { ...body, max_results: n }, { timeoutMs: SEARCH_TIMEOUT_MS, idem });
+      call("POST", route, { ...body, max_results: n }, { timeoutMs: SEARCH_TIMEOUT_MS, idem }).catch(e => {
+        throw idem && unanswered(e) ? new ConnectorError("busy", NO_ANSWER) : e;
+      });
     try {
       return await ask(max, key);
     } catch (e) {
@@ -169,6 +176,7 @@ export default async function create({ settings = null, env = process.env, db = 
      that does not answer, or a search still running at the end, is busy: the search goes on at the service, and the same page asked
      again with the same key (a run's page key) is answered with that very search, never a second one. accepted: the service took the
      paid ask (it answered with the search's id), so the caller counts its price even if it is never read */
+  const NO_ANSWER = "the people search did not answer: its page is asked again in a moment, and paid once";
   const STILL = "the search is still running at the people search: its page is read again in a moment, and paid once";
   const finished = async (started: unknown): Promise<SearchRead> => {
     let r = Search.parse(started);
@@ -181,7 +189,7 @@ export default async function create({ settings = null, env = process.env, db = 
         r = Search.parse(await call("GET", `/searches/${r.id}`, undefined, { paid: false }));
       }
     } catch (e) {
-      if (e instanceof ConnectorError && e.code === "unavailable" && !("failure" in e && e.failure))
+      if (unanswered(e))
         throw Object.assign(new ConnectorError("busy", STILL), {
           requestId: "requestId" in e ? e.requestId : undefined,
           accepted: true
@@ -286,7 +294,7 @@ export default async function create({ settings = null, env = process.env, db = 
           await call("GET", "/balance", undefined, { key: k, paid: false });
           return { state: "connected" };
         } catch (e) {
-          return { state: "failed", reason: e instanceof ConnectorError ? e.message : "the test could not be made" };
+          return failedTest(e);
         }
       }
     },

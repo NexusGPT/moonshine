@@ -68,7 +68,12 @@ export const PICTURE_TYPES = Object.freeze({
   svg: "image/svg+xml"
 });
 const isSvg = (b: Buffer) =>
-  /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(b.toString("utf8").replace(/^﻿/, ""));
+  /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(
+    b
+      .toString("utf8")
+      .replace(/^﻿/, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+  );
 
 /** A connector's answer as { type, body }, or null: none, outside the contract, over IMAGE_MAX, or bytes not of the type said. */
 export async function pictureOf(answer: unknown) {

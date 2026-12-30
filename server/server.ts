@@ -323,7 +323,7 @@ async function handler(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(
       res,
       200,
-      `<!doctype html><meta charset="utf-8"><title>${APP.name}</title><meta http-equiv="refresh" content="0;url=/app/ui/index.html"><script>location.replace("/app/ui/index.html")</script>`,
+      `<!doctype html><meta charset="utf-8"><title>${APP.name}</title><meta http-equiv="refresh" content="0;url=/app/ui/index.html">`,
       "text/html"
     );
   }

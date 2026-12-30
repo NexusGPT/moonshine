@@ -27,7 +27,7 @@ import { refuseWhenOff } from "../../_lib/paid-switch.ts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { ConnectorError } from "../../../server/connectors/errors.ts";
+import { ConnectorError, failedTest } from "../../../server/connectors/errors.ts";
 import { keyFor } from "../../../server/connectors/keys.ts";
 import { isRecord, records } from "../../_lib/outside.ts";
 import { typedNow } from "../../_lib/typed-now.ts";
@@ -185,9 +185,9 @@ export default function create({
           k
         );
         if ((r.status >= 200 && r.status < 300) || r.status === 404 || r.status === 402) return { state: "connected" };
-        return { state: "failed", reason: refusalOf(r.status, r.json).message };
+        return failedTest(refusalOf(r.status, r.json));
       } catch (e) {
-        return { state: "failed", reason: e instanceof ConnectorError ? e.message : "the test failed" };
+        return failedTest(e);
       }
     }
   };

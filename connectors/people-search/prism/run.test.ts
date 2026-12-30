@@ -483,6 +483,23 @@ test("a page whose search is still running when its reading fails stays the run'
   }
 });
 
+test("a page whose first answer is lost twice in a row is asked again with the same key and body: the search it may have paid for is never bought twice", async () => {
+  const wait = RUN.WAIT.busyMs;
+  RUN.WAIT.busyMs = 0;
+  S.script.push({ drop: true }, { drop: true });
+  try {
+    const a = await start({ max: 3 });
+    assert.deepEqual([a.status, a.error], ["running", undefined], "a wait, not a failure");
+    const b = await goOn(a.runId);
+    assert.deepEqual([b.status, b.progress.taken], ["done", 3]);
+    const [first, , last] = posts();
+    assert.deepEqual([last.idem, last.body], [first.idem, first.body]);
+  } finally {
+    RUN.WAIT.busyMs = wait;
+    S.script.length = 0;
+  }
+});
+
 test("a page whose reading failed keeps its body for its retries: with max raised meanwhile, the retry asks the same size with the same key, so the service answers the same search", async () => {
   const page = S.recorded("search-page1.json"),
     running = { ...page, status: "running", completed_at: null, credits_charged: null, results: null };

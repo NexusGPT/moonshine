@@ -198,6 +198,9 @@ test("the settings override the table's names and the stages", async () => {
 
 test("a note's HTML body comes back as plain text", () => {
   assert.equal(plainText("<p>One<br>two &amp; <b>three</b></p>"), "One two & three");
+  const began = performance.now();
+  plainText("<".repeat(65536));
+  assert.ok(performance.now() - began < 200, "a note of the longest size held the whole server for two seconds");
 });
 
 test("an unknown id throws the typed not-found error", async () => {

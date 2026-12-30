@@ -77,7 +77,8 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
   await step("J36#1", async () => {
     const msg = "J36: expected: no invented person, client or need of the page's own sample on the screen";
     await page.goto(`${HOME}?view=o01-home&nostore=1`);
-    await page.waitForFunction("window.moonshine?.APP?.NEEDS");
+    // evaluate, not waitForFunction: the page runs no text as code (server/static-answer.ts PAGE_POLICY)
+    await expect.poll(() => page.evaluate("!!window.moonshine?.APP?.NEEDS"), msg).toBe(true);
     // the page's own sample, read from the page that shows it (its types name none of these parts)
     const names: string[] = await page.evaluate(`(() => {
       const m = window.moonshine;

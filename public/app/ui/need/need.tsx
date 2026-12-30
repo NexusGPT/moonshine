@@ -48,21 +48,26 @@ function About({ n }: { n: Need }) {
 
 function Actions({ n }: { n: Need }) {
   const paused = n.state === "paused",
-    word = paused ? "Resume the searches" : "Pause the searches";
+    word = paused ? "Resume the searches" : "Pause the searches",
+    reopen = (
+      <Button
+        size="sm"
+        variant="secondary"
+        label="Reopen"
+        icon={<Icon name="rotate-ccw" />}
+        data-nx-reopen=""
+        onClick={() => P.reopen(n)}
+      />
+    );
   return (
     <span className="ms-end nd-acts">
       {P.shut(n) ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          label="Reopen"
-          icon={<Icon name="rotate-ccw" />}
-          data-nx-reopen=""
-          onClick={() => P.reopen(n)}
-        />
+        reopen
       ) : (
         <>
-          {n.state === "filled" ? null : (
+          {n.state === "filled" ? (
+            reopen
+          ) : (
             <Button
               size="sm"
               variant="secondary"

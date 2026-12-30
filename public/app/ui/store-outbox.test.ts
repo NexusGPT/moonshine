@@ -591,6 +591,20 @@ test("6: two tabs share the outbox: a write of one tab never removes the entry o
   assert.deepEqual(box(ls), {});
 });
 
+test("6b: two pages that both began with no stored document: each keeps what its person changed, and neither puts a default back over it", async () => {
+  const S = server(),
+    first = () => ({ items: [], t: "default", n: 20 }),
+    [a, b] = [page(S, storage()), page(S, storage())];
+  a.A.get(KEY, first()).n = 10;
+  b.A.get(KEY, first()).t = "changed";
+  for (const { A } of [a, b]) {
+    A.save(KEY);
+    await A.flush();
+    await settle();
+  }
+  assert.deepEqual(S.rows[KEY].value.d, { items: [], t: "changed", n: 10 });
+});
+
 /* x.searches names a need by its place in x.needs */
 test("7: a search is written after the list of needs it points into", async () => {
   const S = server(),

@@ -127,6 +127,16 @@ export function merge(base: StoreDoc, mine: StoreDoc, theirs: StoreDoc): StoreDo
   return mine;
 }
 
+/** What two pages both began with when neither found a stored document: the seed, kept as text. Compared with it, each keeps only what its
+    person changed, and a part the other page did not write is still at its default (theirs is changed in place), as the page reads it. */
+export function begunBase(kept: string | undefined, theirs: StoreDoc): StoreDoc | undefined {
+  if (!kept) return undefined;
+  const seed: StoreDoc = JSON.parse(kept);
+  if (isObj(seed) && isObj(theirs) && !Array.isArray(seed) && !Array.isArray(theirs))
+    for (const k of Object.keys(seed)) if (!(k in theirs)) theirs[k] = seed[k];
+  return seed;
+}
+
 /** The items of a document that name a need by its place: a list (x.searches, x.tasks), the conversations of x.inbox by their id, or the
     sequences of x.sequences. */
 const itemsOf = (d: StoreDoc): Map<string, StoreRecord> => {

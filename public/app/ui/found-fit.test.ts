@@ -15,7 +15,7 @@ import { start as startWords } from "./words.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIC = "https://pics.example.com/invented-person.jpg";
-/* the page's scripts in their order of index.html (app.ts last), in a jsdom that runs a picture's own onerror */
+/* the page's scripts in their order of index.html (app.ts last) */
 function page() {
   const dom = new JSDOM(`<!doctype html><html><head></head><body data-alt="06"><div id="app"></div></body></html>`, {
     url: "http://127.0.0.1/app/ui/index.html",
@@ -53,7 +53,7 @@ const given = (over = {}) => ({
 
 test("the kit's circle: an https picture over the letters, sent with no referrer; a picture that does not load is dropped and the letters stay", () => {
   const w = page(),
-    box = w.document.createElement("div");
+    box = w.document.body.appendChild(w.document.createElement("div"));
   box.innerHTML = w.APP.av({ initials: "IP", picture: PIC }, 40);
   const im = el(box, "img");
   assert.equal(im.getAttribute("src"), PIC);

@@ -282,8 +282,7 @@ function build() {
           tip: String(m || r.error || r.line || "The run did not end well; the server gave no reason")
         };
       }
-      if (st === "stopped" || s.stop)
-        return { t: "Stopped", tone: "mute", ic: "square" }; /* stopped by hand, or with its need filled */
+      if (st === "stopped" || s.stop) return { t: "Stopped", tone: "mute", ic: "square" }; /* stopped by hand */
       return { t: "Done", tone: "mute", ic: "circle-check" };
     }
     if (/running/i.test(s.state || "")) return { t: "Not run yet", tone: "warn", ic: "circle-dashed", none: true };
@@ -701,26 +700,9 @@ function build() {
       p,
       nkey(K)
     ); /* lane need-people (L2): the saved step, else the status stored with the add (a.s), else the stage */
-  /* the last step set on a person (the client accepts them) fills the open need: its state "filled" with the day, and each of its searches
-     stopped (a run going is stopped on the server, a schedule no longer runs); Reopen on the banner makes it run again */
-  const fillNeed = (K: App) => {
-    const X = data(K),
-      n = X.open;
-    if (!n || n.state === "filled" || SHUT(n)) return;
-    n.state = "filled";
-    n.filledAt = new Date().toISOString();
-    searchesOf(X, n).forEach(s => {
-      if (runOf(s)) return stopRun(s);
-      s.stop = true;
-      if (/running|scheduled/i.test(s.state || "")) s.state = "Stopped";
-    });
-    X.save("searches");
-    X.save("needs");
-  };
   const setStat = (K: App, ids: number[], s: number) => {
     if (!OFF) for (const i of ids) if (K.P[i]) reached(K.P[i], nkey(K), s);
     pput(K, ids, "o01st", s);
-    if (s === STEPS.length - 1 && ids.length && !OFF) fillNeed(K);
   };
   /* Kept per person and per need (o01skip), like the status. */
   const skipOf = (K: App, p: Person) => skipN(K, data(K).open, p, nkey(K));
@@ -1078,6 +1060,15 @@ function build() {
       );
     });
   }
+  /* An earlier version filled a need by itself as soon as somebody was submitted, and marked its searches stopped: those that repeat are due again */
+  function againDue(X: Needs, n: Need) {
+    for (const s of searchesOf(X, n))
+      if (s.stop && s.state === "Stopped" && s.f?.rep && s.f.rep !== "once") {
+        delete s.stop;
+        s.state = "Scheduled";
+      }
+    X.save("searches");
+  }
   function reopenNeeds(K: App, ns: Need[]) {
     const X = data(K);
     if (!ns.length) return;
@@ -1092,6 +1083,7 @@ function build() {
         n.closed && typeof n.closed.was === "string" && n.closed.was && n.closed.was !== "closed"
           ? n.closed.was
           : "running";
+      if (n.state === "filled") againDue(X, n);
       n.state = w;
       delete n.closed;
     });
@@ -1299,7 +1291,6 @@ function build() {
     };
   }
   placesRule.ids = true; /* store.ts put(): every need leaves with a uid (fourth read) */
-  placesRule.emptyBase = true;
   function navigationKey(n: Need) {
     return n?.uid ? "uid:" + n.uid : NKEY(n);
   }

@@ -69,8 +69,20 @@ export function start() {
               .split("/")
               .pop() ?? ""
           );
+    /* The page runs no script written in its markup (server/static-answer.ts), so a picture laid over its letters is heard here: shown once it
+       has loaded, taken away when it failed. */
+    for (const heard of ["load", "error"])
+      document.addEventListener(
+        heard,
+        e => {
+          if (!(e.target instanceof HTMLImageElement) || !e.target.matches("[data-over]")) return;
+          if (heard === "error") e.target.remove();
+          else e.target.style.opacity = "1";
+        },
+        true
+      );
     const av = (p: Person, s = 32) =>
-      `<span class="av" data-hue="${hueOf(p.name)}" style="--s:${s}px">${esc(p.initials)}${p.picture ? `<img src="${esc(img(p))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+      `<span class="av" data-hue="${hueOf(p.name)}" style="--s:${s}px">${esc(p.initials)}${p.picture ? `<img src="${esc(img(p))}" alt="" referrerpolicy="no-referrer" data-over>` : ""}</span>`;
     /* a person's stage is kept under a fixed key (KW.KEY); a screen draws KW.stageOf(key) */
     const KW = APPWORDS;
     const stage = (p: Person) =>
@@ -82,7 +94,7 @@ export function start() {
             ? "Kept"
             : KW.key(p.stage);
     const ring = (p: Person | Pick<Person, "score">, s = 34) =>
-      `<span class="ring" style="--s:${s}px;--v:${p.score ?? 0}"${p.score == null ? ` data-tip="No score yet"` : ""}><b>${p.score ?? "–"}</b></span>`;
+      `<span class="ring" style="--s:${s}px;--v:${esc(p.score ?? 0)}"${p.score == null ? ` data-tip="No score yet"` : ""}><b>${esc(p.score ?? "–")}</b></span>`;
     const first = (p: Person) => p.short.split(" ")[0];
     const idx = (p: Person) => P.indexOf(p);
     const NEEDS = () =>

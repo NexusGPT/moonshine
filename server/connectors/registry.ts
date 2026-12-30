@@ -42,7 +42,7 @@ import { ConnectorLoadError, messageOf, type ConnectorError } from "./errors.ts"
 import { gated } from "./gate.ts";
 import { connectorDir, ROOT } from "../settings/load.ts";
 import { journaled } from "../app/test-hooks/hooks.ts";
-import { typedKeyState, envName } from "../app/usecases/connections/connector-keys.ts";
+import { typedKeyState, envName, type Connectors } from "../app/usecases/connections/connector-keys.ts";
 import { sampleChosen } from "../app/usecases/setup/start.ts";
 
 /** What loadConnector hands a connector's create(); a test gives a part of it. mayJoin and sendReset are only passed on. */
@@ -254,10 +254,10 @@ export const forgetConnectors = () => {
 export async function reloadConnector(
   kind: string,
   name: string,
-  { key, connectors = null }: { key?: string | null; connectors?: LoadedMap | null } = {}
+  { key, connectors = null }: { key?: string | null; connectors?: Connectors | null } = {}
 ) {
-  const map = connectors || (loaded ? await loaded : null);
-  if (!map || !map[kind] || map[kind].name !== name) return null;
+  const map: Connectors | null = connectors || (loaded ? await loaded : null);
+  if (!map || map[kind]?.name !== name) return null;
   try {
     const fresh = await loadConnector(kind, name, { ...(loadedWith || {}), key: key || null });
     map[kind] = fresh;

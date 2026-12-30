@@ -70,7 +70,7 @@
 
 import { LINKEDIN_LOGO } from "../../_lib/logos.ts";
 import { createHash, randomUUID } from "node:crypto";
-import { ConnectorError, codeOf } from "../../../server/connectors/errors.ts";
+import { ConnectorError, codeOf, failedTest } from "../../../server/connectors/errors.ts";
 import { liveSends } from "../../../server/connectors/live-sends.ts";
 import { BASE, BASE_VAR, KEY_VAR, LOGO, REASONS, settingKey } from "../../_lib/prism-client/config.ts";
 import { asText } from "../../_lib/outside.ts";
@@ -290,15 +290,23 @@ export default function create({
     return STATE_OF[String(status)] ?? ["out of date", "the messaging service names a state this app does not know"];
   }
 
+  /* A conversation that cannot be read never holds back the replies after it, a wish not to be written to among them. It alone is at fault
+     only while the service still lists the conversations: with those out too, the error is thrown and every reply waits for the service. */
+  async function alone(err: unknown) {
+    if (["not-found", "rate-limited"].includes(codeOf(err) ?? "")) throw err;
+    await call("GET", "/threads?limit=1");
+    return {};
+  }
+
   /* a received message, read from its thread: the thread's last message when it is the one, else from its messages, newest
      first, page after page (the event carries ids only) up to READ_PAGES pages; the messages read that the service sent
      itself (they have a send's id) go with it, and a reply known already never waits on that read; a thread gone is null (read as other); a
-     message not found in them is reply-unread, so the core reads it again later and never takes it for another event */
+     message not found in them, or that cannot be read, is reply-unread, so the core reads it again later and never takes it for another event */
   async function replyOf(
     head: { id: string; at: string },
     d: EventDataRead & { thread_id: string; message_id: string }
   ): Promise<Event | null> {
-    const t = Thread.parse(await call("GET", `/threads/${enc(d.thread_id)}`));
+    const t = Thread.parse(await call("GET", `/threads/${enc(d.thread_id)}`).catch(alone));
     const last = t.last_message,
       who = {
         accountId: t.account_id ?? d.account_id ?? "",
@@ -314,10 +322,7 @@ export default function create({
     const sent: { id: string; at: string; text: string }[] = [];
     for (let page = 0; page < READ_PAGES && (page === 0 || (!m && cursor)); page++) {
       const r: Awaited<ReturnType<typeof pageOf>> = await pageOf(`/threads/${enc(d.thread_id)}/messages`, cursor).catch(
-        err => {
-          if (m) return Page.parse({});
-          throw err;
-        }
+        async err => Page.parse(m ? {} : await alone(err))
       );
       const rows = (r.data ?? []).map(x => Message.parse(x));
       m ??= rows.find(x => x.message_id === d.message_id) ?? null;
@@ -326,7 +331,7 @@ export default function create({
           sent.push({ id: x.id, at: x.sent_at, text: wordsOf(x) });
       cursor = filled(r.next_cursor) ? r.next_cursor : null;
     }
-    if (!m) return { ...head, type: "reply-unread", ...who };
+    if (!m || !t.participant) return { ...head, type: "reply-unread", ...who };
     if (m.direction !== "inbound") return null;
     const meaning = MEANING_OF.get(m.intent);
     return {
@@ -428,7 +433,7 @@ export default function create({
           await call("GET", "/accounts?limit=1", undefined, { key: k });
           return { state: "connected" };
         } catch (e) {
-          return { state: "failed", reason: e instanceof ConnectorError ? e.message : "the test could not be made" };
+          return failedTest(e);
         }
       }
     },

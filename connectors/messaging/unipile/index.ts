@@ -331,7 +331,7 @@ export default function create({
           return { state: "connected", account: names ? names.slice(0, 120) : null };
         } catch (e) {
           const { code, message } = connectorError(e);
-          return { state: "failed", reason: code === "refused" ? REFUSED : message };
+          return code === "refused" ? { state: "failed", code, reason: REFUSED } : { state: "failed", reason: message };
         }
       },
       async link({ key }: { key?: string } = {}) {

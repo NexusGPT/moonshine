@@ -323,7 +323,7 @@ test("round 3: the root address opens the app: GET / sends to the app's first pa
   const html = await root.text();
   assert.equal(root.status, 200, html.slice(0, 300));
   assert.equal(/UI bundle not built/.test(html), false, "the placeholder page at the root");
-  assert.match(html, /location\.replace\("\/app\/ui\/index\.html"\)/, html.slice(0, 300));
+  assert.match(html, /http-equiv="refresh" content="0;url=\/app\/ui\/index\.html"/, html.slice(0, 300));
   const first = await fetch(`${base}/app/ui/index.html`);
   const page = await first.text();
   assert.equal(first.status, 200);
