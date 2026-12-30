@@ -27,8 +27,11 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
   await step("J42#1", async () => {
     await open("view=o01-home");
     await press("o01-people");
-    await view.locator(".ms-open").first().click();
-    await expect(side, "J42: expected: a person opens over the list").toBeVisible();
+    /* the list draws again while the people are read: a click in that moment is lost, so it is made again */
+    await expect(async () => {
+      await view.locator(".ms-open").first().click();
+      await expect(side, "J42: expected: a person opens over the list").toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
     await page.goBack();
     await expect(side, "J42: expected: Back closes the person").toHaveCount(0);
     expect(await at("view"), "J42: expected: and stays on People").toBe("o01-people");
@@ -43,6 +46,23 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     const card = view.locator(".ms-tcard", { has: page.locator("[data-s-gate=likely]") }).first(),
       name = await card.locator(".ms-open").boundingBox();
     expect(name?.width, "J42: expected: the words of a must-have leave the name its room").toBeGreaterThan(60);
+    /* on a small laptop: the people start high, and somebody who is out still reads, the reason first */
+    const out = "J42: expected: the must-have a person fails is named, in words that read";
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const lines = view.locator("tbody tr"),
+      failed = lines.filter({ has: page.locator("[data-s-gate=fails]") }).first();
+    await expect(failed.locator("[data-s-gate=fails]"), out).toHaveText("Fails: 5 years contract or claim");
+    expect(
+      await failed.evaluate(
+        tr => [...tr.querySelectorAll(".ms-open, [data-s-gate]")].filter(e => +getComputedStyle(e).opacity < 1).length
+      ),
+      `${out} (the name and the reason are not faded)`
+    ).toBe(0);
+    const fifth = await lines.nth(4).boundingBox();
+    expect((fifth?.y ?? 999) + (fifth?.height ?? 0), "J42: expected: five people on the first screen").toBeLessThan(
+      768
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
   });
 
   await step("J42#2", async () => {
