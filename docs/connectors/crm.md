@@ -85,6 +85,30 @@ optional: the groups of people the agency can copy instead of everybody.
 - input: `{  }`
 - answer: `array of { id: text, label: text, people: number or null }`
 
+### writeCandidate() (optional)
+
+optional: writes one candidate record for a person of Moonshine; created false when the CRM already holds that person (crmId is then the record held, and nothing is written). getPerson({ id: crmId }) reads it back.
+
+- input: `{ personId: text, name: text, linkedin: text (optional), emails: array of text (optional), fields: map of text to text }`
+- answer: `{ crmId: text, created: true or false }`
+
+## The optional write
+
+"Add to the CRM" on a person shows what will be written, then calls `writeCandidate()` once for each click (`server/app/crm-copy/save-person.ts`). A connector without it only reads, and the button says so.
+
+- **Look before you write.** Compare the LinkedIn address (`linkedin`), then each e-mail (`emails`: all the app knows of them up to a small number, the one to write first). Both are given also when the recruiter left them out of the fields, or never saw them: they are to look by, and you write only what is in `fields`. Compare the whole of each: a search of your CRM may answer addresses that only begin the same. When your CRM has the person, answer its `crmId` with `created: false`, and write nothing.
+- **Name the fields you write** in `writeFields`, a list beside your functions, in the words of the page: `first`, `last`, `title`, `company`, `town`, `country`, `email`, `linkedin`, or another field of `public/app/ui/crm-write.ts`. The page then offers and counts these only. Without the list it offers every field it has, except `company` and `linkedin`, and says that the recruiter owns the record.
+- `fields` holds what the recruiter leaves in, and texts only. `name` is the whole name, for a CRM that keeps one.
+- The app saves one person at a time for the whole agency, and looks in its own copy first. So a second click finds the person even while your CRM's search does not know the new record yet.
+- Whom you wrote, or had already, is asked of `getPerson()` and put in the copy at once: every colleague sees them as a person of the CRM without a new copy. When that step fails, they are still told as saved, and the next copy brings them. When only one group of people is copied, whoever is not in it leaves the copy again with the next one.
+
+What to throw tells the recruiter what happened, so do not turn one into another:
+
+- `invalid`: your CRM did not take the record. The message is shown as its reason, so it holds no name and no address;
+- `refused`: the key, or a permission of it. Give the permission in `missing`;
+- `unavailable`: your CRM was asked to write and did not say whether it did. The page says that the person may have been saved. When you only looked and wrote nothing yet, add `notSent: true`: it says then that nothing was written;
+- any other code: nothing was written.
+
 ## The optional groups
 
 Some agencies keep candidates and client contacts in one place. A connector with `groups()` lets an administrator copy one group of people (a list, a segment) instead of everybody. Each group has an `id`, a `label` and how many `people` it holds (null when your CRM does not say). `listPeople({ group, after? })` then answers the people of that group only, a page at a time.

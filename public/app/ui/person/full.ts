@@ -7,7 +7,7 @@ import { webLink } from "../dom.ts";
 import { O01SRP } from "../screen-searches-prof.ts";
 import { APPSERVICE, plural } from "../words.ts";
 import { changed } from "./live.ts";
-import { copyOf } from "./record.ts";
+import { addressOf } from "./record.ts";
 import { txt } from "./text.ts";
 import type { FxPanelPerson, FxState, FxWho } from "./types.ts";
 
@@ -15,12 +15,12 @@ const read = new Map<string, FxState>();
 export const stateOf = (w: FxWho): FxState => read.get(w.key) ?? { k: "" };
 export function whoOf(K: App, p: Person | FxPanelPerson): FxWho {
   const id = p.bo?.id,
-    copy = copyOf(id),
-    address = txt(copy?.linkedin || p.linkedin);
+    { address, from } = addressOf(p),
+    li = txt(address);
   return {
     key: id ? String(id) : p.id ? String(p.id) : `place:${K.idx(p)}`,
-    li: webLink(address) ? address : null,
-    lf: (copy?.linkedinFrom === undefined ? p.linkedinFrom : copy.linkedinFrom) || null,
+    li: webLink(li) ? li : null,
+    lf: from || null,
     vendorId: p.id != null && p.vendor === "renidly" ? O01SRP.rnId(p) : null
   };
 }

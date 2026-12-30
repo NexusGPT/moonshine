@@ -382,8 +382,11 @@ test("L9 display only: the store is imported only by the copy's read modules and
       "crm-copy/read/people.ts",
       "crm-copy/read/person-line.ts",
       "crm-copy/read/person.ts",
+      /* a save asks the finder of duplicates who somebody is and gets ids: no address of the store goes to the CRM (save-person.test.ts) */
+      "crm-copy/save-person.ts",
       "routes/v3/copy-match.ts",
       "routes/v3/crm-copy.ts",
+      "routes/v3/crm-write.ts",
       "routes/v3/import.ts",
       "routes/v3/similar.ts",
       /* the import compares names as the finder of duplicates does, and reads no address of the store */

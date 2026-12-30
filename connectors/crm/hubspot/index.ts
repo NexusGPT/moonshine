@@ -1,10 +1,11 @@
 /* The HubSpot CRM connector (kind crm, docs/connectors/crm.md). It reads HubSpot's CRM API at https://api.hubapi.com
-   with a key of the account (Authorization: Bearer <key>); it only reads. HubSpot dates its versions, and the date stands
-   after the family of an address: /crm/objects/<version>, /crm/owners/<version>, /crm/pipelines/<version>. Below, <v> is
+   with a key of the account (Authorization: Bearer <key>), and writes one thing: a new contact. HubSpot dates its versions, and
+   the date stands after the family of an address: /crm/objects/<version>, /crm/owners/<version>, /crm/pipelines/<version>. Below, <v> is
    VERSION, the one place it is written.
      contacts  -> people    GET /crm/objects/<v>/contacts?limit=&after=&properties=      a page: { results, paging.next.after }
                             POST /crm/objects/<v>/contacts/search { query, limit, after, properties }   (listPeople with a query)
                             GET /crm/objects/<v>/contacts/<id>?properties=&associations=notes
+                            write.ts: a person saved from Moonshine, looked for and then made (writeCandidate)
      lists     -> groups    lists.ts: the contact lists, and the contacts of one (listPeople with a group)
      notes     -> history   POST /crm/objects/<v>/notes/batch/read { properties, inputs: [{ id }] }
      companies -> clients   GET /crm/objects/<v>/companies?limit=&after=&properties=;  /crm/objects/<v>/companies/<id>
@@ -27,6 +28,7 @@ import { z } from "zod";
 import { ConnectorError, codeOf, messageOf } from "../../../server/connectors/errors.ts";
 import contract from "../../../server/connectors/contracts/crm.ts";
 import { hubspotLists } from "./lists.ts";
+import { hubspotWriter } from "./write.ts";
 import type { ConnectTestFailed, ConnectTestOutput } from "../../../server/connectors/contracts/_shapes.ts";
 
 /* the shape of its logo, from Simple Icons (CC0) */
@@ -41,13 +43,14 @@ const OBJECTS = `/crm/objects/${VERSION}`;
 const OWNERS = `/crm/owners/${VERSION}`;
 const DEAL_PIPELINES = `/crm/pipelines/${VERSION}/deals`;
 const ACCOUNT = `/account-info/${VERSION}/details`;
-/* The permissions a read may need, in HubSpot's own names. The notes of a contact are read with the contacts', the deal
+/* The permissions a call may need, in HubSpot's own names. The notes of a contact are read with the contacts', the deal
    pipelines with the deals'. */
 const SCOPE = {
   contacts: "crm.objects.contacts.read",
   companies: "crm.objects.companies.read",
   deals: "crm.objects.deals.read",
-  owners: "crm.objects.owners.read"
+  owners: "crm.objects.owners.read",
+  newContact: "crm.objects.contacts.write"
 };
 const TIMEOUT_MS = 10000;
 /** How long the names of companies and owners and the stages of deals are kept. The connector lives as long as the server, and a
@@ -203,7 +206,7 @@ export function errorOf(status: number) {
   return "unavailable";
 }
 
-/** The error of a reply that is not a 2xx. A 403 names the permission of the read that asked: HubSpot's own error lists
+/** The error of a reply that is not a 2xx. A 403 names the permission of the call that asked: HubSpot's own error lists
     every permission that would do, not the one that is missing. Of the body, only a category in capital words is kept. */
 function refusalOf(
   code: NonNullable<ReturnType<typeof errorOf>>,
@@ -525,6 +528,14 @@ export function createHubspot({
     contactsScope: SCOPE.contacts
   });
 
+  const writer = hubspotWriter({
+    call,
+    names: N,
+    contacts: route(N.object_person),
+    readScope: SCOPE.contacts,
+    writeScope: SCOPE.newContact
+  });
+
   /* What the copy reads, one record of each with the copy's own fields, in the order the steps show the permissions. */
   const READS: { scope: string; route: string; query: { [name: string]: string | number } }[] = [
     { scope: SCOPE.contacts, route: route(N.object_person), query: { limit: 1, properties: PERSON_PROPS } },
@@ -676,6 +687,11 @@ export function createHubspot({
         scope: SCOPE.companies
       });
       return { items: (r.results ?? []).map(client), next: next(r) };
+    },
+
+    writeFields: writer.fields,
+    async writeCandidate(args: unknown) {
+      return writer.write(input("writeCandidate", F.writeCandidate.input, args));
     },
 
     /* The mode in use: "live" (a key is set) or "recorded". */

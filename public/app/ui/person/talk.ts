@@ -9,7 +9,7 @@ import { type PersonNote, notesOf } from "../person-notes.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEEDPAGE } from "../screen-need.ts";
 import { APPSERVICE } from "../words.ts";
-import { recordOf } from "./record.ts";
+import { recordFor } from "./record.ts";
 
 export type Line = ReturnType<typeof historyOf>[number];
 
@@ -60,7 +60,7 @@ export function talkWith(K: App, p: Person, places: Place[]): Line[] {
     by: m.them ? K.first(p) : m.by,
     need: data(K).needs[m.need ?? -1]?.need || ""
   }));
-  return historyOf(said, recordOf(p.bo?.id)?.history ?? []);
+  return historyOf(said, recordFor(p)?.history ?? []);
 }
 
 const EARLIER: PersonNote[] = [
@@ -112,7 +112,7 @@ export function activityOf(K: App, p: Person, places: Place[]): Did[] {
           : [])
       ];
     }),
-    ...(recordOf(p.bo?.id)?.history ?? []).map(h => ({
+    ...(recordFor(p)?.history ?? []).map(h => ({
       icon: "database",
       what: h.type?.label || "Action",
       sub: "from the CRM",

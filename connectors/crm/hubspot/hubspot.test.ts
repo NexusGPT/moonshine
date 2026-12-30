@@ -225,7 +225,6 @@ test("no answer carries gender, birth date or age, and no function the contract 
     []
   );
   assert.ok(!("views" in c));
-  assert.ok(!("writeCandidate" in c));
 });
 
 /** A fetch that answers one status and body, and keeps each request it saw. */
@@ -512,7 +511,8 @@ test("every address carries the current API version, in its place of each family
     listPeople: [() => c.listPeople({}), () => c.listPeople({ query: "ounsley" })],
     getPerson: [() => c.getPerson({ id: "51001" })],
     listClients: [() => c.listClients({})],
-    groups: [() => c.groups(), () => c.listPeople({ group: "31001" })]
+    groups: [() => c.groups(), () => c.listPeople({ group: "31001" })],
+    writeCandidate: [() => c.writeCandidate({ personId: "web-1", name: "Maelis", fields: {} }).catch(() => null)]
   };
   assert.deepEqual(
     Object.keys(walk).sort(),

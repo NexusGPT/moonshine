@@ -14,7 +14,7 @@ import { APP } from "../../_kit/app.ts";
 import * as W from "../crm-write.ts";
 import type { Fld } from "../crm-write.ts";
 import { one } from "../dom.ts";
-import { APPBRAND, APPSERVICE } from "../words.ts";
+import { APPBRAND, APPSERVICE, plural } from "../words.ts";
 import "./panel.css";
 
 const { S } = W;
@@ -216,8 +216,9 @@ function Line({ f }: { f: Fld }) {
 
 const WHO = ["first", "last", "title", "town", "country"];
 function Who() {
-  const fs = WHO.map(W.must);
-  if (fs.some(f => f.k === S.edit)) return fs.map(f => <Line key={f.k} f={f} />);
+  const fs = WHO.flatMap(k => W.get(k) ?? []);
+  /* a CRM may take some of them only */
+  if (fs.length < WHO.length || fs.some(f => f.k === S.edit)) return fs.map(f => <Line key={f.k} f={f} />);
   const [first, last, title, town, country] = fs.map(f => (
     <span key={f.k} data-f={f.k}>
       <Tick f={f} />
@@ -253,12 +254,14 @@ function Who() {
 /** what the write is about, under the title */
 function Target() {
   const p = W.who();
+  if (S.kind === "candidate" && !S.server) return null;
   if (S.kind === "candidate")
     return (
       <span className="bwp-tg" data-bw-target="">
         <Icon name="user-plus" size={13} />
         <span>
-          A new candidate in the CRM · <b data-bw-count="">{W.sends().length} fields</b> will be written
+          A new {W.named() ? "record" : "candidate"} in the CRM ·{" "}
+          <b data-bw-count="">{plural(W.sends().length, "field")}</b> will be written
         </span>
         {W.locked() ? null : (
           <span className="ms-end">
@@ -316,7 +319,12 @@ function Notes() {
           fields; nothing can be written yet.
         </Note>
       ) : null}
-      {S.phase === "refused" ? (
+      {S.phase === "refused" && S.byKey ? (
+        <Note icon="lock" bad data-bw-err="">
+          <b>The CRM did not let {APPBRAND.name} write.</b> The CRM's reason: "{S.reason}". An administrator changes the
+          key in the CRM, then you can try again. {kept}
+        </Note>
+      ) : S.phase === "refused" ? (
         <Note icon="circle-alert" bad data-bw-err="">
           <b>The CRM refused the write.</b> The CRM's reason: "{S.reason}"{" "}
           {f ? `Change the ${f.l.toLowerCase()} or leave it out` : "Change the fields"}, then try again. {kept}
@@ -324,6 +332,11 @@ function Notes() {
       ) : S.phase === "off" ? (
         <Note icon="cloud-off" bad data-bw-err="">
           <b>Not written.</b> The server answered: "{S.reason}". {kept}
+        </Note>
+      ) : S.phase === "failed" && S.maybe ? (
+        <Note icon="circle-alert" bad data-bw-err="">
+          <b>{W.who().name} may have been saved.</b> {S.reason}. Try again: {APPBRAND.name} looks for them in the CRM
+          first. Your changes are kept.
         </Note>
       ) : S.phase === "failed" ? (
         <Note icon="circle-alert" bad data-bw-err="">
@@ -338,7 +351,7 @@ function Notes() {
   );
 }
 
-const lines = (keys: string[]) => keys.map(k => <Line key={k} f={W.must(k)} />);
+const lines = (keys: string[]) => keys.flatMap(k => W.get(k) ?? []).map(f => <Line key={f.k} f={f} />);
 function Fields() {
   if (S.kind !== "candidate")
     return (
@@ -351,13 +364,15 @@ function Fields() {
         ) : null}
       </>
     );
-  const roles = S.F.filter(f => f.role);
+  if (!S.server) return <p>Reading what the CRM takes</p>;
+  const roles = S.F.filter(f => f.role),
+    background = lines(["skills", "band", "training", "langs", "diplomas", "expert", "activity", "tools"]);
   return (
     <>
       <Who />
-      {lines(["email", "source", "state", "avail", "mob", "comment"])}
-      <h3>Skills and background</h3>
-      {lines(["skills", "band", "training", "langs", "diplomas", "expert", "activity", "tools"])}
+      {lines(["company", "email", "linkedin", "source", "state", "avail", "mob", "comment"])}
+      {background.length ? <h3>Skills and background</h3> : null}
+      {background}
       {roles.length ? <h3>Past roles</h3> : null}
       {lines(roles.map(f => f.k))}
     </>
@@ -370,7 +385,9 @@ function Meta() {
     you = <b data-bw-owner="">{name ? `you (${name})` : "you"}</b>;
   return (
     <small data-bw-meta="">
-      {S.kind === "candidate" ? (
+      {S.kind === "candidate" && W.named() ? (
+        "Only these fields are written: no score, need, note, message or photo."
+      ) : S.kind === "candidate" ? (
         <>
           {W.sample() ? `No match in the CRM by ${APPSERVICE.networkName} link or name. ` : ""}Owner in the CRM: {you}.
           Not sent: score, needs, notes, messages, photo.
@@ -387,21 +404,23 @@ function Foot() {
   const n = W.sends().length,
     writing = W.locked(),
     again = S.phase === "refused" || S.phase === "failed",
-    can = W.enabled() && n > 0 && !W.missingNeed();
+    can = W.enabled() && n > 0 && !W.missingNeed() && !W.nameless();
   return (
     <>
       <Meta />
       <hr />
       <small data-bw-nothing="">
         {writing
-          ? `Writing ${n} fields. Keep this page open.`
+          ? `Writing ${plural(n, "field")}. Keep this page open.`
           : !S.server
             ? "Reading the server"
             : !W.enabled()
               ? "Writing is switched off"
               : W.missingNeed()
                 ? "Write the text of the note first"
-                : "Nothing is written before you click."}
+                : W.nameless()
+                  ? "Send the first or the last name: a record has a name."
+                  : "Nothing is written before you click."}
       </small>
       <span className="ms-end">
         <Button variant="secondary" label="Cancel" isDisabled={writing} data-bw-close="" onClick={W.close} />
@@ -422,7 +441,8 @@ function Foot() {
 function Result() {
   const { name } = W.who(),
     no = <span className="num">{S.crmId}</span>,
-    there = S.phase === "exists";
+    there = S.phase === "exists",
+    record = W.named() ? "record" : "candidate";
   return (
     <div className="bwp-ok" role="status" {...(there ? { "data-bw-exists": "" } : { "data-bw-ok": "" })}>
       <Icon name={there ? "database" : "check"} size={18} />
@@ -430,11 +450,12 @@ function Result() {
       <p>
         {there ? (
           <>
-            The CRM already holds {name} as candidate {no}. Nothing was written.
+            The CRM already holds {name} as {record} {no}. Nothing was written.
           </>
         ) : S.kind === "candidate" ? (
           <>
-            {name} is in the CRM as candidate {no}. {S.sent} fields written, with you as owner.
+            {name} is in the CRM as {record} {no}. {plural(S.sent, "field")} written
+            {W.named() ? "" : ", with you as owner"}.
           </>
         ) : S.kind === "note" ? (
           <>The note is in the CRM as action {no}.</>
