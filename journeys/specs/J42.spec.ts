@@ -43,6 +43,21 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     const card = view.locator(".ms-tcard", { has: page.locator("[data-s-gate=likely]") }).first(),
       name = await card.locator(".ms-open").boundingBox();
     expect(name?.width, "J42: expected: the words of a must-have leave the name its room").toBeGreaterThan(60);
+    /* on a small laptop: the people start high, and somebody who is out still reads, the reason first */
+    const out = "J42: expected: the must-have a person fails is named, in words that read";
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const lines = view.locator("tbody tr"),
+      failed = lines.filter({ has: page.locator("[data-s-gate=fails]") }).first();
+    await expect(failed.locator("[data-s-gate=fails]"), out).toHaveText("Fails: 5 years contract or claim");
+    expect(
+      await failed.evaluate(tr => [...tr.querySelectorAll("*")].filter(e => +getComputedStyle(e).opacity < 1).length),
+      `${out} (nothing is faded)`
+    ).toBe(0);
+    const fifth = await lines.nth(4).boundingBox();
+    expect((fifth?.y ?? 999) + (fifth?.height ?? 0), "J42: expected: five people on the first screen").toBeLessThan(
+      768
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
   });
 
   await step("J42#2", async () => {

@@ -1846,7 +1846,7 @@ function build() {
     name: {
       l: "Name",
       g: "Person",
-      w: 236,
+      w: 272,
       v: p => String(p.short || ""),
       q: p => [p.name, p.short, APP.city(p)].join(" ")
     },

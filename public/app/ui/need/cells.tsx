@@ -1,6 +1,5 @@
 /* How a person of the need reads in the table: the name, each column, and the card of a phone. */
 import type { ReactNode } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
@@ -106,41 +105,47 @@ function Status({ K, p }: { K: App; p: Person }) {
 }
 
 const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => <Html html={P.data(K).ringOf(p, size)} />;
-/** a must-have that is not met or not sure; on a phone's card it has its own line, or its words leave the name no room */
+const GATES: { [rank: number]: { id: string; said: string; status: string; tone: string; tip: string } } = {
+  [MUSTS.failed]: {
+    id: "fails",
+    said: "Fails",
+    status: "not_met",
+    tone: "bad",
+    tip: "Out of the list: fails a must-have"
+  },
+  [MUSTS.open]: {
+    id: "check",
+    said: "To check",
+    status: "not_stated",
+    tone: "warn",
+    tip: "A must-have to check: the profile does not say"
+  },
+  [MUSTS.likely]: {
+    id: "likely",
+    said: "Likely",
+    status: "probable",
+    tone: "",
+    tip: "Comes after those who meet every must-have. Likely, but no job, level or date shows it"
+  }
+};
+/** a must-have that is not met or not sure, and which; on a phone's card it has its own line, or its words leave the name no room */
 function Gate({ p }: { p: Person }) {
-  if (P.failsGate(p))
-    return (
-      <span
-        className="wide"
-        data-tip={`Out of the list: fails a must-have (${P.mustsOf(p, "not_met")})`}
-        data-s-gate="fails"
-      >
-        <Badge variant="error" label="Fails a must-have" />
-      </span>
-    );
-  if (P.mustRankOf(p) === MUSTS.open)
-    return (
-      <span className="wide" data-tip={`The profile does not say: ${P.mustsOf(p, "not_stated")}`} data-s-gate="check">
-        <Badge variant="warning" label="Must-have to check" />
-      </span>
-    );
-  if (P.mustRankOf(p) === MUSTS.likely)
-    return (
-      <span
-        className="wide"
-        data-tip={`Comes after those who meet every must-have. Likely, but no job, level or date shows it: ${P.mustsOf(p, "probable")}`}
-        data-s-gate="likely"
-      >
-        <Badge variant="neutral" label="Must-have likely" />
-      </span>
-    );
-  return null;
+  const g = GATES[P.mustRankOf(p)];
+  if (!g) return null;
+  const which = P.mustsOf(p, g.status);
+  return (
+    <small className={`nd-gate wide ${g.tone}`} data-tip={`${g.tip}: ${which}`} data-s-gate={g.id}>
+      {g.said}: {which}
+    </small>
+  );
 }
 const Match = ({ K, p }: { K: App; p: Person }) => (
   <span className="nd-score">
     <Ring K={K} p={p} size={30} />
-    <Answered K={K} p={p} />
-    <Gate p={p} />
+    <span className="nd-says">
+      <Answered K={K} p={p} />
+      <Gate p={p} />
+    </span>
   </span>
 );
 

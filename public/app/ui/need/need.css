@@ -43,19 +43,33 @@
   margin-left: auto;
 }
 
-/* the funnel; folded, its six figures stay on one line */
-.nd-fun {
-  position: relative;
+/* the painting on one line, so the people start higher */
+.nd .ms-head {
+  display: flex;
+  min-height: 0;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
 }
+.nd .ms-page {
+  gap: 10px;
+}
+
+/* the funnel; folded, its six figures stay on one line */
 :where(.nd-fun) .ms-six {
-  --rib: 92px;
+  --rib: 56px;
+}
+.nd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
 }
 .nd-leg {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 14px;
-  margin-bottom: 4px;
   font-size: 12px;
   color: var(--sub);
 }
@@ -196,6 +210,22 @@
   gap: 8px;
   min-width: 0;
 }
+/* the score, and beside it what is answered over what a must-have still asks */
+.nd-says {
+  display: grid;
+  min-width: 0;
+}
+.nd-gate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-gate.bad {
+  color: var(--bad);
+}
+.nd-gate.warn {
+  color: var(--warn);
+}
 :where(.nd-status) small {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -315,10 +345,12 @@
   position: relative;
   min-width: 0;
 }
+/* in the gap over the document, so it lies over nothing */
 .nd-saved {
   position: absolute;
-  top: -48px;
+  top: -16px;
   right: 0;
+  line-height: 16px;
 }
 .nd-two-col:has(.nd-doc.viewer) {
   grid-template-columns: minmax(0, 1fr);
@@ -482,13 +514,6 @@
 }
 :where(.nd-fun.fold) .ms-six {
   flex: 1;
-  order: -1;
-}
-:where(.nd-fun.fold) .nd-leg {
-  margin: 0;
-}
-:where(.nd-fun.fold) .nd-leg > :is(span, small) {
-  display: none;
 }
 .nd-fun.fold .ms-step {
   display: flex;
@@ -496,14 +521,20 @@
   gap: 8px;
   padding-block: 4px;
 }
-.nd-out td > * {
-  opacity: 0.55;
-}
 :where(.nd-fun .ms-step) .l {
   grid-column: 1 / -1;
 }
 :where(.nd-fun.fold) .ms-step b {
   font-size: 15px;
+}
+/* out of the list: every word still reads, the reason first; the score, which does not count, is in grey */
+.nd-out td,
+.nd-out .ms-open,
+.nd-out .ring b {
+  color: var(--sub);
+}
+.nd-out .ring {
+  --blue: var(--faint);
 }
 .nd-val:hover span {
   text-decoration: underline;

@@ -406,7 +406,7 @@ test("J21: Work one need on its page, design 6A", async ({ page, app, ids, plant
     await hit(page.locator(sel("tabBrief")), m, "click"); // the Brief tab: the funnel in the form the person keeps
     await expect(page.locator(sel("funnelStep")), m + " (the six steps)").toHaveCount(6);
     await expect(flow, m + " (the funnel is open before)").not.toHaveClass(/\bfold\b/);
-    await expect.poll(height, { message: m + " (the funnel is open before: more than one line)" }).toBeGreaterThan(120);
+    await expect.poll(height, { message: m + " (the funnel is open before: more than one line)" }).toBeGreaterThan(100);
     await page.keyboard.press("f"); // key F; the chevron is [data-s-fold]
     await expect(flow, m + " (the funnel is one line)").toHaveClass(/\bfold\b/);
     await expect.poll(height, { message: m + " (the funnel is one line: 44 px)" }).toBe(44);

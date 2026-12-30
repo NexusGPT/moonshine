@@ -93,43 +93,58 @@ function Actions({ n }: { n: Need }) {
   );
 }
 
+type Figures = ReturnType<typeof P.figures>;
+/** where the people of the funnel come from: a colour of the ribbon each */
+const layersOf = ({ saved, c, cl, cb }: Figures) =>
+  saved
+    ? [{ name: "All sources", v: c, col: "var(--c0)" }]
+    : [
+        { name: APPSERVICE.searchHead, v: cl, col: "var(--c0)" },
+        { name: "CRM", v: cb, col: "var(--c1)" }
+      ];
+
+/** what the colours of the ribbon say, and the button that folds it: at the end of the tabs, so they take no line of their own */
+function Key({ figures }: { figures: Figures }) {
+  const folded = P.isFolded();
+  return (
+    <div className="nd-leg">
+      {folded
+        ? null
+        : layersOf(figures).map(l => (
+            <span key={l.name}>
+              <i style={{ background: l.col }} />
+              {l.name} <b className="num">{many(l.v[0])}</b>
+            </span>
+          ))}
+      {figures.saved && !folded ? <small>sample</small> : null}
+      <Button
+        size="sm"
+        variant="ghost"
+        isIconOnly
+        label={folded ? "Open the funnel" : "Fold the funnel"}
+        icon={<Icon name={folded ? "chevron-down" : "chevron-up"} />}
+        aria-pressed={folded}
+        data-tip={folded ? "Open the funnel  F" : "Fold the funnel  F"}
+        data-s-fold=""
+        onClick={() => P.fold()}
+      />
+    </div>
+  );
+}
+
 /** the six steps over their ribbon; a step shows its people and those further, and a click filters the table by it */
-function Funnel({ n }: { n: Need }) {
-  const { saved, c, cl, cb, found, by } = P.figures(n),
+function Funnel({ figures }: { figures: Figures }) {
+  const { c, found, by } = figures,
     { step } = P.Q,
-    folded = P.isFolded(),
-    layers = saved
-      ? [{ name: "All sources", v: c, col: "var(--c0)" }]
-      : [
-          { name: APPSERVICE.searchHead, v: cl, col: "var(--c0)" },
-          { name: "CRM", v: cb, col: "var(--c1)" }
-        ];
+    folded = P.isFolded();
   const share = (i: number) =>
     i && c[i - 1] && c[i] ? `${Math.round((100 * c[i]) / c[i - 1])}% of ${P.STEPS[i - 1].toLowerCase()}` : "\u00a0";
   return (
     <section className={`nd-fun ${folded ? "fold" : ""}`} aria-label="Funnel" data-s-funnel="">
-      <div className="nd-leg">
-        {layers.map(l => (
-          <span key={l.name}>
-            <i style={{ background: l.col }} />
-            {l.name} <b className="num">{many(l.v[0])}</b>
-          </span>
-        ))}
-        {saved ? <small>sample</small> : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          isIconOnly
-          label={folded ? "Open the funnel" : "Fold the funnel"}
-          icon={<Icon name={folded ? "chevron-down" : "chevron-up"} />}
-          aria-pressed={folded}
-          data-tip={folded ? "Open the funnel  F" : "Fold the funnel  F"}
-          data-s-fold=""
-          onClick={() => P.fold()}
-        />
-      </div>
       <div className="ms-six">
-        {folded ? null : <Ribbon layers={layers.map(({ v, col }) => ({ v, col }))} look={{ h: 92, pad: 0.1 }} />}
+        {folded ? null : (
+          <Ribbon layers={layersOf(figures).map(({ v, col }) => ({ v, col }))} look={{ h: 56, pad: 0.1 }} />
+        )}
         {P.STEPS.map((l, i) => (
           <Press
             label={[l, c[i], share(i)].filter(x => x !== "").join(" ")}
@@ -176,6 +191,7 @@ const NeedPage: ScreenView = ({ K, state }) => {
       searches: P.searchesOf(n).length,
       notes: noteCount(n)
     },
+    figures = P.figures(n),
     beside = tab === "people" && person != null ? K.P[person] : null,
     part: PartOf = { K, n, bump };
   return (
@@ -195,27 +211,23 @@ const NeedPage: ScreenView = ({ K, state }) => {
       </Head>
       <KeepDocument {...part} />
       <div className="ms-page">
-        <Funnel n={n} />
+        <Funnel figures={figures} />
         <div>
-          <TabList
-            role="tablist"
-            edge="outsetStart"
-            value={tab}
-            onChange={P.pickTab}
-            hasDivider
-            aria-label="Parts of the need"
-          >
-            {P.TABS.map(t => (
-              <Tab
-                key={t.id}
-                value={t.id}
-                label={t.id === "brief" ? t.l : `${t.l} ${many(count[t.id])}`}
-                icon={<Icon name={t.ic} />}
-                panelId="nd-part"
-                data-s-tab={t.id}
-              />
-            ))}
-          </TabList>
+          <div className="nd-tabs">
+            <TabList role="tablist" edge="outsetStart" value={tab} onChange={P.pickTab} aria-label="Parts of the need">
+              {P.TABS.map(t => (
+                <Tab
+                  key={t.id}
+                  value={t.id}
+                  label={t.id === "brief" ? t.l : `${t.l} ${many(count[t.id])}`}
+                  icon={<Icon name={t.ic} />}
+                  panelId="nd-part"
+                  data-s-tab={t.id}
+                />
+              ))}
+            </TabList>
+            <Key figures={figures} />
+          </div>
           <div className="nd-part" id="nd-part" role="tabpanel" data-tp={tab} key={tab}>
             {tab === "brief" ? (
               <Brief {...part} />
