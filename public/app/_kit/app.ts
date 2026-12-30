@@ -182,9 +182,8 @@ export function start() {
     window.addEventListener("popstate", () => {
       if (uncover()) return;
       const q = new URLSearchParams(location.search),
-        v = q.get("view"),
+        v = known(q.get("view")),
         state = q.get("state");
-      if (!v || !SC[v]) return;
       ["view", "nostore", "nopdl", "store", "state"].forEach(k => q.delete(k));
       open(v, q, state);
     });
