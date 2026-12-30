@@ -3,12 +3,14 @@
 import type { App, CalibReview, Criterion, Need, Needs, Person, ScoreModel } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { createCalibration, type Calibration } from "../calib/calib.ts";
-import { byScore, profileOf } from "../calib/person.ts";
+import { byScore, profileOf, readingsOf } from "../calib/person.ts";
 import type { Profile } from "../calib/types.ts";
 import { O01X } from "../data.ts";
 import { dayFull } from "../need-dates.ts";
+import { fitIn } from "../need-people.ts";
 import { O01NEEDCRIT, O01NEEDPPL } from "../screen-need.ts";
 import { sourceOf } from "../newneed/weights.ts";
+import { searchScores } from "../search-score.ts";
 import { shared } from "../shared.ts";
 import { drop, setKind, setWeight } from "./weights.ts";
 import { W, openOne, openWords, type Host } from "./window.ts";
@@ -104,6 +106,7 @@ const host: Host = {
         def: c.desc,
         type: "Your criterion",
         ic: c.must ? "shield-check" : "pen-line",
+        ...(c.importance ? { importance: c.importance } : {}),
         isNew: true
       };
     if (c.must) one.must = true;
@@ -121,6 +124,7 @@ const host: Host = {
     if (!c) return void host.add(d);
     c.name = d.name;
     c.def = d.desc;
+    if (d.importance) c.importance = d.importance;
     if (!c.isNew) c.edited = true;
     setKind(m, c, d.must, d.w);
     if (!c.must && d.w !== m.S.w[c.id]) setWeight(m, c, d.w);
@@ -131,7 +135,7 @@ const host: Host = {
     const m = O01X.model,
       c = m.crit.find(x => x.id === id);
     if (!c) return;
-    if (!c.must && m.scored.length < 2) {
+    if (!c.must && m.scored.length < 2 && !searchScores()) {
       C.note = "A need keeps at least one scored criterion.";
       return;
     }
@@ -142,7 +146,10 @@ const host: Host = {
 };
 export { host };
 export const editOne = (m: ScoreModel, c: Criterion) =>
-  openOne(host, { id: c.id, name: c.name, desc: c.def || "", must: !!c.must, w: c.must ? 15 : m.S.w[c.id] || 0 });
+  openOne(host, {
+    ...{ id: c.id, name: c.name, desc: c.def || "", must: !!c.must, importance: c.importance },
+    w: c.must ? 15 : m.S.w[c.id] || 0
+  });
 export function openLine(id: string) {
   C.open = C.open === id ? "" : id;
   again();
@@ -185,22 +192,12 @@ export function weightsFrom(X: Needs) {
     : `${was.title}. ${was.said.replace(/ with \d+ choices$/, "")}`;
 }
 
-function read(K: App, m: ScoreModel, p: Person): Profile {
-  const one: Profile = {
-    ...profileOf(K, p),
-    reviewId: p.bo?.id || p.id || undefined,
-    musts: {},
-    proof: {},
-    unread: m.score(p) == null
-  };
-  for (const c of m.crit) {
-    const r = m.read(p, c);
-    one.proof = { ...one.proof, [c.id]: r.pending || r.status === "not_stated" ? [] : [r.ev] };
-    if (c.must) one.musts = { ...one.musts, [c.id]: r.status !== "not_met" };
-    else one.scores[c.id] = r.v;
-  }
-  return one;
-}
+const read = (K: App, m: ScoreModel, p: Person): Profile => ({
+  ...profileOf(K, p),
+  reviewId: p.bo?.id || p.id || undefined,
+  unread: m.score(p) == null,
+  ...(searchScores() ? { found: fitIn(O01X.open, p) } : readingsOf(m, p))
+});
 const keyOf = (X: Needs) => X.model.crit.map(c => [c.id, c.name, !!c.must].join()).join("|");
 export function calibrate(K: App, X: Needs) {
   const m = X.model,

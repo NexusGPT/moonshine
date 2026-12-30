@@ -7,6 +7,8 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { Logo } from "../need-parts.tsx";
+import { scoreOfFit, searchScores } from "../search-score.ts";
+import { saidOf } from "../verdicts.ts";
 import { score } from "./engine.ts";
 import type { Config, Profile, Weights } from "./types.ts";
 
@@ -43,8 +45,16 @@ function Long({ text, lines }: { text: string; lines: number }) {
 }
 
 /** what the AI read: closed it says the match, open each criterion with the words it rests on */
-function Assessment({ p, cfg, weights, single }: Shown) {
+function Assessment({ p, cfg, weights, blind, single }: Shown) {
   const [open, setOpen] = useState(false);
+  if (searchScores()) {
+    const score = scoreOfFit(p.found);
+    return score == null ? null : (
+      <p className="cal-asm" data-found={score}>
+        <b className="num">{score}</b> {blind && named(p, p.found?.reason) ? "" : p.found?.reason}
+      </p>
+    );
+  }
   if (p.unread)
     return (
       <p className="cal-asm" data-unread="">
@@ -53,6 +63,8 @@ function Assessment({ p, cfg, weights, single }: Shown) {
     );
   const match = Math.round(score(p, weights)),
     met = (id: string) => p.musts?.[id] !== false,
+    said = (id: string) => (p.status?.[id] ? saidOf({ status: p.status[id] }) : met(id) ? "Yes" : "No"),
+    sign = (id: string) => (!met(id) ? "x" : (p.status?.[id] ?? "met") === "not_stated" ? "circle-help" : "check"),
     unread = (id: string) => p.scores[id] == null || cfg.people.every(q => !((q.scores[id] ?? 0) > 0)),
     proof = (id: string, none: boolean) => {
       const said = p.proof?.[id] ?? [];
@@ -81,8 +93,8 @@ function Assessment({ p, cfg, weights, single }: Shown) {
         </b>
         <ProgressBar label="Match" isLabelHidden value={match} />
         {cfg.musts.map(m => (
-          <span key={m.id} className={met(m.id) ? "" : "w"} data-tip={`${m.name}: ${met(m.id) ? "yes" : "no"}`}>
-            <Icon name={met(m.id) ? "check" : "x"} />
+          <span key={m.id} className={met(m.id) ? "" : "w"} data-tip={`${m.name}: ${said(m.id)}`}>
+            <Icon name={sign(m.id)} />
           </span>
         ))}
         <Icon name={open ? "chevron-up" : "chevron-down"} />
@@ -93,7 +105,7 @@ function Assessment({ p, cfg, weights, single }: Shown) {
             {cfg.musts.map(m => (
               <li key={m.id} data-must={m.id}>
                 <span>{m.name}</span>
-                <b>{met(m.id) ? "Yes" : "No"}</b>
+                <b>{said(m.id)}</b>
                 {proof(m.id, !met(m.id))}
               </li>
             ))}
@@ -105,15 +117,15 @@ function Assessment({ p, cfg, weights, single }: Shown) {
                     not read yet
                   </span>
                 ) : (
-                  <b className="num">{p.scores[c.id] * 10}%</b>
+                  <b>{p.status?.[c.id] ? said(c.id) : `${p.scores[c.id] * 10}%`}</b>
                 )}
                 <small className="num">counts for {weights[c.id] ?? 0}%</small>
-                {unread(c.id) ? null : proof(c.id, !p.scores[c.id])}
+                {unread(c.id) ? null : proof(c.id, p.status?.[c.id] === "not_stated" || !p.scores[c.id])}
               </li>
             ))}
           </ul>
           <small>
-            The match is each criterion's percent times what it counts for.{" "}
+            The match is what each criterion counts for, times how it reads.{" "}
             {single ? "Only approved changes affect your weights." : "It changes with every answer."}
           </small>
         </div>
@@ -122,12 +134,12 @@ function Assessment({ p, cfg, weights, single }: Shown) {
   );
 }
 
-/** an About that names the person would show the name */
-const named = (p: Profile) =>
+/** words that name the person would show the name */
+const named = (p: Profile, said = "") =>
   (p.name ?? "")
     .toLowerCase()
     .split(/[^a-z\u00c0-\u024f]+/)
-    .some(w => w.length > 2 && (p.about ?? "").toLowerCase().includes(w));
+    .some(w => w.length > 2 && said.toLowerCase().includes(w));
 
 export function Candidate(props: Shown) {
   const { K, p, blind, label } = props,
@@ -159,7 +171,7 @@ export function Candidate(props: Shown) {
         {where ? <small>{where}</small> : null}
         <Assessment {...props} />
       </header>
-      {section("about", "About", p.about && !(blind && named(p)) ? <Long text={p.about} lines={4} /> : null) ??
+      {section("about", "About", p.about && !(blind && named(p, p.about)) ? <Long text={p.about} lines={4} /> : null) ??
         (p.about ? null : (
           <p className="z" data-section="about">
             No About in this profile

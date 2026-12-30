@@ -3,8 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCalibration } from "./calib.ts";
-import { CalibError, createSession } from "./engine.ts";
+import { CalibError, createSession, score } from "./engine.ts";
 import { createPair } from "./pair.ts";
+import { readingsOf } from "./person.ts";
 import { createReview, propose } from "./review.ts";
 import type { Review, Weights } from "./types.ts";
 
@@ -140,4 +141,28 @@ test("undo gives back the verdict, the reasons and the note", () => {
   one.undo();
   assert.deepEqual(writes.at(-1)?.records, []);
   assert.deepEqual([one.now.verdict, [...one.now.reasons], one.now.note], ["yes", ["French"], "Calm"]);
+});
+
+test("a person reads the same figure in the calibration as on the need: what the profile does not say counts as it does there", () => {
+  const read = { French: "met", Dutch: "not_stated", Site: "not_met" } as const,
+    crit = [
+      { id: "French", name: "French" },
+      { id: "Dutch", name: "Dutch" },
+      { id: "Site", name: "Site work", must: true }
+    ],
+    neutral = 3,
+    p = Object.assign(Object.create(null), { id: "p1" }),
+    m = Object.assign(Object.create(null), {
+      crit,
+      read: (_: object, c: { id: keyof typeof read }) => ({
+        status: read[c.id],
+        ev: "a line",
+        v: read[c.id] === "met" ? 10 : 0
+      }),
+      counts: (_: object, c: { id: keyof typeof read }) => (read[c.id] === "met" ? 10 : neutral)
+    }),
+    one = readingsOf(m, p);
+  assert.equal(score(one, { French: 60, Dutch: 40 }), 72, "60 of French, and 3 of 10 for 40 of Dutch");
+  assert.deepEqual(one.status, read);
+  assert.deepEqual([one.musts, one.proof.Dutch], [{ Site: false }, []]);
 });

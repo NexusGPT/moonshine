@@ -1,4 +1,7 @@
 /* What the calibration is made of: the criteria and people it is given, the answers, and what it says back. */
+import type { NeedAdded } from "../../../../src/screen-types.ts";
+import type { Status } from "../verdicts.ts";
+
 /** a number for each criterion id */
 export type Weights = { [id: string]: number };
 export type Criterion = { id: string; name: string; w0: number };
@@ -19,6 +22,10 @@ export type Profile = Reading & {
   langs?: string[];
   skills?: string[];
   proof?: { [id: string]: string[] };
+  /** how each criterion reads, as every screen says it */
+  status?: { [id: string]: Status };
+  /** what the people search said of them, when its score is the one there is */
+  found?: NeedAdded["fit"];
   /** the AI has not read this person */
   unread?: boolean;
 };
