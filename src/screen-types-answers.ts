@@ -340,6 +340,10 @@ export interface ReadNeedCriterion {
   quote?: string;
   what?: string;
   origin?: string;
+  /** the mark the reader gives it: "must", "important" or "nice" */
+  importance?: string;
+  /** "call": nobody writes it on a profile, so it is asked on the call; else it is read on the profile */
+  where?: string;
 }
 
 /** The answer of POST /api/v3/ai/read-need, as the flow reads it. */

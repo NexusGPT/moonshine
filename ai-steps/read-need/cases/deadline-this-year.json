@@ -10,6 +10,7 @@
     "criteria": [
       {
         "text": "Cloud architecture",
+        "where": "profile",
         "what": "Cloud architecture, or the design of cloud platforms, is named in a job.",
         "priority": "main-work",
         "factor": "experience",
@@ -18,7 +19,8 @@
       },
       {
         "text": "Work permit for Belgium",
-        "what": "A valid right to work in Belgium shown on the CV or stated by the person.",
+        "where": "call",
+        "what": "Has the right to work in Belgium.",
         "priority": "must-have",
         "factor": "location",
         "origin": "stated",
