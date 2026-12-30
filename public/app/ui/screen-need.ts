@@ -19,8 +19,6 @@ export type NeedPage = {
   tabAuto: boolean;
   /** the need the tab was picked for */
   tabNeed: string;
-  /** the address read last */
-  arg: URLSearchParams | null;
   /** the step of the funnel that is picked: its people and those further */
   step: number | null;
   /** the criteria and the schedule are open over the table */
@@ -91,7 +89,7 @@ import { O01SRGO, O01SRTAKE } from "./screen-searches.ts";
 import { O01NSX } from "./screen-need-search.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { O01FIG } from "./screen-dash.ts";
-import { APP, keepInAddress } from "../_kit/app.ts";
+import { APP, keepInAddress, leaveFor, namedIn } from "../_kit/app.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
@@ -609,7 +607,6 @@ function build() {
     tab: "",
     tabAuto: false,
     tabNeed: "",
-    arg: null,
     step: null,
     open: false,
     person: null,
@@ -2223,6 +2220,7 @@ function build() {
     if (found) [c[0], cl[0]] = [found, found - cb[0]];
     return { saved, c, cl, cb, found, by: ran.length, newest };
   }
+  const linked = namedIn("need");
   const setUrlTab = (t: string) => keepInAddress("tab", t);
   /** opens a part of the page; each one keeps its own scroll */
   function pickTab(t: string) {
@@ -2252,14 +2250,10 @@ function build() {
   /** what the page starts from at each drawing: the part of the page, and the state the address asks for */
   function enter(K: App, st: string) {
     const X = data(K);
-    /* the need an address names is opened once: by a link, Back or a reload */
-    if (Q.arg !== K.S.arg) {
-      Q.arg = K.S.arg;
-      const asked = K.arg("need"),
-        i = asked ? findNeed(X.needs, asked) : -1;
-      if (i > -1) openNeed(K, i);
-      else if (asked) setTimeout(() => (K.go("o01-needs"), K.toast("That need is gone, or it is not yours to see")));
-    }
+    const asked = linked(K),
+      i = asked ? findNeed(X.needs, asked) : -1;
+    if (i > -1) openNeed(K, i);
+    else if (asked) leaveFor(K, "o01-needs", "That need is gone, or it is not yours to see");
     const n = X.open,
       /* the people of a run of the timer join their need before the first visit to Searches */
       _joined = O01SRTAKE?.(K);

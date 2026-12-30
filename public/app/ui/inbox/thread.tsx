@@ -7,7 +7,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Selector } from "@astryxdesign/core/Selector";
-import { useBack } from "../../_kit/cover.ts";
+import { useBack } from "../../_kit/react/back.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Side } from "../../_kit/react/side.tsx";
 import { refusedNow } from "../do-not-write.ts";

@@ -36,6 +36,24 @@ export function keepInAddress(name: string, value: string | null) {
   history.replaceState(history.state, "", u);
 }
 
+/** Reads what the address names, once each time the page was opened (a link, Back, a reload): what the person opened since stays. */
+export function namedIn(name: string) {
+  let read: URLSearchParams | undefined;
+  return (K: Pick<App, "S">) => {
+    if (read === K.S.arg) return null;
+    read = K.S.arg;
+    return read.get(name);
+  };
+}
+
+/** Leaves a page that is being drawn and has nothing to show, and says why. */
+export function leaveFor(K: App, view: string, why: string) {
+  setTimeout(() => {
+    K.go(view);
+    K.toast(why);
+  });
+}
+
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
   (function () {

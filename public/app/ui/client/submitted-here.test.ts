@@ -23,9 +23,7 @@ const { APP: K } = await import("../../_kit/app.ts"),
   visit = JSON.parse(JSON.stringify({ rec: { proposals: { rows: [] } } }));
 
 test("somebody submitted shows once, and leaves when the CRM holds the proposal of the same need", () => {
-  ["Ada Quill", "Tamsin Okoro"].forEach((name, i) =>
-    K.P.push(pdlPerson({ id: `inv-${i}`, name, title: "Planner", experience: [] }, i))
-  );
+  K.P.push(...["Ada Quill", "Tamsin Okoro"].map((name, i) => pdlPerson({ id: `inv-${i}`, name, experience: [] }, i)));
   const [ada, tamsin] = K.P;
   X.needs[0].added = [
     { id: ada.id, s: 5 },

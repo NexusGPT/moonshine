@@ -4,7 +4,7 @@ import "./side.css";
 import type { PointerEvent, ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { useBack } from "../cover.ts";
+import { useBack } from "./back.ts";
 import { Icon } from "./kit.tsx";
 
 /** the screen with its panel; `side` is null while nothing is open */

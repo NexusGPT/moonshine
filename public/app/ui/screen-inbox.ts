@@ -11,7 +11,7 @@ import { canEmail, stopOf } from "./contact-marks.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { channels } from "./inbox/channels.ts";
-import { byMail, dayOf, meansOf, sayings } from "./inbox/said.ts";
+import { byMail, dayOf, LANGS, meansOf, sayings } from "./inbox/said.ts";
 import { serverThreads } from "./inbox/received.ts";
 import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { isOpenNeed, joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
@@ -28,7 +28,7 @@ import { O01TEAM } from "./screen-team.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { O01SEQ } from "./screen-sequences.ts";
 import { O01PEOPLE } from "./screen-people.ts";
-import { APP, keepInAddress } from "../_kit/app.ts";
+import { APP, keepInAddress, namedIn } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
 import { one } from "./dom.ts";
 import { fold } from "./fold.ts";
@@ -53,11 +53,6 @@ export function start() {
 }
 
 const VIEW = "o01-inbox";
-const LANGS = [
-  ["en", "English"],
-  ["fr", "French"],
-  ["nl", "Dutch"]
-];
 const say = (e: unknown) => (e instanceof Error && e.message) || String(e);
 
 function model() {
@@ -216,8 +211,8 @@ function model() {
   let restored = false,
     /* the conversation open before a reload, until it is on the page: one of the app's database comes a moment later */
     want = "",
-    arg: URLSearchParams | null = null,
     asked = false;
+  const addressed = namedIn("c");
   const tOf = (id: string | null) => (TH || []).find(t => t.id === id);
   const go = (K: App, id: string) => {
     if (Q.sel !== id) Object.assign(Q, { sel: id, draft: false, ai: null });
@@ -262,14 +257,10 @@ function model() {
       /* the sample opens on the conversation that waits on the reader the longest; signed in, the list opens alone until one is picked */
       if (!X.real && !Q.sel) Q.sel = listed(K).find(t => turnOf(t) === "me" && !(t.kind && !needOf(t)))?.id || "";
     }
-    /* the conversation an address names is opened once: by a link, Back or a reload */
-    if (arg !== K.S.arg) {
-      arg = K.S.arg;
-      const named = K.arg("c");
-      if (named && named !== Q.sel) {
-        Object.assign(Q, CLOSED, { sel: "" });
-        want = named;
-      }
+    const named = addressed(K);
+    if (named && named !== Q.sel) {
+      Object.assign(Q, CLOSED, { sel: "" });
+      want = named;
     }
     /* the side bar's "Replies waiting" of a need opens the Inbox on that need: its place, read once */
     if (shared.O01INBOXNEED != null) {

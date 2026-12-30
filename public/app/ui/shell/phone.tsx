@@ -8,7 +8,7 @@ import { Button } from "@astryxdesign/core/Button";
 import type { App } from "../../../../src/screen-types.ts";
 import { APPBRAND } from "../words.ts";
 import { address } from "../../_kit/app.ts";
-import { useBack } from "../../_kit/cover.ts";
+import { useBack } from "../../_kit/react/back.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Account } from "./account.tsx";
 import { FRAME, show } from "./frame.ts";

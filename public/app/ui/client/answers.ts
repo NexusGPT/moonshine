@@ -52,7 +52,7 @@ export function totals(v: Visit) {
 export const submittedHere = (v: Visit, rows = v.rec.proposals.rows) =>
   v.needs.flatMap(n =>
     O01NEEDPPL.of(n)
-      .people.filter(p => O01NEEDPAGE.STEPS[O01NEEDPPL.step(n, p)] === "Submitted" && !O01NEEDPPL.out(n, p))
+      .people.filter(p => O01NEEDPPL.step(n, p) === O01NEEDPAGE.STEPS.length - 1 && !O01NEEDPPL.out(n, p))
       .filter(p => !rows.some(r => !!r.person.id && r.person.id === recordKey(p) && same(n, r.need)))
       .map(p => ({ p, n }))
   );

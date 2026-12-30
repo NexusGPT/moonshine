@@ -1,7 +1,6 @@
 /* What lies over the page (a panel on a phone, an open conversation) is a step of the browser's history, so Back closes it instead of
-   leaving the page. However many lie over each other there is one step: closing one of them by Back puts it there again for the rest. */
-import { useLayoutEffect, useRef } from "react";
-
+   leaving the page; react/back.ts is how a screen says so. However many lie over each other there is one step: closing one of them by
+   Back puts it there again for the rest. */
 const open: (() => void)[] = [];
 /** the address when the page itself went back a step: it stays as it is */
 let back: string | null = null;
@@ -37,11 +36,4 @@ export function uncover() {
   open.pop()?.();
   step();
   return false;
-}
-
-/** Back calls `close` while `on` */
-export function useBack(close: () => void, on = true) {
-  const now = useRef(close);
-  now.current = close;
-  useLayoutEffect(() => (on ? cover(() => now.current()) : undefined), [on]);
 }

@@ -13,6 +13,10 @@ export const joinable = <S extends Pick<Seq, "id" | "state">>(
     .filter(s => RANK.includes(s.state) && !closed(s) && !personIds.every(id => enrolled[s.id]?.includes(String(id))))
     .sort((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 
+/** Add people only adds: the people ticked join those already in the sequence, and nobody is taken out by being left unticked (a
+ *  teammate's add never removes anyone; in a campaign a person taken out never joins again). */
+export const added = (now: string[] | undefined, ids: string[]) => [...new Set([...(now || []), ...ids])];
+
 export const draftSaid = (s: Pick<Seq, "ready">) =>
   `Draft made from ${s.ready === "blank" ? "a blank start" : s.ready}. Check each step, then add people`;
 
