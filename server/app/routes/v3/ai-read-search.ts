@@ -17,7 +17,7 @@
                         form. `reason` is in plain words (_ai-map.ts stepReason), with the sentence cut out of it.
             400 a wrong request; 401 no caller.
 
-   Step input { sentence (as typed), today (the server's date, YYYY-MM-DD), fields (the 22 fields, built ONCE at load from
+   Step input { sentence (trimmed), today (the server's date, YYYY-MM-DD), fields (the 22 fields, built ONCE at load from
    public/app/ui/lists.ts) }. The step read-search runs through the step runner (_ai-map.ts askStep: server/ai/step.ts
    runStep and the runner the settings name). No log line and no error text holds the sentence (a recruiter can type a
    person's name): one line per call, with counts and reasons only. */
@@ -117,7 +117,7 @@ export const routes = [
       const { sentence } = await bodyOf(ctx, readSearchBodySchema);
       if (!FIELDS) return off(FIELDS_FAULT);
 
-      const input = { sentence, today: new Date().toISOString().slice(0, 10), fields: FIELDS };
+      const input = { sentence: sentence.trim(), today: new Date().toISOString().slice(0, 10), fields: FIELDS };
       const byEmployer = await employerKinds(ctx);
       const t0 = Date.now();
       const run = await runReadSearch(input, TIMEOUT_MS);

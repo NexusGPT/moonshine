@@ -133,14 +133,14 @@ const applicationBodySchema = z.looseObject({
     .array(
       z.looseObject(
         {
-          id: filledText(NEED),
+          id: filledText(NEED).max(64, { error: NEED }),
           title: filledText(NEED),
           criteria: z
             .array(
               z
                 .looseObject(
                   {
-                    id: filledText(CRITERION),
+                    id: filledText(CRITERION).max(64, { error: CRITERION }),
                     kind: z.enum(["must", "nice"], { error: CRITERION }),
                     question: filledText(QUESTION).max(IL.questionChars, { error: QUESTION }),
                     levels: z
@@ -188,11 +188,11 @@ export type InboxBody = z.infer<typeof inboxBodySchema>;
 export function readReplyInput(b: z.infer<typeof replyBodySchema>, day: string) {
   return {
     reply: b.reply,
-    thread: (b.thread ?? []).map(m => ({ from: m.from, text: m.text, at: typeof m.at === "string" ? m.at : null })),
+    thread: (b.thread ?? []).map(m => ({ from: m.from, text: m.text, at: typeof m.at === "string" ? m.at : "" })),
     needs: (b.needs ?? []).map(n => ({
       id: str(n.id),
       title: str(n.title),
-      client: str(n.client) || null,
+      client: str(n.client),
       place: str(n.place) || null
     })),
     channel: str(b.channel) || "email",
@@ -225,10 +225,10 @@ export function fitApplicationInput(b: z.infer<typeof applicationBodySchema>, da
     lines: b.lines
       .map(x => x.trim())
       .filter(Boolean)
-      .map((x, i) => `${i + 1}. ${x}`),
+      .map((x, i) => `${i + 1}. ${x}`.slice(0, IL.lineChars)),
     needs: b.needs.map(n => ({
       id: str(n.id),
-      title: str(n.title),
+      title: str(n.title).slice(0, 200),
       criteria: n.criteria.map(c => ({
         id: str(c.id),
         kind: c.kind,
