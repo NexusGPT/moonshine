@@ -6,7 +6,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { ConnectorError } from "../../connectors/errors.ts";
 import { type CrmConnector, EMAILS_ASKED } from "../../connectors/contracts/crm.ts";
 import { createFixtureCrm, type FixturePerson } from "../../connectors/fixtures/crm/index.mjs";
-import type { Database } from "../db/database.ts";
+import type { Database, Rows } from "../db/database.ts";
 import { scratchDatabase } from "../schedule/tests/_scratch.ts";
 import { checkPeople, decidePair } from "./doubles.ts";
 import { savePersonLinkedin } from "./person-linkedin.ts";
@@ -208,8 +208,12 @@ const bo = (fields: object = {}) =>
     fields: { first: "Bo", last: "Wren", ...fields }
   });
 /** the pairs that wait for a recruiter's answer */
-const waiting = async () =>
-  (await db.query("select value->>'copy' as copy, key from app_state where key like '@server/crm-doubles.p.%'")).rows;
+const waiting = async () => {
+  const { rows }: Rows<{ copy: string; key: string }> = await db.query(
+    "select value->>'copy' as copy, key from app_state where key like '@server/crm-doubles.p.%'"
+  );
+  return rows;
+};
 
 test("a mailbox that two people share: the answer names whom the CRM has, and a recruiter says who is who", async () => {
   const crm = await cleo();
