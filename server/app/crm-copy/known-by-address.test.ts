@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { createFixtureCrm } from "../../connectors/fixtures/crm/index.mjs";
 import { contactRules } from "../routes/v3/similar.ts";
 import { scratchDatabase } from "../schedule/tests/_scratch.ts";
-import { OPTED_OUT, whyNoEmail } from "../usecases/outreach/no-email.ts";
+import { markedDoNotContact, OPTED_OUT, whyNoEmail } from "../usecases/outreach/no-email.ts";
 import { createContractCopy } from "./contract-copy.ts";
 import { checkPeople } from "./doubles.ts";
 
@@ -63,6 +63,54 @@ test("somebody a search finds is the person of the CRM with their address, and w
       ],
       "an opt-out of e-mail leaves the other channels open"
     );
+  } finally {
+    await drop();
+  }
+});
+
+test("a CRM that has somebody twice under one LinkedIn address: a mark on one record holds for both, and a record that says nothing clears none", async () => {
+  const { db, drop } = await scratchDatabase();
+  try {
+    const record = (id: string, linkedin: string, more: object = {}) => ({
+      ...{ id, name: `Invented ${id}`, headline: null, email: `${id}@example.com`, location: null },
+      ...{ skills: [], positions: [], history: [], linkedin },
+      ...more
+    });
+    let people = [
+      record("marked", "https://www.linkedin.com/in/inv-same", { doNotContact: true, noEmail: true }),
+      record("twin", "https://be.linkedin.com/in/Inv-Same/"),
+      record("other", "https://www.linkedin.com/in/inv-other")
+    ];
+    const copyNow = async () => {
+      const { connector } = createFixtureCrm({ people }),
+        copy = createContractCopy({ db, name: "twice", connector, log: () => {} });
+      await copy.start({ kind: "manual" });
+      await copy.idle();
+    };
+    /* asked as a message to somebody of the CRM asks: by their record and its e-mail, with no address known to the page */
+    const held = async () => {
+      const { rows } = await db.query("select id, raw_list ->> 'id' as crm from crm_person order by 2");
+      return Object.fromEntries(
+        await Promise.all(
+          rows.map(async r => {
+            const who = { crmId: String(r.id), handle: null, mails: [`${r.crm}@example.com`] };
+            return [r.crm, [await markedDoNotContact(db, who), await whyNoEmail(db, who)]] as const;
+          })
+        )
+      );
+    };
+    const both = { marked: [true, OPTED_OUT], other: [false, null], twin: [true, OPTED_OUT] };
+    await copyNow();
+    assert.deepEqual(await held(), both);
+    people = people.map(
+      ({
+        doNotContact: _d,
+        noEmail: _n,
+        ...said
+      }: ReturnType<typeof record> & { doNotContact?: boolean; noEmail?: boolean }) => said
+    );
+    await copyNow();
+    assert.deepEqual(await held(), both, "the CRM no longer says it either way");
   } finally {
     await drop();
   }
