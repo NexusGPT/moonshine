@@ -76,10 +76,12 @@ export const missText = (m: SearchMiss) =>
 /* a run that kept nobody says why, with its numbers; the list it held stays. "found nobody" only when the
  vendor answered no line. */
 export const zeroOf = (p: RunProgress | null | undefined, held = 0) => {
-  if (!p?.src || Number(p.taken) > 0) return null;
+  const out = ruledCount(p);
+  if (!p || !(p.src || out) || Number(p.taken) > 0) return null;
   return {
     t: "zero",
     held,
+    out,
     lb: lbOf(p.lb),
     read: Number(p.read) || 0,
     /* an older run counted no lines: at least those it left out */ excl: Number(p.excluded) || 0,
@@ -92,6 +94,9 @@ export const zeroOf = (p: RunProgress | null | undefined, held = 0) => {
     max: Number(p.max) || 0
   };
 };
+/** how many people the team's rules of contact kept out of a run */
+export const ruledCount = (p: Pick<RunProgress, "ruledOut"> | null | undefined) =>
+  (p?.ruledOut ?? []).reduce((n, x) => n + x.n, 0);
 const byRule = (m: SearchMiss) =>
   [
     m.fk ? `${nf(m.fk)} by your keywords` : "",
@@ -108,7 +113,9 @@ const nobody = (m: SearchMiss) =>
     : "The people search found nobody with these criteria.";
 const zeroText = (m: SearchMiss) => {
   let t;
-  if (!m.read && !m.excl && !m.filt && !(m.lb || []).length) t = nobody(m);
+  if (m.out)
+    t = `No new person: ${pl(m.out, "person", "people")} this run found ${m.out === 1 ? "is" : "are"} left out by your team's rules of contact.`;
+  else if (!m.read && !m.excl && !m.filt && !(m.lb || []).length) t = nobody(m);
   else if (m.excl && !m.filt)
     t = `No new person: the ${pl(m.excl, "person", "people")} this run read ${m.excl === 1 ? "is" : "are"} already in this search.`;
   else if (!m.excl && !byRule(m) && (m.lb || []).length)

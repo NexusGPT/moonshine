@@ -409,15 +409,16 @@ test("L9 display only: the store is imported only by the copy's read modules and
   const allowed = sim.slice(sim.indexOf("export const ALLOWED_SQL"), sim.indexOf("export async function contactRules"));
   assert.ok(allowed.includes("matchLinkSql("), "that one use is inside the rule of contact (ALLOWED_SQL)");
   // What the two jobs that send a sequence's steps share (schedule/contact.ts) asks contactRules before each send, so a person on the do-not-contact
-  // list is never written to. They get its yes or no only: never ALLOWED_SQL, never the module whole.
-  const SENDERS = new Set(["schedule/contact.ts"]);
+  // list is never written to. A people search asks it too, through rules/of-search.ts, so that nobody it would refuse is offered. Both get
+  // its yes or no, with the reason: never ALLOWED_SQL, never the module whole.
+  const ASKERS = new Set(["schedule/contact.ts", "rules/of-search.ts"]);
   for (const [f, deps] of importsOf) {
     if (f === SIMILAR || !deps.includes(SIMILAR)) continue;
     const rel = path.relative(APP, f);
     const names = [
       ...fs.readFileSync(f, "utf8").matchAll(/import\s*\{([^}]*)\}\s*from\s*["'][^"']*similar\.ts["']/g)
     ].flatMap(m => m[1].split(",").map(x => x.trim().split(/\s+as\s+/)[0]));
-    const contactOk = SENDERS.has(rel) || !names.includes("contactRules");
+    const contactOk = ASKERS.has(rel) || !names.includes("contactRules");
     assert.ok(
       !names.includes("ALLOWED_SQL") &&
         contactOk &&

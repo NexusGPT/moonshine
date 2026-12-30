@@ -8,6 +8,8 @@ import { objectOf } from "../_body.ts";
 export const RUN_MAX_LIMIT = 10000; /* The screens read the same number: window.O01RUNMAX in public/app/ui/screen-search-read.ts */
 /** The most people of one full-record request; people-run.ts exports it. */
 export const PERSON_IDS_MAX = 50;
+/** The click key a page sends with one press; read as the files load, so it stands here, where nothing is imported in a circle. */
+export const CLICK_RE = /^[A-Za-z0-9_-]{8,80}$/;
 
 const PAGE = "page is a whole number from 1";
 /** The body of a search: the criteria (read by criteriaOf) and the page, 1 when absent. */
@@ -29,6 +31,7 @@ export const runBodySchema = z.preprocess(
   objectOf,
   z.looseObject({
     notShown: z.boolean({ error: "notShown is true or false" }).optional(),
+    needId: z.string({ error: "needId is the id of the need the search is for" }).max(100).nullish(),
     max: z
       .int({ error: MAX })
       .min(1, { error: MAX })

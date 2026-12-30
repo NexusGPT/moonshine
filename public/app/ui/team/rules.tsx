@@ -1,6 +1,6 @@
 /* The team's rules of contact: four sections, each changed in place with what the change will stop, and the panel of a person
    who is ruled out. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -12,6 +12,7 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
+import { Typeahead } from "@astryxdesign/core/Typeahead";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Score } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
@@ -21,6 +22,7 @@ import { Logo } from "../need-parts.tsx";
 import { addressOf } from "../person/address.ts";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { APPBRAND, APPWORDS } from "../words.ts";
+import { companiesFor } from "./companies.ts";
 import { Refusals } from "./refusals.tsx";
 
 const { ui, set, startEdit } = CREW;
@@ -215,26 +217,19 @@ function Wait({ K, ms }: Props) {
 
 function Clients({ K, ms }: Props) {
   const on = ui.edit === "cli",
-    list = CREW.now(K, "cli").clients,
-    hit = CREW.atClient(K, list),
-    [adding, setAdding] = useState(""),
+    { clients: list, agency } = CREW.now(K, "cli"),
+    hit = CREW.atClient(K, [...list, agency]),
     /* the first few, and every client a person of the open needs works at */
     shown = on ? list : list.filter((n, i) => i < 6 || hit.some(x => x.c === n)),
     out = hit.filter(x => !CREW.isBack(K, x.i)).length,
     change = (clients: string[]) => startEdit(K, "cli", { clients });
-  const add = () => {
-    const name = adding.trim();
-    if (!name) return;
-    setAdding("");
-    change([...list.filter(n => n.toLowerCase() !== name.toLowerCase()), name]);
-  };
   return (
     <Rule
       K={K}
       ms={ms}
       id="cli"
-      title="A person at a client is ruled out"
-      said={`${APPBRAND.name} reads the current employer before any search result shows.`}
+      title="Companies you do not recruit from"
+      said="Nobody who works there now joins a need or is written to. For its own need, the client is always one of them."
     >
       <div className="o01cw-tokens">
         {shown.map(n => (
@@ -252,27 +247,39 @@ function Clients({ K, ms }: Props) {
             <Button
               size="sm"
               variant="ghost"
-              label={`${list.length - shown.length} more clients`}
+              label={`${list.length - shown.length} more companies`}
               onClick={() => startEdit(K, "cli")}
             />
           ) : (
             <small>and {list.length - shown.length} more</small>
           )
         ) : null}
-        {!list.length ? <small>No client in the list: nobody is ruled out.</small> : null}
+        {agency && !on ? (
+          <Token
+            label={`${agency} (your agency)`}
+            icon={<ClientLogo K={K} name={agency} size="xs" />}
+            color={hit.some(x => x.c === agency) ? "red" : "gray"}
+          />
+        ) : null}
+        {!list.length && !agency ? <small>No company on the list.</small> : null}
       </div>
       {on ? (
-        <div className="o01cw-new">
-          <TextInput
-            label="Add a client"
-            isLabelHidden
-            placeholder="Add a client from the CRM"
-            value={adding}
-            onChange={setAdding}
-            onEnter={add}
+        <div className="o01cw-companies">
+          <Typeahead
+            label="Add a company"
+            placeholder="Pick one from the CRM, or type its name"
+            searchSource={{ search: words => companiesFor(words, list), bootstrap: () => [] }}
+            value={null}
+            onChange={c => c && change([...list, c.auxiliaryData.name])}
             data-s-cadd=""
           />
-          <Button variant="secondary" label="Add" isDisabled={!adding.trim()} onClick={add} />
+          <TextInput
+            label="Your agency's own company"
+            placeholder="Its name, as a profile gives it"
+            value={agency}
+            onChange={name => startEdit(K, "cli", { agency: name })}
+            data-s-agency=""
+          />
         </div>
       ) : (
         <div>
@@ -436,7 +443,11 @@ export function RuledOut({ K, ms }: Props) {
     >
       <Banner
         status={back ? "success" : "error"}
-        title={back ? `Brought back for ${why?.scope ?? X.open.need}` : "Ruled out: works at a client of the agency"}
+        title={
+          back
+            ? `Brought back for ${why?.scope ?? X.open.need}`
+            : "Ruled out: works at a company you do not recruit from"
+        }
         description={
           back
             ? "Shown again among the people. The rule stays for everyone else."

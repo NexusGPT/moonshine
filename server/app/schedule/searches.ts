@@ -19,6 +19,7 @@
    refuses for good (not-found, invalid) is dropped: the search is "Failed" for that time of its schedule, and the next time
    starts a new chain, never the same cursor again.
    x.searches is read and written as the page stores it, { v, d: [...] }, or as a bare list.
+   Whom the team's rules of contact keep out is bought but not offered: counted by reason on the run (ruledOut), and held.
    Left as they are: a search with no schedule of a person, a paused or archived one, one whose need is closed, paused, filled or
    gone, one of the CRM alone (the CRM copy
    holds its people), one with nothing to search. A search that fails is left as it was and named in the note. */
@@ -40,7 +41,17 @@ import {
   queryOf,
   searchPageOf
 } from "../found/people-connector.ts";
-import { RUN_MAX_DEFAULT, claim, unclaim } from "../routes/v3/people-run.ts";
+import {
+  type Person,
+  type Run,
+  RUN_MAX_DEFAULT,
+  claim,
+  leavingOut,
+  oneMore,
+  unclaim
+} from "../routes/v3/people-run.ts";
+import { afterPage } from "../found/hooks.ts";
+import { rulesOfSearch } from "../rules/of-search.ts";
 import { criteriaOf } from "../routes/v3/people-search.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { type Hours, closingPassed, searchDue } from "./when.ts";
@@ -71,11 +82,20 @@ async function saveRun(
     item,
     input,
     got,
+    people,
+    ruledOut,
     now
-  }: { source: string; item: StoredSearch; input: SearchInput | Criteria; got: SearchPage; now: Date }
+  }: {
+    source: string;
+    item: StoredSearch;
+    input: SearchInput | Criteria;
+    got: SearchPage;
+    people: ReturnType<typeof personOf>[];
+    ruledOut: Run["ruledOut"];
+    now: Date;
+  }
 ) {
   const id = randomUUID(),
-    people = got.people.map(p => personOf(p, source)),
     at = now.toISOString();
   if (people.length) await db.query(PUT, [`${RUN_PREFIX}${id}.p0`, JSON.stringify({ people }), JOB_WRITER]);
   const run = {
@@ -94,6 +114,7 @@ async function saveRun(
     pages: 1,
     docs: people.length ? [{ k: 0, n: people.length }] : [],
     ids: people.map(p => p.id),
+    ...(ruledOut ? { ruledOut } : {}),
     ...(got.search ? { searches: [{ id: got.search, ids: people.map(p => p.id) }] } : {})
   };
   await db.query(PUT, [`${RUN_PREFIX}${id}`, JSON.stringify(run), JOB_WRITER]);
@@ -154,12 +175,13 @@ const boughtFor = (needs: (JobNeed | null)[], { need }: StoredSearch) =>
   );
 
 /** What a scheduled run asks: the criteria "Run now" sends (ask), or the fields of a search saved before they were kept. Null when
-    there is nothing to search. */
-function askOf(item: StoredSearch, door: Door) {
+    there is nothing to search. companies: whom nobody is recruited from, told to a service that searches the criteria themselves. */
+function askOf(item: StoredSearch, door: Door, companies: string[]) {
   type Part = { page?: string; exclude?: string[]; size: number; key: string };
   if (item.ask) {
-    const { c } = criteriaOf({ criteria: item.ask });
-    if (byCriteria(door) ? !hasCriteria(c) : isEmpty(queryOf(c))) return null;
+    const { c: wanted } = criteriaOf({ criteria: item.ask });
+    if (byCriteria(door) ? !hasCriteria(wanted) : isEmpty(queryOf(wanted))) return null;
+    const c = byCriteria(door) ? leavingOut(wanted, companies) : wanted;
     return { input: c, page: (part: Part) => searchPageOf(door, { criteria: c, ...part }) };
   }
   const input = searchInput(item);
@@ -233,7 +255,9 @@ export async function runSearches({
     if (item?.need != null && needs[Number(item.need)]?.seed === "sample" && !peopleSearch.sample) continue;
     const due = dueOf(item, now, periodMinutes, needs, zone);
     if (!due) continue;
-    const asks = askOf(item, door);
+    const needId = (item.need == null ? null : needs[Number(item.need)]?.uid) ?? null,
+      rules = await rulesOfSearch(db, needId, now),
+      asks = askOf(item, door, rules.companies);
     if (!asks) {
       none++;
       continue;
@@ -289,11 +313,23 @@ export async function runSearches({
             .digest("hex")}`
         });
         const found = got.total ?? got.people.length,
-          ids = got.people.map(p => p.id);
+          bought = got.people.map(p => ({ ...personOf(p, door.name), id: p.id })),
+          people: Person[] = [];
+        let ruledOut: Run["ruledOut"];
+        for (const p of bought) {
+          const why = await rules.why(p);
+          if (why) ruledOut = oneMore(ruledOut, why);
+          else people.push(p);
+        }
+        const ids = people.map(p => p.id);
         /* saved together, before the next search is asked: a stop of the server leaves all of it, or none and the same key to ask again with */
-        await db.transaction(async tx => {
-          const run = await saveRun(tx, { source: door.name, item, input, got, now });
-          await keep(tx, typeof got.next === "string" && got.next ? got.next : goOn, ids);
+        const { id } = await db.transaction(async tx => {
+          const run = await saveRun(tx, { source: door.name, item, input, got, people, ruledOut, now });
+          await keep(
+            tx,
+            typeof got.next === "string" && got.next ? got.next : goOn,
+            bought.map(p => p.id)
+          );
           await markRan(tx, ck, due, now, it => {
             const before = new Set(Array.isArray(it.ids) ? it.ids : []);
             return {
@@ -304,7 +340,10 @@ export async function runSearches({
               state: found === 0 ? "No result" : it.f?.rep === "once" ? "Done" : "Scheduled"
             };
           });
+          return run;
         });
+        /* as a run a person starts does: whoever was paid for is known to the next need, and says so in the log when that fails */
+        await afterPage(db, { runId: id, vendor: door.name, userId: null, needId, people: bought });
         ran++;
       } catch (e) {
         failed.push(`search ${i + 1}: ${String(e instanceof Error ? e.message : e).split("\n")[0]}`);

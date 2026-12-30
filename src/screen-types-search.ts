@@ -90,11 +90,15 @@ export interface RunProgress {
   notShown?: boolean;
   /** who the people search never answers, in its own words */
   leavesOut?: string;
+  /** how many people the team's rules of contact kept out, by reason */
+  ruledOut?: { why: string; n: number }[];
 }
 
 /** Why a search shows no people (pdlMiss). */
 export interface SearchMiss {
   t: string;
+  /** how many people the team's rules of contact kept out */
+  out?: number;
   msg?: string;
   /** the vendor that gave the answer */
   v?: string;
@@ -449,6 +453,7 @@ export interface SearchRun {
   asksNotShown?: boolean;
   notShown?: boolean;
   leavesOut?: string;
+  ruledOut?: { why: string; n: number }[];
   prev?: string[];
   by?: string;
   kind?: string;

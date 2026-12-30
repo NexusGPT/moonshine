@@ -151,7 +151,8 @@ export function model(K: App) {
               lb: lbOf(it.run.lb),
               ...saidOf(it.run)
             }
-          : {})
+          : {}),
+        ...(it.run.ruledOut ? { ruledOut: it.run.ruledOut } : {})
       };
     }
     s.readAt = Number.isFinite(Number(it.readAt)) ? Number(it.readAt) : 0;

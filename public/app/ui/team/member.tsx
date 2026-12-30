@@ -221,8 +221,8 @@ export function MemberPage({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[]
                 {lim.inv} invitations, {lim.msg} messages, {lim.inm} paid messages, {lim.mail} emails
               </MetadataListItem>
               <MetadataListItem label="Second contact">after {CREW.waitOf()} days without a reply</MetadataListItem>
-              <MetadataListItem label="People at a client">
-                ruled out, {plural(CREW.clientList(K).length, "client")}
+              <MetadataListItem label="Not recruited from">
+                {plural(CREW.notFrom(K).length, "company", "companies")}
               </MetadataListItem>
               <MetadataListItem label="Already contacted by a colleague">{CREW.WHO[who][0]}</MetadataListItem>
             </MetadataList>

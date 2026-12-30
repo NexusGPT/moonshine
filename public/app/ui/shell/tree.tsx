@@ -11,7 +11,8 @@ import { O01NEED, O01NEEDCLOSE } from "../screen-need.ts";
 import { needNext } from "../searches/schedule.ts";
 import { data } from "../search/state.ts";
 import { shared } from "../shared.ts";
-import { fold, keepScroll, NO_CLIENT, newNeed, openClient, scrolled, unfolded } from "./clients.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
+import { fold, keepScroll, newNeed, openClient, scrolled, unfolded } from "./clients.ts";
 import type { SbClient, SbNeed } from "./clients.ts";
 import { FRAME } from "./frame.ts";
 

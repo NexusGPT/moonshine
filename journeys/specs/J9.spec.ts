@@ -46,7 +46,7 @@ const LOC = {
 /* WORDS: "<screen state>:<name>" -> the words the row names (a regular expression source). The plan row is the source where no code word is cited. */
 const WORDS = {
   "search:sources": "people search", // row J9#1: sources "people search and CRM" (the screen says the connector's own name)
-  "search:earlier": "Earlier searches always included", // public/app/ui/screen.ts (text of the sentence box foot)
+  "search:known": "People you already know join the need first", // public/app/ui/search/box.tsx: this search is for a need
   "search:sampleLine": "^Sample answer", // row J9#1 / rule T8, the screen's words (public/app/ui/ai-badge.ts:11), signed J9.6
   "similar:head": "From up to 5 profiles or a CV", // row J9#3 (the sheet's own words)
   "crit:confirmedOn": "confirmed on" // row J9#6
@@ -189,7 +189,7 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
       M
     ).toBeVisible();
     await expect(sel(page, "search:source").filter({ hasText: /CRM/ }).first(), M).toBeVisible();
-    await expect(page.locator("#view").getByText(new RegExp(WORDS["search:earlier"], "i")).first(), M).toBeVisible();
+    await expect(page.locator("#view").getByText(WORDS["search:known"]), M).toBeVisible();
     await expect(page.getByText(new RegExp(WORDS["search:sampleLine"], "i")), M).toHaveCount(0); // local reader: no "Sample answer" line
   });
 

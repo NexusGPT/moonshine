@@ -1,7 +1,7 @@
 /*
    Use: const X = O01(K);   K = APP.
    REAL: need 0 (the need of data.ts), its four criteria, its ten people.
-   Sources of a search: the people search and the CRM. Earlier searches are always included.
+   Sources of a search: the people search and the CRM. The people an agency already knows join its need first (known.ts).
    SAMPLE: every other need, every team of a client, every search, week figure, task, CRM record and filter value. */
 import { hueOf, markOf } from "../_kit/mark.ts";
 import type {

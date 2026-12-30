@@ -6,6 +6,7 @@
 
 import { createServer } from "node:http";
 import path from "node:path";
+import { z } from "zod";
 import { expect, step, test } from "../lib/journey.ts";
 import type { JourneyFixtures } from "../lib/journey.ts";
 import { plantFor } from "../lib/plant.ts";
@@ -25,6 +26,10 @@ const PAGE: { id: string; results: { id: string; name: string }[] } = recorded("
 const [FOUND, ADDED] = PAGE.results;
 /** how many people a search reads to its end */
 const ALL = PAGE.results.length + recorded("search-more.json").results.length;
+/** what a search tells Prism of whom it holds already */
+const Asked = z.object({ exclude_person_ids: z.array(z.string()) });
+/** in a need for Talmerei: one of them works there, so the search leaves them out */
+const KEPT = ALL - 1;
 /** A found person as the page keeps one. */
 const personOf = (p: { name: string }) => ({
   name: p.name,
@@ -363,24 +368,26 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       if (!(await open.isVisible())) await next.click({ timeout: 1000 });
       await expect(open).toBeVisible({ timeout: 1500 });
     }, msg).toPass({ timeout: 30_000 });
-    await expect(page.locator("[data-s-frun]"), msg).toContainText("is done");
+    await expect(page.locator("[data-s-frun]"), msg).toContainText(
+      "1 person was left out by your team's rules of contact"
+    );
     await open.click();
     const rows = page.locator('#view [data-tp="people"] [data-t-row]');
-    await expect(rows, msg).toHaveCount(ALL);
+    await expect(rows, msg).toHaveCount(KEPT);
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
     await page.goto(at("o01-need&tab=searches"));
     await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
     await page.getByRole("button", { name: "Run search" }).click();
     await page.getByRole("button", { name: /Run the search/ }).click();
-    /* the two planted above stand under ids the page never writes, so only they are found again */
-    const planted = [FOUND.id, ADDED.id];
-    await expect(page.locator("#view"), msg).toContainText(`${planted.length} new`);
-    const { body } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
+    /* the two planted above stand under ids the page never writes: the one whose words match was found before, so only the other is again */
+    await expect(page.locator("#view"), msg).toContainText("1 new");
+    const { body = null } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
+      { exclude_person_ids: sent } = Asked.parse(body),
       heldIds = [...PAGE.results, ...recorded("search-more.json").results].map((r: { id: string }) => r.id);
-    expect(body, msg).toMatchObject({ exclude_person_ids: heldIds.filter(id => !planted.includes(id)) });
+    expect(sent.toSorted(), msg).toEqual(heldIds.filter(id => id !== ADDED.id).toSorted());
     await page.goto(at("o01-need&tab=people"));
-    await expect(rows, msg).toHaveCount(ALL);
-    await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(ALL));
+    await expect(rows, msg).toHaveCount(KEPT);
+    await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(KEPT));
   });
 
   await step("J39#10", async () => {
@@ -433,7 +440,7 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("#view [data-t-row]").filter({ hasText: "Northmere Quays" }), msg).toBeVisible();
     await line.getByRole("button", { name: "Talmerei" }).click();
     await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(TITLE);
-    await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(`${ALL} people`);
+    await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(`${KEPT} people`);
   });
 
   await step("J39#13", async () => {

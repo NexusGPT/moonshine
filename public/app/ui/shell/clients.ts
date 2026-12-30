@@ -2,6 +2,7 @@
    Both come from what the app already holds: X.needs (each with its client), and X.clients for a client with no need yet.
    Kept for the person: the open clients and the scroll place (X.ui in real mode; the visit's session storage in sample mode). */
 import { APP } from "../../_kit/app.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
 import type { App, Need } from "../../../../src/screen-types.ts";
 import { repliesByNeed } from "../replies-waiting.ts";
 import { O01NEED } from "../screen-need.ts";
@@ -13,7 +14,6 @@ export type SbNeed = { n: Need; key: string; rv: number; rp: number; so: boolean
 /** A client of the side bar with its needs. */
 export type SbClient = { name: string; needs: SbNeed[]; w: number };
 
-export const NO_CLIENT = "No client";
 const clientOf = (n: Need) => String(n.client || "").trim() || NO_CLIENT;
 const closing = (day: string) => {
   const d = O01NEED.days(day);
