@@ -6,6 +6,7 @@ import { Face, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Figure, Figures, Title } from "../../_kit/react/page.tsx";
 import { O01COPY } from "../copy.ts";
 import { Ribbon } from "../need-parts.tsx";
+import { addressOf } from "../person/address.ts";
 import type { Choice } from "../reason.ts";
 import { Marks, Pill } from "../table/cells.tsx";
 import { APPBRAND } from "../words.ts";
@@ -18,13 +19,14 @@ import {
   outcomeSaid,
   reasonOf,
   refusals,
+  submittedHere,
   totals,
   whyYes,
   type Tally
 } from "./answers.ts";
 import { short } from "./days.ts";
 import { STEPS } from "./needs.ts";
-import { Q, again, openPerson, useKept } from "./page.ts";
+import { Q, again, openNeed, openPerson, useKept } from "./page.ts";
 import { Bars, Which } from "./parts.tsx";
 import { nameOf, teamSaid } from "./record.ts";
 import type { Proposal, Visit } from "./types.ts";
@@ -230,22 +232,63 @@ function People({ v, rows, choices }: { v: Visit; rows: Proposal[]; choices: Cho
   );
 }
 
+/** the people the app submitted: the CRM's own list below knows nothing of them yet */
+function Here({ v, list }: { v: Visit; list: ReturnType<typeof submittedHere> }) {
+  return (
+    <section data-cl-submitted="">
+      <Title said={list.length}>Submitted in {APPBRAND.name}</Title>
+      <table className="ms-table cl-table" aria-label={`Submitted in ${APPBRAND.name}`}>
+        <thead>
+          <tr>
+            <th>Person</th>
+            <th>Need</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map(({ p, n }) => (
+            <tr key={`${v.X.needs.indexOf(n)}:${p.id}`}>
+              <td>
+                <span className="ms-who">
+                  <Face who={{ n: p.name, i: "" }} size={28} />
+                  <span>
+                    <Press label={p.name} className="ms-open" onClick={() => v.K.go("o01-person", addressOf(p))} />
+                    {p.current ? <small>{p.current}</small> : null}
+                  </span>
+                </span>
+              </td>
+              <td>
+                <Press label={n.need} className="ms-lnk" onClick={() => openNeed(v, n)} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export function Candidates({ v }: { v: Visit }) {
+  const known = [...v.rec.proposals.rows, ...Q.more.proposals],
+    list = submittedHere(v, known),
+    here = list.length ? <Here v={v} list={list} /> : null;
   if (!v.rec.proposals.total)
     return (
-      <EmptyState
-        icon={<Icon name="users" size={22} />}
-        title="No one was proposed yet"
-        description={`Every person proposed to ${v.name} shows here, with the answer and its reason.`}
-      />
+      here ?? (
+        <EmptyState
+          icon={<Icon name="users" size={22} />}
+          title="No one was proposed yet"
+          description={`Every person submitted to ${v.name} here or in the CRM shows on this page.`}
+        />
+      )
     );
-  const rows = [...new Map([...v.rec.proposals.rows, ...Q.more.proposals].map(r => [r.id, r])).values()].sort((a, b) =>
+  const rows = [...new Map(known.map(r => [r.id, r])).values()].sort((a, b) =>
       String(b.at).localeCompare(String(a.at))
     ),
     choices = choicesOf(v),
     yes = whyYes(choices);
   return (
     <div className="cl-stack">
+      {here}
       <Funnel v={v} />
       <Numbers v={v} />
       <div className="cl-cols">

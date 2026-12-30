@@ -18,6 +18,7 @@ import { PersonPanel } from "../people/panel.tsx";
 import { beside } from "../people/state.ts";
 import { LeftCrm } from "../table/cells.tsx";
 import { Activity } from "./activity.tsx";
+import { submittedHere } from "./answers.ts";
 import { Candidates } from "./candidates.tsx";
 import { Contacts } from "./contacts.tsx";
 import { Conversations } from "./conversations.tsx";
@@ -65,7 +66,7 @@ const countsOf = (v: Visit): { [tab in TabId]: number | null } => ({
   overview: null,
   activity: timeline(v, Q.more).length,
   conversations: talksOf(v).length,
-  candidates: v.rec.proposals.total,
+  candidates: v.rec.proposals.total + submittedHere(v).length,
   needs: needLines(v).length,
   teams: v.rec.teams.length,
   contacts: v.rec.contacts.filter(c => !c.removedAt).length,
