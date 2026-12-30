@@ -258,6 +258,7 @@ export const routes = [
   {
     method: "GET",
     path: "/api/v3/boot",
+    ownPage: true,
     handler: async (ctx: Ctx) => {
       const q = stateQuery(ctx);
       const withApp = ctx.query && ctx.query.get("with") === "app";

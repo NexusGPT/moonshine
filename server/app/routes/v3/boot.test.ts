@@ -835,3 +835,19 @@ test("B15 real sending switched on Connections is in the next boot, not a minute
     if (kept.live !== undefined) process.env[LIVE_VAR] = kept.live;
   }
 });
+
+test("B16 a start answer repeats nothing of its request, so it may go out compressed (own-page.ts)", async () => {
+  const mark = "zz9-guess-of-another-site";
+  for (const address of ["/api/v3/boot", "/api/v3/state"])
+    for (const query of [
+      `skip=${mark}`,
+      `with=${mark}`,
+      `with=app&skip=${mark}`,
+      "scope=zz9-guess",
+      `${mark}=${mark}`
+    ]) {
+      const r = await fetch(`${S.base}${address}?${query}`, { headers: { ...PERSON, referer: `http://x/${mark}` } });
+      assert.equal(r.status, 200, query);
+      assert.doesNotMatch(await r.text(), /zz9/, `${address}?${query}`);
+    }
+});

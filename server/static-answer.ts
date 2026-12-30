@@ -5,7 +5,8 @@
    - A Range is not served: the whole content is answered with 200, which HTTP allows, so a part of a compressed body can
      never be mistaken for a part of the file.
    - The answers of /api/ do not pass here and are not compressed: they carry people's data next to text a request chose
-     (a search), and the length of a compressed answer can then give the data away (the BREACH attack). */
+     (a search), and the length of a compressed answer can then give the data away (the BREACH attack). The two a page starts
+     from repeat nothing of their request, and are compressed for the app's own page alone (server/app/own-page.ts). */
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
