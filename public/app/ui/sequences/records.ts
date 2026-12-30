@@ -1,6 +1,7 @@
 /* What the sequences job recorded of a sequence's steps, and what a person says of one that is never sent again by itself. */
 import type { Person } from "../../../../src/screen-types.ts";
-import type { Run, Runs, Seq } from "./types.ts";
+import { stopped } from "./said.ts";
+import type { Run, Runs, Seq, Where } from "./types.ts";
 
 /** every step the job recorded, step by step; `by` gives the person of an id */
 export const recordsOf = (runs: Runs[string], by: Map<string, Person>) =>
@@ -33,3 +34,11 @@ export const settleStep = (s: Pick<Seq, "sent">, R: Run | undefined, how: "went"
   delete R.held;
   return x.i + 1;
 };
+
+/** the filters of the people of a sequence; `due` is the next day that sends */
+export const filtersOf = (due: () => string): { [filter: string]: (w: Where) => boolean } => ({
+  all: () => true,
+  due: w => !!w.day && w.day <= due(),
+  wait: w => /Waiting/.test(w.st),
+  stop: stopped
+});

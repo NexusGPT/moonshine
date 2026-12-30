@@ -90,9 +90,9 @@ export const srcLabel = () => sourceWords([...M.src]);
 /** where what is asked now goes: nothing runs while it is nowhere */
 export const asked = () => askedOf(sources());
 export const TRY = [
-  "Claim managers in Brussels or Antwerp, 8+ years in rail or energy, FIDIC, Dutch",
-  "Contract engineers in Belgium with 5 to 10 years in construction, French",
-  "Senior contract managers who worked at a grid operator, Dutch and English"
+  "Backend engineers in London or Berlin, 5+ years in payments, Python, English",
+  "Contract managers in Paris with 5 to 10 years in construction, French",
+  "Financial controllers in Amsterdam, 8+ years in banking, Dutch and English"
 ];
 export const WAYS: [string, string, string, string][] = [
   ["similar", "Find similar", "users", "From up to 5 profiles or a CV"],

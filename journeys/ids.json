@@ -206,6 +206,11 @@
       "from": 1410000,
       "to": 1419999,
       "owner": "journeys/specs/J41.spec.ts"
+    },
+    "J42": {
+      "from": 1420000,
+      "to": 1429999,
+      "owner": "journeys/specs/J42.spec.ts"
     }
   },
   "seams": {}

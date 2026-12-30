@@ -323,6 +323,7 @@ test("two people save at once: everybody found keeps their name, and a person th
 test("a first search says it starts the moment it is asked, and the need keeps what the people search said of each person", async () => {
   const { firstRun } = await import("./newneed/run.ts"),
     { S } = await import("./newneed/state.ts"),
+    { readSearchForm } = await import("./newneed/search.ts"),
     { fitIn } = await import("./need-people.ts"),
     X = data(APP),
     n = X.needs[2],
@@ -338,12 +339,14 @@ test("a first search says it starts the moment it is asked, and the need keeps w
     ]
   };
   X.searches.push(JSON.parse(JSON.stringify({ name: "Quay foreman", need: 2, max: 6, state: "Not run yet" })));
-  Object.assign(S, { first: "now", madeAt: X.searches.length - 1, frun: null, srch: null });
+  const srch = readSearchForm({ keywords: [{ concept: "Quay", en: ["quay"] }] });
+  Object.assign(S, { first: "now", created: true, madeAt: X.searches.length - 1, frun: null, srch });
   document.body.dataset.cur = "o01-newneed";
   const run = firstRun(APP, n);
   assert.deepEqual(seen, [true], "drawn before the people search answers");
   await run;
   draw.mock.restore();
+  Object.assign(S, { created: false, srch: null });
   const found = (n.added ?? []).map(a => APP.P.find(p => typeof a === "object" && p.id === a.id));
   assert.deepEqual(
     found.map(p => p && fitIn(n, p)?.score),

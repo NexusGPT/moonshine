@@ -40,6 +40,7 @@ const NOBODY: { [list in List]: Said } = {
   people: {
     icon: "users",
     words: "No one here yet",
+    more: "The people of your searches, of a file you import or of your CRM stand here.",
     act: { says: "New search", icon: "search", go: "o01-search" }
   },
   clients: { icon: "building-2", words: "No client yet", act: { says: "New need", icon: "plus", go: "o01-newneed" } }

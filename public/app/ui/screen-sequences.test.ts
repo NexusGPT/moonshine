@@ -80,7 +80,14 @@ function sequences(
   };
   vm.runInContext(
     scriptOf(path.join(HERE, "screen-sequences.ts")),
-    vm.createContext({ window: win, document: { addEventListener() {} }, ...page })
+    vm.createContext({
+      window: win,
+      document: { addEventListener() {} },
+      URL,
+      location: { href: "http://moonshine.test/app" },
+      history: { replaceState() {} },
+      ...page
+    })
   );
   assert.ok(win.SEQ && win.O01SEQ);
   return Object.assign(win.SEQ, { others: win.O01SEQ });
@@ -573,6 +580,7 @@ function pageOf(doc: object, needState = "running") {
     },
     at = { state: "new", address: "o01-sequences&state=new" },
     K = {
+      S: { arg: new URLSearchParams() },
       P: [],
       D: { people: [] },
       idx: () => 0,

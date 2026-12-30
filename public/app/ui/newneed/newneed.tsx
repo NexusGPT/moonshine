@@ -19,7 +19,7 @@ import { Criteria } from "./criteria.tsx";
 import { Done } from "./done.tsx";
 import { Text } from "./jd.tsx";
 import { ClientLogo } from "./parts.tsx";
-import { firstRun, readRun, runsFirst } from "./run.ts";
+import { asksNothing, firstRun, readRun, runsFirst } from "./run.ts";
 import { Schedule } from "./schedule.tsx";
 import { scheduleSaid } from "./schedule.ts";
 import { Client } from "./start.tsx";
@@ -168,7 +168,11 @@ function Foot({ K, step }: { K: App; step: string }) {
         onClick={() => move(K, step, STEPS[at - 1].id)}
       />
       {why ? <small data-s-why="">{why}</small> : null}
-      {last ? <small>{scheduleSaid()}</small> : null}
+      {last ? (
+        <small>
+          {asksNothing() ? "The search says nobody to look for yet: it runs once you add that" : scheduleSaid()}
+        </small>
+      ) : null}
       <Button
         variant={step === "calibrate" && judging() ? "secondary" : "primary"}
         label={

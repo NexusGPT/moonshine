@@ -17,6 +17,12 @@ type Rules = {
   waits(t: Thread): boolean;
 };
 
+/** the languages a reply is written in */
+export const LANGS = [
+  ["en", "English"],
+  ["fr", "French"],
+  ["nl", "Dutch"]
+];
 /** a conversation by e-mail: with the reader's address, or with the one left on the website */
 export const byMail = (ch: string) => ch === "ol" || ch === "web";
 /** the day a message was written on: a message names its day only when it is the first of it */

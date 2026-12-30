@@ -1,8 +1,9 @@
 /* What a client answers to the people proposed: how far each team's proposals came, why it says no and yes, and the reasons a person of the
    app wrote. */
-import { O01NEED } from "../screen-need.ts";
+import { recordKey } from "../crm-links.ts";
+import { O01NEED, O01NEEDPAGE, O01NEEDPPL } from "../screen-need.ts";
 import { O01REASON, type Choice } from "../reason.ts";
-import { flat, teamSaid, NOTEAM } from "./record.ts";
+import { flat, same, teamSaid, NOTEAM } from "./record.ts";
 import { reached } from "./needs.ts";
 import type { Outcomes, Proposal, Visit } from "./types.ts";
 
@@ -46,6 +47,15 @@ export function totals(v: Visit) {
     { sent = sum("sent") + sum("meeting") + sum("go") + no, accepted = sum("go") } = v.rec.client;
   return { sent, accepted, no, left: sum("declined-person") };
 }
+
+/** the people submitted in the app that the CRM holds no proposal of for the same need */
+export const submittedHere = (v: Visit, rows = v.rec.proposals.rows) =>
+  v.needs.flatMap(n =>
+    O01NEEDPPL.of(n)
+      .people.filter(p => O01NEEDPPL.step(n, p) === O01NEEDPAGE.STEPS.length - 1 && !O01NEEDPPL.out(n, p))
+      .filter(p => !rows.some(r => !!r.person.id && r.person.id === recordKey(p) && same(n, r.need)))
+      .map(p => ({ p, n }))
+  );
 
 export type Tally = [reason: string, n: number][];
 const tally = (words: string[]): Tally => {

@@ -10,7 +10,7 @@ import { stripTypeScriptTypes } from "node:module";
    connect-part.ts opens a connect window and crm-copy-state.ts follows a copy: a test gets the real helpers, not a name on its
    window. What they import is on that window. */
 const HELPER_IMPORT =
-  /^import \{[^}]*\} from "[^"]*\/(dom|store-merge|live-screen|connect-part|crm-copy-state)\.ts";\n/gm;
+  /^import \{[^}]*\} from "[^"]*\/(dom|store-merge|live-screen|connect-part|crm-copy-state|page-address)\.ts";\n/gm;
 const helpersOf = (source: string) =>
   [...new Set([...source.matchAll(HELPER_IMPORT)].map(m => m[1]))]
     .map(name =>

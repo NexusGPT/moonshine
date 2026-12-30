@@ -18,6 +18,7 @@ import { PersonPanel } from "../people/panel.tsx";
 import { beside } from "../people/state.ts";
 import { LeftCrm } from "../table/cells.tsx";
 import { Activity } from "./activity.tsx";
+import { submittedHere } from "./answers.ts";
 import { Candidates } from "./candidates.tsx";
 import { Contacts } from "./contacts.tsx";
 import { Conversations } from "./conversations.tsx";
@@ -47,6 +48,7 @@ import { Teams } from "./teams.tsx";
 import { timeline } from "./timeline.ts";
 import type { ClientMissing, Visit } from "./types.ts";
 import "../people/people.css";
+import { O01NEED } from "../screen-need.ts";
 import "./client.css";
 
 const VIEWS: { [tab in TabId]: (of: { v: Visit }) => React.ReactNode } = {
@@ -64,7 +66,7 @@ const countsOf = (v: Visit): { [tab in TabId]: number | null } => ({
   overview: null,
   activity: timeline(v, Q.more).length,
   conversations: talksOf(v).length,
-  candidates: v.rec.proposals.total,
+  candidates: v.rec.proposals.total + submittedHere(v).length,
   needs: needLines(v).length,
   teams: v.rec.teams.length,
   contacts: v.rec.contacts.filter(c => !c.removedAt).length,
@@ -167,7 +169,7 @@ function Gone({ K, a }: { K: App; a: ClientMissing }) {
                   label={n.need}
                   description={n.clientTeam || undefined}
                   endContent={<LineState l={{ key: "", title: n.need, team: "", said: "", open: true, need: n }} />}
-                  onClick={() => K.go("o01-need", `need=${i}`)}
+                  onClick={() => O01NEED.open(i)}
                 />
               );
             })}

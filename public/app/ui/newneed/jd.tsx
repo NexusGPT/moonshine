@@ -226,7 +226,7 @@ function Found({ X, light }: { X: Needs; light: (field: string) => void }) {
               onMouseLeave={() => light("")}
               startContent={<Icon name={f.has ? "check" : f.icon} className={f.has ? "" : "z"} />}
               label={f.label}
-              description={f.has ? f.to : "Not found"}
+              description={f.has ? f.values.join(", ") || f.to : "Not found"}
               endContent={
                 f.has
                   ? null

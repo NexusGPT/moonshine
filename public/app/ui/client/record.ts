@@ -20,8 +20,9 @@ export function data(K: App): Needs {
 
 /** the CRM's number of the request a need came from */
 const requestNo = (n: Need) => String(n.boId || n.bo?.id || n.crmId || "");
-const idsOf = (r: Request) => [r.id, r.id.replace(/^opportunity:/, ""), r.reference].filter(Boolean).map(String);
-export const same = (n: Need, r: Request) => {
+type Named = Pick<Request, "id" | "title"> & { reference?: Request["reference"] };
+const idsOf = (r: Named) => [r.id, r.id.replace(/^opportunity:/, ""), r.reference].filter(Boolean).map(String);
+export const same = (n: Need, r: Named) => {
   const no = requestNo(n);
   return (!!no && idsOf(r).includes(no)) || flat(n.need) === flat(r.title);
 };

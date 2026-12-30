@@ -80,8 +80,14 @@ function joined(X: Needs, s: Search) {
   s.runIn = true;
   X.save("searches");
 }
-/** whether creating the need runs its first search at once: now, on a people search that is ready */
-export const runsFirst = (off = notReady("people-search")) => S.first === "now" && S.src.has("LinkedIn") && !off;
+/** the search asks for nobody yet, by no place either: a people search refuses it */
+export const asksNothing = () =>
+  Object.values(bodyOf(S.srch ? fieldsOf(S.srch) : {}, S.madeAt, S.place || "").criteria).every(v =>
+    v && typeof v === "object" ? !Object.keys(v).length : !v
+  );
+/** whether creating the need runs its first search at once: now, for somebody, on a people search that is ready */
+export const runsFirst = (off = notReady("people-search")) =>
+  S.first === "now" && S.src.has("LinkedIn") && !off && !asksNothing();
 export async function firstRun(K: App, n: Need) {
   const X = O01X,
     at = S.madeAt,

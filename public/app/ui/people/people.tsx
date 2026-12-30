@@ -153,7 +153,10 @@ const PeoplePage: ScreenView = ({ K, state }) => {
     { removedPeople = 0 } = CP.st?.counts ?? {},
     gone = Q.removed.size + (mode.copy ? removedPeople : 0),
     total = mode.copy ? all(K) : here(K).length,
-    doubles = pairCount(K);
+    doubles = pairCount(K),
+    none = noneFor(K),
+    /* nobody at all: nothing to filter, to sort or to compare */
+    bare = !total && !CP.fail && LIST.body(false) !== "reading";
   return (
     <Beside
       className="pp"
@@ -164,38 +167,46 @@ const PeoplePage: ScreenView = ({ K, state }) => {
         <Totals K={K}>
           <CopyAge list={LIST} rows={total} />
           <span className="ms-end pp-two">
-            <Button
-              size="sm"
-              variant="secondary"
-              label={doublesSaid(K)}
-              icon={<Icon name="copy" />}
-              className={doubles ? "w" : ""}
-              data-pp-open="dup"
-              onClick={() => openSheet("dup")}
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              label={gone ? `${many(gone)} removed` : unread() ? "Removed" : "Removed: none yet"}
-              icon={<Icon name="trash-2" />}
-              data-pp-open="removed"
-              onClick={() => openSheet("removed")}
-            />
+            {bare ? null : (
+              <Button
+                size="sm"
+                variant="secondary"
+                label={doublesSaid(K)}
+                icon={<Icon name="copy" />}
+                className={doubles ? "w" : ""}
+                data-pp-open="dup"
+                onClick={() => openSheet("dup")}
+              />
+            )}
+            {bare && !gone ? null : (
+              <Button
+                size="sm"
+                variant="secondary"
+                label={gone ? `${many(gone)} removed` : unread() ? "Removed" : "Removed: none yet"}
+                icon={<Icon name="trash-2" />}
+                data-pp-open="removed"
+                onClick={() => openSheet("removed")}
+              />
+            )}
           </span>
         </Totals>
         <div className="ms-page">
           {total && (LIST.running() || LIST.above()) ? <CopyNotice list={LIST} /> : <LastImportLine />}
           <Steps K={K} />
-          <BigTable
-            K={K}
-            T={table()}
-            draw={drawPeople(K)}
-            open={Q.open}
-            bulk={<Bulk K={K} />}
-            roll={rows => <Average K={K} rows={rows} />}
-            card={r => <PersonCard K={K} r={r} />}
-            none={noneFor(K)}
-          />
+          {bare ? (
+            none
+          ) : (
+            <BigTable
+              K={K}
+              T={table()}
+              draw={drawPeople(K)}
+              open={Q.open}
+              bulk={<Bulk K={K} />}
+              roll={rows => <Average K={K} rows={rows} />}
+              card={r => <PersonCard K={K} r={r} />}
+              none={none}
+            />
+          )}
         </div>
       </div>
       <Windows K={K} />

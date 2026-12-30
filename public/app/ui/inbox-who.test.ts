@@ -116,6 +116,9 @@ function page(
       window: win,
       document: { addEventListener() {} },
       sessionStorage: { getItem: () => "", setItem() {} },
+      URL,
+      location: { href: "http://moonshine.test/app" },
+      history: { replaceState() {} },
       console,
       fetch
     })
@@ -125,6 +128,7 @@ function page(
 }
 const inbox = (...of: Parameters<typeof page>) => page(...of).list;
 const K = {
+  S: { arg: new URLSearchParams() },
   P: [
     { id: "sample-1", name: "Wendel Tarrow" },
     { id: "sample-2", name: "Orla Vennick" }

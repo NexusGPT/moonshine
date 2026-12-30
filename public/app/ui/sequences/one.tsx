@@ -9,6 +9,7 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import type { App } from "../../../../src/screen-types.ts";
+import { useBack } from "../../_kit/react/back.ts";
 import { Face, Faces, Icon } from "../../_kit/react/kit.tsx";
 import { Head, Title } from "../../_kit/react/page.tsx";
 import { Beside } from "../../_kit/react/side.tsx";
@@ -352,6 +353,8 @@ export function One({ K, s }: Of) {
     why = SEQ.stateOf(s).why,
     p = Q.mode === "open" && Q.tab === "people" ? K.P[Q.person] : undefined,
     sends = Object.values(Q.D.runs[s.id] || {}).reduce((a, r) => a + Object.keys(r.steps || {}).length, 0);
+  useBack(() => SEQ.toList(K));
+  useBack(() => SEQ.back(K), Q.mode === "step");
   return (
     <Beside className="o01sq" side={p ? <PersonPanel K={K} s={s} p={p} /> : null}>
       <Top K={K} s={s} />

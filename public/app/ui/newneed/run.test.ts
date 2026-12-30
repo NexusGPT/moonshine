@@ -19,6 +19,7 @@ for (const [name, value] of Object.entries({
 const words = await import("../words.ts"),
   { pages, ranOn, runSaid, runsFirst } = await import("./run.ts"),
   { S } = await import("./state.ts"),
+  { readSearchForm } = await import("./search.ts"),
   { keepOnce } = await import("../searches/need-add.ts"),
   { pdlPerson } = await import("../searches/person.ts");
 
@@ -90,7 +91,9 @@ test("the first search says it runs only while pages are read; ended, it says ho
 });
 
 test("a first search runs only now, on a people search that is ready: the last button promises no other", () => {
-  Object.assign(S, { first: "now", src: new Set(["LinkedIn", "CRM"]) });
+  Object.assign(S, { first: "now", src: new Set(["LinkedIn", "CRM"]), srch: null });
+  assert.equal(runsFirst(), false, "nobody is asked for: the people search would refuse it");
+  S.srch = readSearchForm({ keywords: [{ concept: "Crane", en: ["crane"] }] });
   assert.equal(runsFirst(), true);
   assert.equal(runsFirst(true), false, "no people search is ready: a CRM alone runs nothing");
   S.first = "tomorrow";

@@ -89,7 +89,8 @@ import { O01SRGO, O01SRTAKE } from "./screen-searches.ts";
 import { O01NSX } from "./screen-need-search.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { O01FIG } from "./screen-dash.ts";
-import { APP } from "../_kit/app.ts";
+import { APP, leaveFor } from "../_kit/app.ts";
+import { keepInAddress, namedIn } from "./page-address.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
@@ -2220,12 +2221,7 @@ function build() {
     if (found) [c[0], cl[0]] = [found, found - cb[0]];
     return { saved, c, cl, cb, found, by: ran.length, newest };
   }
-  const setUrlTab = (t: string) => {
-    const u = new URL(location.href);
-    if (u.searchParams.get("tab") === t) return;
-    u.searchParams.set("tab", t);
-    history.replaceState(history.state, "", u);
-  };
+  const linked = namedIn("need");
   /** opens a part of the page; each one keeps its own scroll */
   function pickTab(t: string) {
     if (t === Q.tab || !isTab(t)) return;
@@ -2233,7 +2229,7 @@ function build() {
     if (box) Q.scroll[Q.tab] = box.scrollTop;
     Q.tab = t;
     Q.tabAuto = false;
-    setUrlTab(t);
+    keepInAddress("tab", t);
     again(APP);
     if (box) box.scrollTop = Q.scroll[t] || 0;
   }
@@ -2248,13 +2244,17 @@ function build() {
     Q.step = i === Q.step ? null : i;
     Q.person = null;
     Q.tab = "people";
-    setUrlTab("people");
+    keepInAddress("tab", "people");
     again(APP);
   }
   /** what the page starts from at each drawing: the part of the page, and the state the address asks for */
   function enter(K: App, st: string) {
-    const X = data(K),
-      n = X.open,
+    const X = data(K);
+    const asked = linked(K),
+      i = asked ? findNeed(X.needs, asked) : -1;
+    if (i > -1) openNeed(K, i);
+    else if (asked) leaveFor(K, "o01-needs", "That need is gone, or it is not yours to see");
+    const n = X.open,
       /* the people of a run of the timer join their need before the first visit to Searches */
       _joined = O01SRTAKE?.(K);
     if (!n) return null;
@@ -2282,15 +2282,14 @@ function build() {
     /* a page that sends a person here opens them beside the table */
     if (Q.beside != null) Object.assign(Q, { tab: "people", person: Q.beside, beside: null });
     /* "To review" of the side bar: the people at the first step; read once, then gone from the address */
-    const u = new URL(location.href);
-    if (u.searchParams.get("filter") === "review") {
-      u.searchParams.delete("filter");
-      history.replaceState(history.state, "", u);
+    if (new URLSearchParams(location.search).get("filter") === "review") {
+      keepInAddress("filter", null);
       Object.assign(Q, { tab: "people", step: null, person: null });
       T.state.f = [{ c: "status", op: "in", v: [STEPS[0]] }];
       T.state.q = "";
     }
-    setUrlTab(Q.tab);
+    keepInAddress("need", navigationKey(n));
+    keepInAddress("tab", Q.tab);
     return n;
   }
   /** a new visit of the page: no writer and no start window is left open */

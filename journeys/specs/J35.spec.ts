@@ -110,6 +110,7 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     const msg = "J35: expected: a typed text is read once by itself, and not again for the same text";
     await toTextStep(NO_REQUESTS);
     await typeText(TEXT_A);
+    await expect(page.locator("[data-hf=title]"), `${msg} (the title found in it is shown)`).toContainText("planner");
     await next.click();
     await expect(rows.filter({ hasText: "Alpha degree" }), msg).toHaveCount(1);
     expect(reads, msg).toEqual([TEXT_A]);

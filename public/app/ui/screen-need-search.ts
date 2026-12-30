@@ -3,6 +3,7 @@
    draws these parts of New search and of the page of a search with a kit of their own, whose state, redraw and moves stay in the need.
    The address keeps view=o01-need and tab=searches; an open search adds s=<its place in the list of searches>, so a reload opens it again. */
 import { APP } from "../_kit/app.ts";
+import { keepInAddress } from "./page-address.ts";
 import type { App, Need, Needs, Search } from "../../../src/screen-types.ts";
 import { near, one, oneOf } from "./dom.ts";
 import { dropRead, run as runSearch } from "./search/run.ts";
@@ -35,13 +36,8 @@ const sOf = () => {
   return v != null && /^\d+$/.test(v) ? +v : null;
 };
 const setS = (at: number | null) => {
-  const u = new URL(location.href);
-  if (at == null) u.searchParams.delete("s");
-  else {
-    u.searchParams.set("tab", "searches");
-    u.searchParams.set("s", String(at));
-  }
-  history.replaceState(history.state, "", u);
+  if (at != null) keepInAddress("tab", "searches");
+  keepInAddress("s", at == null ? null : String(at));
 };
 const openOf = (X: Needs, list: Search[]): OpenSearch | null => {
   const at = sOf(),

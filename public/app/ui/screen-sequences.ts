@@ -19,14 +19,15 @@ import { wroteTo, type Wrote } from "./last-contact.ts";
 import { answered, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
 import { readySequences } from "./sequences/ready.ts";
-import { recordsOf, settleStep, toSettle } from "./sequences/records.ts";
+import { filtersOf, recordsOf, settleStep, toSettle } from "./sequences/records.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
 import { firstDoc, sampleOf } from "./sequences/sample.ts";
-import { draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
+import { added, draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
 import { ownerIn } from "./sequences/owner.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
 import { APP } from "../_kit/app.ts";
+import { keepInAddress, namedIn } from "./page-address.ts";
 import { shared } from "./shared.ts";
 
 /** what the other screens read */
@@ -128,10 +129,6 @@ function model() {
     const X = O01X || (shared.O01 && APP ? data(APP) : null);
     return [...(X?.hideSequences?.(list) ?? list)];
   };
-  /** Add people only adds: the people ticked join those already in the sequence, and nobody is taken out by being left unticked (a
-   *  teammate's add never removes anyone; in a campaign a person taken out never joins again). */
-  const added = (now: string[] | undefined, ids: string[]) => [...new Set([...(now || []), ...ids])];
-
   O01SEQ = {
     all() {
       const D = doc();
@@ -348,13 +345,7 @@ function model() {
       l = runLine(R);
     return { ...w, ...l, next: l ? "" : next || (w.next === "When accepted" ? w.next : ""), day: plan0?.day };
   }
-  /** the filters of the people of a sequence */
-  const FILTERS: { [filter: string]: (w: Where) => boolean } = {
-    all: () => true,
-    due: w => !!w.day && w.day <= dueDay(),
-    wait: w => /Waiting/.test(w.st),
-    stop: stopped
-  };
+  const FILTERS = filtersOf(dueDay);
   /* ---------- the figures ---------- */
   const listed = (tab = Q.state) =>
     list().filter(s =>
@@ -557,6 +548,7 @@ function model() {
       }
     }
   }
+  const linked = namedIn("seq");
   /** what the screen shows now: called by each draw, before it reads anything else */
   function open(K: App, st: string) {
     Q.K = K;
@@ -564,6 +556,10 @@ function model() {
       Q.last = st;
       reset(K, st);
     }
+    const asked = linked(K);
+    if (asked && asked !== whole()?.id && list().some(s => s.id === asked))
+      Object.assign(Q, { ...FRESH, sel: asked, mode: "open" });
+    keepInAddress("seq", whole()?.id ?? null);
     /* the people of a sequence are those in it now, a colleague's additions included; the sample's others keep their own figure */
     for (const s of Q.D.list) s.people = Q.D.enrolled[s.id]?.length || s.people;
     const s = seq();

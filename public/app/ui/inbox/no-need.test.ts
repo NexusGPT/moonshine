@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
 import { start as startKit } from "../../_kit/app.ts";
 import { shared } from "../shared.ts";
-import { start as startWords } from "../words.ts";
+import { APPSERVICE, start as startWords } from "../words.ts";
 
 emptyPage();
 startWords();
@@ -54,6 +54,8 @@ const K = part({
   P,
   T: { members: [{ n: "Ilse Marvent" }] },
   D: {},
+  S: { arg: new URLSearchParams() },
+  arg: () => null,
   idx: () => 0,
   first: () => "Orla",
   av: () => "",
@@ -84,4 +86,16 @@ test("a new thread with them starts with no need picked", () => {
   assert.equal(INBOX.Q.nt?.need, null);
   drawn();
   INBOX.set(K, { nt: null });
+});
+
+test("an Inbox with no conversation offers a mailbox only where one can be connected", () => {
+  Object.assign(inbox, { c: {} });
+  const said = (mails: boolean) => {
+    Object.assign(APPSERVICE, { mails });
+    INBOX.set(K, { sel: "" });
+    return drawn().querySelector("[data-e29-empty]")?.textContent ?? "";
+  };
+  assert.match(said(true), /and from your mailbox.*Connect your mailbox/);
+  assert.match(said(false), /No conversation yet/);
+  assert.doesNotMatch(said(false), /mailbox/);
 });

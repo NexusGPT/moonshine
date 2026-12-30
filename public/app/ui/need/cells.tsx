@@ -106,26 +106,41 @@ function Status({ K, p }: { K: App; p: Person }) {
 }
 
 const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => <Html html={P.data(K).ringOf(p, size)} />;
-export const Match = ({ K, p, size = 30 }: { K: App; p: Person; size?: number }) => (
-  <span className="nd-score">
-    <Ring K={K} p={p} size={size} />
-    <Answered K={K} p={p} />
-    {P.failsGate(p) ? (
-      <span data-tip={`Out of the list: fails a must-have (${P.mustsOf(p, "not_met")})`} data-s-gate="fails">
+/** a must-have that is not met or not sure; on a phone's card it has its own line, or its words leave the name no room */
+function Gate({ p }: { p: Person }) {
+  if (P.failsGate(p))
+    return (
+      <span
+        className="wide"
+        data-tip={`Out of the list: fails a must-have (${P.mustsOf(p, "not_met")})`}
+        data-s-gate="fails"
+      >
         <Badge variant="error" label="Fails a must-have" />
       </span>
-    ) : P.mustRankOf(p) === MUSTS.open ? (
-      <span data-tip={`The profile does not say: ${P.mustsOf(p, "not_stated")}`} data-s-gate="check">
+    );
+  if (P.mustRankOf(p) === MUSTS.open)
+    return (
+      <span className="wide" data-tip={`The profile does not say: ${P.mustsOf(p, "not_stated")}`} data-s-gate="check">
         <Badge variant="warning" label="Must-have to check" />
       </span>
-    ) : P.mustRankOf(p) === MUSTS.likely ? (
+    );
+  if (P.mustRankOf(p) === MUSTS.likely)
+    return (
       <span
+        className="wide"
         data-tip={`Comes after those who meet every must-have. Likely, but no job, level or date shows it: ${P.mustsOf(p, "probable")}`}
         data-s-gate="likely"
       >
         <Badge variant="neutral" label="Must-have likely" />
       </span>
-    ) : null}
+    );
+  return null;
+}
+const Match = ({ K, p }: { K: App; p: Person }) => (
+  <span className="nd-score">
+    <Ring K={K} p={p} size={30} />
+    <Answered K={K} p={p} />
+    <Gate p={p} />
   </span>
 );
 
@@ -361,7 +376,11 @@ export function PersonCard({ K, p, rank }: { K: App; p: Person; rank: number }) 
   return (
     <div className="ms-tcard">
       <Who K={K} p={p} rank={rank} />
-      <Match K={K} p={p} size={34} />
+      <span className="nd-score">
+        <Ring K={K} p={p} size={34} />
+        <Answered K={K} p={p} />
+      </span>
+      <Gate p={p} />
       <p>{[title, company].filter(Boolean).join(" at ")}</p>
       {top.map(c => (
         <span key={c.id} className="ms-ttop">

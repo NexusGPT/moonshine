@@ -11,7 +11,7 @@ import { canEmail, stopOf } from "./contact-marks.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { channels } from "./inbox/channels.ts";
-import { byMail, dayOf, meansOf, sayings } from "./inbox/said.ts";
+import { byMail, dayOf, LANGS, meansOf, sayings } from "./inbox/said.ts";
 import { serverThreads } from "./inbox/received.ts";
 import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { isOpenNeed, joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
@@ -29,6 +29,7 @@ import { O01NEEDPPL } from "./screen-need.ts";
 import { O01SEQ } from "./screen-sequences.ts";
 import { O01PEOPLE } from "./screen-people.ts";
 import { APP } from "../_kit/app.ts";
+import { keepInAddress, namedIn } from "./page-address.ts";
 import { shared } from "./shared.ts";
 import { one } from "./dom.ts";
 import { fold } from "./fold.ts";
@@ -53,11 +54,6 @@ export function start() {
 }
 
 const VIEW = "o01-inbox";
-const LANGS = [
-  ["en", "English"],
-  ["fr", "French"],
-  ["nl", "Dutch"]
-];
 const say = (e: unknown) => (e instanceof Error && e.message) || String(e);
 
 function model() {
@@ -217,6 +213,7 @@ function model() {
     /* the conversation open before a reload, until it is on the page: one of the app's database comes a moment later */
     want = "",
     asked = false;
+  const addressed = namedIn("c");
   const tOf = (id: string | null) => (TH || []).find(t => t.id === id);
   const go = (K: App, id: string) => {
     if (Q.sel !== id) Object.assign(Q, { sel: id, draft: false, ai: null });
@@ -261,6 +258,11 @@ function model() {
       /* the sample opens on the conversation that waits on the reader the longest; signed in, the list opens alone until one is picked */
       if (!X.real && !Q.sel) Q.sel = listed(K).find(t => turnOf(t) === "me" && !(t.kind && !needOf(t)))?.id || "";
     }
+    const named = addressed(K);
+    if (named && named !== Q.sel) {
+      Object.assign(Q, CLOSED, { sel: "" });
+      want = named;
+    }
     /* the side bar's "Replies waiting" of a need opens the Inbox on that need: its place, read once */
     if (shared.O01INBOXNEED != null) {
       const need = +shared.O01INBOXNEED;
@@ -271,6 +273,7 @@ function model() {
     const t = tOf(Q.sel);
     if (!t) Object.assign(Q, CLOSED, { sel: "", add: false });
     tab.put("sel", Q.sel || want);
+    keepInAddress("c", Q.sel || want || null);
     if (!t) return;
     if (t.srv) readMessages(SRV.items, t.id, relist);
     if (C(t).unread) {
@@ -845,6 +848,7 @@ function model() {
     startThread,
     entry: C,
     thread: tOf,
+    shut: (K: App) => set(K, { ...CLOSED, sel: "" }),
     count: () => inbox().filter(t => turnOf(t) === "me"),
     isEmpty: (K: App) => !all(K).length,
     /** "wait" while the app's own conversations are read, "fail" when that read did not answer */
