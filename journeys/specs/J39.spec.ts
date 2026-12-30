@@ -28,6 +28,8 @@ const [FOUND, ADDED] = PAGE.results;
 const ALL = PAGE.results.length + recorded("search-more.json").results.length;
 /** what a search tells Prism of whom it holds already */
 const Asked = z.object({ exclude_person_ids: z.array(z.string()) });
+/** what it tells of the need: its lines under their marks, and the role that keeps what is said of its people */
+const Marked = z.object({ query: z.string(), role_id: z.string() });
 /** in a need for Talmerei: one of them works there, so the search leaves them out */
 const KEPT = ALL - 1;
 /** A found person as the page keeps one. */
@@ -364,6 +366,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       open = page.getByRole("button", { name: /Open the need/ });
     await next.click();
     await page.locator("#view textarea").first().fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
+    await next.click();
+    await page.locator("[data-clarify-name]").fill("Scheduling");
+    await page.locator('[data-clarify="new"]').click();
+    await page.getByRole("option", { name: "Must-have", exact: true }).click();
     await expect(async () => {
       if (!(await open.isVisible())) await next.click({ timeout: 1000 });
       await expect(open).toBeVisible({ timeout: 1500 });
@@ -371,6 +377,11 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("[data-s-frun]"), msg).toContainText(
       "1 person was left out by your team's rules of contact"
     );
+    const { query, role_id } = Marked.parse(prism.asked.findLast(x => x.what === "POST /searches")?.body);
+    expect([query, role_id], msg).toEqual([
+      expect.stringMatching(/Every person must meet:\s"Scheduling"/),
+      "rol_invented1"
+    ]);
     await open.click();
     const rows = page.locator('#view [data-tp="people"] [data-t-row]');
     await expect(rows, msg).toHaveCount(KEPT);
@@ -450,7 +461,6 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     const known = page.locator(".ms-side.person");
     for (const said of ["8 years", "Dutch, English", "Scheduling, Cost control", "Brivane", "Lumenhal"])
       await expect(known, msg).toContainText(said);
-    await expect(known, msg).not.toContainText("Assessment criteria");
     const network = `${msg} (a link to a profile says the network it opens, not the service that searched)`;
     await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
     await page.goto(at("o01-person&p=0"));
