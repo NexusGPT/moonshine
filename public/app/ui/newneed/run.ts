@@ -72,7 +72,11 @@ const ended = ({ reading, ...run }: FirstRun): FirstRun => (reading ? { ...run, 
 async function join(K: App, X: Needs, n: Need, s: Search, at: number, people: ServicePerson[]) {
   const all = (await Promise.all(people.map(p => person(K, X, p, s.name)))).filter(p => p !== null);
   if (all.length) O01NEEDADD(n, all, { search: s.name, s: 0, sx: at, run: s.runId });
-  await AppStore.flush();
+  const wrote = await AppStore.flush();
+  if (!wrote.ok) {
+    if (shown() || (all.length && document.body.dataset.cur === "o01-need")) APP.redraw();
+    return;
+  }
   if (shown() || (all.length && document.body.dataset.cur === "o01-need")) APP.redraw();
 }
 /** every page is with the need: the search is marked, so its people join once */

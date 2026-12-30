@@ -62,11 +62,16 @@ async function finish(K: App) {
   if (!sources().length) return K.toast("Pick at least one source");
   const n = create();
   if (real()) {
-    /* "The need is created" is said once the store has it, and the first run starts then */
     S.saving = true;
+    S.saveFail = null;
     go("done");
-    await AppStore.flush();
+    const wrote = await AppStore.flush();
     S.saving = false;
+    if (!wrote.ok) {
+      S.saveFail = wrote;
+      draw();
+      return;
+    }
   } else go("done");
   K.toast(`${n.need} created and saved`);
   draw();

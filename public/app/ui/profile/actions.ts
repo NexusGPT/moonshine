@@ -169,7 +169,7 @@ async function write(K: App, p: Person) {
   if (a.crmId != null && ((r.status === 200 && a.written) || (r.status === 409 && a.exists))) {
     p.bo = { id: String(a.crmId), kind: "candidate", since: now(), state: { label: "Candidate" } };
     log(K, p, "database", "Added to the CRM", a.exists ? "By you, the record was there" : "By you, record created");
-    AppStore.flush();
+    void AppStore.flush();
     S.tab = "crm";
     return `${K.first(p)} added to the CRM`;
   }

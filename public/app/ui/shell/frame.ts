@@ -40,7 +40,7 @@ export function collapse(on = !FRAME.collapsed) {
     if (X.real) {
       X.ui.sbCollapsed = on;
       X.save("ui");
-      AppStore?.flush?.(); /* written at once, not after the store's pause: a reload right after keeps it */
+      void AppStore?.flush?.(); /* written at once, not after the store's pause: a reload right after keeps it */
     } else sessionStorage.setItem(KEPT, on ? "1" : "0");
   } catch {
     /* storage may be blocked: the bar then forgets at reload */

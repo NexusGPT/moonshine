@@ -1906,11 +1906,11 @@ export function start() {
                 }
               })
             : () => {};
-        ST.flush().then(() => {
+        ST.flush().then(r => {
           off();
           if (!end) {
             end = true;
-            res(true);
+            res(!!r?.ok);
           }
         });
         const iv = setInterval(() => {

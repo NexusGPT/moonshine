@@ -25,9 +25,9 @@ export function undoneSaid({ removed, stay }: Pick<ImportUndone, "removed" | "st
 const saved = () =>
   new Promise<boolean>(end => {
     const late = setTimeout(end, SAVED, false);
-    void AppStore.flush().then(() => {
+    void AppStore.flush().then(r => {
       clearTimeout(late);
-      end(true);
+      end(!!r?.ok);
     });
   });
 

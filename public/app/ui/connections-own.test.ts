@@ -63,7 +63,7 @@ function screen(answers: { [address: string]: Answer }, saved: Drawing | null = 
       off: false,
       get: (k, make) => (k === "x.connections" && saved ? saved : make()),
       save() {},
-      flush: async () => {}
+      flush: async () => ({ ok: true })
     },
     open: url => {
       opened.push(url);

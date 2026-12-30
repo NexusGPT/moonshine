@@ -116,7 +116,13 @@ export function keepOwn(c: Card, ok: boolean, how: string): Promise<unknown> {
   /* written at once: the screen says connected only once x.connections holds it */
   if (AppStore.off) return Promise.resolve();
   AppStore.save("x.connections");
-  return AppStore.flush().catch(e => console.info(`[app connections] save: ${e?.message || e}`));
+  return AppStore.flush().then(r => {
+    if (r?.ok === false) {
+      console.info(`[app connections] save: ${r.line}`);
+      if (a && ok) a.state = "down";
+    }
+    return r;
+  });
 }
 
 /** The page where a person signs in to their own account, and until when it works; or the problem in words. The server takes the

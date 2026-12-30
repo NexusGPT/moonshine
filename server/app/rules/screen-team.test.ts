@@ -77,7 +77,7 @@ function load({
     save: k => {
       saved[k] = JSON.parse(JSON.stringify(store[k]));
     },
-    flush: async () => {},
+    flush: async () => ({ ok: true }),
     refused: () => ""
   };
   w.O01CLOCK = { todayAt: () => "09:00" };

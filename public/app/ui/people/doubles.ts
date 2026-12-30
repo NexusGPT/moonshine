@@ -265,7 +265,15 @@ async function decideServer(K: App, at: number, same: boolean) {
   const { status } = await askDoubles("/decide", { pair: pair.pair, decision: same ? "same" : "two" });
   DB.note = status === 404 || status === 409 ? "The list changed, so it was read again." : "";
   if (status === 200) {
-    if (same && shape) await mergeServer(K, shape, pair.copy ?? {}, pick);
+    if (same && shape) {
+      const wrote = await mergeServer(K, shape, pair.copy ?? {}, pick);
+      if (!wrote.ok) {
+        K.toast("The decision was not saved. Try again");
+        await readPairs(K);
+        if (!DB.key) await compare(K);
+        return;
+      }
+    }
     /* somebody of a file is a line less */
     O01COPY.forget();
     refresh();

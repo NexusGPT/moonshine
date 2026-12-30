@@ -98,6 +98,7 @@ const fresh = (): State => ({
   offer: null,
   created: false,
   saving: false,
+  saveFail: null,
   madeAt: null,
   frun: null
 });
@@ -194,7 +195,7 @@ function keepSearch() {
   };
   X.save("searches");
   /* written at once: each save of the form would push it further */
-  AppStore.flush().catch(() => {});
+  void AppStore.flush();
 }
 
 let quiet = false;

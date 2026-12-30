@@ -1,4 +1,5 @@
 /* The last step of a new need: it is made and its first search runs (run.ts), with the first people it found and what was set. */
+import { useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
@@ -12,14 +13,15 @@ import { many } from "../need/parts.tsx";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SRGO } from "../screen-searches.ts";
 import { shared } from "../shared.ts";
+import { AppStore } from "../store.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { SAMPLE, noSource } from "./counts.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Line } from "./parts.tsx";
-import { asksNothing, made, runSaid } from "./run.ts";
+import { asksNothing, firstRun, made, runSaid } from "./run.ts";
 import { scheduleSaid } from "./schedule.ts";
 import { valuesSaid } from "./search.ts";
-import { S, again, clearDraft, request, restart, sources } from "./state.ts";
+import { S, again, asked, clearDraft, request, restart, shown, sources } from "./state.ts";
 import { wordsIn } from "./text.ts";
 import { source } from "./weights.ts";
 
@@ -167,14 +169,61 @@ function WhatYouSet({ X }: { X: Needs }) {
 
 export function Done({ K, X }: StepOf) {
   const people = first(K, X),
-    asks = S.cal === "now" && S.ac.some(c => !c.must);
+    asks = S.cal === "now" && S.ac.some(c => !c.must),
+    fail = S.saveFail && !S.saveFail.ok ? S.saveFail : null;
+  /* a 500 or a dropped write: the store retries on its own; when that write lands, this step tells the truth again */
+  useEffect(() => {
+    if (fail?.reason !== "offline" || !X.open) return;
+    const same = asked(),
+      n = X.open;
+    const t = setInterval(() => {
+      if (!same() || !shown()) return;
+      const stop = AppStore.refused(),
+        lost = (AppStore.error() || "").includes("401");
+      if (stop || lost) {
+        clearInterval(t);
+        S.saveFail = stop
+          ? { ok: false, reason: "refused", line: stop }
+          : {
+              ok: false,
+              reason: "signed-out",
+              line: "You are signed out, so your last change is not saved. Sign in to save it."
+            };
+        again();
+        return;
+      }
+      if (!AppStore.online() || AppStore.error()) return;
+      clearInterval(t);
+      void AppStore.flush().then(wrote => {
+        if (!same() || !shown()) return;
+        if (!wrote.ok) {
+          S.saveFail = wrote;
+          again();
+          return;
+        }
+        S.saveFail = null;
+        K.toast(`${n.need} created and saved`);
+        again();
+        void firstRun(K, n);
+      });
+    }, 200);
+    return () => clearInterval(t);
+  }, [K, X.open, fail]);
   return (
     <>
       <section className="nn-made">
-        <Icon name={S.saving ? "loader" : "circle-check"} size={22} />
-        <div role="status">
-          <h2>{S.saving ? "Saving the need" : "The need is created"}</h2>
-          <small>{S.saving ? `Being saved in ${APPBRAND.name}` : `Saved in ${APPBRAND.name}`}</small>
+        <Icon name={S.saving ? "loader" : fail ? "triangle-alert" : "circle-check"} size={22} />
+        <div role={fail ? "alert" : "status"}>
+          <h2>{S.saving ? "Saving the need" : fail ? "The need is not saved" : "The need is created"}</h2>
+          <small>{S.saving ? `Being saved in ${APPBRAND.name}` : fail ? fail.line : `Saved in ${APPBRAND.name}`}</small>
+          {fail?.reason === "signed-out" ? (
+            <Button
+              variant="secondary"
+              label="Sign in"
+              data-s-signin=""
+              onClick={() => location.assign("/app/welcome/index.html")}
+            />
+          ) : null}
         </div>
         <span className="ms-end">
           <Button
@@ -192,7 +241,7 @@ export function Done({ K, X }: StepOf) {
             variant="primary"
             label="Open the need"
             endContent={<Icon name="arrow-right" />}
-            isDisabled={S.saving}
+            isDisabled={S.saving || !!fail}
             data-s-open=""
             onClick={() => K.go("o01-need")}
           />

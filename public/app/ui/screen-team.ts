@@ -516,7 +516,7 @@ function model() {
     keep();
     set(to);
     /* said once it is: a refusal says its own words (store.ts), and what is not saved yet says that */
-    void AppStore.flush().then(() => AppStore.refused() || APP.toast(words));
+    void AppStore.flush().then(r => r?.ok && APP.toast(words));
   };
   /** The values the address asks for, once each time it names another state. */
   function follow(K: App, state: string) {

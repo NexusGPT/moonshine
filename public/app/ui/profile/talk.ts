@@ -156,7 +156,7 @@ export function send(K: App, p: Person) {
     t.dry = [...(t.dry ?? []), { t: text, at: now(), dry: true }];
     t.draft = null;
     AppStore.save("x.inbox");
-    AppStore.flush();
+    void AppStore.flush();
   }
   keep(K, p, r => {
     if (!t) r.sent.push({ t: text, at: now() });

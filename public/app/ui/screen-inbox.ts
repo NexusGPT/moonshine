@@ -186,7 +186,7 @@ function model() {
   /** written at once, not after the store's short wait: a reload right after keeps it */
   const saveNow = () => {
     save();
-    AppStore.flush?.().catch(e => console.info(`[app inbox] save: ${say(e)}`));
+    AppStore.flush?.().then(r => r?.ok === false && console.info(`[app inbox] save: ${r.line}`));
   };
 
   /* ---------- what is open ---------- */

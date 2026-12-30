@@ -5,7 +5,7 @@
                                        Change the document in place, then call save(key).
    AppStore.set(key, value)          replace the document of this key and save it
    AppStore.save(key)                write the document to the database (grouped: 0.4 s after the last change)
-   AppStore.flush()                  write now; resolves when every waiting document is written
+   AppStore.flush()                  write now; resolves { ok: true } or { ok: false, reason, line }
    AppStore.load(key, version)       a document left out of the start load (LAZY below): asks the server for this one key, once, and resolves with
                                        the live document (as get), or null when the database holds none; rejects when the server cannot be read
                                        (a later load asks again). With nostore=1 it resolves with what this page holds, or null, and asks nothing.
@@ -28,6 +28,7 @@ import type { ServiceState, Skippable } from "../../../src/contracts/setup.ts";
 import type { Store } from "../../../src/screen-types.ts";
 import { DATA_VERSION } from "../_data/data.ts";
 import { APPBRAND } from "./words.ts";
+import { afterFail, nowSnap, resultNow, takeWaiters, type FlushResult } from "./store-flush.ts";
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
@@ -100,8 +101,9 @@ export function start() {
       me: ReturnType<Store["me"]> = null,
       timer: ReturnType<typeof setTimeout> | undefined = undefined,
       lastError = OFF ? "store off" : null,
-      waiters: (() => void)[] = [],
-      inflight = 0;
+      waiters: ((r: FlushResult) => void)[] = [],
+      inflight = 0,
+      snap = () => nowSnap(OLDER, signedOut, refused, dirty.size, lastError, OLDER_LINE(), APPBRAND);
     const busy = new Set<string>(),
       KEEPALIVE_MAX = 60000;
     let kaBytes = 0; /* busy: the keys whose write is on its way; kaBytes: the keepalive bodies in flight */
@@ -586,14 +588,12 @@ export function start() {
          while its write was on its way leaves now (the store's short wait) */
       if (failed) {
         clearTimeout(timer);
-        if (!signedOut) timer = setTimeout(flush, 5000);
+        if (afterFail(signedOut, waiters, resultNow(snap()))) timer = setTimeout(flush, 5000);
       } else if ([...dirty].some(k => !busy.has(k))) {
         clearTimeout(timer);
         timer = setTimeout(flush, 400);
       } else if (!inflight) {
-        const w = waiters;
-        waiters = [];
-        w.forEach(f => f());
+        takeWaiters(waiters, resultNow(snap()));
       } /* nothing dirty AND no write in flight */
     }
     /* One PUT with the version this page read; on success the page holds the new version. */
@@ -960,7 +960,7 @@ export function start() {
       load,
       flush: () =>
         new Promise(res => {
-          if (!dirty.size && !inflight) return res();
+          if (OFF || (!dirty.size && !inflight)) return res(OFF ? { ok: true } : resultNow(snap()));
           waiters.push(res);
           if (dirty.size) flush();
         }),

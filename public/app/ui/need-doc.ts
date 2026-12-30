@@ -933,7 +933,7 @@ function start() {
         ST.save(key);
         return ST.flush();
       }
-      return Promise.resolve();
+      return Promise.resolve({ ok: true });
     };
     /* The bytes of a file: kept in memory once read; read from the pieces in the store after a reload. */
     const b64 = (u8: Uint8Array) => {
@@ -1430,8 +1430,8 @@ function start() {
           fire("saved");
           return;
         }
-        persist(id).then(() => {
-          if (tok === saveTok && !dirty) {
+        persist(id).then(r => {
+          if (r.ok && tok === saveTok && !dirty) {
             mark("saved");
             fire("saved");
           }

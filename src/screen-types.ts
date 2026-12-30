@@ -659,6 +659,8 @@ export interface Needs {
 }
 
 /* ---------- the store (ui/store.ts) ---------- */
+export type FlushFailReason = "signed-out" | "refused" | "older" | "offline";
+export type FlushResult = { ok: true } | { ok: false; reason: FlushFailReason; line: string };
 export interface Store {
   /** draws the line that says what could not be read or saved */
   showLine(): void;
@@ -669,7 +671,7 @@ export interface Store {
   set<T>(key: string, value: T, version?: number | string): T;
   save(key: string): void;
   load(key: string, version?: number | string): Promise<unknown>;
-  flush(): Promise<void>;
+  flush(): Promise<FlushResult>;
   /** the JSON answer of POST /api/v3/ai/<name> */
   ai(name: "read-need", body: ReadNeedBody): Promise<ReadNeedAnswer | null>;
   ai(name: "read-search", body: { sentence: string }): Promise<ReadSearchAnswer | null>;

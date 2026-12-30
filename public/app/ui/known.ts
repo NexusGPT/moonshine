@@ -125,7 +125,8 @@ async function join(K: App, X: Needs, n: Need, ps: KnownPerson[]) {
     people.filter(p => p !== null),
     { s: 0, known }
   );
-  await AppStore.flush();
+  const wrote = await AppStore.flush();
+  if (!wrote.ok) return;
 }
 /** The best of the known people join the need until it holds `upTo` of them. */
 export async function addKnown(K: App, X: Needs, n: Need, upTo = AT_ONCE, runs?: Search) {

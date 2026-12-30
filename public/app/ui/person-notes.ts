@@ -83,5 +83,5 @@ export function addNote(K: App, p: Person, real: boolean, text: string) {
     by: m ? { userId: m.userId || null, email: m.email || null, name: m.name || null } : null
   });
   AppStore.save("ui.person");
-  AppStore.flush();
+  void AppStore.flush();
 }

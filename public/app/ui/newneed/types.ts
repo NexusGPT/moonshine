@@ -1,4 +1,5 @@
 /* What a new need holds while it is made (state.ts), and the answers it is made from. */
+import type { FlushResult } from "../../../../src/screen-types.ts";
 import type {
   NewNeedCriterion,
   NewNeedFollowUp,
@@ -145,6 +146,7 @@ export type State = Kept & {
   offer: { title: string } | null;
   created: boolean;
   saving: boolean;
+  saveFail: FlushResult | null;
   /** the first search's place in the list of searches */
   madeAt: number | null;
   frun: FirstRun | null;
