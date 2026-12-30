@@ -2,6 +2,7 @@
    With no live reader it offers short excerpts of the text word for word; nothing enters the assessment until the person decides. */
 import type { NewNeedCriterion, NewNeedFollowUp } from "../../../../src/screen-types-answers.ts";
 import { type Said, nothingConnected, notReady } from "../not-connected.ts";
+import { searchScores } from "../search-score.ts";
 import type { State } from "./types.ts";
 
 export const CHOICES = [
@@ -123,8 +124,9 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
   s.wby = "hand";
 }
 
+/* where the people search scores the people, the mark beside the line says it all */
 const effect = (s: Assessed, c: NewNeedCriterion) =>
-  c.must ? "Only a clear mismatch rules someone out" : `Scored · ${s.w[c.id] ?? 0}%`;
+  searchScores() ? "" : c.must ? "Only a clear mismatch rules someone out" : `Scored · ${s.w[c.id] ?? 0}%`;
 /** the line under a name: until the person chose, a question that helps to choose; then, or with nothing to ask, what the choice does */
 export function question(s: Assessed, c: Line) {
   if (!isExcerpt(c)) {

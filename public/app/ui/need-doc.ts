@@ -297,7 +297,7 @@ export type NeedDoc = {
 };
 export type EvMap = GlobalEventHandlersEventMap & WindowEventHandlersEventMap & DocumentEventMap;
 import { AppStore } from "./store.ts";
-import { APPBRAND } from "./words.ts";
+import { APPBRAND, APPSERVICE } from "./words.ts";
 import { AiSampleLine } from "./ai-sample-line.ts";
 import { O01NEEDSHUT, O01X } from "./data.ts";
 import { O01REASON } from "./reason.ts";
@@ -2868,7 +2868,7 @@ function start() {
             def: ""
           }));
         const pop = el$(
-          `<div class="ned-pop o01ov o01cc-pop" role="presentation"><div class="o01cc-dlg" role="dialog" aria-modal="true" aria-labelledby="o01cc-tt"><h3 id="o01cc-tt">Draft again from the job text</h3>${sample && AiSampleLine ? AiSampleLine.html(true) : ""}<div class="o01cc-cols">${ccCol("now", "Now", now)}${ccCol("new", "New draft", nw)}</div>${ask.length ? `<p class="o01cc-warn" data-o01cc-ask>For the first call, not scored: ${esc(ask.join(", "))}</p>` : ""}<div class="ned-act o01cc-act"><button class="ned-btn pri" data-o01cc-replace>${ic("check")}Replace my criteria</button><button class="ned-btn" data-o01cc-keep>Keep mine</button></div><p class="o01cc-warn" data-o01cc-warn>If you replace them, the weights and calibration of this need start again.</p></div></div>`
+          `<div class="ned-pop o01ov o01cc-pop" role="presentation"><div class="o01cc-dlg" role="dialog" aria-modal="true" aria-labelledby="o01cc-tt"><h3 id="o01cc-tt">Draft again from the job text</h3>${sample && AiSampleLine ? AiSampleLine.html(true) : ""}<div class="o01cc-cols">${ccCol("now", "Now", now)}${ccCol("new", "New draft", nw)}</div>${ask.length ? `<p class="o01cc-warn" data-o01cc-ask>For the first call, not scored: ${esc(ask.join(", "))}</p>` : ""}<div class="ned-act o01cc-act"><button class="ned-btn pri" data-o01cc-replace>${ic("check")}Replace my criteria</button><button class="ned-btn" data-o01cc-keep>Keep mine</button></div>${APPSERVICE.searchScores ? "" : `<p class="o01cc-warn" data-o01cc-warn>If you replace them, the weights and calibration of this need start again.</p>`}</div></div>`
         );
         pop.setAttribute("popover", "manual");
         document.body.appendChild(pop);
@@ -2968,7 +2968,7 @@ function start() {
         const v = view();
         if (!v || none()) return "None yet";
         const ok = Xn().critOK && Xn().critOK();
-        return `${ed ? "Editing" : ok ? "Confirmed" : "Drafted"} · ${v.musts.length} must have · ${v.scored.length} scored`;
+        return `${ed ? "Editing · " : APPSERVICE.searchScores ? "" : ok ? "Confirmed · " : "Drafted · "}${v.musts.length} must have · ${v.scored.length} ${APPSERVICE.searchScores ? "more" : "scored"}`;
       }
       function fillCrit(r: HTMLElement) {
         const c = hold(r, ".ned-bc");
@@ -3006,15 +3006,15 @@ function start() {
         const rowsH = Vw()
           .scored.map(
             c =>
-              `<div class="ned-cr" data-crit="${esc(c.id)}">${ed ? `<span class="ned-ch" data-ned-ch aria-hidden="true">${ic("grip")}</span>` : ""}${ed && ccWhat(c) ? `<span class="o01cc-cw"><span class="ned-cn"${ccTipA(c)}>${esc(c.name)}</span>${ccWhat(c)}</span>` : `<span class="ned-cn"${ccTipA(c)}>${esc(c.name)}${c.importance === "important" ? " · Important" : c.importance === "nice" ? " · Nice-to-have" : ""}</span>`}${ed ? `<span class="ned-stp"><button data-ned-stp="-5" aria-label="Lower the weight of ${esc(c.name)}">${ic("minus")}</button><b class="ned-pc" data-ned-pc>${share(c)}%</b><button data-ned-stp="5" aria-label="Raise the weight of ${esc(c.name)}">${ic("plus")}</button></span>` : ""}<span class="ned-trk" data-ned-trk><i style="transform:scaleX(${share(c) / 100})"></i></span>${ed ? `<button class="ned-cx" data-ned-del="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic("x")}</button>` : `<b class="ned-pc" data-ned-pc>${share(c)}%</b>`}</div>`
+              `<div class="ned-cr" data-crit="${esc(c.id)}">${ed ? `<span class="ned-ch" data-ned-ch aria-hidden="true">${ic("grip")}</span>` : ""}${ed && ccWhat(c) ? `<span class="o01cc-cw"><span class="ned-cn"${ccTipA(c)}>${esc(c.name)}</span>${ccWhat(c)}</span>` : `<span class="ned-cn"${ccTipA(c)}>${esc(c.name)}${c.importance === "nice" ? " · Nice-to-have" : c.importance || APPSERVICE.searchScores ? " · Important" : ""}</span>`}${ed ? `<span class="ned-stp"><button data-ned-stp="-5" aria-label="Lower the weight of ${esc(c.name)}">${ic("minus")}</button><b class="ned-pc" data-ned-pc>${share(c)}%</b><button data-ned-stp="5" aria-label="Raise the weight of ${esc(c.name)}">${ic("plus")}</button></span>` : ""}<span class="ned-trk" data-ned-trk><i style="transform:scaleX(${share(c) / 100})"></i></span>${ed ? `<button class="ned-cx" data-ned-del="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic("x")}</button>` : `<b class="ned-pc" data-ned-pc>${share(c)}%</b>`}</div>`
           )
           .join("");
-        cb.innerHTML = `${musts ? `<div class="ned-musts">${musts}</div>` : ""}<div class="ned-bars${ed ? " edit" : ""}">${rowsH}</div>${ed ? addCritHTML() : `<div class="ned-act">${ro ? "" : `<button class="ned-btn${calOK() && !(need && (need.state === "filled" || (O01NEEDSHUT && O01NEEDSHUT.shut(need)))) ? " pri" : ""}" data-ned-cal ${calOK() ? "" : "disabled"}>${ic("sliders")}Calibrate</button><button class="ned-btn" data-ned-edit>${ic("pen")}Edit</button>`}${calOK() || ro ? "" : `<span class="ned-hint">Calibrate after the first search finds people</span>`}</div>`}`;
+        cb.innerHTML = `${musts ? `<div class="ned-musts">${musts}</div>` : ""}<div class="ned-bars${ed ? " edit" : ""}${APPSERVICE.searchScores ? " marks" : ""}">${rowsH}</div>${ed ? addCritHTML() : `<div class="ned-act">${ro ? "" : `<button class="ned-btn${calOK() && !(need && (need.state === "filled" || (O01NEEDSHUT && O01NEEDSHUT.shut(need)))) ? " pri" : ""}" data-ned-cal ${calOK() ? "" : "disabled"}>${ic("sliders")}Calibrate</button><button class="ned-btn" data-ned-edit>${ic("pen")}Edit</button>`}${calOK() || ro ? "" : `<span class="ned-hint">Calibrate after the first search finds people</span>`}</div>`}`;
       }
       const caHTML = () =>
         `<div class="ned-ca" data-ned-ca><span class="ned-ico">${ic("pen")}</span><input class="ned-in bare" data-ned-newc placeholder="Describe a criterion in your words" aria-label="Describe a criterion in your words"><span class="ned-wr" data-ned-wr></span></div>`;
       const addCritHTML = (bare?: boolean) =>
-        `<div class="ned-addc">${bare ? "" : caHTML()}<div class="ned-act">${bare ? `<button class="ned-btn" data-ned-first>${ic("plus")}Add a criterion</button>` : `<button class="ned-btn pri" data-ned-done>${ic("check")}Done</button><button class="ned-btn" data-ned-addc>${ic("plus")}Add a criterion</button>${canRedraft() ? `<button class="ned-btn" data-o01cc-redraft${rd === "busy" ? " disabled" : ""}>${ic("sparkles")}Draft again from the job text</button>` : ""}<span class="ned-hint">Weights always add up to 100%</span>`}</div>${bare ? "" : rd === "busy" ? `<p class="o01cc-line" data-o01cc-wait role="status"><i class="ned-spin" aria-hidden="true"></i>${esc(APPBRAND.name)} reads the job text again</p>` : rd === "fail" ? `<p class="o01cc-line o01cc-bad" data-o01cc-fail role="status">${esc(APPBRAND.name)} could not read the job text now. Your criteria are unchanged.</p>` : ""}</div>`;
+        `<div class="ned-addc">${bare ? "" : caHTML()}<div class="ned-act">${bare ? `<button class="ned-btn" data-ned-first>${ic("plus")}Add a criterion</button>` : `<button class="ned-btn pri" data-ned-done>${ic("check")}Done</button><button class="ned-btn" data-ned-addc>${ic("plus")}Add a criterion</button>${canRedraft() ? `<button class="ned-btn" data-o01cc-redraft${rd === "busy" ? " disabled" : ""}>${ic("sparkles")}Draft again from the job text</button>` : ""}${APPSERVICE.searchScores ? "" : `<span class="ned-hint">Weights always add up to 100%</span>`}`}</div>${bare ? "" : rd === "busy" ? `<p class="o01cc-line" data-o01cc-wait role="status"><i class="ned-spin" aria-hidden="true"></i>${esc(APPBRAND.name)} reads the job text again</p>` : rd === "fail" ? `<p class="o01cc-line o01cc-bad" data-o01cc-fail role="status">${esc(APPBRAND.name)} could not read the job text now. Your criteria are unchanged.</p>` : ""}</div>`;
       /* the field in the place of the first criterion: Enter adds and keeps it open, Escape or leaving it empty closes it */
       const firstHTML = () =>
         `<div class="ned-addc ned-first">${caHTML()}<p class="ned-hint ned-fh">Enter adds it. Esc closes.</p></div>`;

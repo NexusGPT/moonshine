@@ -7,8 +7,10 @@ import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import { CriterionWindow } from "../criteria/window.tsx";
+import { Mark } from "../criteria/mark.tsx";
 import { notReady } from "../not-connected.ts";
-import { APPBRAND } from "../words.ts";
+import { searchScores } from "../search-score.ts";
+import { APPBRAND, APPSERVICE } from "../words.ts";
 import { Matters } from "./clarify.tsx";
 import { add, adding, change, flip, remove, setWeight, undo } from "./list.ts";
 import type { StepOf } from "./newneed.tsx";
@@ -19,6 +21,10 @@ import { SearchCard } from "./search-card.tsx";
 import { S, again } from "./state.ts";
 import { source, takeOver, total, weightsSaid } from "./weights.ts";
 
+const markOf = (c: NewNeedCriterion) => ({
+  must: c.must,
+  importance: c.priority === "nice" ? ("nice" as const) : ("important" as const)
+});
 function Criterion({ c }: { c: NewNeedCriterion }) {
   return (
     <tr data-s-line={c.id}>
@@ -27,7 +33,7 @@ function Criterion({ c }: { c: NewNeedCriterion }) {
           label={c.name}
           className="ms-open"
           data-s-cname={c.id}
-          data-tip="Change its words, its kind or its weight"
+          data-tip={`Change its words, its kind or ${searchScores() ? "how much it counts" : "its weight"}`}
           onClick={() => change(c)}
         />
         <p>{c.what || c.def}</p>
@@ -40,10 +46,15 @@ function Criterion({ c }: { c: NewNeedCriterion }) {
                 : "From the job text"}
           </small>
         ) : null}
-        <p data-s-searched="">{inSearch(S.srch, c, S.jd) ? "In the search" : "Not in the search"}</p>
+        {/* a search that scores people is told every line */}
+        {searchScores() ? null : (
+          <p data-s-searched="">{inSearch(S.srch, c, S.jd) ? "In the search" : "Not in the search"}</p>
+        )}
       </td>
       <td className="nn-w">
-        {c.must ? null : (
+        {searchScores() ? (
+          <Mark c={markOf(c)} />
+        ) : c.must ? null : (
           <Slider
             label={`Weight of ${c.name}`}
             isLabelHidden
@@ -58,13 +69,16 @@ function Criterion({ c }: { c: NewNeedCriterion }) {
         )}
       </td>
       <td className="nn-acts">
-        <Button
-          size="sm"
-          variant="ghost"
-          label={c.must ? "Count it in the score" : "Make it a must-have"}
-          data-s-ctype={c.id}
-          onClick={() => flip(c)}
-        />
+        {/* the card above gives each line its mark */}
+        {searchScores() ? null : (
+          <Button
+            size="sm"
+            variant="ghost"
+            label={c.must ? "Count it in the score" : "Make it a must-have"}
+            data-s-ctype={c.id}
+            onClick={() => flip(c)}
+          />
+        )}
         <Button
           size="sm"
           variant="ghost"
@@ -103,7 +117,11 @@ function Assessment() {
     <section data-s-assess="">
       <Title
         said={
-          noAi ? null : "The AI reads each person against these words and quotes the line of the profile it rests on."
+          searchScores()
+            ? `${APPSERVICE.searchHead} ranks people against these words.`
+            : noAi
+              ? null
+              : "The AI reads each person against these words and quotes the line of the profile it rests on."
         }
         end={
           <>
@@ -151,7 +169,7 @@ function Assessment() {
           The job text changed since {APPBRAND.name} drafted these criteria. Those you added stay.
         </Line>
       ) : null}
-      {S.wline ? (
+      {S.wline && !searchScores() ? (
         <Line icon="info" data-s-wline="">
           {S.wline}
         </Line>
@@ -165,7 +183,9 @@ function Assessment() {
           “{S.undo.c.name}” removed.
         </Line>
       ) : null}
-      {S.ac.length ? (
+      {S.ac.length && searchScores() ? (
+        <Lines of={S.ac} />
+      ) : S.ac.length ? (
         <>
           <div className="nn-band">
             <b>Must-have, yes or no</b>
@@ -201,8 +221,10 @@ function Assessment() {
         </>
       ) : (
         <p data-s-nocrit="">
-          No criterion yet. {noAi ? "" : `${APPBRAND.name} scores every person on these. `}A must-have is a yes or a no,
-          a scored one counts with its weight.
+          No criterion yet.{" "}
+          {searchScores()
+            ? ""
+            : `${noAi ? "" : `${APPBRAND.name} scores every person on these. `}A must-have is a yes or a no, a scored one counts with its weight.`}
         </p>
       )}
     </section>

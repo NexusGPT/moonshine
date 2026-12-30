@@ -11,6 +11,8 @@ import { Logo } from "../need-parts.tsx";
 import { usePhone } from "../table/table.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { HowScored } from "./score.tsx";
+import { searchScores } from "../search-score.ts";
+import { byMark, Mark } from "./mark.tsx";
 import { C, arrive, calibrate, confirm, editOne, enter, hasOwn, host, openLine, stop, weightsFrom } from "./state.ts";
 import { valuesSaid } from "./values.ts";
 import { share, total } from "./weights.ts";
@@ -25,7 +27,7 @@ function SearchCriteria({ X }: { X: Needs }) {
   return (
     <section>
       <Title
-        said={`They decide who comes back from ${APPSERVICE.searchHead} and the CRM. No weight.`}
+        said={`They decide who comes back from ${APPSERVICE.searchHead} and the CRM.${searchScores() ? "" : " No weight."}`}
         end={<Button size="sm" variant="ghost" label="Edit" data-go="o01-search" data-arg="state=manual" />}
       >
         Search criteria
@@ -96,7 +98,11 @@ function Line({ X, c }: { X: Needs; c: Criterion }) {
           </div>
         ) : null}
       </td>
-      {c.must ? null : (
+      {searchScores() ? (
+        <td className="r">
+          <Mark c={c} />
+        </td>
+      ) : c.must ? null : (
         <td className="r">
           <span className="cr-share">
             <span>
@@ -116,6 +122,19 @@ function Line({ X, c }: { X: Needs; c: Criterion }) {
 function Assessment({ K, X }: { K: App; X: Needs }) {
   const m = X.model,
     all = total(m),
+    round = (
+      <Button
+        size="sm"
+        variant="secondary"
+        label="Calibrate"
+        icon={<Icon name="scale" />}
+        data-s-round=""
+        onClick={() => {
+          calibrate(K, X);
+          K.redraw();
+        }}
+      />
+    ),
     lines = (list: Criterion[]) => (
       <table className="ms-table">
         <tbody>
@@ -151,34 +170,34 @@ function Assessment({ K, X }: { K: App; X: Needs }) {
       >
         Assessment criteria
       </Title>
-      <div className="cr-band">
-        <b>Must-have, yes or no</b>
-        <small>A person who fails one is ranked below everyone who passes.</small>
-      </div>
-      {m.musts.length ? lines(m.musts) : <p className="z cr-none">None</p>}
-      <div className="cr-band">
-        <b>Scored, with a weight</b>
-        <small data-cr-calwhen="">{weightsFrom(X)}</small>
-        <span className="ms-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            label="Calibrate"
-            icon={<Icon name="scale" />}
-            data-s-round=""
-            onClick={() => {
-              calibrate(K, X);
-              K.redraw();
-            }}
-          />
-        </span>
-      </div>
-      {m.scored.length ? lines(m.scored) : <p className="z cr-none">None</p>}
-      {all && all !== 100 ? (
-        <small data-cr-wnote="">
-          Weights add up to {all}. {APPBRAND.name} rescales them to 100%.
-        </small>
-      ) : null}
+      {searchScores() ? (
+        <>
+          <div className="cr-band">
+            <small>{APPSERVICE.searchHead} ranks people by these, the must-haves first.</small>
+            <span className="ms-end">{round}</span>
+          </div>
+          {m.crit.length ? lines(byMark(m.crit)) : <p className="z cr-none">None</p>}
+        </>
+      ) : (
+        <>
+          <div className="cr-band">
+            <b>Must-have, yes or no</b>
+            <small>A person who fails one is ranked below everyone who passes.</small>
+          </div>
+          {m.musts.length ? lines(m.musts) : <p className="z cr-none">None</p>}
+          <div className="cr-band">
+            <b>Scored, with a weight</b>
+            <small data-cr-calwhen="">{weightsFrom(X)}</small>
+            <span className="ms-end">{round}</span>
+          </div>
+          {m.scored.length ? lines(m.scored) : <p className="z cr-none">None</p>}
+          {all && all !== 100 ? (
+            <small data-cr-wnote="">
+              Weights add up to {all}. {APPBRAND.name} rescales them to 100%.
+            </small>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }
@@ -247,9 +266,11 @@ const CriteriaPage: ScreenView = ({ K }) => {
             <Logo K={K} n={n} size="sm" />
             <span>
               {calib
-                ? "Calibrate the weights"
+                ? searchScores()
+                  ? "Calibrate"
+                  : "Calibrate the weights"
                 : hasOwn(X)
-                  ? `${plus(musts.length, "must-have")}, ${scored.length} scored ${scored.length === 1 ? "criterion" : "criteria"}`
+                  ? `${plus(musts.length, "must-have")}, ${scored.length} ${searchScores() ? "more" : "scored"} ${scored.length === 1 ? "criterion" : "criteria"}`
                   : "Criteria"}
             </span>
           </span>
@@ -279,7 +300,7 @@ const CriteriaPage: ScreenView = ({ K }) => {
                 data-cr-back=""
               />
             ) : null}
-            {hasOwn(X) ? <Confirmed K={K} X={X} /> : null}
+            {hasOwn(X) && !searchScores() ? <Confirmed K={K} X={X} /> : null}
           </>
         )}
       </Head>
@@ -291,7 +312,7 @@ const CriteriaPage: ScreenView = ({ K }) => {
             <SearchCriteria X={X} />
             <div className="cr-two">
               <Assessment K={K} X={X} />
-              <HowScored K={K} X={X} />
+              {searchScores() ? null : <HowScored K={K} X={X} />}
             </div>
           </>
         ) : (

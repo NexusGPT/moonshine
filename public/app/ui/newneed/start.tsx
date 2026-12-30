@@ -10,6 +10,7 @@ import type { Needs } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Logo, NeedState } from "../need-parts.tsx";
+import { searchScores } from "../search-score.ts";
 import { Pill } from "../table/cells.tsx";
 import { APPBRAND } from "../words.ts";
 import {
@@ -150,9 +151,10 @@ export function Clients({ K, X, own = false }: StepOf & { own?: boolean }) {
   );
 }
 
-/** the weights a team starts from */
+/** the weights a team starts from; none count where the people search scores the people */
 function Weights({ client, team }: { client: string; team: string | null }) {
   const s = sourceOf(client, team);
+  if (searchScores()) return null;
   if (s.from === "none") return <Pill tone="warn" icon="circle-dashed" label="No weights yet" />;
   return (
     <span data-tip={s.said}>
@@ -218,9 +220,11 @@ function Teams({ K, X, client }: StepOf & { client: string }) {
     <section>
       <Title
         said={
-          <span data-tip="Weights come from the team, or from the client when the team has none.">
-            {source().title}
-          </span>
+          searchScores() ? undefined : (
+            <span data-tip="Weights come from the team, or from the client when the team has none.">
+              {source().title}
+            </span>
+          )
         }
       >
         Team of {client}
@@ -234,6 +238,7 @@ function Teams({ K, X, client }: StepOf & { client: string }) {
           onChange={t => {
             pickTeam(X, t || null);
             const s = sourceOf(client, t || null);
+            if (searchScores()) return;
             K.toast(s.from === "none" ? "No weights to take over: set them in Calibration" : `${s.title} taken over`);
           }}
         >
@@ -252,7 +257,9 @@ function Teams({ K, X, client }: StepOf & { client: string }) {
                       : S.teams[client]?.includes(t)
                         ? `New team, kept in ${APPBRAND.name}`
                         : "No open need"}
-                    {w.from === "team" && w.list ? <small className="nn-ws">{weightsSaid(w.list)}</small> : null}
+                    {!searchScores() && w.from === "team" && w.list ? (
+                      <small className="nn-ws">{weightsSaid(w.list)}</small>
+                    ) : null}
                   </>
                 }
                 endContent={<Weights client={client} team={t} />}
@@ -339,7 +346,10 @@ export const Client = ({ K, X }: StepOf) => (
     <div className="nn-col">
       <Clients K={K} X={X} />
       {S.pool ? (
-        <p>The people found join the pool of consultants. No weights to take over: set them in Calibration.</p>
+        <p>
+          The people found join the pool of consultants.
+          {searchScores() ? "" : " No weights to take over: set them in Calibration."}
+        </p>
       ) : S.client ? (
         <Teams key={S.client} K={K} X={X} client={S.client} />
       ) : null}

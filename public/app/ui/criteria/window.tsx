@@ -10,6 +10,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Window } from "../../_kit/react/window.tsx";
+import { searchScores } from "../search-score.ts";
 import { W, back, close, edit, find, pick, remove, save, saved, write, type Draft } from "./window.ts";
 import "./window.css";
 
@@ -25,7 +26,7 @@ function Choose({ q, line }: { q: string; line: string }) {
   return (
     <Window
       title="Add criteria"
-      sub="The AI reads each person on your words"
+      sub={searchScores() ? undefined : "The AI reads each person on your words"}
       width={620}
       onClose={close}
       footer={
@@ -58,7 +59,9 @@ function Choose({ q, line }: { q: string; line: string }) {
           data-fid="q"
         />
         <p className="crw-note" data-cr-plainkinds="">
-          A must-have is a yes or a no. A scored criterion counts with its weight.
+          {searchScores()
+            ? "Must-haves rank people first, then what is important, then what is nice to have."
+            : "A must-have is a yes or a no. A scored criterion counts with its weight."}
         </p>
         {list.length ? (
           <div>
@@ -83,7 +86,7 @@ function Choose({ q, line }: { q: string; line: string }) {
             <ListItem
               startContent={<Icon name="plus" size={16} />}
               label={`Write “${words}” as a new criterion`}
-              description="You check its name, its words and its weight next"
+              description={`You check its name, its words and ${searchScores() ? "how much it counts" : "its weight"} next`}
               onClick={write}
               data-own=""
             />
@@ -136,7 +139,11 @@ function Write({ d, line, many, words }: { d: Draft; line: string; many?: boolea
         />
         <TextArea
           label="What it means"
-          description="The AI reads each person against these words, and quotes the line of the profile it relies on."
+          description={
+            searchScores()
+              ? "The people search ranks people against these words."
+              : "The AI reads each person against these words, and quotes the line of the profile it relies on."
+          }
           placeholder="Example: has run a procurement team of three people or more. Internships do not count."
           rows={4}
           hasAutoFocus={words}
@@ -144,38 +151,7 @@ function Write({ d, line, many, words }: { d: Draft; line: string; many?: boolea
           onChange={desc => edit({ desc })}
           data-fid="desc"
         />
-        <div className="crw-kind">
-          <SegmentedControl
-            label="Kind"
-            value={d.must ? "must" : "nice"}
-            onChange={kind => edit({ must: kind === "must" })}
-          >
-            <SegmentedControlItem
-              value="must"
-              label="Must-have"
-              icon={<Icon name="shield-check" />}
-              data-cr-kind="must"
-            />
-            <SegmentedControlItem value="nice" label="Scored" icon={<Icon name="gauge" />} data-cr-kind="nice" />
-          </SegmentedControl>
-          {d.must ? null : (
-            <NumberInput
-              label="Weight, % of the match"
-              min={5}
-              max={80}
-              step={5}
-              width={150}
-              value={d.w}
-              onChange={w => edit({ w: w ?? 5 })}
-              data-cr-w=""
-            />
-          )}
-        </div>
-        <p className="crw-note">
-          {d.must
-            ? "A yes or a no, no weight: it is a gate. A person who fails it is ranked below everyone who passes."
-            : "The other weights share the rest."}
-        </p>
+        {searchScores() ? <Marked d={d} /> : <Weighed d={d} />}
         <CheckboxInput
           label="Save it for other needs"
           value={d.keep}
@@ -186,6 +162,53 @@ function Write({ d, line, many, words }: { d: Draft; line: string; many?: boolea
     </Window>
   );
 }
+
+/** the people search scores the people by the marks */
+const Marked = ({ d }: { d: Draft }) => (
+  <>
+    <SegmentedControl
+      label="How much it counts"
+      value={d.must ? "must" : (d.importance ?? "important")}
+      onChange={mark => edit({ must: mark === "must", importance: mark === "nice" ? "nice" : "important" })}
+    >
+      <SegmentedControlItem value="must" label="Must-have" data-cr-kind="must" />
+      <SegmentedControlItem value="important" label="Important" data-cr-kind="important" />
+      <SegmentedControlItem value="nice" label="Nice-to-have" data-cr-kind="nice" />
+    </SegmentedControl>
+    <p className="crw-note">It ranks the people of the next search.</p>
+  </>
+);
+const Weighed = ({ d }: { d: Draft }) => (
+  <>
+    <div className="crw-kind">
+      <SegmentedControl
+        label="Kind"
+        value={d.must ? "must" : "nice"}
+        onChange={kind => edit({ must: kind === "must" })}
+      >
+        <SegmentedControlItem value="must" label="Must-have" icon={<Icon name="shield-check" />} data-cr-kind="must" />
+        <SegmentedControlItem value="nice" label="Scored" icon={<Icon name="gauge" />} data-cr-kind="nice" />
+      </SegmentedControl>
+      {d.must ? null : (
+        <NumberInput
+          label="Weight, % of the match"
+          min={5}
+          max={80}
+          step={5}
+          width={150}
+          value={d.w}
+          onChange={w => edit({ w: w ?? 5 })}
+          data-cr-w=""
+        />
+      )}
+    </div>
+    <p className="crw-note">
+      {d.must
+        ? "A yes or a no, no weight: it is a gate. A person who fails it is ranked below everyone who passes."
+        : "The other weights share the rest."}
+    </p>
+  </>
+);
 
 /** drawn by the screen that opened it */
 export function CriterionWindow() {

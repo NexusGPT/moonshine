@@ -7,6 +7,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { APP } from "../../_kit/app.ts";
 import { usePhone } from "../table/table.tsx";
 import { SaidLine } from "../missing.tsx";
+import { searchScores } from "../search-score.ts";
 import { CHOICES, chosen, decide, held, notRead, question, rows, type Line } from "./clarify.ts";
 import { S, again, set } from "./state.ts";
 import { even } from "./weights.ts";
@@ -39,7 +40,13 @@ export function Matters() {
   const list = rows(S);
   return (
     <section>
-      <Title said="Important starts at twice the weight of nice-to-have. A question for the call stays in the brief, outside the score.">
+      <Title
+        said={`${
+          searchScores()
+            ? "People are ranked by the must-haves first, then what is important, then what is nice to have."
+            : "Important starts at twice the weight of nice-to-have."
+        } A question for the call stays in the brief, outside the score.`}
+      >
         What matters for this hire?
       </Title>
       <SaidLine said={notRead(S)} />

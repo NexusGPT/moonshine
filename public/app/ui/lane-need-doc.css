@@ -621,6 +621,10 @@
 .ned-bars.edit .ned-cr:hover {
   background: var(--hover);
 }
+/* the people search scores the people by the marks: no weight counts */
+.ned-bars.marks :is(.ned-trk, .ned-stp, .ned-pc) {
+  display: none;
+}
 .ned-trk {
   position: relative;
   display: block;

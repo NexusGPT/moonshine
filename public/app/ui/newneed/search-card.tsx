@@ -16,6 +16,7 @@ import { SaidLine } from "../missing.tsx";
 import { many } from "../need/parts.tsx";
 import { nothingConnected, notReady } from "../not-connected.ts";
 import { O01PK } from "../place-pick.ts";
+import { searchScores } from "../search-score.ts";
 import { AllOrAny } from "../search/rows.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { O01WW } from "../writer-wait.ts";
@@ -491,8 +492,9 @@ export function SearchCard({ X }: { X: Needs }) {
           ) : (
             <small>
               {text
-                ? `Written by ${APPBRAND.name} from the job description${request(X) ? ", which comes from the CRM" : ""}. It has no weight: it decides who comes back.`
-                : "It has no weight: it decides who comes back."}
+                ? `Written by ${APPBRAND.name} from the job description${request(X) ? ", which comes from the CRM" : ""}. `
+                : ""}
+              {searchScores() ? "It decides" : "It has no weight: it decides"} who comes back.
             </small>
           )}
           {S.sSample && S.srch ? <Html html={AiSampleLine.html(true)} className="nn-sample" /> : null}

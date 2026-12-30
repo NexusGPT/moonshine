@@ -21,6 +21,7 @@ import { scheduleSaid } from "./schedule.ts";
 import { valuesSaid } from "./search.ts";
 import { S, again, clearDraft, request, restart, sources } from "./state.ts";
 import { wordsIn } from "./text.ts";
+import { searchScores } from "../search-score.ts";
 import { source } from "./weights.ts";
 
 /** the first five of the need, in the order of its page */
@@ -137,6 +138,11 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
 function WhatYouSet({ X }: { X: Needs }) {
   const scored = S.ac.filter(c => !c.must),
     musts = S.ac.length - scored.length,
+    of = (mark: string) =>
+      scored
+        .filter(c => (c.priority ?? "important") === mark)
+        .map(c => c.name)
+        .join(", ") || "None",
     values = S.srch ? valuesSaid(S.srch) : [],
     text = wordsIn(S.jd),
     facts = [
@@ -147,8 +153,15 @@ function WhatYouSet({ X }: { X: Needs }) {
       ],
       ["Search", values.join(", ") || "No search value"],
       ["Must-haves", musts || "None"],
-      ["Scored", scored.map(c => `${c.name} ${S.w[c.id] || 0}%`).join(", ") || "None"],
-      ["Weights", source().title],
+      ...(searchScores()
+        ? [
+            ["Important", of("important")],
+            ["Nice to have", of("nice")]
+          ]
+        : [
+            ["Scored", scored.map(c => `${c.name} ${S.w[c.id] || 0}%`).join(", ") || "None"],
+            ["Weights", source().title]
+          ]),
       ["Schedule", scheduleSaid()]
     ];
   return (

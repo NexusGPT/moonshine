@@ -1,13 +1,23 @@
 /* The window that adds a criterion or changes one, for the Criteria page of a need and for the Criteria step of a new one: a saved
    criterion is picked or a new one written, then its name, its words, its kind and its weight. window.tsx draws it. */
-import type { SavedCriterion } from "../../../../src/screen-types.ts";
+import type { Criterion, SavedCriterion } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
 import { AppStore } from "../store.ts";
+import { searchScores } from "../search-score.ts";
 import { nameOf } from "../verdicts.ts";
 import { fold } from "../fold.ts";
 
-export type Draft = { id?: string; name: string; desc: string; must: boolean; w: number; keep: boolean };
-export type Written = Pick<Draft, "name" | "desc" | "must" | "w">;
+export type Draft = {
+  id?: string;
+  name: string;
+  desc: string;
+  must: boolean;
+  /** how much one that is no must-have counts, where the people search scores the people by these marks */
+  importance?: Criterion["importance"];
+  w: number;
+  keep: boolean;
+};
+export type Written = Pick<Draft, "name" | "desc" | "must" | "importance" | "w">;
 /** the screen that holds the window */
 export type Host = {
   redraw(): void;
@@ -91,7 +101,10 @@ export function pick(c: SavedCriterion) {
   if (!W.on) return;
   const one = { name: c.name, desc: c.def, w: 15 };
   if (!W.on.host.many) return set({ draft: { ...one, must: !!c.must, keep: false }, line: "" });
-  set({ line: W.on.host.add({ ...one, must: false }, true) || `Added: ${c.name}, as scored.` });
+  set({
+    line:
+      W.on.host.add({ ...one, must: false }, true) || `Added: ${c.name}, as ${searchScores() ? "important" : "scored"}.`
+  });
 }
 export function save(another = false) {
   const on = W.on;

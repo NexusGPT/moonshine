@@ -67,12 +67,12 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export const host: Host = {
   redraw: draw,
   many: true,
-  add({ name, desc, must, w }, saved) {
+  add({ name, desc, must, importance = "important", w }, saved) {
     if (S.ac.some(c => same(c.name, name))) return `Already in the list: ${name}.`;
     let k = 1;
     while (S.ac.some(c => c.id === `w${k}`)) k++;
     const id = `w${k}`;
-    S.ac.push({ id, name, must, priority: must ? "must" : "important", def: desc || name, isNew: true });
+    S.ac.push({ id, name, must, priority: must ? "must" : importance, def: desc || name, isNew: true });
     /* a ready one is added without a weight chosen: it gets an equal share */
     const share = saved ? 100 / S.ac.filter(c => !c.must).length : Math.max(5, Math.min(80, w));
     if (!must) weigh(id, share);
@@ -88,6 +88,7 @@ export const host: Host = {
     if (c.drafted) c.what = d.desc;
     if (!!c.must !== d.must) kind(c, d.must, d.w);
     else if (!c.must && d.w !== S.w[c.id]) weigh(c.id, d.w);
+    if (!d.must && d.importance) c.priority = d.importance;
     touched(c);
     again();
   },
@@ -103,6 +104,7 @@ export const change = (c: NewNeedCriterion) =>
     name: c.name,
     desc: c.what || c.def || "",
     must: !!c.must,
+    importance: c.priority === "nice" ? "nice" : "important",
     w: c.must ? c.w0 || START : S.w[c.id] || 0
   });
 export const adding = () => W.on?.host === host;
