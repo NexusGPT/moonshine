@@ -13,7 +13,7 @@ pnpm run cases <step>
 node scripts/check-readme.ts
 ```
 
-- `pnpm test` runs the repository's rules (`node scripts/check-policies.ts`, one PASS or FAIL line per rule of [docs/CONTRACT.md](docs/CONTRACT.md)) and the short tests, with no database. Green: `fail 0`.
+- `pnpm test` runs the short tests, with no database. They check the repository's rules too: `node scripts/check-policies.ts` alone prints one PASS or FAIL line per rule of [docs/CONTRACT.md](docs/CONTRACT.md). Green: `fail 0`.
 - Changed a connector: run its contract tests, for example `pnpm run test:connector crm sample`.
 - Changed an AI step: check its folder with `node scripts/cases.ts --check-folder <step>` and run its cases.
 - `pnpm run test:all` runs every test file. It needs a Postgres on this machine named by `DATABASE_URL`; the tests make and drop their own scratch databases there.

@@ -43,6 +43,9 @@ for (const id of rules) {
     assert.ok(all.said.split("\n").includes(`PASS ${id}`), all.said);
   });
 }
+test("check-policies finds no fault, the rules outside docs/CONTRACT.md too", () => {
+  assert.equal(all.status, 0, all.said);
+});
 test("check-policies --rule runs that rule alone", () => {
   assert.deepEqual(check("--rule", rules[0]), { status: 0, said: `PASS ${rules[0]}` });
 });
