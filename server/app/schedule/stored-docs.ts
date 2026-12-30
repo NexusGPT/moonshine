@@ -211,4 +211,5 @@ export type StoredDocs = {
   "@server/install": { id: string };
   [run: `@server/people-run.${string}`]: { ids?: string[] };
   [chain: `@server/search-chain.${string}`]: SearchChain;
+  [role: `@server/people-role.${string}`]: { id: string };
 };

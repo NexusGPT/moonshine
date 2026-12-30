@@ -130,6 +130,9 @@ export const CRITERIA = z
     fields: z.record(z.string(), criteriaField).optional()
   })
   .strict();
+/** What a need asks for, line by line, under the marks a recruiter gives it (the card "What matters for this hire?"). A question for the
+    first call is no line of it. */
+export const WANTED = z.object({ must: words, important: words, nice: words }).strict();
 const pageOut = {
   people: z.array(rawPerson),
   total: z.number().int().nullable(),
@@ -211,6 +214,24 @@ const spec = contract({
       words:
         "optional: whether a person a search returned fits what was looked for (null: taken back), so the pages after it look for more like the ones who do; search: the one the page named; the asking is free"
     },
+    ensureRole: {
+      required: false,
+      input: z
+        .object({
+          client: z.string().min(1).max(200),
+          title: z.string().min(1).max(200),
+          key: z
+            .string()
+            .min(8)
+            .max(255)
+            .regex(/^[\x21-\x7e]+$/)
+        })
+        .strict(),
+      output: z.object({ id }).strict(),
+      example: { client: "Example Client", title: "Planner", key: "role-example-need" },
+      words:
+        "optional, for a service that keeps what it is told of people: the service's own role of one need, the same one each time for the same key; searchCriteria() is given its id, so what feedback() said of a person of the need guides every later search of it; the asking is free"
+    },
     similar: {
       required: false,
       input: z
@@ -232,7 +253,14 @@ const spec = contract({
     searchCriteria: {
       required: false,
       input: z
-        .object({ criteria: CRITERIA, page: pageIn.optional(), notShown: z.boolean().optional(), ...RUN_PARTS })
+        .object({
+          criteria: CRITERIA,
+          page: pageIn.optional(),
+          notShown: z.boolean().optional(),
+          wanted: WANTED.optional(),
+          role: id.optional(),
+          ...RUN_PARTS
+        })
         .strict(),
       output: z
         .object({
@@ -268,7 +296,7 @@ const spec = contract({
         .strict(),
       example: { criteria: exampleCriteria, page: 1 },
       words:
-        "optional: people for a need's criteria themselves, by page, as search() answers them; notSearched: the criteria the connector could not use, with why (approximate: true for one it asks only loosely, as words of its text or a nearby value); filtered: the rows of this page its own checks left out; leftOutBy: of these, the people each check left out, as not met (the profile says otherwise) and not shown (the profile does not say), in the recruiter's words (a person who missed two checks counts on both); notShown: true asks also for the people whose profile does not say one of the criteria, after the others, and asksNotShown says the connector can; leavesOut: whom the connector always leaves out, in words"
+        "optional: people for a need's criteria themselves, by page, as search() answers them; notSearched: the criteria the connector could not use, with why (approximate: true for one it asks only loosely, as words of its text or a nearby value); filtered: the rows of this page its own checks left out; leftOutBy: of these, the people each check left out, as not met (the profile says otherwise) and not shown (the profile does not say), in the recruiter's words (a person who missed two checks counts on both); notShown: true asks also for the people whose profile does not say one of the criteria, after the others, and asksNotShown says the connector can; leavesOut: whom the connector always leaves out, in words; wanted: what the need asks for, line by line under its three marks, given to a connector that scores (scores: true) to rank people by; role: the id ensureRole() answered for the need"
     }
   }
 });
@@ -282,6 +310,7 @@ export type CriteriaField = z.infer<typeof criteriaField>;
 export type SearchInput = z.infer<typeof spec.functions.search.input>;
 export type SearchPage = z.infer<typeof spec.functions.search.output>;
 export type CriteriaInput = z.infer<typeof spec.functions.searchCriteria.input>;
+export type Wanted = z.infer<typeof WANTED>;
 export type CriteriaPage = z.infer<typeof spec.functions.searchCriteria.output>;
 export type SimilarInput = z.infer<typeof spec.functions.similar.input>;
 /** What an example is built from: the search of the connector the contract runs on. */
@@ -297,4 +326,6 @@ export type PeopleSearchConnector = import("./_shapes.ts").ConnectorOf<typeof sp
   /** true: it searches a broad role ("consultant") through the kind of its employers too (the titles criterion's employer), so the other
       titles the AI adds to that role are not needed. Without it they stay, and nothing says the search was widened. */
   employerKinds?: boolean;
+  /** true: it scores each person it finds (fit.score) against what the need asks for, which searchCriteria() is then given as wanted. */
+  scores?: boolean;
 };
