@@ -21,7 +21,7 @@ import { ADD, SIX, piecesOf, wordOf } from "./marks.ts";
 import { type Row, boxKey, closeMenu, menuOf, openAdd, openPiece, pick, pressWord, typed, undo } from "./pieces.ts";
 import { canRun, run } from "./run.ts";
 import { onAnswer } from "./service.ts";
-import { AV, B, FILE, M, avLabel, data, picked } from "./state.ts";
+import { AV, B, FILE, M, avLabel, data, forNeed, picked } from "./state.ts";
 import { TEXT_FILES, fileFinds, takeFile, takePaste } from "./visit.ts";
 
 export const SOURCES = [
@@ -428,9 +428,11 @@ export function Box({ K, state }: { K: App; state: string }) {
           onClick={() => run(K)}
         />
       </div>
-      <small data-tip="People found by an earlier search of the firm are always in the results">
-        <Icon name="history" size={12} /> Earlier searches always included
-      </small>
+      {forNeed(X) ? (
+        <small data-tip="Found by an earlier search, or in the CRM when it is searched too: the best 25 join the need">
+          <Icon name="history" size={12} /> People you already know join the need first
+        </small>
+      ) : null}
       {!file && B.menu ? <Menu K={K} X={X} /> : null}
     </div>
   );

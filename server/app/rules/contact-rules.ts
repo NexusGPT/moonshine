@@ -19,6 +19,8 @@ export type StoredRules = {
   wait?: unknown;
   cliEdited?: unknown;
   clients?: unknown;
+  /** the agency's own name */
+  agency?: unknown;
   who?: unknown;
   free?: unknown;
   lim?: unknown;

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { contactRules } from "../routes/v3/similar.ts";
 import { ruleOf } from "../schedule/person.ts";
+import { ruledOut } from "./own-clients.ts";
 import { putDoc, scratchDatabase } from "../schedule/tests/_scratch.ts";
 import { clientOf, employersNow } from "../../../src/at-client.ts";
 
@@ -56,12 +57,25 @@ test("nobody set the rule: somebody at the client of a need is held, and somebod
   assert.equal(await why("Talmerei", "s1", "Brivane"), null);
 });
 
-test("the list a person saved is the one that holds, and an empty one holds nobody", async () => {
+test("the list a person saved is the one that holds, and an empty one holds nobody of another need's client", async () => {
   await rules({ cliEdited: true, clients: ["Talmerei"] });
-  assert.equal(await why("Talmerei"), RULED);
-  assert.equal(await why("Brivane"), null);
+  assert.equal(await why("Talmerei", "s2"), RULED);
+  assert.equal(await why("Brivane", "s2"), null);
   await rules({ cliEdited: true, clients: [] });
-  assert.equal(await why("Brivane"), null);
+  assert.equal(await why("Brivane", "s2"), null);
+});
+
+test("whatever the list says, nobody is taken from the client of the need itself, nor from the agency", async () => {
+  await rules({ cliEdited: true, clients: [], agency: "Folio Search" });
+  assert.equal(await why("Brivane"), RULED, "the need is for Brivane");
+  assert.equal(await why("Folio Search Ghent", "s2"), RULED, "a colleague");
+  assert.equal(await why("Talmerei"), null);
+  const { refusal } = await contactRules(s.db, new Date("2026-12-09T11:00:00Z")),
+    at = (company: string) => ({ experience: [{ current: true, company }] });
+  assert.equal(await refusal(at("Brivane"), null, "n1"), RULED, "asked for a need, before any sequence");
+  assert.equal(await refusal(at("Brivane"), null, "n2"), null);
+  await rules({ cliEdited: true, clients: [], back: ["p1"], why: { p1: { scope: "Data Engineer", reason: "" } } });
+  assert.equal(await why("Brivane"), null, "a person decided otherwise for this need");
 });
 
 test("somebody brought back may be written to: for the need named there, or for every need", async () => {
@@ -70,6 +84,13 @@ test("somebody brought back may be written to: for the need named there, or for 
   assert.equal(await why("Brivane", "s2"), RULED);
   await rules({ back: ["p1"], why: { p1: { scope: "every need", reason: "" } } });
   assert.equal(await why("Brivane", "s2"), null);
+});
+
+test("the companies told to a people search are names, each once: a need with no client gives none", () => {
+  const needs = [{ need: "Buyer", client: "No client" }, { need: "Planner", client: "Brivane" }, { need: "Cook" }];
+  const { companies } = ruledOut(null, { allowed: false, needs });
+  assert.deepEqual(companies(needs[0]), ["Brivane"]);
+  assert.deepEqual(companies(needs[1]), ["Brivane"]);
 });
 
 test("a client's name is read as whole words, whatever its last sign, and a need with no client rules out nobody", () => {

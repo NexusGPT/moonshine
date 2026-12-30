@@ -169,6 +169,6 @@ export function put(K: App, S: SearchRec, keys: (keyof SearchRec)[]) {
     it = itemOf(K, S);
   if (!it) return;
   Object.assign(it, Object.fromEntries(keys.map(k => [k, S[k] == null ? S[k] : JSON.parse(JSON.stringify(S[k]))])));
-  if (it.f && X.real) it.ask = pdlBody(S).criteria; /* what its scheduled runs ask */
+  if (X.real) it.ask = pdlBody(S).criteria; /* what its scheduled runs ask, and the people already known for its need */
   X.save("searches");
 }

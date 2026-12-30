@@ -2,7 +2,8 @@
    on Enter. */
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { shared } from "../shared.ts";
-import { clients, NO_CLIENT, newNeed, openClient } from "./clients.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
+import { clients, newNeed, openClient } from "./clients.ts";
 import { show } from "./frame.ts";
 import { O01NEED } from "../screen-need.ts";
 import { fold } from "../fold.ts";

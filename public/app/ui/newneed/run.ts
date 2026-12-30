@@ -4,10 +4,12 @@ import type { App, Need, Needs, Person, Search, ServicePerson } from "../../../.
 import type { RunAnswer } from "../../../../src/screen-types-answers.ts";
 import { APP } from "../../_kit/app.ts";
 import { O01X } from "../data.ts";
+import { addKnown, foundIds } from "../known.ts";
 import { notReady } from "../not-connected.ts";
 import { O01NEEDADD } from "../screen-searches.ts";
-import { keepOnce } from "../searches/need-add.ts";
+import { boughtFor, keepOnce } from "../searches/need-add.ts";
 import { pdlPerson } from "../searches/person.ts";
+import { ruledCount } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { APPSERVICE } from "../words.ts";
 import { bodyOf } from "./counts.ts";
@@ -47,6 +49,8 @@ function note(X: Needs, s: Search, a: RunAnswer & { runId: string }) {
   X.save("searches");
   return people;
 }
+/** what a run is told of its need: whom the agency found before is not paid for, and whom the team's rules keep out does not join */
+const ofNeed = (n: Need) => ({ needId: n.uid, exclude: [...new Set([...foundIds(n), ...boughtFor(n)])] });
 /** the answers of a run, page by page: a request reads one. A run that waits, or that another request reads, goes on at the server */
 export async function* pages(a: Awaited<ReturnType<typeof ask>>) {
   yield a;
@@ -59,7 +63,7 @@ export async function* pages(a: Awaited<ReturnType<typeof ask>>) {
 }
 /** how the first search stands after an answer: a run that waits is not being read */
 const standOf = (a: RunAnswer, found: number): FirstRun => ({
-  ...{ busy: false, source: a.source || "", found, err: said(a.error) },
+  ...{ busy: false, source: a.source || "", found, err: said(a.error), ruled: ruledCount(a.progress) },
   ...(a.status === "running" ? (a.waiting ? { left: true } : { reading: true }) : {})
 });
 /** the pages ended: a run this page still read goes on at the server */
@@ -82,7 +86,11 @@ export async function firstRun(K: App, n: Need) {
   const X = O01X,
     at = S.madeAt,
     s = made(X);
-  if (!real() || at == null || !s || !runsFirst()) return;
+  if (!real() || at == null || !s) return;
+  if (!runsFirst()) {
+    await addKnown(K, X, n);
+    return again();
+  }
   const same = asked(),
     { criteria } = bodyOf(S.srch ? fieldsOf(S.srch) : {}, at, S.place || "");
   S.frun = { busy: true, source: "", found: 0, err: null };
@@ -96,7 +104,10 @@ export async function firstRun(K: App, n: Need) {
   let done = S.frun;
   back = true;
   try {
-    for await (const a of pages(await ask("", { criteria, max: s.max, key: s.runKey }))) {
+    /* first, so that nobody the agency knows is paid for */
+    await addKnown(K, X, n);
+    again();
+    for await (const a of pages(await ask("", { criteria, max: s.max, key: s.runKey, ...ofNeed(n) }))) {
       const people = note(X, s, a);
       done = standOf(a, s.found);
       if (same()) S.frun = done;
@@ -127,7 +138,7 @@ export async function readRun(K: App) {
   try {
     const first = s.runId
       ? await ask(`/${encodeURIComponent(s.runId)}`)
-      : await ask("", { criteria: s.runCrit, key: s.runKey });
+      : await ask("", { criteria: s.runCrit, key: s.runKey, ...ofNeed(n) });
     for await (const a of pages(first)) {
       const people = note(X, s, a);
       if (same()) S.frun = standOf(a, s.found);
@@ -159,7 +170,7 @@ export function ranOn(source: string) {
 }
 
 /** how the first search stands, in one word and in a line: "Running" only while its pages are read
- * @param since the need holds people though this run found nobody: a later run or a person brought them */
+ * @param since the need holds people though this run found nobody: the agency knew them, or a later run or a person brought them */
 export function runSaid(run: FirstRun, since = false): { state: string; text: string } {
   const on = ranOn(run.source),
     err = (run.err ?? "").replace(/[.\s]+$/, ""),
@@ -179,12 +190,22 @@ export function runSaid(run: FirstRun, since = false): { state: string; text: st
       state: "Not finished",
       text: `The first search on ${on} is not finished: ${run.found} found so far. Open the search to read the rest.`
     };
+  const ruled = run.ruled
+    ? `${run.ruled} ${run.ruled === 1 ? "person was" : "people were"} left out by your team's rules of contact.`
+    : "";
   if (since && !run.found)
-    return { state: "Done", text: `The first search on ${on} found nobody. The people below joined the need since.` };
+    return {
+      state: "Done",
+      text: `The first search on ${on} found nobody new${ruled ? ` to contact. ${ruled}` : "."} The people below are not from this search.`
+    };
   return {
     state: "Done",
     text: `The first search on ${on} is done: ${
-      run.found ? `${run.found} found. ${show}` : "nobody found. Open the search, loosen its criteria and run it again."
+      run.found
+        ? [`${run.found} found.`, ruled, show].filter(Boolean).join(" ")
+        : ruled
+          ? `nobody new to contact. ${ruled}`
+          : "nobody found. Open the search, loosen its criteria and run it again."
     }`
   };
 }

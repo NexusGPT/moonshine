@@ -1,9 +1,7 @@
 /* How many people match the search of a new need, and the request it is asked with. A count is a number only and spends nothing. */
 import { copyAsk } from "../crm-copy.ts";
 import { nothingConnected, notReady } from "../not-connected.ts";
-import type { askedOf } from "../search-asked.ts";
 import { notAsked, pdlBody } from "../searches/body.ts";
-import { plural } from "../words.ts";
 import { fieldsOf, required, wordsOf, type Fields } from "./search.ts";
 import { S, draw, real } from "./state.ts";
 
@@ -52,14 +50,6 @@ export async function countCrm(words: string): Promise<number | null> {
   if (!words) return null;
   const { available, total } = await copyAsk("POST", "/people", { kind: "candidate", q: words, limit: 0 });
   return available === true && typeof total === "number" ? total : null;
-}
-
-/** what is said of that count once the search ran: a search the people search answers never asks the CRM */
-export function crmSaid(n: number | null, asked: ReturnType<typeof askedOf>) {
-  if (n == null) return "The CRM was not counted for this search.";
-  if (asked === "crm") return `${plural(n, "person", "people")} found in the CRM.`;
-  if (!n) return "Nobody in the CRM has these words.";
-  return `${plural(n, "person", "people")} in the CRM ${n === 1 ? "has" : "have"} these words too. This search did not ask the CRM.`;
 }
 
 type Counts = { people: number | null; crm: number | null; busy: boolean; why: string; out: string[] };

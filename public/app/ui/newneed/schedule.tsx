@@ -294,7 +294,7 @@ export function Schedule() {
     <div className="nn-two">
       <div className="nn-col">
         <section>
-          <Title said="Earlier searches are always included">Where {APPBRAND.name} searches</Title>
+          <Title said="People you already know join the need first">Where {APPBRAND.name} searches</Title>
           <Source id="LinkedIn" name={APPSERVICE.searchHead} said={`Your seat of ${APPSERVICE.search}`} n={N.people} />
           {notReady("crm") ? null : <Source id="CRM" name="CRM" said="The firm's CRM" n={N.crm} />}
           {sources().length ? null : (

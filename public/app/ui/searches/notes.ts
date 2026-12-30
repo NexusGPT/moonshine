@@ -66,6 +66,8 @@ export function runNotes(S: SearchRec): Note[] {
       say("ns", "info", `${k.slice(0, i)}: ${labels.filter(Boolean).join(", ")}. Why: ${k.slice(i + 1)}`);
     }
   }
+  for (const x of p?.ruledOut ?? [])
+    say("ruled", "user-x", `${pl(x.n, "person", "people")} left out by your team's rules of contact: ${x.why}`);
   if (c && (c.groups || c.words || c.long))
     say(
       "cut",

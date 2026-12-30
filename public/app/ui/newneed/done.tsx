@@ -7,19 +7,19 @@ import type { App, Needs, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Title, plus } from "../../_kit/react/page.tsx";
 import { SaidLine } from "../missing.tsx";
+import { KnownPeople } from "../need/known.tsx";
 import { many } from "../need/parts.tsx";
 import { O01NEEDPPL } from "../screen-need.ts";
-import { askedOf } from "../search-asked.ts";
 import { O01SRGO } from "../screen-searches.ts";
 import { shared } from "../shared.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
-import { SAMPLE, N, crmSaid, noSource } from "./counts.ts";
+import { SAMPLE, noSource } from "./counts.ts";
 import type { StepOf } from "./newneed.tsx";
 import { Line } from "./parts.tsx";
 import { made, runSaid } from "./run.ts";
 import { scheduleSaid } from "./schedule.ts";
 import { valuesSaid } from "./search.ts";
-import { S, clearDraft, request, restart, sources } from "./state.ts";
+import { S, again, clearDraft, request, restart, sources } from "./state.ts";
 import { wordsIn } from "./text.ts";
 import { source } from "./weights.ts";
 
@@ -85,7 +85,8 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
     from = sources()
       .map(s => (s === "CRM" ? "the CRM" : APPSERVICE.search))
       .join(" and "),
-    waits = !run && !people.length,
+    /* the people the agency knew are there before the search ran */
+    waits = !run && !(X.real ? made(X)?.run : people.length),
     none = noSource(),
     state = said ? said.state : waits ? "Not run yet" : "Done";
   return (
@@ -120,9 +121,7 @@ function FirstSearch({ K, X, people }: StepOf & { people: Person[] }) {
         </Line>
       ) : null}
       {waits ? <SaidLine said={none} /> : null}
-      {run && sources().includes("CRM") ? (
-        <Line icon="database">{crmSaid(N.crm, askedOf(sources().join(" and ")))}</Line>
-      ) : null}
+      {X.real && X.open ? <KnownPeople K={K} n={X.open} draw={again} nobody /> : null}
       {!X.real && people.length ? <Progress found={people.length} /> : null}
       <Found K={K} X={X} people={people} reading={state === "Running"} />
     </section>

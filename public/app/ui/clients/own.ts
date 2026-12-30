@@ -9,7 +9,7 @@ import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEED, O01NEEDCLOSE, O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
-import { NO_CLIENT } from "../shell/clients.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
 import { tableModel, type Model } from "../table/model.ts";
 
 type OwnNeed = { n: Need; i: number; people: number; last: string | null };

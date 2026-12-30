@@ -2,6 +2,8 @@
    sends nothing to them (server/app/rules/own-clients.ts). */
 
 type Employed = { positions?: readonly ({ company?: unknown; to?: unknown } | null)[] | null; current?: unknown };
+/** What a need with no client is stored with, so it is no company. */
+export const NO_CLIENT = "No client";
 const text = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 /* how a post somebody still holds may end, by where the record came from */
 const STILL = ["", "now", "today", "present"];
@@ -30,7 +32,8 @@ const LEGAL_FORMS = new Set([
   "co",
   "cv"
 ]);
-const wordsOf = (s: string) =>
+/** The words of a name with no case and no accent. */
+export const wordsOf = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{M}/gu, "")

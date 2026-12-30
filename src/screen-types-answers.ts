@@ -21,6 +21,8 @@ export interface RunAnswerProgress {
   done?: boolean;
   filtered?: number;
   leftOutBy?: LeftOut[];
+  /** how many people the team's rules of contact kept out, by reason */
+  ruledOut?: { why: string; n: number }[];
   filteredBy?: { keywords?: number; languages?: number; words?: number };
   read?: number;
   pages?: number;
@@ -35,6 +37,29 @@ export interface RunAnswerProgress {
   notShown?: boolean;
   /** who the people search never answers, in its own words */
   leavesOut?: string;
+}
+
+/** Somebody the agency already knows, for a need (server/app/found/known.ts). by, on: who of the team found them last, and when. crmId: their
+    id in the copy of the CRM, when it holds them too. */
+export type KnownPerson =
+  | {
+      from: "found";
+      person: ServicePerson & { id: string };
+      by: string | null;
+      on: string | null;
+      crmId: string | null;
+    }
+  | {
+      from: "crm";
+      id: string;
+      name: string;
+      positions: { title: string; company: string | null; from: string | null; to: string | null }[];
+    };
+/** total: how many there are, of whom people holds the first. ruledOut: whom the team's rules of contact keep out. */
+export interface KnownAnswer {
+  total: number;
+  people: KnownPerson[];
+  ruledOut: { who: KnownPerson; why: string }[];
 }
 
 /** The answer of a run route of the people search. */
@@ -474,7 +499,9 @@ export interface CrmApi {
   /** a line of the CRM as a person of Moonshine */
   toPerson(b: Partial<CrmLine>): Person & { bo: PersonBo };
   /** adds the person to Moonshine, saved with the people; the same CRM id twice gives one person */
-  add(b: CrmLine): Person | null;
+  add(
+    b: CrmLine & { positions?: { title: string; company: string; from: string | null; to: string | null }[] }
+  ): Person | null;
   /** one CRM person in full */
   person(id: string | number): Promise<{ available?: boolean; reason?: string; person?: CrmLine } | null>;
   /** the actions and messages of one CRM person, newest first */

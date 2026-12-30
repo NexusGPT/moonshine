@@ -2,6 +2,7 @@ import type { AddMeta, Added } from "./types.ts";
 import type {
   App,
   Need,
+  NeedAdded,
   Needs,
   Person,
   PersonPrivate,
@@ -9,7 +10,10 @@ import type {
   SearchRec,
   ServicePerson
 } from "../../../../src/screen-types.ts";
+import { employersNow } from "../../../../src/at-client.ts";
+import { looksOf } from "../../../../src/same-person.ts";
 import { O01ME } from "../data.ts";
+import { handleAt } from "../do-not-write.ts";
 import { skipIn } from "../need-join.ts";
 import { fitIn } from "../need-people.ts";
 import { O01REASON } from "../reason.ts";
@@ -170,19 +174,59 @@ const keepAdded0 = (K: App) => {
  (X.keepFound: its record in "x.found", once by its id); a CRM person not yet among the people of Moonshine joins them (saved with "data").
  A person the need holds already (through any search) is not added again; one the need had removed comes back. Returns { need, added, had }.
  Sample mode, or a search with no need: the search's own list only, need null. */
+/* A need shows one person once. Whom it holds as a person of the CRM and a search now finds: one it was given as known gives their place to the
+ one found, whose profile says more and who keeps the record's id. One whom a recruiter put there, moved on, skipped or took out stays as they
+ are, and the one found does not join, unless a recruiter adds them by hand after taking the other out. Told by the profile address, else by the name at the employer of today (src/same-person.ts): the pair
+ waits for a recruiter's answer all the same. */
+function twinsIn(K: App, n: Need, people: Person[], byHand: boolean) {
+  const all = Array.isArray(n.added) ? n.added : [],
+    gone = new Set((n.gone ?? []).map(String)),
+    entries = new Map(
+      all.flatMap(a =>
+        (a && typeof a === "object" ? [a.who, a.id] : [a]).map(v => [String(v).replace(/^(bo|id):/, ""), a] as const)
+      )
+    ),
+    held = new Map<string, { p: Person; given: Partial<NeedAdded> | null }>(),
+    signs = (p: Person) => {
+      const handle = handleAt(p.linkedin);
+      return [...(handle ? [handle] : []), ...looksOf(p.name, employersNow(p))];
+    };
+  for (const p of people.some(q => !q.bo) ? K.P : []) {
+    const a = p?.bo?.id == null ? undefined : (entries.get(String(p.bo.id)) ?? entries.get(String(p.id)));
+    if (!a) continue;
+    const tookOut = goneForms(p).some(v => gone.has(String(v))) || O01NEEDPPL.out(n, p);
+    if (tookOut && byHand) continue;
+    const untouched = typeof a === "object" && a.known && !tookOut && O01NEEDPPL.step(n, p) < 1;
+    for (const sign of signs(p)) held.set(sign, { p, given: untouched ? a : null });
+  }
+  const instead = new Map<Person, string>(),
+    stays = new Set<Person>(),
+    out = new Set<unknown>();
+  for (const q of held.size ? people : []) {
+    const twin = q.bo ? undefined : signs(q).flatMap(sign => held.get(sign) ?? [])[0];
+    if (!twin || out.has(twin.given)) continue;
+    if (!twin.given) stays.add(q);
+    else {
+      out.add(twin.given);
+      instead.set(q, String(twin.p.bo?.id));
+    }
+  }
+  return { stay: out.size ? all.filter(a => !out.has(a)) : all, instead, stays };
+}
 /* Returns { need, added, had }. */
 const goneForms = (q: Person): (string | number | null | undefined)[] =>
   [whoP(q), q && q.id != null ? "id:" + q.id : null].filter(Boolean);
 /* meta.s: the step the people take (default 1, "Add to the need"; a run's people 0, found); meta.run, meta.sx: the run and the place of the search that
  found them (the need page marks them New while that run is the search's last). A person the need holds at a lower step is moved up to meta.s
  (counted as added); never down. */
-export function addPeople(K: App, n: Need, qs: Person[], meta: AddMeta | undefined) {
+export function addPeople(K: App, n: Need, people: Person[], meta: AddMeta | undefined) {
   meta = meta || {};
-  const nAdded = Array.isArray(n.added) ? n.added : [];
+  const { stay: nAdded, instead, stays } = twinsIn(K, n, people, (meta.s ?? 1) >= 1),
+    qs = people.filter(q => !stays.has(q));
   n.added = nAdded;
   let added = 0,
-    had = 0,
-    ch = false,
+    had = stays.size,
+    ch = instead.size > 0,
     dch = false;
   const at = new Date().toISOString(),
     by = O01ME?.name || null,
@@ -230,7 +274,13 @@ export function addPeople(K: App, n: Need, qs: Person[], meta: AddMeta | undefin
         search: meta.search || null,
         ...(meta.run ? { run: meta.run } : {}),
         ...(meta.sx != null ? { sx: meta.sx } : {}),
-        ...(q.fit ? { fit: { score: q.fit.score, reason: q.fit.reason } } : {}),
+        /* what a people search said of somebody known before was said for another need */
+        ...(instead.has(q) ? { crm: instead.get(q) } : {}),
+        ...(meta.known?.has(q)
+          ? { known: meta.known.get(q) }
+          : q.fit
+            ? { fit: { score: q.fit.score, reason: q.fit.reason } }
+            : {}),
         at,
         by
       });
