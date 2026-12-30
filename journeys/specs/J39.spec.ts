@@ -30,6 +30,8 @@ const [FOUND, ADDED] = PAGE.results;
 const ALL = PAGE.results.length + recorded("search-more.json").results.length;
 /** what a search tells Prism of whom it holds already */
 const Asked = z.object({ exclude_person_ids: z.array(z.string()) });
+/** what it tells of the need: its lines under their marks, and the role that keeps what is said of its people */
+const Marked = z.object({ query: z.string(), role_id: z.string() });
 /** in a need for Talmerei: one of them works there, so the search leaves them out */
 const KEPT = ALL - 1;
 /** A found person as the page keeps one. */
@@ -376,14 +378,28 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.locator("[data-owntop]").click();
     await page.locator('[data-cr-win] input[data-fid="name"]').fill("Scheduling");
     await page.locator("[data-cr-save]").click();
+    await page.getByRole("button", { name: "Add to Must have" }).click();
+    await page.locator("[data-owntop]").click();
+    await page.locator('[data-cr-win] input[data-fid="name"]').fill("Cost control");
+    await page.locator("[data-cr-save]").click();
     await page.locator("[data-s-done]").click();
     await page.locator('[data-s-open="search"]').click();
     await page.locator("[data-s-done]").click();
     await page.locator("[data-s-launch]").click();
     await expect(page.locator("#view h1"), msg).toContainText(TITLE);
+    const { query, role_id } = Marked.parse(prism.asked.findLast(x => x.what === "POST /searches")?.body);
+    expect([query, role_id], msg).toEqual([
+      expect.stringMatching(/Every person must meet:\s"Cost control"\sImportant:\s"Scheduling"/),
+      "rol_invented1"
+    ]);
     const rows = page.locator('#view [data-tp="people"] [data-t-row]');
     await expect(rows, msg).toHaveCount(KEPT);
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
+    /* a mark changed on the need's own page is told to the next search */
+    await page.locator('[data-s-tab="assessment"]').click();
+    await page.locator("[data-s-line]").filter({ hasText: "Scheduling" }).click();
+    await page.locator('[data-s-ctype="nice"]').click();
+    await expect(page.locator('[data-as-group="nice"]'), msg).toContainText("Scheduling");
     await page.goto(at("o01-need&tab=searches"));
     await page.locator('[data-tp="searches"] [data-run-details]').first().click();
     await expect(page.locator('[data-run-note="ruled"]'), msg).toContainText(
@@ -400,6 +416,9 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     const { body = null } = prism.asked.findLast(x => x.what === "POST /searches") ?? {},
       { exclude_person_ids: sent } = Asked.parse(body),
       heldIds = [...PAGE.results, ...recorded("search-more.json").results].map((r: { id: string }) => r.id);
+    expect(Marked.parse(body).query, msg).toMatch(
+      /Every person must meet:\s"Cost control"\sNice to have:\s"Scheduling"/
+    );
     expect(sent.toSorted(), msg).toEqual(heldIds.filter(id => id !== ADDED.id).toSorted());
     await page.goto(at("o01-need&tab=people"));
     await expect(rows, msg).toHaveCount(KEPT);
