@@ -1,7 +1,8 @@
 /* Who is in a need (need-people.ts). Invented data only. Run: node --test public/app/ui/need-people.test.ts */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedOf, apart, fitCol, memberPlaces, whoOf } from "./need-people.ts";
+import { addedOf, apart, memberPlaces, fitCols, whoOf } from "./need-people.ts";
+import { test as passes } from "./table/rules.ts";
 import { APPSERVICE, start as startWords } from "./words.ts";
 
 startWords();
@@ -73,12 +74,17 @@ test("a search that scores: the people the agency knew stand apart from those it
   type P = { id: string; fit?: { score: number; reason: string } };
   const scored: P = { ...ben, fit: { score: 90, reason: "" } },
     all: P[] = [scored, ada],
-    fitOf = (p: P) => p.fit;
-  assert.deepEqual([apart(all, fitOf), fitCol(all, fitOf).length], [null, 1], "the app scores everybody itself");
+    fitOf = (p: P) => p.fit,
+    cols = () => fitCols("Match", 100, all, fitOf, p => p.fit?.score ?? null),
+    /** whether the score of somebody who has none is at least 70 */
+    best = () => passes(cols().at(-1) ?? assert.fail(), { c: "score", op: "gte", v: "70" }, ada);
+  assert.deepEqual([apart(all, fitOf), cols().map(c => c.id)], [null, ["fit", "score"]], "the app scores everybody");
+  assert.equal(best(), true, "the app's own score is held back until the criteria are confirmed");
   APPSERVICE.searchScores = true;
   const both = apart(all, fitOf);
   assert.deepEqual(both?.opts, ["You know them already", "Found by the people search"]);
   assert.deepEqual([both?.v(ada), both?.v(scored)], both?.opts);
-  assert.deepEqual([apart([scored], fitOf), apart([ada], fitOf), fitCol(all, fitOf)], [null, null, []]);
+  assert.deepEqual([apart([scored], fitOf), apart([ada], fitOf), cols().map(c => c.id)], [null, null, ["score"]]);
+  assert.equal(best(), false, "who the search gave no score is no best match");
   APPSERVICE.searchScores = false;
 });

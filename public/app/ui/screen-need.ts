@@ -94,7 +94,7 @@ import { keepInAddress, namedIn } from "./page-address.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, apart, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
+import { addedOf, apart, byFit, fitCols, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
@@ -1756,8 +1756,7 @@ function build() {
         group: true,
         v: p => String(job(p).company || "").trim()
       },
-      ...fitCol(mine(APP), p => fitIn(X.open, p)),
-      { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 240 : 100, t: "num", v: p => X.scoreOf(p) },
+      ...fitCols("Match", rankOf(APP).out ? 240 : 100, mine(APP), p => fitIn(X.open, p), X.scoreOf),
       ...(APPSERVICE.searchScores ? [] : M.crit).map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,

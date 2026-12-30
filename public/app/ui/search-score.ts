@@ -1,6 +1,7 @@
-/* The score of a person, as every screen asks for it, and who gives it: the app's own AI, or the people search. A people search that scores whom it finds against what the need asks for (its connector says so: boot.ts
-   app.search.scores) gives the one score there is: the app's own AI reads nobody for it, and no weight counts. Somebody it did not find
-   for this need has no score, and what stands in its place says where they are known from. */
+/* The score of a person, as every screen asks for it, and who gives it: the app's own AI, or the people search. A people search that scores
+   whom it finds against what the need asks for (its connector says so: boot.ts app.search.scores) gives the one score there is: the app's own
+   AI reads nobody for it, and no weight counts. Somebody it did not find for this need has no score, and what stands in its place says where
+   they are known from. */
 import type { App, Confirmation, Need, NeedAdded, Needs, Person } from "../../../src/screen-types.ts";
 import { addedOf, fitIn } from "./need-people.ts";
 import { nothingConnected, notReady } from "./not-connected.ts";

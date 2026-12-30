@@ -5,12 +5,14 @@ import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Logo } from "../need-parts.tsx";
+import { fitIn } from "../need-people.ts";
 import { Points } from "../people/cells.tsx";
 import { data, steps } from "../people/members.ts";
 import type { Place } from "../people/types.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { Pill, StepPill } from "../table/cells.tsx";
 import { AppStore } from "../store.ts";
+import { NO_SCORE, searchScores } from "../search-score.ts";
 import { NOAI, UNREAD, saidOf } from "../verdicts.ts";
 import { APPBRAND } from "../words.ts";
 import { S } from "./state.ts";
@@ -20,6 +22,7 @@ export function Criteria({ K, p, score }: { K: App; p: Person; score: number | n
   const { model, noAi } = data(K),
     { musts, scored, S: scale } = model,
     whole = scored.reduce((a, c) => a + scale.w[c.id], 0) || 1;
+  if (searchScores()) return <p className="z">{fitIn(data(K).open, p)?.reason ?? NO_SCORE()}</p>;
   if (score == null)
     return (
       <>

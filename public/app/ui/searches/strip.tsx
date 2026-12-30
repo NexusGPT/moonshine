@@ -8,6 +8,7 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { searchScores } from "../search-score.ts";
 import { MY, R, data, nf } from "./base.ts";
 import { againCrm, later, laterKey, moreCrm, newRun, readRecords, setCv, setMode, stop } from "./moves.ts";
 import { model } from "./model.ts";
@@ -251,7 +252,8 @@ export function Strip({ K, S }: { K: App; S: SearchRec }) {
   const X = data(K),
     running = isRunning(),
     n = inList(K, S),
-    scoreless = !X.critOK() && S.people.length > 0 && !running && !R.critPan && !MY().later?.[laterKey(S)];
+    scoreless =
+      !searchScores() && !X.critOK() && S.people.length > 0 && !running && !R.critPan && !MY().later?.[laterKey(S)];
   return (
     <div className="srs-strip" data-run-strip="">
       <div className="srs-counts">

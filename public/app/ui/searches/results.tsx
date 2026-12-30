@@ -15,6 +15,7 @@ import { blocked, closed, missing } from "../search-asked.ts";
 import { None, PersonMarks, Pill, PlaceYears, Profile, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
+import { searchScores } from "../search-score.ts";
 import { APPSERVICE } from "../words.ts";
 import { R, again, data, nf, per, pid, pl, pos, str } from "./base.ts";
 import { askBulk, bulkOf } from "./contact-bulk.ts";
@@ -278,7 +279,7 @@ function Beside({ K, S }: { K: App; S: SearchRec }) {
     on = !!T.quick("stand")?.v.includes(MISS);
   return (
     <>
-      {data(K).critOK() && !isRunning() ? (
+      {data(K).critOK() && !searchScores() && !isRunning() ? (
         <Button
           size="sm"
           variant="ghost"

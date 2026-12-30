@@ -7,9 +7,12 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
+import { listed, Mark } from "../criteria/mark.tsx";
 import { SaidLine } from "../missing.tsx";
 import { blocked, closed, missing } from "../search-asked.ts";
 import { CritRows } from "../search/rows.tsx";
+import { searchScores } from "../search-score.ts";
+import { APPSERVICE } from "../words.ts";
 import { R, again, data } from "./base.ts";
 import { costOf } from "./cost.ts";
 import { Aside, Extra, Unsure, added } from "./criteria.tsx";
@@ -97,13 +100,13 @@ function Assess({ K, S }: { K: App; S: SearchRec }) {
         Assessment criteria of the need <span className="num">{M.crit.length}</span>
       </Title>
       <ul className="srs-weights">
-        {[...M.musts, ...M.scored].map(c => {
+        {listed([...M.musts, ...M.scored]).map(c => {
           const w = Math.round(M.S.w[c.id] || 0);
           return (
             <li key={c.id}>
               <span>{c.name}</span>
-              {c.must ? (
-                <Badge className="ms-ink" label="Must-have" />
+              {c.must || searchScores() ? (
+                <Mark c={c} />
               ) : (
                 <>
                   <ProgressBar label={`Weight of ${c.name}`} isLabelHidden value={w} />
@@ -115,9 +118,11 @@ function Assess({ K, S }: { K: App; S: SearchRec }) {
         })}
       </ul>
       <small>
-        {ok
-          ? `Confirmed on ${X.okDate(ok)}`
-          : "Not confirmed yet: scores appear when the assessment criteria of this need are confirmed."}
+        {searchScores()
+          ? `${APPSERVICE.searchHead} ranks people by these.`
+          : ok
+            ? `Confirmed on ${X.okDate(ok)}`
+            : "Not confirmed yet: scores appear when the assessment criteria of this need are confirmed."}
       </small>
     </aside>
   );

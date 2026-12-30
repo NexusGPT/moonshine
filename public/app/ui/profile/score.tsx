@@ -9,6 +9,9 @@ import { data } from "../people/members.ts";
 import { Criteria } from "../person/scores.tsx";
 import { decode } from "../person/text.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { fitIn } from "../need-people.ts";
+import { NO_SCORE, searchScores } from "../search-score.ts";
+import { Fit } from "../searches/person.tsx";
 import { saidOf } from "../verdicts.ts";
 import { S, pick } from "./state.ts";
 
@@ -70,7 +73,9 @@ const Head = ({ name, said, open }: { name: string; said: ReactNode; open: boole
 export function Score({ K, p }: { K: App; p: Person }) {
   const X = data(K),
     { model: M } = X,
-    score = X.scoreOf(p);
+    score = X.scoreOf(p),
+    fit = fitIn(X.open, p);
+  if (searchScores()) return fit ? <Fit fit={fit} /> : <p className="z">{NO_SCORE()}</p>;
   if (!X.critOK()) return <Html html={X.critLine()} />;
   if (score == null) return <Criteria K={K} p={p} score={null} />;
   const whole = M.scored.reduce((a, c) => a + M.S.w[c.id], 0) || 1,

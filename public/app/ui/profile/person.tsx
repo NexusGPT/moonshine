@@ -18,6 +18,7 @@ import { allNotes, placesOf } from "../person/talk.ts";
 import { decode } from "../person/text.ts";
 import type { Reason } from "../reason.ts";
 import { O01NEED, O01NEEDPAGE as P } from "../screen-need.ts";
+import { knownAs, searchScores } from "../search-score.ts";
 import { NoLongerInCrm, PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
 import { addToCrm, ask, changeStep, closed, crmWriter, inCrm, openSequences, saveReason } from "./actions.ts";
@@ -281,16 +282,18 @@ function Stands({ K, p }: Of) {
     score = X.scoreOf(p),
     { at, of } = around(K, p),
     place = at < 0 ? "" : `${at + 1} of ${of} in this need`,
-    gate = score == null ? null : musts(K, p);
+    gate = score == null || searchScores() ? null : musts(K, p);
   return (
     <Press label="How the score is made" className="pf-sc" data-pf-score="" onClick={() => tab(K, "score")}>
       {score == null ? null : <Html html={X.ringOf(p, 52)} />}
       <span>
         <b>
           {score == null
-            ? noAi()
-              ? "No score: no AI is connected"
-              : "No score yet"
+            ? searchScores()
+              ? knownAs(X.open, p, P.inCrm(p))
+              : noAi()
+                ? "No score: no AI is connected"
+                : "No score yet"
             : place
               ? `Rank ${place}`
               : "Out of the ranking: skipped"}

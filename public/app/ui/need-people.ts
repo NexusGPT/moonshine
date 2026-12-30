@@ -79,11 +79,20 @@ export function apart<P extends Known>(people: P[], fitOf: (p: P) => Fit | undef
     ? { id: "apart", g: "", l: "", w: 0, t: "enum", opts: groups, v: at }
     : null;
 }
-/** its score as a column beside the app's own, once it gave somebody one */
-export function fitCol<P extends Known>(people: P[], fitOf: (p: P) => Fit | undefined): Col<P>[] {
-  return !APPSERVICE.searchScores && people.some(p => fitOf(p)?.score != null)
-    ? [{ id: "fit", g: "Match", l: `${APPSERVICE.searchHead} score`, w: 100, t: "num", v: p => fitOf(p)?.score ?? "" }]
-    : [];
+/** The score of a person as a column, and beside the app's own the one of the people search, once it gave somebody one. The app's own can be
+    held back, and then no filter holds anybody back; where the search scores people, who has none is under any number asked for. */
+export function fitCols<P extends Known>(
+  g: string,
+  w: number,
+  people: P[],
+  fitOf: (p: P) => Fit | undefined,
+  scoreOf: (p: P) => number | null
+): Col<P>[] {
+  const { searchScores, searchHead } = APPSERVICE,
+    score: Col<P> = { id: "score", g, l: "Score", w, t: "num", v: p => scoreOf(p) ?? (searchScores ? "" : null) };
+  return !searchScores && people.some(p => fitOf(p)?.score != null)
+    ? [{ id: "fit", g: "Match", l: `${searchHead} score`, w: 100, t: "num", v: p => fitOf(p)?.score ?? "" }, score]
+    : [score];
 }
 
 let PLACES: { all: Known[]; n: number; at: Map<Stored, number[]> } | null = null;

@@ -21,7 +21,8 @@ import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { reached } from "../step-days.ts";
-import { HELD, MY, R, ST, again, svcId, data, per, pid, privOf, pst, shown, str } from "./base.ts";
+import { HELD, MY, R, ST, again, sc, svcId, data, per, pid, privOf, pst, shown, str } from "./base.ts";
+import { scoreOfFit, searchScores } from "../search-score.ts";
 import { APPWORDS, plural } from "../words.ts";
 import { model } from "./model.ts";
 import { RNF, fillRn } from "./reads.ts";
@@ -102,6 +103,9 @@ export function takeScores(K: App, S: SearchRec) {
 }
 /** what the people search said of a person of this search: as it answered, else as the need it is for kept it */
 export const fitHere = (K: App, S: SearchRec, p: Person) => p.fit ?? fitIn(needOfS(K, S), heldOf(K, p));
+/** the score of a person of this search: the one the search gave when it scores people, else the app's own */
+export const scoreHere = (K: App, S: SearchRec, p: Person) =>
+  searchScores() ? scoreOfFit(fitHere(K, S, p)) : sc(K, p);
 /** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets
  it, with what else the search read of them */
 export const keepOnce = async (K: App, X: Needs, p: Person, marks: Parameters<Needs["keepFound"]>[1]) => {

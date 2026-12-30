@@ -10,6 +10,7 @@ import { Side, Walk } from "../../_kit/react/side.tsx";
 import { DoNotWrite } from "../do-not-write.tsx";
 import { Jobs } from "../person/parts.tsx";
 import { PersonMarks, Pill, StepPill } from "../table/cells.tsx";
+import { searchScores } from "../search-score.ts";
 import { saidOf } from "../verdicts.ts";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 import { EV, R, again, data, nameOf, pid, pst, sc, str } from "./base.ts";
@@ -139,7 +140,7 @@ function Similar({ K, S, p }: Of) {
 
 function Readings({ K, p }: Pick<Of, "K" | "p">) {
   const { model: M } = data(K);
-  if (sc(K, p) == null) return null;
+  if (searchScores() || sc(K, p) == null) return null;
   return (
     <>
       <h3>Assessment criteria</h3>
@@ -393,7 +394,7 @@ export function PersonPanel({ K, S, p }: Of) {
     >
       <div className="nd-sidebody">
         <DoNotWrite K={K} p={p} />
-        {sc(K, p) != null && p.reason ? <p>{p.reason}</p> : null}
+        {!searchScores() && sc(K, p) != null && p.reason ? <p>{p.reason}</p> : null}
         <p className="srs-found">
           Found by {nameOf(S)}, {S.foundAt(p)}
           {S.isNew(p) ? <Badge variant="info" label="New" /> : null}

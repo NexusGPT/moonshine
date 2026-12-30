@@ -4,8 +4,10 @@ import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Answered } from "../table/cells.tsx";
 import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
-import { heldOf } from "./need-add.ts";
+import { fitHere, heldOf, scoreHere } from "./need-add.ts";
 import { isOut, mustRankOf } from "./rows.ts";
+import { searchScores } from "../search-score.ts";
+import { fitSays } from "./judged.ts";
 import { MUSTS } from "../verdicts.ts";
 
 /** why somebody with a higher score can stand lower */
@@ -15,6 +17,14 @@ const AFTER: { [rank: number]: string } = {
 };
 /** the score in its ring; with no confirmed criteria, a dashed ring that opens them */
 export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; of?: SearchRec }) {
+  if (S && searchScores()) {
+    const score = scoreHere(K, S, p);
+    return (
+      <span className="nd-score" data-tip={score == null ? undefined : fitSays(fitHere(K, S, p) ?? {})}>
+        <Html html={score == null ? data(K).noScore(size) : K.ring({ ...p, score }, size)} />
+      </span>
+    );
+  }
   const v = sc(K, p),
     out = isOut(K, p);
   if (v == null && S && !data(K).critOK())
