@@ -49,8 +49,9 @@
   height: auto;
   background: none;
 }
-/* its icon, or a client's logo */
-.astryx-token:not(button, :has(button)) > :first-child:not(:last-child) {
+/* its icon, or a client's logo, whose box (Html) has no margin of its own */
+.astryx-token:not(button, :has(button)) > :first-child:not(:last-child),
+.astryx-token:not(button, :has(button)) > .ms-html > * {
   margin-inline-end: 6px;
 }
 .astryx-token:not(button, :has(button)):has(+ .astryx-token)::after {

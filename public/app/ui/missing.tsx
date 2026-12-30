@@ -30,6 +30,7 @@ export const SaidBlock = ({ said }: { said: Said }) => (
     className={`nc-block ${said.tone ?? ""}`}
     icon={<Icon name={said.icon} size={22} />}
     title={said.words}
+    description={said.more}
     actions={said.act ? <Do act={said.act} /> : undefined}
   />
 );

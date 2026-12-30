@@ -381,6 +381,12 @@ test("J38: the first day of an agency with its own data", async ({
     await page.locator('.side a[data-go="o01-people"]').click();
     await expect(page.locator("#view"), msg).toContainText("No one here yet");
     await expect(page.locator("#view"), msg).not.toContainText("No CRM connected");
+    await expect(page.locator("#view [data-t-menu]"), `${msg} (nobody to filter or to sort)`).toHaveCount(0);
+    await page.locator('.side a[data-go="o01-inbox"]').click();
+    await expect(page.locator("#view"), msg).toContainText("No conversation yet");
+    await expect(page.locator("#view"), `${msg} (a mailbox only where one can be connected)`).not.toContainText(
+      "mailbox"
+    );
     await page.locator('.side a[data-go="o01-connections"]').click();
     await expect(page.locator('[data-cx-open^="crm/"]'), msg).toHaveText("Connect");
     /* the agency changes its mind: the next steps start from Home with the CRM still to connect */

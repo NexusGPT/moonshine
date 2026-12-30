@@ -54,6 +54,8 @@ const K = part({
   P,
   T: { members: [{ n: "Ilse Marvent" }] },
   D: {},
+  S: { arg: new URLSearchParams() },
+  arg: () => null,
   idx: () => 0,
   first: () => "Orla",
   av: () => "",

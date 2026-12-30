@@ -39,6 +39,10 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     await expect.poll(() => page.evaluate(() => history.state?.over ?? false)).toBe(false);
     await page.goBack();
     await expect.poll(() => at("view"), "J42: expected: the next Back leaves People").toBe("o01-home");
+    await open("view=o01-need&tab=people");
+    const card = view.locator(".ms-tcard", { has: page.locator("[data-s-gate=likely]") }).first(),
+      name = await card.locator(".ms-open").boundingBox();
+    expect(name?.width, "J42: expected: the words of a must-have leave the name its room").toBeGreaterThan(60);
   });
 
   await step("J42#2", async () => {
