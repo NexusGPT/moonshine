@@ -11,7 +11,10 @@
    not connected ("off"), paused, or already stopped ("down") is not tested: a stopped account is connected again from
    its row (Reconnect), never by the timer. The document is written only on the version read (docs.ts). A test that throws
    counts as a failed test. One that finds the service out for a while (unavailable, rate-limited, or no end within TEST_MS)
-   says nothing of the account: its state stays, nothing is logged, and the next hour tests it again. */
+   says nothing of the account: its state stays, nothing is logged, and the next hour tests it again.
+
+   The people search and the messaging of the whole team are tested too, and what their rows on Connections say is kept as after a press
+   of "Test all" (checkServices). */
 
 import { readDoc, updateDoc } from "./docs.ts";
 import { OWN } from "../routes/v3/state.ts";
@@ -29,6 +32,8 @@ export type TestedMap = { [kind: string]: { name?: string | null; connector?: Te
 import { ensureState } from "../crm-copy/schema.ts";
 import { ConnectorError } from "../../connectors/errors.ts";
 import { faultOf } from "../db/database.ts";
+import { windowCall } from "../usecases/connections/connector-keys.ts";
+import type { JobConnectors } from "./index.ts";
 
 export const KEY = "x.connections";
 /** The key of one person's own row. */
@@ -36,7 +41,7 @@ export type OwnKey = `own/${string}/x.connections`;
 /* the own rows of every person, in the normal documents (a test scope's rows start with "@") */
 const OWN_ROWS = `select key from app_state where left(key, ${OWN.length}) = '${OWN}' and right(key, ${KEY.length + 1}) = '/${KEY}' order by key`;
 /* the screen's own accounts (screen-connections.ts OWN), id -> connector kind */
-export const OWN_ACCOUNTS = Object.freeze({ li: "messaging", pd: "people-search" });
+export const OWN_ACCOUNTS = Object.freeze({ li: "messaging", pd: "people-search" } as const);
 const CONNECTED = new Set(["ok", "fresh", "fixed"]);
 const LOG_KEEP = 400;
 const TEST_MS = 15000;
@@ -103,6 +108,37 @@ export async function runConnectionsCheck({
       `${checked} account${checked === 1 ? "" : "s"} of ${people} ${people === 1 ? "person" : "people"} checked` +
       (stopped.length ? `; stopped: ${stopped.length}` : "")
   };
+}
+
+/** Tests the people search and the messaging of the team; answers the kinds that refused their key. A sample, one that is off and one that
+    waits for its key are not tested. */
+export async function checkServices({
+  db,
+  connectors,
+  now
+}: {
+  db: import("../db/database.ts").Database;
+  connectors?: JobConnectors | null;
+  now: Date;
+}) {
+  const refused: string[] = [];
+  if (!connectors) return refused;
+  for (const kind of [OWN_ACCOUNTS.pd, OWN_ACCOUNTS.li]) {
+    const c = connectors[kind];
+    if (!c?.connector.connect?.test || c.connector.sample || c.connector.off || (await c.refused?.())) continue;
+    const r = await windowCall({
+      db,
+      connectors,
+      kind,
+      name: c.name,
+      fn: "test",
+      body: {},
+      hourly: true,
+      now: () => now
+    });
+    if ("code" in r && r.code === "refused") refused.push(kind);
+  }
+  return refused;
 }
 
 /* one person's own document: { checked, stopped: [id] } */

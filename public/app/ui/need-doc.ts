@@ -462,12 +462,11 @@ function start() {
       image: "image",
       text: "doc",
       audio: "mic",
-      video: "video",
-      doc: "file",
-      sheet: "file",
-      slides: "file",
-      other: "file"
+      video: "video"
     };
+    /* the picture of a file: its kind is what a colleague's page stored, so only a known one is written */
+    const fi = (kind: string, big = "") =>
+      `<span class="ned-fi${big} k-${kind === "link" || KIND[kind] ? kind : "other"}">${ic(kind === "link" ? "link" : KIC[kind] || "file")}</span>`;
     const kindOf = (name: string | null | undefined, mime: string | null | undefined) => {
       const e = (/\.([a-z0-9]+)$/i.exec(name || "") || [])[1];
       if (e && EXT[e.toLowerCase()]) return EXT[e.toLowerCase()];
@@ -2527,7 +2526,7 @@ function start() {
         const f = fileOf(b.fid) || { name: "File not found", kind: "other", size: 0, ready: true },
           c = hold(r, ".ned-bc");
         if (f.ready !== false) r.classList.add("ready");
-        c.innerHTML = `<div class="ned-file" tabindex="0" role="button" data-ned-fid="${esc(b.fid)}" aria-label="Open ${esc(f.name)}"><span class="ned-fi k-${f.kind}">${ic(KIC[f.kind] || "file")}</span><span class="ned-ft"><b>${esc(f.name)}</b><small class="ned-fm">${f.ready === false ? "Adding" : `${KIND[f.kind]} · ${fmtSize(f.size)}`}</small></span><span class="ned-fo">Open${ic("chr")}</span><span class="ned-prog"><i></i></span></div>`;
+        c.innerHTML = `<div class="ned-file" tabindex="0" role="button" data-ned-fid="${esc(b.fid)}" aria-label="Open ${esc(f.name)}">${fi(f.kind)}<span class="ned-ft"><b>${esc(f.name)}</b><small class="ned-fm">${f.ready === false ? "Adding" : `${KIND[f.kind]} · ${fmtSize(f.size)}`}</small></span><span class="ned-fo">Open${ic("chr")}</span><span class="ned-prog"><i></i></span></div>`;
       }
       on(list, "click", e => {
         const f = closest(e, "[data-ned-fid]");
@@ -3344,9 +3343,9 @@ function start() {
         }
         if (!p) return null;
         const L = [
-          ...(p.weights || []).map((x: SugWeight) => Object.assign({ k: "weights" as const }, x)),
-          ...(p.texts || []).map((x: SugText) => Object.assign({ k: "texts" as const }, x)),
-          ...(p.added || []).map((x: SugAdded) => Object.assign({ k: "added" as const }, x))
+          ...(p.weights || []).map((x: SugWeight) => ({ ...x, k: "weights" as const })),
+          ...(p.texts || []).map((x: SugText) => ({ ...x, k: "texts" as const })),
+          ...(p.added || []).map((x: SugAdded) => ({ ...x, k: "added" as const }))
         ];
         return { p, L };
       };
@@ -3743,7 +3742,7 @@ function start() {
         const mode = V ? V.mode : "beside";
         if (V) teardownV(true);
         const el = el$(
-          `<aside class="ned-v" role="dialog" aria-label="File viewer"><header class="ned-vh"><span class="ned-fi k-${it.kind}">${ic(it.kind === "link" ? "link" : KIC[it.kind] || "file")}</span><span class="ned-vt"><b></b><small></small></span><span class="sp"></span><button class="ned-ib" data-vp aria-label="Previous file" title="Previous file">${ic("chl")}</button><button class="ned-ib" data-vn aria-label="Next file" title="Next file">${ic("chr")}</button><button class="ned-ib" data-vd aria-label="Download" title="Download">${ic("download")}</button><button class="ned-ib" data-vx aria-label="Expand" title="Expand to the full window">${ic("max")}</button><button class="ned-ib" data-vc aria-label="Close" title="Close">${ic("x")}</button></header><div class="ned-vb"></div></aside>`
+          `<aside class="ned-v" role="dialog" aria-label="File viewer"><header class="ned-vh">${fi(it.kind)}<span class="ned-vt"><b></b><small></small></span><span class="sp"></span><button class="ned-ib" data-vp aria-label="Previous file" title="Previous file">${ic("chl")}</button><button class="ned-ib" data-vn aria-label="Next file" title="Next file">${ic("chr")}</button><button class="ned-ib" data-vd aria-label="Download" title="Download">${ic("download")}</button><button class="ned-ib" data-vx aria-label="Expand" title="Expand to the full window">${ic("max")}</button><button class="ned-ib" data-vc aria-label="Close" title="Close">${ic("x")}</button></header><div class="ned-vb"></div></aside>`
         );
         hold(el, ".ned-vt b").textContent = it.name;
         hold(el, ".ned-vt small").textContent = it.file
@@ -3964,7 +3963,7 @@ function start() {
       }
       function viewOther(v: Viewer, body: HTMLElement, it: ViewItem) {
         const isLink = it.kind === "link";
-        body.innerHTML = `<div class="ned-vm"><span class="ned-fi big k-${it.kind}">${ic(isLink ? "link" : KIC[it.kind] || "file")}</span><b>${esc(it.name)}</b><small>${isLink ? "A link to the recording" : `${KIND[it.kind]} · ${fmtSize(it.size ?? 0)}`}</small><p>${isLink ? (it.link ? "This link opens in its own page." : "The recording is not linked yet.") : "Preview comes in a later version."}</p>${isLink && !it.link ? "" : `<button class="ned-btn pri" data-vd>${ic(isLink ? "link" : "download")}${isLink ? "Open the link" : "Download"}</button>`}</div>`;
+        body.innerHTML = `<div class="ned-vm">${fi(it.kind, " big")}<b>${esc(it.name)}</b><small>${isLink ? "A link to the recording" : `${KIND[it.kind]} · ${fmtSize(it.size ?? 0)}`}</small><p>${isLink ? (it.link ? "This link opens in its own page." : "The recording is not linked yet.") : "Preview comes in a later version."}</p>${isLink && !it.link ? "" : `<button class="ned-btn pri" data-vd>${ic(isLink ? "link" : "download")}${isLink ? "Open the link" : "Download"}</button>`}</div>`;
         if (it.rec) {
           body.appendChild(apBlock(it.rec));
         }
@@ -4510,7 +4509,7 @@ function start() {
       }
       /* A file the viewer cannot draw (an old binary form, a broken file): one plain line and Download, never a blank or an error text */
       function viewNot(v: Viewer, body: HTMLElement, it: ViewItem, line: string) {
-        body.innerHTML = `<div class="ned-vm"><span class="ned-fi big k-${it.kind}">${ic(KIC[it.kind] || "file")}</span><b>${esc(it.name)}</b><small>${KIND[it.kind]} · ${fmtSize(it.size ?? 0)}</small><p class="ned-vline">${esc(line)}</p><button class="ned-btn pri" data-vd>${ic("download")}Download</button></div>`;
+        body.innerHTML = `<div class="ned-vm">${fi(it.kind, " big")}<b>${esc(it.name)}</b><small>${KIND[it.kind]} · ${fmtSize(it.size ?? 0)}</small><p class="ned-vline">${esc(line)}</p><button class="ned-btn pri" data-vd>${ic("download")}Download</button></div>`;
         v.el.dataset.ready = "1";
         v.el.dataset.cannot = "1";
       }
@@ -4527,7 +4526,7 @@ function start() {
       };
       function viewBig(v: Viewer, body: HTMLElement, it: ViewItem) {
         const sz = fmtSize(officeSize(it));
-        body.innerHTML = `<div class="ned-vm"><span class="ned-fi big k-${it.kind}">${ic(KIC[it.kind] || "file")}</span><b>${esc(it.name)}</b><small>${KIND[it.kind]} · ${sz}</small><p class="ned-vline">This file is large (${sz}). It is drawn here only when you ask: the page may be busy a few seconds.</p><span class="ned-vacts"><button class="ned-btn" data-vshow>Show it here</button><button class="ned-btn pri" data-vd>${ic("download")}Download</button></span></div>`;
+        body.innerHTML = `<div class="ned-vm">${fi(it.kind, " big")}<b>${esc(it.name)}</b><small>${KIND[it.kind]} · ${sz}</small><p class="ned-vline">This file is large (${sz}). It is drawn here only when you ask: the page may be busy a few seconds.</p><span class="ned-vacts"><button class="ned-btn" data-vshow>Show it here</button><button class="ned-btn pri" data-vd>${ic("download")}Download</button></span></div>`;
         v.el.dataset.ready = "1";
         hold(body, "[data-vshow]").onclick = () => {
           if (V !== v) return;

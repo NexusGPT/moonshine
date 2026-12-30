@@ -49,7 +49,11 @@ function setUp(entry: object = sealed(KEY)) {
     ms += 1000;
     return new Date(ms);
   };
-  const ask = (answer: Answer, body: { key?: string } = {}, given: { env?: NodeJS.Dict<string> } = {}) =>
+  const ask = (
+    answer: Answer,
+    body: { key?: string } = {},
+    given: { env?: NodeJS.Dict<string>; hourly?: boolean; admin?: boolean } = {}
+  ) =>
     windowCall({
       db,
       connectors: { ...inUse, crm: crm(answer) },
@@ -96,6 +100,20 @@ test("a thrown error keeps only the facts that hold in the shape", async () => {
     throw new ConnectorError("busy");
   });
   assert.deepEqual(part(other, ...FACTS), { state: "failed" }, "busy is a wait of a search, not the end of a test");
+});
+
+test("the hourly check says that a key is refused and that it works again; a service that is out for a while is not said to be broken", async () => {
+  const { ask, card } = setUp(),
+    hour = { hourly: true, admin: false },
+    state = async () => (await card()).state;
+  await ask(async () => ({ state: "connected" }));
+  await ask(async () => ({ state: "failed", code: "unavailable", reason: "invented" }), {}, hour);
+  await ask(async () => ({ state: "failed", reason: "invented" }), {}, hour);
+  assert.equal(await state(), "connected");
+  await ask(async () => ({ state: "failed", code: "refused", reason: "invented" }), {}, hour);
+  assert.equal(await state(), "failed");
+  await ask(async () => ({ state: "connected" }), {}, hour);
+  assert.equal(await state(), "connected");
 });
 
 test("a failed answer names the permissions that are missing and those that were read", async () => {

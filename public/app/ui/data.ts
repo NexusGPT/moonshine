@@ -2314,7 +2314,7 @@ export function start() {
     const img = (d: unknown, edge = 0) => {
       const s = src(d);
       return s
-        ? `<img src="${s}" alt="" decoding="async" style="position:absolute;inset:-${edge}px;width:calc(100% + ${2 * edge}px);height:calc(100% + ${2 * edge}px);max-width:none;object-fit:contain;border-radius:inherit;background:#fff;opacity:0" onload="this.style.opacity=1" onerror="this.remove()">`
+        ? `<img src="${s}" alt="" decoding="async" style="position:absolute;inset:-${edge}px;width:calc(100% + ${2 * edge}px);height:calc(100% + ${2 * edge}px);max-width:none;object-fit:contain;border-radius:inherit;background:#fff;opacity:0" data-over>`
         : "";
     };
     return { host, src, img, box: (d: unknown) => (src(d) ? ' style="position:relative"' : "") };

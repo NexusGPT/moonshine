@@ -49,6 +49,9 @@ async function compressed(body: Buffer, encoding: "br" | "gzip", etag: string) {
   return out;
 }
 
+/** What a page may run: the files of this server only. A script that reached a page inside stored text (a name, a file, a note) does not run. */
+const PAGE_POLICY = "script-src 'self'; object-src 'none'; base-uri 'none'";
+
 /** Answer a request with a content. */
 export async function answerStatic(
   req: import("node:http").IncomingMessage,
@@ -60,7 +63,13 @@ export async function answerStatic(
   const body = Buffer.from(content);
   const etag = `W/"${crypto.createHash("sha1").update(body).digest("base64url")}"`;
   const text = headers["content-type"].startsWith("text/") && body.length >= MIN_BYTES;
-  const head = { ...headers, etag, ...(text ? { vary: "Accept-Encoding" } : {}) };
+  const page = headers["content-type"].startsWith("text/html");
+  const head = {
+    ...headers,
+    etag,
+    ...(text ? { vary: "Accept-Encoding" } : {}),
+    ...(page ? { "content-security-policy": PAGE_POLICY } : {})
+  };
   const known = (req.headers["if-none-match"] ?? "").split(",").map(t => t.trim());
   if (code === 200 && (known.includes(etag) || known.includes("*"))) {
     res.writeHead(304, head);

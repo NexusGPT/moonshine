@@ -282,3 +282,13 @@ test("a wrong input throws ConnectorError invalid; connect.test answers connecte
   const made = site.default();
   assert.ok(made.label && typeof made.find === "function");
 });
+
+test("a page written to be slow is read at once: the whole server waits while a page is read", () => {
+  assert.ok(reader.iconLinks && reader.PAGE_MAX, reader.importError);
+  const size = reader.PAGE_MAX,
+    began = performance.now();
+  for (const page of ["<link ".repeat(size / 6), `<link rel="icon" href="/i.png" sizes="${"1".repeat(size)}">`])
+    reader.iconLinks(page);
+  assert.ok(performance.now() - began < 500, "each took seconds before");
+  assert.deepEqual(reader.iconLinks('<link rel="icon" href="/i.png" sizes="64x64">'), [{ href: "/i.png", size: 64 }]);
+});

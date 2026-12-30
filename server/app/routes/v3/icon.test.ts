@@ -464,6 +464,23 @@ test("L5 an SVG picture of the connector is answered as SVG in a sandbox, so a s
   assert.deepEqual(r.body, svg);
 });
 
+test("L5b comments before an SVG are passed over, and a file of nothing else is refused at once", async () => {
+  const picture = (text: string) => ({
+    picture: { type: "svg" as const, base64: Buffer.from(text).toString("base64") },
+    via: "test"
+  });
+  for (const text of ["<!---->".repeat(28), "<!--".repeat(37_500)]) {
+    const began = performance.now();
+    assert.equal(await icon.pictureOf?.(picture(text)), null);
+    const took = Math.round(performance.now() - began);
+    assert.ok(took < 500, `${took} ms for ${text.length} signs`);
+  }
+  assert.equal(
+    (await icon.pictureOf?.(picture("<?xml version='1.0'?><!-- made by hand --><svg xmlns='x'/>")))?.type,
+    "image/svg+xml"
+  );
+});
+
 test("L6 with no connector set, the route asks the company-logos connector the settings name (the fixture settings)", async () => {
   const { forgetSettings } = await import(pathToFileURL(path.join(here, "../../../settings/load.ts")).href);
   const { forgetConnectors } = await import(pathToFileURL(path.join(here, "../../../connectors/registry.ts")).href);

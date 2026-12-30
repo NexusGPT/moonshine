@@ -276,6 +276,67 @@ test("a reply beyond the thread's first page is found page after page; one not f
   );
 });
 
+test("a conversation the service cannot read holds nobody else back: its reply is reply-unread, and the wish not to be written to after it is read", async () => {
+  const event = (n: number) => ({
+      id: `evt_${n}`,
+      type: "message.received",
+      created_at: "2026-12-18T10:00:00.000Z",
+      data: { account_id: "acc_1", thread_id: `thr_${n}`, message_id: `tmg_${n}` }
+    }),
+    thread = (n: number, last?: object) => ({
+      id: `thr_${n}`,
+      account_id: "acc_1",
+      participant: { name: "Ines Vandaal", person: TO },
+      last_message: last
+    }),
+    broken: ReturnType<Reply> = [500, { error: { code: "internal_error", message: "Invented." } }],
+    page: ReturnType<Reply> = [200, { data: [], next_cursor: null }];
+  let list = page,
+    first = broken,
+    messages = page;
+  routes({
+    "GET /events": () => [200, { data: [event(1), event(2)], has_more: false }],
+    "GET /threads": () => list,
+    "GET /threads/thr_1": () => first,
+    "GET /threads/thr_1/messages": () => messages,
+    "GET /threads/thr_2": () => [
+      200,
+      thread(2, {
+        message_id: "tmg_2",
+        at: "2026-12-18T10:00:00.000Z",
+        from: "them",
+        text: "Stop.",
+        intent: "do_not_contact"
+      })
+    ],
+    "GET /threads/thr_2/messages": () => page
+  });
+  const read = async () => {
+    const out = await live().events({});
+    assert.ok(contract.functions.events.output.safeParse(out).success, JSON.stringify(out));
+    return out.events.map(e => [e.type, "optOut" in e && e.optOut, "from" in e && e.from.profileUrl]);
+  };
+  const stop = ["reply", true, TO];
+  messages = [200, { data: [{ message_id: "tmg_1", direction: "inbound", text: "Yes." }], next_cursor: null }];
+  assert.deepEqual(await read(), [["reply-unread", false, null], stop], "who wrote it is not known: asked again");
+  first = [200, thread(1)];
+  messages = broken;
+  assert.deepEqual(
+    await read(),
+    [["reply-unread", false, TO], stop],
+    "its messages cannot be read: who wrote is known"
+  );
+  list = broken;
+  await assert.rejects(
+    live().events({}),
+    { code: "unavailable" },
+    "every conversation is out: all of them wait for the service"
+  );
+  list = page;
+  messages = [429, { error: { code: "rate_limited", message: "Invented." } }];
+  await assert.rejects(live().events({}), { code: "rate-limited" }, "asked to wait, nothing is passed over");
+});
+
 test("a reply says the files sent with it: a CV with no words is never an empty message", async () => {
   const sent = (id: string, text: string | null, files: string[]) => ({
     id: null,

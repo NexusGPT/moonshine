@@ -31,7 +31,7 @@ import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { afterOthers, isObj, merge, place } from "./store-merge.ts";
+import { afterOthers, begunBase, isObj, merge, place } from "./store-merge.ts";
 
 export type CrmBody = { available?: boolean; reason?: string };
 export type SigninData = { access?: string };
@@ -61,7 +61,6 @@ export type StoreRecord = { [key: string]: StoreDoc };
 export type MergeRule = {
   (base: StoreDoc, mine: StoreDoc, theirs: StoreDoc): (() => void) | null | undefined;
   ids?: boolean;
-  emptyBase?: boolean;
 };
 export type SentWrite = { value: string; base: string | null; ka: boolean; n: number };
 export type KeptById = { merged: StoreDoc[]; map: Map<number, number | null>; added: Set<number> };
@@ -93,6 +92,7 @@ export function start() {
       dirty = new Set<string>(),
       at: { [key: string]: string } = {},
       seen: { [key: string]: string } = {},
+      begun: { [key: string]: string } = {},
       rules: { [key: string]: MergeRule } = {};
     const loading: { [key: string]: Promise<StoreDoc> | undefined } =
       {}; /* "copy-logo.": the server's kept logo answers, one per client domain; no screen reads them, so they never ride along at start */
@@ -463,6 +463,7 @@ export function start() {
         s = stored[key];
       ver[key] = v;
       docs[key] = readStored(key, s, v, () => (typeof seed === "function" ? seed() : seed));
+      if (!OFF && !fromStore.has(key) && docs[key] != null) begun[key] = JSON.stringify(docs[key]);
       if (pend.delete(key) && fromStore.has(key))
         saveBody(
           key,
@@ -675,15 +676,7 @@ export function start() {
         base = seen[key] ? JSON.parse(seen[key]) : undefined;
       let after = null;
       if (theirs && typeof theirs === "object" && theirs.v === ver[key]) {
-        const b0 = base && base.v === ver[key] ? base.d : undefined;
-        const b =
-          b0 === undefined &&
-          typeof rules[key] === "function" &&
-          rules[key].emptyBase === true &&
-          Array.isArray(theirs.d) &&
-          Array.isArray(docs[key])
-            ? []
-            : b0;
+        const b = base && base.v === ver[key] ? base.d : begunBase(begun[key], theirs.d);
         if (typeof rules[key] === "function")
           try {
             after = rules[key](b, docs[key], theirs.d);

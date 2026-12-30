@@ -8,7 +8,6 @@ import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Title, plus } from "../../_kit/react/page.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { readyHeads, sourceHead } from "../search-asked.ts";
-import { timeWords } from "../searches/schedule.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
 import { type PartOf, many } from "./parts.tsx";
@@ -25,23 +24,15 @@ function Banners({ K, n }: { K: App; n: Need }) {
       top.every(p => P.stepOf(p) < 2) &&
       !P.calibrated(n);
   if (n.state === "filled") {
-    const who = top.find(p => P.stepOf(p) === 5),
-      when = n.filledAt ? ` on ${timeWords(String(n.filledAt).slice(0, 10))}` : "";
     return (
       <Banner
-        status="success"
+        status="info"
         title="Filled"
-        description={`${who ? `The client accepted ${who.short}${when}. ` : ""}The searches of this need are stopped.`}
+        description="Its searches and messages are stopped. It was filled automatically when someone was marked Submitted. Reopen it if the client has not accepted anyone."
         data-s-done=""
         endContent={
           <>
-            <Button
-              size="sm"
-              variant="secondary"
-              label="Reopen"
-              data-s-reopen=""
-              onClick={() => P.setState(n, "running")}
-            />
+            <Button size="sm" variant="secondary" label="Reopen" data-s-reopen="" onClick={() => P.reopen(n)} />
             <Button size="sm" variant="secondary" label="New need" icon={<Icon name="plus" />} data-go="o01-newneed" />
           </>
         }

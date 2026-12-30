@@ -100,8 +100,8 @@ const L = {
   viewerClose: ["[data-vc]", V, "need-doc.ts:875 (Close)", "after: a file is clicked"],
   recBlock: [".ned-rec", V, "need-doc.ts:599", "after: /Recording is chosen"],
   recLink: ["[data-ned-link]", V, "need-doc.ts:599", "after: /Recording is chosen"],
-  filled: ["[data-s-done]", V, "screen-need.ts:974", "after: the sixth stage is set on a person"],
-  reopen: ["[data-s-reopen]", V, "screen-need.ts:1183", "after: the sixth stage is set on a person"]
+  filled: ["[data-s-done]", V, "need/brief.tsx", "never: only a need filled by an earlier version has it"],
+  close: ["[data-nx-close]", V, "need/need.tsx", "on an open need"]
 };
 /* L:end */
 const sel = k => L[k][0];
@@ -695,38 +695,16 @@ test("J21: Work one need on its page, design 6A", async ({ page, app, ids, plant
   });
 
   await step("J21#11", async () => {
-    const m = "J21: expected: the need is filled";
-    // the event is the sixth stage set on a person at J21#7, read on the same screen
-    await expect(page.locator(sel("filled")), m).toContainText(/Filled/);
-    await expect(page.locator(sel("filled")), m).toContainText("Reopen"); // signed J21.11: the banner "Filled." with "Reopen" and "New need" (screen-need.ts:974)
-    await expect(page.locator(sel("filled")), m).toContainText("New need");
-    await hit(page.locator(sel("tabSearches")), m, "click");
-    await expect(
-      page
-        .locator('[data-tp="searches"]')
-        .getByText(/stopped/i)
-        .first(),
-      m + " (the search is stopped)"
-    ).toBeVisible();
-    const n = await needsDoc();
-    expect(JSON.stringify(n), m + " (x.needs holds N4 as filled)").toMatch(/filled/i);
-    // N4's searches: none running (its state, its run's status and flag) and each one stopped; the key "running" of a stopped run is false
+    const m = "J21: expected: the need stays open with somebody submitted";
+    // the sixth stage was set on a person at J21#7: the client has not answered, so only "Close need" ends the need (J34)
+    await expect(page.locator(sel("filled")), m).toHaveCount(0);
+    await expect(page.locator(sel("close")), m).toBeVisible();
+    expect((await needsDoc())?.state, m + " (x.needs holds N4 as it was)").toBe("searching");
     const v = await doc("x.searches"),
       list = (Array.isArray(v) ? v : (v?.d ?? [])).filter(
         s => s && JSON.stringify(s).includes("Belgium, speaks Dutch")
       );
     expect(list.length, m + " (N4's search)").toBeGreaterThan(0);
-    for (const s of list) {
-      expect(
-        /running/i.test(String(s.state ?? "")) ||
-          s.run?.running === true ||
-          /running/i.test(String(s.run?.status ?? "")),
-        m + " (N4's search is not running)"
-      ).toBe(false);
-      expect(
-        s.stop === true || /stopped/i.test(String(s.state ?? "")) || /stopped/i.test(String(s.run?.status ?? "")),
-        m + " (N4's search is stopped)"
-      ).toBe(true);
-    }
+    for (const s of list) expect(s.stop, m + " (N4's search is not stopped)").toBeUndefined();
   });
 });

@@ -494,7 +494,7 @@ export const budgetReason = (n: number) =>
 /* ---- busy: a connector that asks to wait ---- */
 /** The busy answers in a row that fail a run: the RUN_WAITS-th one fails it, with BUSY_END. */
 export const RUN_WAITS = 10;
-export const BUSY_END = `The people search stayed busy: it asked to wait ${RUN_WAITS} times in a row. The people already read are kept; run the search again later.`;
+export const BUSY_END = `The people search stayed busy or gave no answer, ${RUN_WAITS} times in a row. The people already read are kept; run the search again later.`;
 const waitsUntil = (run: Run) => (run.retryAt ? Date.parse(run.retryAt) || 0 : 0);
 
 /** The seconds a connector error asks to wait, or null. */

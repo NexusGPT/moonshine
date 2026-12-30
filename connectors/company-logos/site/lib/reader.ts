@@ -252,7 +252,8 @@ const decode = (s: string) =>
 /** The icon links of a page, largest first: [{ href, size }]. SVG and data: links are left out. */
 export function iconLinks(html: unknown) {
   const out: { href: string; size: number }[] = [];
-  for (const m of String(html).matchAll(/<link\b[^>]*>/gi)) {
+  /* a page of a stranger: each pattern stays short on any text (no "<" inside a tag, no endless number), else one page holds the whole server */
+  for (const m of String(html).matchAll(/<link\b[^<>]*>/gi)) {
     const tag = m[0];
     const rel = (attr(tag, "rel") || "").toLowerCase().split(/\s+/);
     if (!rel.some(x => x === "icon" || x === "apple-touch-icon" || x === "apple-touch-icon-precomposed")) continue;
@@ -261,7 +262,7 @@ export function iconLinks(html: unknown) {
     const type = (attr(tag, "type") || "").toLowerCase();
     if (type.includes("svg") || /\.svg(\?|#|$)/i.test(href)) continue;
     const sizes = (attr(tag, "sizes") || "").toLowerCase();
-    const dims = [...sizes.matchAll(/(\d+)x(\d+)/g)].map(d => Math.max(+d[1], +d[2]));
+    const dims = [...sizes.matchAll(/(\d{1,5})x(\d{1,5})/g)].map(d => Math.max(+d[1], +d[2]));
     const size = dims.length ? Math.max(...dims) : rel.some(x => x.startsWith("apple-touch-icon")) ? 180 : 16;
     out.push({ href: decode(href), size });
   }

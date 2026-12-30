@@ -24,7 +24,7 @@ import { runCrmCopy } from "./crm-copy.ts";
 import { copyJobRan, jobsStarted } from "./daily.ts";
 import { runSearches } from "./searches.ts";
 import { pauseLeft, runSequences } from "./sequences.ts";
-import { runConnectionsCheck } from "./connections-check.ts";
+import { checkServices, runConnectionsCheck } from "./connections-check.ts";
 import { runMessagingEvents } from "./messaging-events.ts";
 import { runOptOuts } from "./opt-outs.ts";
 import { hooksOn, registerJob, now as hooksNow } from "../test-hooks/hooks.ts";
@@ -120,7 +120,11 @@ export function createRunner({
         stopping
       });
     },
-    "connections-hourly-check": () => runConnectionsCheck({ db, connectors, now: now() }),
+    "connections-hourly-check": async () => {
+      const refused = await checkServices({ db, connectors, now: now() }),
+        { ok, note } = await runConnectionsCheck({ db, connectors, now: now() });
+      return { ok, note: refused.length ? `${note}; refused the key: ${refused.join(", ")}` : note };
+    },
     "messaging-events": async () =>
       (await unsent()) ??
       runMessagingEvents({

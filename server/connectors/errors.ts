@@ -47,6 +47,12 @@ export class ConnectorError extends Error {
 
 /** The error word a caught value carries, or undefined. */
 export const codeOf = (e: unknown) => (typeof e === "object" && e !== null && "code" in e ? e.code : undefined);
+/** A failed connect.test() from a caught value. Its code says that the key itself is refused: only that is news an hour later, nobody asking. */
+export const failedTest = (e: unknown) => ({
+  state: "failed" as const,
+  reason: e instanceof ConnectorError ? e.message : "the test could not be made",
+  ...(codeOf(e) === "refused" ? { code: "refused" as const } : {})
+});
 /** The sentence of a caught value. */
 export const messageOf = (e: unknown) =>
   String((typeof e === "object" && e !== null && "message" in e ? e.message : null) ?? e);

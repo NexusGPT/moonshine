@@ -432,12 +432,13 @@ export async function windowCall({
   from,
   trial = false,
   alone = false,
+  hourly = false,
   admin = false,
   env = process.env,
   now = () => new Date()
 }: {
   db: Database;
-  connectors: import("../../../connectors/registry.ts").LoadedMap;
+  connectors: Connectors;
   kind: string;
   name: string;
   fn: string;
@@ -448,6 +449,9 @@ export async function windowCall({
   trial?: boolean;
   /** after a whole copy, with nobody there to see the answer: always made anew, a test that fails is not kept, and no group is dropped */
   alone?: boolean;
+  /** the hourly check, with nobody there: always made anew, and a test that fails is kept only when the service refuses the key, so a service that is out for a
+      while is not said to be broken */
+  hourly?: boolean;
   /** an administrator asks: the service may then run on a schedule, and a test is always made anew */
   admin?: boolean;
   env?: NodeJS.Dict<string>;
@@ -494,7 +498,7 @@ export async function windowCall({
     : await connectorKey(db, kind, name, { env, doc });
   if (k.error) return { state: "failed", reason: k.error, ...UNREADABLE, source: null, last4: null };
   const lately = doc[id]?.test;
-  if (!admin && !alone && !typed && lately?.at && now().getTime() - Date.parse(lately.at) < MEMBER_REST_MS)
+  if (!admin && !alone && !hourly && !typed && lately?.at && now().getTime() - Date.parse(lately.at) < MEMBER_REST_MS)
     return { ...lately, source: k.source, last4: k.source === "typed" ? (doc[id]?.last4 ?? null) : null };
   const answer = await testOf(connect, k.key);
   const passed = answer.state === "connected";
@@ -520,7 +524,8 @@ export async function windowCall({
       delete entry.group;
     group = groupOf(entry);
     if (admin && passed) entry.paid = { by: by ?? null, at };
-    if ((!typed && !trial && !alone) || passed) await writeEntry(tx, id, entry, by);
+    const news = !hourly || (answer.state === "failed" && answer.code === "refused");
+    if ((!typed && !trial && !alone && news) || passed) await writeEntry(tx, id, entry, by);
     return false;
   });
   /* the accepted key reaches every function of the connector now, with no restart: the registry makes it again with that key

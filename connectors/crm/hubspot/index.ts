@@ -171,7 +171,7 @@ const BATCH_MAX = 100; /* an object batch read takes at most 100 inputs (using-o
 export const plainText = (html: unknown) =>
   String(html ?? "")
     .replace(/<br\s*\/?>|<\/p>/gi, " ")
-    .replace(/<[^>]*>/g, "")
+    .replace(/<[^<>]*>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

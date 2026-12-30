@@ -30,7 +30,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { isRecord } from "../../_lib/outside.ts";
 import { typedNow } from "../../_lib/typed-now.ts";
-import { ConnectorError } from "../../../server/connectors/errors.ts";
+import { ConnectorError, failedTest } from "../../../server/connectors/errors.ts";
 import { keyFor } from "../../../server/connectors/keys.ts";
 import { renidlyGet } from "./lib/connector/call.ts";
 import { toPerson } from "./lib/connector/person.ts";
@@ -215,7 +215,7 @@ export default async function create({
           await get("/skills/search", { name: "python", limit: 1 }, k);
           return { state: "connected" };
         } catch (e) {
-          return { state: "failed", reason: e instanceof ConnectorError ? e.message : "the test could not be made" };
+          return failedTest(e);
         }
       }
     },

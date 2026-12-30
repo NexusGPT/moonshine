@@ -91,6 +91,19 @@ test("a content the browser holds is answered 304 with no body; another one is s
   assert.equal((await ask(SCRIPT, { "if-none-match": '"other"' })).status, 200);
 });
 
+test("a page runs the scripts of this server only, so one that came in as text does nothing; nor does the first page need one", async () => {
+  for (const address of ["/", "/app/ui/index.html", "/app/welcome/index.html"]) {
+    const r = await ask(address);
+    assert.match(r.headers["content-security-policy"]?.toString() ?? "", /script-src 'self'(;|$)/, address);
+    assert.doesNotMatch(
+      r.body.toString(),
+      /<script(?![^>]*\ssrc=)|\son[a-z]+=/i,
+      `${address} holds no script of its own`
+    );
+  }
+  assert.equal((await ask(SCRIPT)).headers["content-security-policy"], undefined);
+});
+
 test("a Range is answered with the whole file, never a part of the compressed one", async () => {
   const r = await ask(SCRIPT, { "accept-encoding": "br", range: "bytes=0-9" });
   assert.equal(r.status, 200);
