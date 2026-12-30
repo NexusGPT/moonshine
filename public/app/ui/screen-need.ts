@@ -2222,7 +2222,6 @@ function build() {
     return { saved, c, cl, cb, found, by: ran.length, newest };
   }
   const linked = namedIn("need");
-  const setUrlTab = (t: string) => keepInAddress("tab", t);
   /** opens a part of the page; each one keeps its own scroll */
   function pickTab(t: string) {
     if (t === Q.tab || !isTab(t)) return;
@@ -2230,7 +2229,7 @@ function build() {
     if (box) Q.scroll[Q.tab] = box.scrollTop;
     Q.tab = t;
     Q.tabAuto = false;
-    setUrlTab(t);
+    keepInAddress("tab", t);
     again(APP);
     if (box) box.scrollTop = Q.scroll[t] || 0;
   }
@@ -2245,7 +2244,7 @@ function build() {
     Q.step = i === Q.step ? null : i;
     Q.person = null;
     Q.tab = "people";
-    setUrlTab("people");
+    keepInAddress("tab", "people");
     again(APP);
   }
   /** what the page starts from at each drawing: the part of the page, and the state the address asks for */
@@ -2290,7 +2289,7 @@ function build() {
       T.state.q = "";
     }
     keepInAddress("need", navigationKey(n));
-    setUrlTab(Q.tab);
+    keepInAddress("tab", Q.tab);
     return n;
   }
   /** a new visit of the page: no writer and no start window is left open */
