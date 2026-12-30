@@ -2,29 +2,32 @@
    Run: node --test server/app/own-page.test.ts */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { createAppRouter, DEFAULT_ROUTE_ROOTS } from "./router.ts";
+import { forOwnPage, STEP } from "./own-page.ts";
 import { createDatabase } from "./db/index.ts";
 import { TEST_SERVER } from "./db/test-server.ts";
 import { portOf } from "../port-of.ts";
 
-const PEOPLE = Array.from({ length: 400 }, (_, i) => ({ id: `p-${i}`, name: `Invented Person ${i}` }));
+const PEOPLE = Array.from({ length: 2000 }, (_, i) => ({ id: `p-${i}`, name: `Invented Person ${i}` }));
+const DOCS = { data: PEOPLE, "x.needs": [{ t: "Reseñas d’été (invented)" }], empty: null };
 const root = mkdtempSync(path.join(tmpdir(), "ms-own-page-"));
 const db = createDatabase({ connectionString: TEST_SERVER, applicationName: "own-page-test" });
 let server: http.Server;
 before(async () => {
   writeFileSync(
     path.join(root, "answers.mjs"),
-    `const people = ${JSON.stringify(PEOPLE)};
+    `const docs = ${JSON.stringify(DOCS)};
      export const routes = [
-       { method: "GET", path: "/api/start", ownPage: true, handler: () => ({ people }) },
-       { method: "GET", path: "/api/small", ownPage: true, handler: () => ({ people: [] }) },
+       { method: "GET", path: "/api/start", ownPage: true, handler: () => ({ status: 200, docs, gone: undefined, me: "Zoë Vlaamsé (invented)" }) },
+       { method: "GET", path: "/api/small", ownPage: true, handler: () => ({ docs: {} }) },
        { method: "GET", path: "/api/refused", ownPage: true, handler: ctx => ctx.fail("invalid", "x".repeat(4000)) },
-       { method: "GET", path: "/api/search", handler: ctx => ({ asked: ctx.query.get("q"), people }) }
+       { method: "GET", path: "/api/search", handler: ctx => ({ asked: ctx.query.get("q"), docs }) }
      ];`
   );
   const app = await createAppRouter({ db, roots: [root] });
@@ -54,24 +57,24 @@ const OWN = { ...BROWSER, "sec-fetch-site": "same-origin" };
 
 test("the app's own page gets the start answer compressed, and reads the same data in it", async () => {
   const plain = await ask("/api/start", BROWSER);
-  const br = await ask("/api/start", OWN);
-  const gz = await ask("/api/start", { ...OWN, "accept-encoding": "gzip" });
-  assert.equal(br.headers["content-encoding"], "br");
-  assert.equal(gz.headers["content-encoding"], "gzip");
-  for (const body of [plain.body, zlib.brotliDecompressSync(br.body), zlib.gunzipSync(gz.body)])
-    assert.deepEqual(JSON.parse(body.toString()), { people: PEOPLE });
-  for (const r of [br, gz]) assert.ok(r.body.length < plain.body.length / 2, `${r.body.length}`);
-  for (const r of [plain, br, gz]) {
+  const packed = await ask("/api/start", OWN);
+  assert.equal(packed.headers["content-encoding"], "gzip");
+  assert.equal(zlib.gunzipSync(packed.body).toString().trimEnd(), plain.body.toString());
+  assert.deepEqual(JSON.parse(plain.body.toString()), { status: 200, docs: DOCS, me: "Zoë Vlaamsé (invented)" });
+  assert.ok(packed.body.length < plain.body.length / 2, `${packed.body.length}`);
+  for (const r of [plain, packed]) {
     assert.equal(r.headers.vary, "Accept-Encoding, Sec-Fetch-Site");
     assert.equal(r.headers["cache-control"], "no-store");
   }
+  const old = await ask("/api/start", { ...OWN, "accept-encoding": "br" });
+  assert.equal(old.headers["content-encoding"], undefined, "one that takes no gzip gets it as it is");
 });
 
 test("another site, or a caller that does not say who asks, gets it as it is", async () => {
   for (const site of ["cross-site", "same-site", "none", undefined]) {
     const r = await ask("/api/start", site ? { ...BROWSER, "sec-fetch-site": site } : BROWSER);
     assert.equal(r.headers["content-encoding"], undefined, site);
-    assert.equal(r.body.toString(), JSON.stringify({ people: PEOPLE }), site);
+    assert.deepEqual(JSON.parse(r.body.toString()).docs, DOCS, site);
   }
 });
 
@@ -87,8 +90,23 @@ test("only the two answers a page starts from say so: any other, a refusal and a
   assert.deepEqual(said.map(t => t.match(/\/api[^"]*/)?.[0]).sort(), ["/api/v3/boot", "/api/v3/state"]);
 });
 
-test("the same data has another length each time", async () => {
-  const lengths = new Set<number>();
-  for (let i = 0; i < 40; i += 1) lengths.add((await ask("/api/start", OWN)).body.length);
-  assert.ok(lengths.size > 10, `${lengths.size} lengths in 40 answers`);
+const lengthOf = async (value: object) => (await forOwnPage(OWN, value))?.length ?? 0;
+
+test("the length goes in steps: neither a reload nor a word more or less shows in it", async () => {
+  const of = (said: string) => ({ docs: { ...DOCS, note: said } });
+  const one = await lengthOf(of("a guess (invented)"));
+  assert.equal(one % STEP, 0);
+  assert.equal(await lengthOf(of("a guess (invented)")), one);
+  assert.equal(await lengthOf(of("another guess, longer by some words (invented)")), one);
+});
+
+test("a text of one document that stands in another too is no shorter for it: each is compressed on its own", async () => {
+  /* longer than a step, and short enough for gzip to look back over it (32 kB) */
+  const text = () => randomBytes(1.2 * STEP).toString("base64"),
+    [secret, guess] = [text(), text()];
+  const wrong = await lengthOf({ me: "x", docs: { kept: secret, typed: guess } });
+  assert.equal(await lengthOf({ me: "x", docs: { kept: secret, typed: secret } }), wrong);
+  assert.equal(await lengthOf({ me: secret, docs: { typed: secret } }), wrong, "nor what stands beside the documents");
+  /* in one document it does show: what the parts keep apart */
+  assert.ok((await lengthOf({ me: "x", docs: { both: [secret, secret] } })) < wrong);
 });

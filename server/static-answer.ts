@@ -18,15 +18,15 @@ const BROTLI = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } };
 const brotli = promisify(zlib.brotliCompress);
 const gzip = promisify(zlib.gzip);
 
-/** The encoding to answer with, from an Accept-Encoding header: "br", else "gzip", else null (as it is). */
-export function encodingFor(accept: string | undefined) {
+/** The encoding to answer with, from an Accept-Encoding header: "br", else "gzip", else null (as it is); `made` are those there is. */
+export function encodingFor(accept: string | undefined, made = ["br", "gzip"]) {
   const weights: Map<string, number> = new Map();
   for (const part of (accept ?? "").toLowerCase().split(",")) {
     const [name, ...params] = part.split(";").map(s => s.trim());
     const q = params.find(p => p.startsWith("q="));
     if (name) weights.set(name, q ? Number(q.slice(2)) : 1);
   }
-  const weightOf = (name: string) => weights.get(name) ?? weights.get("*") ?? 0;
+  const weightOf = (name: string) => (made.includes(name) ? (weights.get(name) ?? weights.get("*") ?? 0) : 0);
   const [br, gz] = [weightOf("br"), weightOf("gzip")];
   if (br > 0 && br >= gz) return "br";
   return gz > 0 ? "gzip" : null;

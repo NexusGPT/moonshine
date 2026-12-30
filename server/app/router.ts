@@ -351,12 +351,11 @@ export async function createAppRouter({
           );
           throw new ApiError("internal", `the route sent no answer (request ${requestId})`);
         }
-        if (!route.ownPage) return sendJson(res, requestId, 200, value);
-        const json = JSON.stringify(value),
-          packed = await forOwnPage(req.headers, json);
-        return send(res, requestId, 200, packed?.body ?? json, {
+        if (!route.ownPage || typeof value !== "object" || !value) return sendJson(res, requestId, 200, value);
+        const packed = await forOwnPage(req.headers, value);
+        return send(res, requestId, 200, packed ?? JSON.stringify(value), {
           vary: VARY,
-          ...(packed ? { "content-encoding": packed.encoding } : {})
+          ...(packed ? { "content-encoding": "gzip" } : {})
         });
       } catch (err) {
         if (res.headersSent) {

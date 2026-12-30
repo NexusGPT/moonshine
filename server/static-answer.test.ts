@@ -50,6 +50,8 @@ test("the encoding follows Accept-Encoding, its weights and its refusals", () =>
   assert.equal(encodingFor("*;q=0"), null);
   assert.equal(encodingFor("identity"), null);
   assert.equal(encodingFor(undefined), null);
+  assert.equal(encodingFor("gzip, br", ["gzip"]), "gzip");
+  assert.equal(encodingFor("br", ["gzip"]), null);
 });
 
 test("a text file goes out in the encoding asked for, and opens to the file", async () => {
