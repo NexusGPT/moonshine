@@ -47,6 +47,7 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
 
   await step("J42#2", async () => {
     const more = page.locator(".ms-more");
+    await open("view=o01-home");
     await page.locator("[data-bb-more]").click();
     await expect(more).toBeVisible();
     await page.goBack();

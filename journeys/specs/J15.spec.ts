@@ -683,9 +683,7 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
     ).toBeGreaterThan(before);
     await page.evaluate(() => window.moonshine.AppStore.flush()); // the store writes its changes grouped, 0.4 s after the last one (store.ts:128)
     await page.reload();
-    // a reload draws the list of sequences: the sequence is opened again (row, expand) and its timeline read
-    await go(page.locator("[data-sq-row]", { hasText: S1_NAME }));
-    await go(at(page, "expand").first());
+    // a reload stays on the sequence that was open (the address names it): its timeline is read
     await expect(at(page, "wait").nth(0), "J15: expected: the step with its new wait (after a reload)").toContainText(
       "Wait 4 days"
     );
@@ -749,9 +747,7 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
     ).toHaveCount(2);
     await page.evaluate(() => window.moonshine.AppStore.flush()); // the store writes its changes grouped, 0.4 s after the last one (store.ts:128)
     await page.reload();
-    // a reload draws the list of sequences: the sequence and its tab People are opened again
-    await go(page.locator("[data-sq-row]", { hasText: S1_NAME }));
-    await go(at(page, "expand").first());
+    // a reload stays on the sequence that was open: its tab People is opened again
     await go(at(page, "tabPeople"));
     await expect(
       page.locator("[data-sq-pp]", { hasText: P[5].name }),

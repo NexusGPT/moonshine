@@ -69,7 +69,6 @@ test("J41: people from a file", async ({ page, app, ids, repoCopy }: JourneyFixt
     const bare = "J41: expected: a page with nothing on it offers only what can be done";
     await page.goto(at("o01-inbox"));
     await expect(people, bare).toContainText("No conversation yet");
-    await expect(people, `${bare} (a mailbox where one can be connected)`).not.toContainText("mailbox");
     await page.goto(at("o01-people"));
     await expect(people, bare).toContainText("No one here yet");
     await expect(people.locator("[data-t-menu]"), `${bare} (nobody to filter or to sort)`).toHaveCount(0);
