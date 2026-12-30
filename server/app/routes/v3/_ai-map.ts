@@ -17,6 +17,7 @@ import { z } from "zod";
 import { runStep } from "../../../ai/step.ts";
 import { productName } from "../../../settings/load.ts";
 import { ordersTheReader } from "./_ai-words.ts";
+import { loose } from "../../../../src/quotes.ts";
 
 /* The includes() of a fixed list of words takes any string. */
 const FACTOR_NAMES: readonly string[] = FACTORS;
@@ -159,8 +160,13 @@ const WEIGHT = { must: 3, stated: 2, assumed: 1 };
 /* when and where somebody works can be arranged on a call: half of what they know or have done */
 const ARRANGED = new Set(["location", "availability"]);
 
+const quoteHolds = (quote: unknown, text: string) => {
+  const q = loose(quote);
+  return q !== "" && loose(text).includes(q);
+};
+
 /** Task output { noNeed, title, criteria[{ text, priority, factor, origin, quote, what? }], conditions, questions } -> contract. */
-export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
+export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>, needText: string) {
   const crit = list(out?.criteria);
   const byFactor = (f: string) => uniq(crit.filter(c => c?.factor === f).map(c => str(c.text)));
   const years = crit
@@ -170,24 +176,27 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
   const title = out?.title ? str(out.title) : null;
   return {
     title,
-    criteria: crit.map(c => ({
-      name: str(c.text),
-      type: c.priority === "nice-to-have" ? "soft" : "hard",
-      weight:
-        c.priority !== "nice-to-have"
-          ? WEIGHT.must
-          : c.origin === "assumed" || ARRANGED.has(c.factor)
-            ? WEIGHT.assumed
-            : WEIGHT.stated,
-      assess:
-        c.origin === "stated" && c.quote
+    criteria: crit.map(c => {
+      const stated = c.origin === "stated" && quoteHolds(c.quote, needText);
+      const origin = stated ? "stated" : "assumed";
+      return {
+        name: str(c.text),
+        type: c.priority === "nice-to-have" ? "soft" : "hard",
+        weight:
+          c.priority !== "nice-to-have"
+            ? WEIGHT.must
+            : origin === "assumed" || ARRANGED.has(c.factor)
+              ? WEIGHT.assumed
+              : WEIGHT.stated,
+        assess: stated
           ? `Stated in the need: "${str(c.quote)}"`
           : "Assumed by the AI: not in the need text" /* kept for older screens */,
-      what: str(c.what) /* crit-clear C1: the AI's sentence (what counts on a CV), "" when absent */,
-      quote: c.origin === "stated" ? str(c.quote) : "" /* the text's own words, "" when none */,
-      origin: c.origin === "assumed" ? "assumed" : "stated",
-      levels: []
-    })),
+        what: str(c.what) /* crit-clear C1: the AI's sentence (what counts on a CV), "" when absent */,
+        quote: stated ? str(c.quote) : "" /* the text's own words, "" when none */,
+        origin,
+        levels: []
+      };
+    }),
     fields: {
       location: byFactor("location"),
       jobTitles: title ? [title] : [],

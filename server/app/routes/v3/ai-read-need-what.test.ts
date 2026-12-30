@@ -74,7 +74,7 @@ test("C1 the contract refuses a `what` over 240 characters", () => {
 });
 
 test("C1 mapping with `what`: the AI's sentence, the quote and the origin pass through; assess keeps today's text", () => {
-  const m = mapReadNeed(WITH);
+  const m = mapReadNeed(WITH, BODY.text);
   assert.deepEqual(
     m.criteria.map(c => c.what),
     [WITH.criteria[0].what, WITH.criteria[1].what, ""]
@@ -102,7 +102,7 @@ test("C1 mapping with `what`: the AI's sentence, the quote and the origin pass t
 });
 
 test("C1 mapping without `what`: what is empty, quote and origin still pass through", () => {
-  const m = mapReadNeed(WITHOUT);
+  const m = mapReadNeed(WITHOUT, BODY.text);
   assert.deepEqual(
     m.criteria.map(c => c.what),
     ["", "", ""]
@@ -145,6 +145,66 @@ test("what the client says of the mission itself reaches the screen, each once, 
   assert.deepEqual(body.terms, ["6-month assignment", "Send CVs by 20 January"]);
 });
 
+test("an invented quote is dropped and the criterion is assumed", () => {
+  const invented = {
+    ...WITH,
+    criteria: [
+      {
+        text: "Invented skill",
+        priority: "must-have" as const,
+        factor: "experience" as const,
+        origin: "stated" as const,
+        quote: "this quote is not in the pasted text",
+        what: ""
+      }
+    ]
+  };
+  const { criteria } = mapReadNeed(invented, BODY.text);
+  assert.equal(criteria[0].quote, "");
+  assert.equal(criteria[0].origin, "assumed");
+  assert.equal(criteria[0].assess, "Assumed by the AI: not in the need text");
+  assert.equal(criteria[0].type, "hard");
+  assert.equal(criteria[0].weight, 3);
+});
+
+test("a quote that differs only by wrapping is kept", () => {
+  const wrapped = {
+    ...WITH,
+    criteria: [
+      {
+        text: "4 years of Java",
+        priority: "must-have" as const,
+        factor: "experience" as const,
+        origin: "stated" as const,
+        quote: "Required: 4 years of Java.",
+        what: ""
+      }
+    ]
+  };
+  const { criteria } = mapReadNeed(wrapped, "Required:\n4 years of Java.");
+  assert.equal(criteria[0].origin, "stated");
+  assert.equal(criteria[0].quote, "Required: 4 years of Java.");
+});
+
+test("a quote that differs only by case is kept", () => {
+  const cased = {
+    ...WITH,
+    criteria: [
+      {
+        text: "Site safety pass",
+        priority: "must-have" as const,
+        factor: "certifications" as const,
+        origin: "stated" as const,
+        quote: "A Site Safety Pass Is Required",
+        what: ""
+      }
+    ]
+  };
+  const { criteria } = mapReadNeed(cased, BODY.text);
+  assert.equal(criteria[0].origin, "stated");
+  assert.equal(criteria[0].quote, "A Site Safety Pass Is Required");
+});
+
 test("a wish about when or where somebody works weighs half of one about what they know", () => {
   const wish = (text: string, factor: "sector" | "experience" | "location" | "availability") => ({
     text,
@@ -154,18 +214,21 @@ test("a wish about when or where somebody works weighs half of one about what th
     origin: "stated" as const,
     quote: text
   });
-  const { criteria } = mapReadNeed({
-    noNeed: false,
-    title: "Quality Analyst",
-    criteria: [
-      wish("Food industry", "sector"),
-      wish("Power BI", "experience"),
-      wish("Near Ghent", "location"),
-      wish("Start in March", "availability")
-    ],
-    conditions: [],
-    questions: []
-  });
+  const { criteria } = mapReadNeed(
+    {
+      noNeed: false,
+      title: "Quality Analyst",
+      criteria: [
+        wish("Food industry", "sector"),
+        wish("Power BI", "experience"),
+        wish("Near Ghent", "location"),
+        wish("Start in March", "availability")
+      ],
+      conditions: [],
+      questions: []
+    },
+    "Food industry, Power BI, Near Ghent and Start in March."
+  );
   assert.deepEqual(
     criteria.map(c => c.weight),
     [2, 2, 1, 1]

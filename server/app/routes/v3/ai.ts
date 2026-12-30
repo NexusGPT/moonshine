@@ -315,7 +315,7 @@ export const routes = [
       const title = typeof b.title === "string" && b.title.trim() && b.title.length <= 200 ? b.title.trim() : null;
       const searching = needSearch(text, title);
       const got = await run(ctx, "read-need", readNeedInput(b, today()), readNeedOutputSchema);
-      const answer = mapReadNeed(got.output);
+      const answer = mapReadNeed(got.output, text);
       /* search-groups: the search as the page's criteria map (_ai-search-fields.ts searchToFields), next to `search`. Its
          name is searchFields: `fields` is already read-need's own answer (location, jobTitles, years, ...) and stays as it is. */
       const s = await searching;
