@@ -16,6 +16,9 @@
    Motion: transform and opacity only, one easing, nothing re-animates on a redraw (only the element that changed plays). */
 import { linkFiles } from "./note-files.ts";
 import type { App, Criterion, Need, Needs, ReadNeedAnswer } from "../../../src/screen-types.ts";
+import type { ReadNeedCriterion } from "../../../src/screen-types-answers.ts";
+import { spread } from "./criteria/weights.ts";
+import { drafted } from "./for-call.ts";
 /** one line of a job text: the line, the paragraph it came from, where it starts in it */
 export type DocLine = { x: string; s: number; o: number };
 /** one entry of a list found in a job text (m: its mark) */
@@ -86,17 +89,6 @@ export type Ctx = {
   viewerOnly?: { files: DocFile[]; slot: HTMLElement | null };
   jobNote?: () => string;
   noCriteria?: () => boolean;
-};
-/** a criterion drafted by the read-need answer */
-export type AiCriterion = {
-  name?: string;
-  what?: string;
-  def?: string;
-  type?: string;
-  assess?: string;
-  quote?: string;
-  origin?: string;
-  weight?: number | string;
 };
 /** the drawn view of the job text */
 export type BtView = HTMLElement & { __ro?: ResizeObserver; __h?: string };
@@ -2865,17 +2857,18 @@ function start() {
         redrawCrit();
         ccDialog(list, !!a && a.sample === true);
       }
-      function ccDialog(list: AiCriterion[], sample: boolean) {
+      function ccDialog(list: ReadNeedCriterion[], sample: boolean) {
         const m = Mm(),
+          ask = drafted(list).questions,
           now = m.crit.map(c => ({ name: c.name, must: !!c.must, what: c.what, def: c.def })),
-          nw = list.map(c => ({
+          nw = drafted(list).read.map(c => ({
             name: String(c.name).trim(),
             must: c.type === "hard",
             what: String(c.what || "").trim(),
             def: ""
           }));
         const pop = el$(
-          `<div class="ned-pop o01ov o01cc-pop" role="presentation"><div class="o01cc-dlg" role="dialog" aria-modal="true" aria-labelledby="o01cc-tt"><h3 id="o01cc-tt">Draft again from the job text</h3>${sample && AiSampleLine ? AiSampleLine.html(true) : ""}<div class="o01cc-cols">${ccCol("now", "Now", now)}${ccCol("new", "New draft", nw)}</div><div class="ned-act o01cc-act"><button class="ned-btn pri" data-o01cc-replace>${ic("check")}Replace my criteria</button><button class="ned-btn" data-o01cc-keep>Keep mine</button></div><p class="o01cc-warn" data-o01cc-warn>If you replace them, the weights and calibration of this need start again.</p></div></div>`
+          `<div class="ned-pop o01ov o01cc-pop" role="presentation"><div class="o01cc-dlg" role="dialog" aria-modal="true" aria-labelledby="o01cc-tt"><h3 id="o01cc-tt">Draft again from the job text</h3>${sample && AiSampleLine ? AiSampleLine.html(true) : ""}<div class="o01cc-cols">${ccCol("now", "Now", now)}${ccCol("new", "New draft", nw)}</div>${ask.length ? `<p class="o01cc-warn" data-o01cc-ask>For the first call, not scored: ${esc(ask.join(", "))}</p>` : ""}<div class="ned-act o01cc-act"><button class="ned-btn pri" data-o01cc-replace>${ic("check")}Replace my criteria</button><button class="ned-btn" data-o01cc-keep>Keep mine</button></div><p class="o01cc-warn" data-o01cc-warn>If you replace them, the weights and calibration of this need start again.</p></div></div>`
         );
         pop.setAttribute("popover", "manual");
         document.body.appendChild(pop);
@@ -2923,9 +2916,10 @@ function start() {
       }
       /* Replace: the old criteria leave as "remove" does (dropCrit), the new ones join through X.addCrit as drafted ones, the weights are the answer's
        weights made to total 100, the criteria count as drafted (not confirmed) and a finished calibration of this need is let go */
-      function replaceCrit(list: AiCriterion[]) {
+      function replaceCrit(all: ReadNeedCriterion[]) {
         const m = M();
         if (!m) return;
+        const { read: list, questions } = drafted(all, need?.callQuestions);
         const old = m.crit.slice(),
           S = Xn().spec;
         old.forEach(c => {
@@ -2946,27 +2940,23 @@ function start() {
               name: String(c.name).trim(),
               source: String(c.assess || c.name),
               must: c.type === "hard",
+              importance: c.importance,
               drafted: true,
               what: String(c.what || "").trim(),
               quote: String(c.quote || "").trim(),
               origin: c.origin === "assumed" ? "assumed" : "stated"
             }))
           ) || [];
-        const sc = made
-            .map((c, j) => ({ c, w: Math.max(0, Number(list[j] && list[j].weight) || 0) }))
-            .filter(x => !x.c.must),
-          tw = sc.reduce((a, x) => a + x.w, 0);
-        let acc = 0;
-        sc.forEach((x, i) => {
-          const v = i === sc.length - 1 ? 100 - acc : tw ? Math.round((x.w * 100) / tw) : Math.round(100 / sc.length);
-          m.S.w[x.c.id] = v;
-          acc += v;
+        made.forEach((c, j) => {
+          if (!c.must) m.S.w[c.id] = Math.max(0, Number(list[j]?.weight) || 0);
         });
+        spread(m.S.w, m.scored, 100);
         m.S.from = "hand";
         if (m.apply) m.apply();
         if (Xn().save) Xn().save("model");
         if (need) {
           need.critOK = null;
+          if (questions.length) need.callQuestions = questions;
           if (Xn().save) Xn().save("needs");
         }
         ed = false;
