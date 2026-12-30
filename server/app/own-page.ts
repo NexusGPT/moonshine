@@ -23,21 +23,24 @@ const deflate = promisify(zlib.deflateRaw);
 const PART = { level: 4, finishFlush: zlib.constants.Z_SYNC_FLUSH };
 const HEAD = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff]);
 
-/** The JSON of an answer in parts, each document one of them; joined, they are what JSON.stringify makes of it. */
-function partsOf(value: object): string[] {
-  const parts = Object.entries(value)
+/** The JSON of an object, a part for each of its names; joined, the parts are what JSON.stringify makes of it. */
+const partsOf = (o: object, of = (_name: string, v: unknown) => [JSON.stringify(v)]) => [
+  "{",
+  ...Object.entries(o)
     .filter(([, v]) => v !== undefined)
-    .flatMap(([k, v], i) => {
-      const name = `${i ? "," : ""}${JSON.stringify(k)}:`;
-      return k === "docs" ? [name, ...partsOf(v)] : [name + JSON.stringify(v)];
-    });
-  return ["{", ...parts, "}"];
-}
+    .flatMap(([k, v], i) => [`${i ? "," : ""}${JSON.stringify(k)}:`, ...of(k, v)]),
+  "}"
+];
+/** The parts of an answer: each of its documents, whatever that is named or holds, and each thing beside them. */
+const partsOfAnswer = (value: object) =>
+  partsOf(value, (k, v) =>
+    k === "docs" && v && typeof v === "object" && !Array.isArray(v) ? partsOf(v) : [JSON.stringify(v)]
+  );
 
 /** The answer in gzip for the app's own page, or null when it goes out as it is. */
 export async function forOwnPage(headers: import("node:http").IncomingHttpHeaders, value: object) {
   if (headers["sec-fetch-site"] !== "same-origin" || !encodingFor(headers["accept-encoding"], ["gzip"])) return null;
-  const parts = partsOf(value).map(p => Buffer.from(p));
+  const parts = partsOfAnswer(value).map(p => Buffer.from(p));
   if (parts.reduce((sum, p) => sum + p.length, 0) < MIN_BYTES) return null;
   const packed = [HEAD, ...(await Promise.all(parts.map(p => deflate(p, PART))))],
     used = packed.reduce((sum, p) => sum + p.length, 0) + 5 + 8,

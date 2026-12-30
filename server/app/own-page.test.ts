@@ -100,6 +100,15 @@ test("the length goes in steps: neither a reload nor a word more or less shows i
   assert.equal(await lengthOf(of("another guess, longer by some words (invented)")), one);
 });
 
+test("a document may have any name and hold anything: the answer reads the same", async () => {
+  for (const odd of [null, "a text", [1, 2], 7, { docs: null, x: undefined }]) {
+    const value = { docs: { ...DOCS, docs: odd, 'a "name"': odd }, docs2: odd, gone: undefined };
+    const packed = await forOwnPage(OWN, value);
+    assert.ok(packed);
+    assert.equal(zlib.gunzipSync(packed).toString().trimEnd(), JSON.stringify(value));
+  }
+});
+
 test("a text of one document that stands in another too is no shorter for it: each is compressed on its own", async () => {
   /* longer than a step, and short enough for gzip to look back over it (32 kB) */
   const text = () => randomBytes(1.2 * STEP).toString("base64"),
