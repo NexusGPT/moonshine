@@ -21,7 +21,8 @@ const [CONTACTS, COMPANIES, DEALS, OWNERS] = [
   "crm.objects.deals.read",
   "crm.objects.owners.read"
 ];
-const SCOPES = [CONTACTS, COMPANIES, DEALS, OWNERS];
+const READS = [CONTACTS, COMPANIES, DEALS, OWNERS];
+const SCOPES = [...READS, "crm.objects.contacts.write"];
 const NO_DEALS = {
   state: "failed",
   code: "refused" as const,
@@ -101,12 +102,12 @@ test("five steps at once, a link to HubSpot's page in a new tab, and one box tha
   assert.equal(el(w.doc, ".ck-test").textContent, "Connect");
 });
 
-test("the permissions, one per line in one order, are those the connector reads with", async () => {
+test("the permissions, one per line in one order, are those the connector reads with, then the one that saves a person", async () => {
   const refused = async () => Response.json({ status: "error", category: "MISSING_SCOPES" }, { status: 403 });
   const answer = await createHubspot({ key: TYPED, fetch: refused }).connect.test();
   assert.ok("missing" in answer && answer.missing, "the connector names each permission of its table of reads");
   const w = open();
-  assert.deepEqual(w.texts(".ck-perm code"), answer.missing);
+  assert.deepEqual(answer.missing, READS);
   assert.deepEqual(w.texts(".ck-perm code"), SCOPES);
   for (const scope of SCOPES) await w.press(`[aria-label="Copy ${scope}"]`);
   assert.deepEqual(w.copied, SCOPES, "each has its own button, which copies its exact name");

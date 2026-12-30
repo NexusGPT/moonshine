@@ -52,6 +52,8 @@ export type FxState = { k: string; person?: FxPerson; readAt?: unknown; msg?: st
 
 export type CrmEvent = Omit<CopyEvent, "text"> & { date?: string | null; text?: string | null };
 export type CrmPerson = {
+  title?: string | null;
+  city?: string | null;
   summary?: string;
   training?: string;
   diplomas?: string | string[];

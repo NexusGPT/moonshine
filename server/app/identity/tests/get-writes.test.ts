@@ -39,6 +39,8 @@ export const REVIEWED = new Map([
   ["GET /api/v3/copy/client", READ],
   ["GET /api/v3/copy/client/proposals", READ],
   ["GET /api/v3/copy/client/activity", READ],
+  // whether the CRM in use takes a new record, and which fields: two properties of the connector, no call; the save is the POST
+  ["GET /api/v3/crm/write", READ],
   ["GET /api/v3/crm-sync", HOUSEKEEPING_DDL],
   ["GET /api/v3/crm-sync/held", HOUSEKEEPING_DDL],
   // the file name and the figures of the last import, for who may undo it; the undo itself is a POST

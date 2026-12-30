@@ -6,6 +6,7 @@ import type { App, Person, ScreenView } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Blank, Head } from "../../_kit/react/page.tsx";
 import { isFromFile } from "../copy-ids.ts";
+import { recordKey } from "../crm-links.ts";
 import { Q, crmHere, idx, isReal } from "../people/members.ts";
 import { AddToNeed } from "../people/windows.tsx";
 import { initials } from "../people/said.ts";
@@ -14,7 +15,7 @@ import { webLink } from "../dom.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { CopyPhoto, GetFull } from "./parts.tsx";
 import { Profile } from "./profile.tsx";
-import { copyOf } from "./record.ts";
+import { addressOf, copyOf } from "./record.ts";
 import { Scores } from "./scores.tsx";
 import { S, type Tab as Part, enter, personOf } from "./state.ts";
 import { Activity, Conversations, Notes, Record } from "./tabs.tsx";
@@ -28,11 +29,11 @@ const FROM: { [from: string]: string } = { crm: "From the CRM", file: "From thei
 function Top({ K, p }: { K: App; p: Person }) {
   const id = p.bo?.id,
     ofFile = isFromFile(id),
-    record = id && !ofFile,
+    record = recordKey(p),
     copy = copyOf(id),
     name = decode(p.name),
-    link = webLink(copy?.linkedin || p.linkedin),
-    from = copy?.linkedinFrom === undefined ? p.linkedinFrom : copy.linkedinFrom,
+    { address, from } = addressOf(p),
+    link = webLink(address),
     place = decode(p.location),
     company = decode(p.positions?.[0]?.company);
   return (
