@@ -33,7 +33,8 @@
    -> 500 `internal`; the real message is logged with the request id.
 
    Every JSON answer carries `x-app-request-id` and `x-app-sql` (the SQL statements run
-   for this request), and is never cached. */
+   for this request), and is never cached. One of a route with ownPage: true is compressed for
+   the app's own page (own-page.ts); the others go out as they are. */
 
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -42,6 +43,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { faultOf } from "./db/database.ts";
 import { readDatabaseHealth } from "./db/health.ts";
 import { withRequestScope, statementCount } from "./db/sql-log.ts";
+import { forOwnPage, VARY } from "./own-page.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -94,6 +96,8 @@ export type Route = {
   handler: (ctx: Ctx) => unknown;
   twin?: boolean;
   bodyLimit?: number;
+  /** compressed for the app's own page: only for an answer that repeats nothing of its request (own-page.ts) */
+  ownPage?: boolean;
 };
 export type TableRoute = {
   method: string;
@@ -101,6 +105,7 @@ export type TableRoute = {
   segments: string[];
   handler: Route["handler"];
   bodyLimit?: number;
+  ownPage?: boolean;
   file: string;
   statics: number;
 };
@@ -242,6 +247,7 @@ export async function createAppRouter({
         segments,
         handler: r.handler,
         bodyLimit: r.bodyLimit,
+        ownPage: r.ownPage,
         file: rel(file),
         statics: segments.filter(s => !s.startsWith(":")).length
       });
@@ -264,16 +270,19 @@ export async function createAppRouter({
     failed
   });
 
-  function sendJson(res: Ctx["res"], requestId: string, status: number, body: unknown) {
+  function send(res: Ctx["res"], requestId: string, status: number, body: string | Buffer, headers = {}) {
     if (res.headersSent) return;
     res.writeHead(status, {
       "content-type": "application/json",
       "cache-control": "no-store",
       "x-app-request-id": requestId,
-      "x-app-sql": String(statementCount())
+      "x-app-sql": String(statementCount()),
+      ...headers
     });
-    res.end(JSON.stringify(body));
+    res.end(body);
   }
+  const sendJson = (res: Ctx["res"], requestId: string, status: number, body: unknown) =>
+    send(res, requestId, status, JSON.stringify(body));
 
   function sendError(res: Ctx["res"], requestId: string, err: unknown) {
     const fault = faultOf(err);
@@ -342,7 +351,12 @@ export async function createAppRouter({
           );
           throw new ApiError("internal", `the route sent no answer (request ${requestId})`);
         }
-        return sendJson(res, requestId, 200, value);
+        if (!route.ownPage || typeof value !== "object" || !value) return sendJson(res, requestId, 200, value);
+        const packed = await forOwnPage(req.headers, value);
+        return send(res, requestId, 200, packed ?? JSON.stringify(value), {
+          vary: VARY,
+          ...(packed ? { "content-encoding": "gzip" } : {})
+        });
       } catch (err) {
         if (res.headersSent) {
           console.error(`[router] req=${requestId} failed after answering: ${faultOf(err).message ?? err}`);

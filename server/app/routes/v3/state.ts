@@ -362,6 +362,7 @@ export const routes = [
   {
     method: "GET",
     path: "/api/v3/state",
+    ownPage: true,
     handler: async (ctx: StateCtx) => {
       const me = await caller(ctx);
       const pre = scopeOf(ctx);
