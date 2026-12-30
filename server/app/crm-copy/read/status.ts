@@ -4,7 +4,7 @@
 
 import { inUse } from "../in-use.ts";
 import { emptied } from "../removed.ts";
-import { NOT_OF_A_FILE, NOT_OF_THE_SAMPLE } from "../sources.ts";
+import { NOT_OF_A_FILE, NOT_OF_THE_SAMPLE, NOT_TWICE } from "../sources.ts";
 import { LINE_FROM } from "./open-requests.ts";
 import { OPEN_OPPORTUNITY_STATES } from "../../../../src/contracts/crm-connector.ts";
 import { countsOf } from "../schema.ts";
@@ -34,10 +34,10 @@ const counted = (db: import("../schema.ts").Queryable) =>
     `select 'company' as object, count(*) as n from crm_company where removed_at is null
       union all select 'contact', count(*) from crm_contact where removed_at is null
       union all select 'opportunity', count(*) from crm_opportunity where removed_at is null
-      union all select kind, count(*) from crm_person where removed_at is null group by kind
+      union all select kind, count(*) from crm_person p where removed_at is null and ${NOT_TWICE} group by kind
       union all select 'positioning', count(*) from crm_positioning where removed_at is null
       union all select 'action', count(*) from crm_action where removed_at is null
-      union all select 'file', count(*) from crm_person where removed_at is null and not (${NOT_OF_A_FILE})
+      union all select 'file', count(*) from crm_person p where removed_at is null and not (${NOT_OF_A_FILE}) and ${NOT_TWICE}
       union all select 'removedPeople', count(*) from crm_person where removed_at is not null and not ${emptied()} and ${NOT_OF_THE_SAMPLE}`
   );
 

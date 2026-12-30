@@ -23,17 +23,16 @@ const MAIL = (text: string) => `lower(btrim(${text}, E' \\t\\r\\n'))`;
 const MAILS = (line: string) =>
   `select ${MAIL("e")} from jsonb_array_elements_text(case when jsonb_typeof(${line}.emails) = 'array' then ${line}.emails else '[]'::jsonb end) e`;
 /* $1 their record, $2 their handle as people write it and as an address encodes it, $3 their addresses, $4 what a file may name them by.
-   What their own record holds is compared too: the CRM may have them twice, and only one of the two opted out. The lines to compare with
+   What their own record holds is compared too: the CRM may have them twice, and only one of the two opted out. Somebody of a file who is
+   one with a person of the CRM (oneWith, crm-copy/doubles.ts) has that person's record as well. The lines to compare with
    are those that hold the mark (`marked`), so the copy is never read whole. */
-const SQL = (
-  files: boolean,
-  marked: string
-) => `with own as (select id, emails, linkedin_url from crm_person where id = $1::text),
+const SQL = (files: boolean, marked: string) => `with own as (select id, emails, linkedin_url from crm_person
+    where id = $1::text or id = (select raw_list ->> 'oneWith' from crm_person where id = $1::text)),
   handles as (select unnest($2::text[]) as h union select ${handleSql(LINK("own", files))} from own),
   mails as (select ${MAIL("m")} as m from unnest($3::text[]) m union select x.m from own, lateral (${MAILS("own")}) x(m)),
   named as (select unnest($4::text[]) as key union select 'mail:' || m from mails where m <> '' union select 'link:' || h from handles where h <> ''),
   outs as (${marked}),
-  met as (select b.crm from outs b where b.id = $1::text
+  met as (select b.crm from outs b where b.id in (select id from own)
     or ${handleSql(LINK("b", files))} in (select h from handles where h <> '')
     or exists (select 1 from (${MAILS("b")}) x(m) join mails on mails.m = x.m where x.m <> ''))
   select exists (select 1 from met where crm) as crm,

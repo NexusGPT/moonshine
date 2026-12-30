@@ -19,6 +19,7 @@ export type Memory = { ok: boolean; rss: number; gain: number; limit: number | n
 export type Slot = { db: Queryable; version: string; ready: Built | null; building: Promise<Built> | null };
 import fs from "node:fs";
 import { copyVersion } from "../crm-copy/read/kept.ts";
+import { NOT_TWICE } from "../crm-copy/sources.ts";
 import { buildIndex } from "./index.ts";
 import { contextOf } from "./facts.ts";
 
@@ -31,7 +32,7 @@ export const SQL = {
   concat_ws(' . ', p.skills, ${AGG("p.tools", NAMEISH(["tool", "name"]))}, ${AGG("p.expertise_areas", NAMEISH(["name", "title"]))}, ${AGG("p.activity_areas", NAMEISH(["name", "title"]))}) as s,
   concat_ws(' . ', p.summary, p.description, p.training, ${AGG("p.diplomas", NAMEISH(["diploma", "name", "title"]))}) as o,
   p.crm_created_at as created
-  from crm_person p where p.removed_at is null`,
+  from crm_person p where p.removed_at is null and ${NOT_TWICE}`,
   cvs: `select r.value ->> 'person' as person, concat_ws(' . ', r.value ->> 'role',
     (select string_agg(concat_ws(' . ', e ->> 'role', e ->> 'org', e ->> 'text'), ' . ') from jsonb_array_elements(case jsonb_typeof(r.value -> 'experiences') when 'array' then r.value -> 'experiences' else '[]'::jsonb end) e),
     (select string_agg(e ->> 'title', ' . ') from jsonb_array_elements(case jsonb_typeof(r.value -> 'degrees') when 'array' then r.value -> 'degrees' else '[]'::jsonb end) e),

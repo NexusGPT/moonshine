@@ -17,6 +17,11 @@ export const SAMPLE_CONNECTOR = "sample";
 export const FILE_SOURCE = "@file";
 /** The lines of crm_person that are not of a file: a copy of the CRM reads, counts and removes these only. */
 export const NOT_OF_A_FILE = `raw_list ->> 'connector' is distinct from '${FILE_SOURCE}'`;
+/** The line `p` is no second one of somebody the CRM lists: a file's line names the CRM's line of its person once that is said (doubles.ts).
+    It stays, for needs and messages hang on it, and is listed again when the CRM drops them. One the file marks "No e-mail" or "Do not
+    contact" is always listed: the CRM's line would not show it (file-doubles.ts). */
+export const NOT_TWICE = `not (p.id like 'candidate:file-%' and p.no_email is not true and not p.do_not_contact and exists (
+  select 1 from crm_person c where c.id = p.raw_list ->> 'oneWith' and c.removed_at is null))`;
 
 /** The people "Removed people" may list: no CRM stopped listing the sample's, whose lines another CRM's copy only hides. */
 export const NOT_OF_THE_SAMPLE = `raw_list ->> 'connector' is distinct from '${SAMPLE_CONNECTOR}'`;

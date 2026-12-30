@@ -68,6 +68,17 @@ test("the CRM has them twice and one of the two opted out: the record they are k
   assert.equal(await asked({ crmId: "candidate:3" }), true);
 });
 
+test("somebody of a file who is one with a person of the CRM: the CRM's mark on that person holds them", async () => {
+  await line("file-0a1b2c3d-2", { emails: ["ada.home@example.com"], noEmail: null });
+  await line("1", { emails: ["ada@example.com"], dnc: true });
+  const who = { crmId: "candidate:file-0a1b2c3d-2", handle: null, mails: ["ada.home@example.com"] };
+  assert.deepEqual([await noEmail(s.db, who), await markedDoNotContact(s.db, who)], [false, false], "nobody said so");
+  await s.db.query(`update crm_person set raw_list = raw_list || '{"oneWith":"candidate:1"}' where id = $1`, [
+    who.crmId
+  ]);
+  assert.deepEqual([await noEmail(s.db, who), await markedDoNotContact(s.db, who)], [true, true]);
+});
+
 test("a handle with an accent is the same person however the address writes it", async () => {
   await line("1", { linkedin: "https://www.linkedin.com/in/jos%C3%A9-invented" });
   await line("2", { linkedin: "https://www.linkedin.com/in/zoë-invented" });

@@ -7,6 +7,7 @@ import { isFromFile } from "../copy-ids.ts";
 import { LINKS, askDoubles, keyOf, mailsOf, outside, readLinks } from "../crm-links.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
+import { refresh } from "./copy.ts";
 import {
   Q,
   again,
@@ -249,7 +250,8 @@ function mergeServer(K: App, { p, fields }: Pair, copy: Partial<CrmLine>, pick: 
       else p.positions = [{ title: p.headline || null, company: b, from: null, to: "now" }];
     } else if (id === "loc") p.location = b;
   }
-  p.bo = data(K).crm.toPerson(copy).bo;
+  /* needs and messages name somebody of a file by the file's line, so they keep it: the answer links them (crm-links.ts) */
+  if (!isFromFile(p.bo?.id)) p.bo = data(K).crm.toPerson(copy).bo;
   data(K).save("data");
   /* written before the list is read again */
   return AppStore.flush();
@@ -264,6 +266,9 @@ async function decideServer(K: App, at: number, same: boolean) {
   DB.note = status === 404 || status === 409 ? "The list changed, so it was read again." : "";
   if (status === 200) {
     if (same && shape) await mergeServer(K, shape, pair.copy ?? {}, pick);
+    /* somebody of a file is a line less */
+    O01COPY.forget();
+    refresh();
     DB.key = LINKS.key = "";
     say(K, same, shape?.p);
   } else if (!DB.note) K.toast("The decision was not saved. Try again");

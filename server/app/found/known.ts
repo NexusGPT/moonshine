@@ -7,6 +7,7 @@ import type { Criteria } from "../../connectors/contracts/people-search.ts";
 import { positionsOf } from "../../../src/contracts/crm-connector.ts";
 import { looksOf } from "../../../src/same-person.ts";
 import { answersOf, JOBS } from "../crm-copy/doubles.ts";
+import { NOT_TWICE } from "../crm-copy/sources.ts";
 import type { Database, Queryable, Rows } from "../db/database.ts";
 import { rulesOfSearch } from "../rules/of-search.ts";
 import type { Why } from "../schedule/stored-docs.ts";
@@ -64,7 +65,7 @@ const IN_CRM = `
     coalesce(p.crm_updated_at, p.synced_at) as seen,
     ${RANK("p.search", "concat_ws(' ', p.town, p.country)")}
   from crm_person p
-  where p.removed_at is null and p.search @@ $1::tsquery order by hits desc, near desc, seen desc, p.id limit ${KNOWN_MAX}`;
+  where p.removed_at is null and ${NOT_TWICE} and p.search @@ $1::tsquery order by hits desc, near desc, seen desc, p.id limit ${KNOWN_MAX}`;
 
 const Rank = { hits: z.number(), near: z.boolean(), of: z.number(), seen: z.coerce.date().nullable() };
 const Mails = z.array(z.string()).catch([]);

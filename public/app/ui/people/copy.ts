@@ -91,8 +91,10 @@ export function byRecord(K: App) {
   const by = new Map<string, Person>();
   for (const p of K.P) if (p?.bo?.id) by.set(String(p.bo.id), p);
   for (const [ref, l] of LINKS.of) {
-    const p = K.P.find(x => x?.id === ref);
-    if (p) by.set(l.id, p);
+    const p = K.P.find(x => x?.id === ref),
+      own = by.get(l.id);
+    /* the app may hold both: the line is the one who is in a need */
+    if (p && !(own && ms(K, own).length && !ms(K, p).length)) by.set(l.id, p);
   }
   linked = { P: K.P, n: K.P.length, v: LINKS.v, by };
   return by;
@@ -124,7 +126,7 @@ export function letGo(K: App, gone: Set<string>) {
 /** the people who are not in the CRM; one with a link is the line of the copy */
 export const only = (K: App) => K.P.filter(p => p && !p.bo?.id && !LINKS.of.has(p.id) && !Q.removed.has(idx(K, p)));
 /** everyone in an open need, as the view "In a need" counts them */
-export const inNeed = (K: App) => [...only(K), ...byRecord(K).values()].filter(p => ms(K, p).length);
+export const inNeed = (K: App) => [...only(K), ...new Set(byRecord(K).values())].filter(p => ms(K, p).length);
 export const all = (K: App) => (CP.st?.counts?.candidate ?? 0) + (CP.st?.counts?.resource ?? 0) + only(K).length;
 const recordsOf = (K: App, is: (p: Person) => boolean) => [...byRecord(K)].filter(([, p]) => is(p)).map(([id]) => id);
 

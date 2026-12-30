@@ -275,6 +275,35 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
   X.searches.pop();
 });
 
+test("somebody of a file whom the need holds is not given again as the person of the CRM they are", async () => {
+  const { addKnown, knownOf } = await import("./known.ts"),
+    X = data(APP),
+    file = "candidate:file-0a1b2c3d-2",
+    n: Need = {
+      ...X.needs[0],
+      uid: "need-of-a-file",
+      added: [{ who: `bo:${file}`, s: 0 }],
+      gone: [],
+      i: X.needs.length
+    },
+    line = { id: "candidate:saved", kind: "candidate", name: "Filippa Invented", title: "Buyer" };
+  X.needs.push(n);
+  X.searches.push({ ...X.searches[0], need: n.i });
+  APP.P.push(X.crm.toPerson({ ...line, id: file }));
+  answers["/api/v3/copy/doubles/check"] = { available: true, results: [{ ref: file, links: [{ id: line.id }] }] };
+  answers["/api/v3/known-people"] = {
+    total: 1,
+    people: [{ from: "crm", id: line.id, name: line.name, positions: [] }],
+    ruledOut: []
+  };
+  answers["/api/v3/copy/people"] = { available: true, total: 1, people: [line] };
+  await addKnown(APP, X, n);
+  assert.equal(n.added?.length, 1);
+  assert.equal(knownOf(n)?.next, 0);
+  X.needs.pop();
+  X.searches.pop();
+});
+
 test("a page left before its first search answered asks for the same: as many people at the most, and none of those the agency knows", async () => {
   const { readRun } = await import("./newneed/run.ts"),
     { S } = await import("./newneed/state.ts"),

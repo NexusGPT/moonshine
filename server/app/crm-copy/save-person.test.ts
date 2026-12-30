@@ -11,6 +11,8 @@ import { scratchDatabase } from "../schedule/tests/_scratch.ts";
 import { checkPeople, decidePair } from "./doubles.ts";
 import { savePersonLinkedin } from "./person-linkedin.ts";
 import { readMarks } from "./read/marks.ts";
+import { readPeople } from "./read/people.ts";
+import { parsePeople } from "./read/requests.ts";
 import { readStatus } from "./read/status.ts";
 import { SAVE_LOCK, savePerson } from "./save-person.ts";
 
@@ -334,4 +336,50 @@ test("what came of it when nobody is known to be saved: refused, the key, no ans
     "it was only looked in"
   );
   assert.deepEqual(await lines(), []);
+});
+
+/** Somebody of an imported file, as the import writes them. */
+async function fromFile(email: string) {
+  const id = "candidate:file-0a1b2c3d-2";
+  await db.query(
+    `insert into crm_person (id, kind, crm_id, first_name, last_name, name_search, emails, raw_list)
+     values ($1, 'candidate', 'file-0a1b2c3d-2', 'Ada', 'Quill', 'ada quill', $2::jsonb, '{"connector":"@file","import":"0a1b2c3d"}')`,
+    [id, JSON.stringify([email])]
+  );
+  return id;
+}
+/** whom People lists, and how many it says there are, of them of a file */
+const people = async () => {
+  const { people: listed, total } = await readPeople(db, parsePeople({})),
+    { counts } = await readStatus(db);
+  assert.deepEqual([listed.length, counts?.candidate], [total, total], "the list and its counts agree");
+  return [listed.map(l => l.id), counts?.file];
+};
+
+test("somebody of a file is one line once the CRM has them, and the file's comes back when the CRM drops them", async () => {
+  const id = await fromFile("ada@example.com");
+  assert.deepEqual(await people(), [[id], 1]);
+  /* their e-mail is left out, so nothing but the save says who they are */
+  await save(crmWith(), ask({ personId: id, linkedin: null, fields: { first: "Ada", last: "Quill" } }));
+  assert.deepEqual(await people(), [["candidate:701"], 0]);
+  assert.equal((await db.query("select 1 from crm_person where id = $1 and removed_at is null", [id])).rowCount, 1);
+  await db.query("update crm_person set removed_at = now() where id = 'candidate:701'");
+  assert.deepEqual(await people(), [[id], 1]);
+  await db.query("update crm_person set removed_at = null where id = 'candidate:701'");
+  for (const mark of ["no_email", "do_not_contact"]) {
+    await db.query(`update crm_person set ${mark} = true where id = $1`, [id]);
+    assert.equal((await people())[1], 1, `${mark}: the CRM's line would not show it`);
+    await db.query(`update crm_person set ${mark} = false where id = $1`, [id]);
+  }
+});
+
+test("somebody of a file whom a recruiter says is one with a person of the CRM is one line", async () => {
+  await cleo();
+  const id = await fromFile(SHARED),
+    asked = { ref: id, name: "Ada Quill", linkedin: null, mails: [SHARED], employer: null };
+  await checkPeople(db, [asked]);
+  assert.equal((await people())[1], 1);
+  const [{ copy, key }] = await waiting();
+  await decidePair(db, `${copy}~${key.split(".")[2]}`, "same");
+  assert.deepEqual(await people(), [["candidate:55"], 0]);
 });
