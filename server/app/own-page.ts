@@ -8,7 +8,7 @@
      header. Another site can still open the app, whose page then asks; the two points below do not count on this one.
    - Each document is compressed on its own, as is each other part of the answer: what a text in one of them repeats of another is
      not found, so a guess stored in one says nothing about the rest.
-   - The length goes up to the next STEP: what a guess would save does not show, however often the page is loaded. */
+   - The length goes up to the next STEP: the few bytes a guess would save are lost in it, and loading the page again gives the same. */
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 import { encodingFor, MIN_BYTES } from "../static-answer.ts";

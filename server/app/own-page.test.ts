@@ -111,7 +111,7 @@ test("a document may have any name and hold anything: the answer reads the same"
 
 test("a text of one document that stands in another too is no shorter for it: each is compressed on its own", async () => {
   /* longer than a step, and short enough for gzip to look back over it (32 kB) */
-  const text = () => randomBytes(1.2 * STEP).toString("base64"),
+  const text = () => randomBytes(STEP + 4000).toString("base64"),
     [secret, guess] = [text(), text()];
   const wrong = await lengthOf({ me: "x", docs: { kept: secret, typed: guess } });
   assert.equal(await lengthOf({ me: "x", docs: { kept: secret, typed: secret } }), wrong);
