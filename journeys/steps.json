@@ -40,7 +40,8 @@
     "J38",
     "J39",
     "J40",
-    "J41"
+    "J41",
+    "J42"
   ],
   "steps": {
     "J1#1": "copies the repository to the machine",
@@ -361,6 +362,11 @@
     "J41#3": "corrects where a column goes",
     "J41#4": "adds the people and looks at them",
     "J41#5": "puts one of them in a need and opens another",
-    "J41#6": "undoes the import from the line above People"
+    "J41#6": "undoes the import from the line above People",
+    "J42#1": "opens a person on a phone and presses Back",
+    "J42#2": "opens the menu on a phone, presses Back, then opens a page from it",
+    "J42#3": "opens a conversation on a phone, presses Back, then follows its link",
+    "J42#4": "opens a sequence, reloads and presses Back",
+    "J42#5": "opens two needs from the page of their client, then follows their links"
   }
 }

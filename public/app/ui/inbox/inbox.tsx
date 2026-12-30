@@ -115,13 +115,14 @@ function Filters({ K }: { K: App }) {
 /** no conversation at all: what comes here, and the accounts that bring it */
 function First({ K }: { K: App }) {
   const on = INBOX.accounts(),
-    all = on.network && on.email,
+    { mails } = APPSERVICE,
+    all = on.network && (on.email || !mails),
     state = INBOX.reading();
   return (
     <Blank
       data-e29-empty="inbox"
       title="No conversation yet"
-      said={`The replies to your messages arrive here, from ${APPSERVICE.network} and from your mailbox.${all ? " Both are connected." : ""}`}
+      said={`The replies to your messages arrive here, from ${APPSERVICE.network}${mails ? " and from your mailbox" : ""}.${all ? (mails ? " Both are connected." : " It is connected.") : ""}`}
       does={
         state === "fail" || all ? null : (
           <>
@@ -133,7 +134,7 @@ function First({ K }: { K: App }) {
                 data-e29-conn="network"
               />
             )}
-            {on.email ? null : (
+            {on.email || !mails ? null : (
               <Button
                 label="Connect your mailbox"
                 icon={<Icon name="mail" />}

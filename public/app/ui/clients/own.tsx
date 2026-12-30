@@ -13,6 +13,7 @@ import { None } from "../table/cells.tsx";
 import { saveCsv } from "../table/files.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPBRAND, plural } from "../words.ts";
+import { O01NEED } from "../screen-need.ts";
 import { OWN, agoOf, openOf, ownTable, stateOf, statesOf, type OwnClient } from "./own.ts";
 
 const people = (x: { people: number }) => plural(x.people, "person", "people");
@@ -101,7 +102,7 @@ export const OwnClientPage = ({ K, c }: { K: App; c: OwnClient }) => (
               label={x.n.need}
               description={[x.n.clientTeam, people(x), lastSaid(x)].filter(Boolean).join(" · ")}
               endContent={<span>{stateOf(x)}</span>}
-              onClick={() => K.go("o01-need", `need=${x.i}`)}
+              onClick={() => O01NEED.open(x.i)}
             />
           ))}
         </List>

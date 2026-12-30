@@ -8,6 +8,7 @@ import { Button } from "@astryxdesign/core/Button";
 import type { App } from "../../../../src/screen-types.ts";
 import { APPBRAND } from "../words.ts";
 import { address } from "../../_kit/app.ts";
+import { useBack } from "../../_kit/cover.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Account } from "./account.tsx";
 import { FRAME, show } from "./frame.ts";
@@ -85,6 +86,7 @@ function Top() {
 export function Phone({ K }: { K: App }) {
   const pages = menu(K).flatMap(([, all]) => all),
     more = FRAME.sheet === "more";
+  useBack(() => show({ sheet: "" }), !!FRAME.sheet);
   return (
     <>
       <Top />

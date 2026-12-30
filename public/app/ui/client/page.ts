@@ -1,7 +1,7 @@
 /* The state of the page of one client: the client the address names, its record in the CRM copy, the tab and the person beside the page.
    client.tsx draws it. A tab makes no call: everything is read from the one answer of the client. */
 import { useState } from "react";
-import { APP } from "../../_kit/app.ts";
+import { APP, keepInAddress } from "../../_kit/app.ts";
 import type { App, Need } from "../../../../src/screen-types.ts";
 import { O01COPY } from "../copy.ts";
 import { isClientId } from "../copy-ids.ts";
@@ -107,10 +107,7 @@ export function arrive() {
 
 export const tabNow = (): TabId => TABS.find(t => t.id === address().get("tab"))?.id ?? "overview";
 export function pickTab(tab: string) {
-  const to = new URL(location.href);
-  if (tab === "overview") to.searchParams.delete("tab");
-  else to.searchParams.set("tab", tab);
-  history.replaceState(history.state, "", to);
+  keepInAddress("tab", tab === "overview" ? null : tab);
   Q.person = null;
   APP.redraw();
   document.querySelector("#view .scr")?.scrollTo(0, 0);

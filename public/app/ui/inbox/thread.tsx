@@ -7,6 +7,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Selector } from "@astryxdesign/core/Selector";
+import { useBack } from "../../_kit/cover.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Side } from "../../_kit/react/side.tsx";
 import { refusedNow } from "../do-not-write.ts";
@@ -197,6 +198,8 @@ export function Conversation({ K, t }: Of) {
   const n = INBOX.needOf(t),
     replies = INBOX.entry(t).replies?.length || 0,
     end = useRef<HTMLDivElement>(null);
+  /* on a phone it takes the list's place */
+  useBack(() => INBOX.shut(K), matchMedia("(max-width: 760px)").matches);
   /* the letters are laid from the bottom (inbox.css), so a box that grows never hides the last one; one just written is shown */
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new message is what starts it
   useLayoutEffect(() => {

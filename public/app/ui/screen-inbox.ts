@@ -28,7 +28,7 @@ import { O01TEAM } from "./screen-team.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { O01SEQ } from "./screen-sequences.ts";
 import { O01PEOPLE } from "./screen-people.ts";
-import { APP } from "../_kit/app.ts";
+import { APP, keepInAddress } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
 import { one } from "./dom.ts";
 import { fold } from "./fold.ts";
@@ -216,6 +216,7 @@ function model() {
   let restored = false,
     /* the conversation open before a reload, until it is on the page: one of the app's database comes a moment later */
     want = "",
+    arg: URLSearchParams | null = null,
     asked = false;
   const tOf = (id: string | null) => (TH || []).find(t => t.id === id);
   const go = (K: App, id: string) => {
@@ -261,6 +262,15 @@ function model() {
       /* the sample opens on the conversation that waits on the reader the longest; signed in, the list opens alone until one is picked */
       if (!X.real && !Q.sel) Q.sel = listed(K).find(t => turnOf(t) === "me" && !(t.kind && !needOf(t)))?.id || "";
     }
+    /* the conversation an address names is opened once: by a link, Back or a reload */
+    if (arg !== K.S.arg) {
+      arg = K.S.arg;
+      const named = K.arg("c");
+      if (named && named !== Q.sel) {
+        Object.assign(Q, CLOSED, { sel: "" });
+        want = named;
+      }
+    }
     /* the side bar's "Replies waiting" of a need opens the Inbox on that need: its place, read once */
     if (shared.O01INBOXNEED != null) {
       const need = +shared.O01INBOXNEED;
@@ -271,6 +281,7 @@ function model() {
     const t = tOf(Q.sel);
     if (!t) Object.assign(Q, CLOSED, { sel: "", add: false });
     tab.put("sel", Q.sel || want);
+    keepInAddress("c", Q.sel || want || null);
     if (!t) return;
     if (t.srv) readMessages(SRV.items, t.id, relist);
     if (C(t).unread) {
@@ -845,6 +856,7 @@ function model() {
     startThread,
     entry: C,
     thread: tOf,
+    shut: (K: App) => set(K, { ...CLOSED, sel: "" }),
     count: () => inbox().filter(t => turnOf(t) === "me"),
     isEmpty: (K: App) => !all(K).length,
     /** "wait" while the app's own conversations are read, "fail" when that read did not answer */

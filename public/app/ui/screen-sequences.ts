@@ -26,7 +26,7 @@ import { draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.
 import { ownerIn } from "./sequences/owner.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
-import { APP } from "../_kit/app.ts";
+import { APP, keepInAddress } from "../_kit/app.ts";
 import { shared } from "./shared.ts";
 
 /** what the other screens read */
@@ -193,6 +193,8 @@ function model() {
     scope: string;
     /** the state of the address drawn last */
     last: string;
+    /** the address read last */
+    arg: URLSearchParams | null;
     /** the step drawn in the editor: it may have another place once a colleague's change came in */
     drawn: Step | null;
     /** the people ticked in Add people */
@@ -212,6 +214,7 @@ function model() {
     copy: false,
     scope: "team",
     last: "",
+    arg: null,
     drawn: null,
     add: new Set(),
     focus: false,
@@ -564,6 +567,14 @@ function model() {
       Q.last = st;
       reset(K, st);
     }
+    /* the sequence an address names is opened once: by a link, Back or a reload */
+    if (Q.arg !== K.S.arg) {
+      Q.arg = K.S.arg;
+      const asked = K.arg("seq");
+      if (asked && asked !== whole()?.id && list().some(s => s.id === asked))
+        Object.assign(Q, { ...FRESH, sel: asked, mode: "open" });
+    }
+    keepInAddress("seq", whole()?.id ?? null);
     /* the people of a sequence are those in it now, a colleague's additions included; the sample's others keep their own figure */
     for (const s of Q.D.list) s.people = Q.D.enrolled[s.id]?.length || s.people;
     const s = seq();

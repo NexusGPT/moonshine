@@ -10,6 +10,7 @@ import { collapse, FRAME, show } from "../ui/shell/frame.ts";
 import { PAGES } from "../ui/shell/search.ts";
 import { shared } from "../ui/shared.ts";
 import { sampleTag } from "../ui/sample-tag.ts";
+import { covered, uncover } from "./cover.ts";
 import { must, near, one } from "../ui/dom.ts";
 
 export let APP: App;
@@ -24,6 +25,15 @@ export function address(view: string, arg = "") {
       return v && /^[a-z0-9-]{1,20}$/.test(v) ? [`&${k}=${v}`] : [];
     });
   return `${location.pathname}?view=${view}${arg ? `&${arg}` : ""}${kept.join("")}`;
+}
+
+/** Writes in the address what the open page shows, so that a reload, a bookmark or a link sent to a colleague opens the same. */
+export function keepInAddress(name: string, value: string | null) {
+  const u = new URL(location.href);
+  if (u.searchParams.get(name) === value) return;
+  if (value == null) u.searchParams.delete(name);
+  else u.searchParams.set(name, value);
+  history.replaceState(history.state, "", u);
 }
 
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
@@ -163,12 +173,15 @@ export function start() {
     }
     function go(v: string, arg = "") {
       if (!SC[v]) return;
-      /* a move to another screen adds a step to the browser history, so Back returns to the screen before; the same screen replaces its own step */
-      history[S.view !== v ? "pushState" : "replaceState"](null, "", address(v, arg));
+      /* a move to another screen adds a step to the browser history, so Back returns to the screen before; the same screen replaces its own
+         step, and another one that of the panel it is opened from */
+      if (S.view === v) history.replaceState(history.state, "", address(v, arg));
+      else history[covered() ? "replaceState" : "pushState"](null, "", address(v, arg));
       open(v, new URLSearchParams(arg), null);
     }
     /* Back and Forward of the browser: draw the screen the address names, without adding a step */
     window.addEventListener("popstate", () => {
+      if (uncover()) return;
       const q = new URLSearchParams(location.search),
         v = q.get("view"),
         state = q.get("state");

@@ -4,6 +4,7 @@ import "./side.css";
 import type { PointerEvent, ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import { useBack } from "../cover.ts";
 import { Icon } from "./kit.tsx";
 
 /** the screen with its panel; `side` is null while nothing is open */
@@ -31,6 +32,8 @@ export function Side(props: {
   onClose: () => void;
   children: ReactNode;
 }) {
+  /* the widths of side.css where it lies over the page */
+  useBack(props.onClose, matchMedia("(max-width: 1023px)").matches);
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the keyboard has Escape and the button Close */}

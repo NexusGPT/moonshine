@@ -47,6 +47,7 @@ import { Teams } from "./teams.tsx";
 import { timeline } from "./timeline.ts";
 import type { ClientMissing, Visit } from "./types.ts";
 import "../people/people.css";
+import { O01NEED } from "../screen-need.ts";
 import "./client.css";
 
 const VIEWS: { [tab in TabId]: (of: { v: Visit }) => React.ReactNode } = {
@@ -167,7 +168,7 @@ function Gone({ K, a }: { K: App; a: ClientMissing }) {
                   label={n.need}
                   description={n.clientTeam || undefined}
                   endContent={<LineState l={{ key: "", title: n.need, team: "", said: "", open: true, need: n }} />}
-                  onClick={() => K.go("o01-need", `need=${i}`)}
+                  onClick={() => O01NEED.open(i)}
                 />
               );
             })}
