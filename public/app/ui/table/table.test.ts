@@ -57,6 +57,37 @@ test("the first view sorts, and a line that always goes last does so in every so
   assert.deepEqual(names(t), ["Ada", "Bo", "Cy", "Di"]);
 });
 
+test("lines set apart stand in their groups, the first named first, until the person groups them another way", () => {
+  const apart = {
+      id: "x",
+      g: "",
+      l: "",
+      w: 0,
+      t: "enum" as const,
+      opts: ["No score", "Scored"],
+      v: (p: P) => (p.score == null ? "No score" : "Scored")
+    },
+    t = model({ apart: () => apart }),
+    groups = () => [...t.look().groups].map(([k, ps]) => [k, ps.map(p => p.name)]);
+  assert.deepEqual(groups(), [
+    ["No score", ["Di"]],
+    ["Scored", ["Ada", "Cy", "Bo"]]
+  ]);
+  assert.equal(
+    t.look().vis.some(c => c.id === "x"),
+    false,
+    "it is no column"
+  );
+  t.group("step");
+  assert.deepEqual(
+    groups().map(([k]) => k),
+    ["Sourced", "Selected", "Contacted"]
+  );
+  t.group(null);
+  assert.equal(groups().length, 2);
+  assert.equal(model({ apart: () => null }).look().groupCol, undefined);
+});
+
 test("a column nobody has anything in leaves its room to another one, and comes back with its first value", () => {
   const people = PEOPLE.map(p => ({ ...p, owner: "" })),
     col = (id: string, w: number) => ({ id, g: "Background", l: id, w, t: "text" as const });

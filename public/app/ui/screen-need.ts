@@ -94,7 +94,7 @@ import { keepInAddress, namedIn } from "./page-address.ts";
 import { FRAME } from "./shell/frame.ts";
 import { shared } from "./shared.ts";
 import { reached, stageStep } from "./step-days.ts";
-import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
+import { addedOf, apart, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
@@ -436,7 +436,7 @@ function build() {
     !!n.critMade ||
     (Number(n.found) || 0) > 0 ||
     (Array.isArray(n.people) && n.people.length > 0);
-  const critOkN = (X: Needs) => critOwn(X.open) && X.critOK();
+  const critOkN = (X: Needs) => APPSERVICE.searchScores || (critOwn(X.open) && X.critOK());
   O01NEEDCRIT = (n: Need) => critOwn(n);
   /* a card shows the figures of the need's people now (O01FIG.needCounts, the Dashboard's, built on O01NEEDPPL), never a stored n.found */
   const counts = (n: Need) => {
@@ -1675,14 +1675,14 @@ function build() {
     if (RK.key === key && RK.n === n) return RK;
     const sk = mm.filter(p => skipOf(K, p)),
       r = mm.filter(p => !skipOf(K, p));
-    const fg = new Map();
-    if (ok) r.forEach(p => fg.set(p, mustRankOf(K, p)));
+    /* the must-haves before the score, which is 100 at most */
+    const at = new Map(r.map(p => [p, ok ? mustRankOf(K, p) * 1000 - (p.score ?? 0) : 0]));
     /* people of one score, or of none yet, stand by what the people search said of them */
-    r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || byFit(n, a, b));
+    r.sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0) || byFit(n, a, b));
     const pos = new Map(r.map((p, i) => [p, i])),
       lp = new Map();
     r.filter((p, i) => i % 3 !== 1).forEach((p, i) => lp.set(p, i));
-    RK = { key, n, list: r, skipped: sk, pos, lp, out: ok && r.some(p => fg.get(p)) };
+    RK = { key, n, list: r, skipped: sk, pos, lp, out: ok && r.some(p => mustRankOf(K, p)) };
     return RK;
   };
   const ranked = (K: App) => rankOf(K).list.slice();
@@ -1758,7 +1758,7 @@ function build() {
       },
       ...fitCol(mine(APP), p => fitIn(X.open, p)),
       { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 240 : 100, t: "num", v: p => X.scoreOf(p) },
-      ...M.crit.map(
+      ...(APPSERVICE.searchScores ? [] : M.crit).map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,
           g: "Match",
@@ -1861,6 +1861,7 @@ function build() {
     key: p => APP.idx(p),
     tie: (a, b) =>
       critOkN(data(APP)) ? mustRankOf(APP, a) - mustRankOf(APP, b) || (b.score ?? 0) - (a.score ?? 0) : 0,
+    apart: () => apart(mine(APP), p => fitIn(data(APP).open, p)),
     /* a skipped person is last in every sort; one who fails a must-have comes after all who pass in a sort by score */
     always: p => !!skipOf(APP, p),
     last: { col: "score", is: p => mustRankOf(APP, p) },

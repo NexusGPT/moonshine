@@ -70,9 +70,18 @@ export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: 
 /** the higher score of the people search first, and who has none last */
 export const byFit = (n: Pick<Need, "added">, a: Known, b: Known) =>
   (fitIn(n, b)?.score ?? -1) - (fitIn(n, a)?.score ?? -1);
-/** its score as a column, once it gave somebody one */
+/** When the people search scores whom it finds, somebody it did not find has no number to stand by: the agency knew them, and they come
+    first, on their own. Null when all are of one kind, and when the app scores everybody itself. */
+export function apart<P extends Known>(people: P[], fitOf: (p: P) => Fit | undefined): Col<P> | null {
+  const groups = ["You know them already", `Found by ${APPSERVICE.search}`],
+    at = (p: P) => groups[Number(!!fitOf(p))];
+  return APPSERVICE.searchScores && new Set(people.map(at)).size > 1
+    ? { id: "apart", g: "", l: "", w: 0, t: "enum", opts: groups, v: at }
+    : null;
+}
+/** its score as a column beside the app's own, once it gave somebody one */
 export function fitCol<P extends Known>(people: P[], fitOf: (p: P) => Fit | undefined): Col<P>[] {
-  return people.some(p => fitOf(p)?.score != null)
+  return !APPSERVICE.searchScores && people.some(p => fitOf(p)?.score != null)
     ? [{ id: "fit", g: "Match", l: `${APPSERVICE.searchHead} score`, w: 100, t: "num", v: p => fitOf(p)?.score ?? "" }]
     : [];
 }

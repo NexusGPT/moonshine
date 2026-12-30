@@ -9,7 +9,9 @@ import { O01CO } from "../data.ts";
 import { fitIn } from "../need-people.ts";
 import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { fitSays } from "../searches/judged.ts";
 import { Said } from "../searches/person.tsx";
+import { NO_SCORE, knownAs, searchScores } from "../search-score.ts";
 import {
   Answered,
   LeftCrm,
@@ -137,6 +139,19 @@ function Gate({ p }: { p: Person }) {
     <small className={`nd-gate wide ${g.tone}`} data-tip={`${g.tip}: ${which}`} data-s-gate={g.id}>
       {g.said}: {which}
     </small>
+  );
+}
+/** the score the people search gave, its reason under the pointer; for somebody it did not find, where they are known from */
+function Found({ K, p, size }: { K: App; p: Person; size: number }) {
+  const n = P.data(K).open;
+  return P.data(K).scoreOf(p) == null ? (
+    <small className="z" data-known-as="" data-tip={NO_SCORE()}>
+      {knownAs(n, p, P.inCrm(p))}
+    </small>
+  ) : (
+    <span className="nd-score" data-tip={fitSays(fitIn(n, p) ?? {})}>
+      <Ring K={K} p={p} size={size} />
+    </span>
   );
 }
 const Match = ({ K, p }: { K: App; p: Person }) => (
@@ -267,7 +282,7 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
     case "fit":
       return <Said fit={fitIn(P.data(K).open, p)} />;
     case "score":
-      return <Match K={K} p={p} />;
+      return searchScores() ? <Found K={K} p={p} size={30} /> : <Match K={K} p={p} />;
     case "exp": {
       const from = P.job(p).from,
         here = from ? (isReal() ? new Date().getFullYear() : 2026) - Number(from) : null;
@@ -324,7 +339,7 @@ const InCrm = ({ p }: { p: Person }) =>
 const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
   <span className="ms-twho">
     <small className="num" data-tip="Rank by score" data-s-rank="">
-      {P.skipped(p) ? "" : rank}
+      {P.skipped(p) || (searchScores() && P.data(K).scoreOf(p) == null) ? "" : rank}
     </small>
     <Html html={K.av(p, 30)} />
     <span>
@@ -369,7 +384,7 @@ export function PersonCard({ K, p, rank }: { K: App; p: Person; rank: number }) 
   const { model, scoreOf } = P.data(K),
     { title, company } = P.job(p),
     top =
-      scoreOf(p) == null
+      searchScores() || scoreOf(p) == null
         ? []
         : [...model.crit]
             .sort((a, b) =>
@@ -381,11 +396,17 @@ export function PersonCard({ K, p, rank }: { K: App; p: Person; rank: number }) 
   return (
     <div className="ms-tcard">
       <Who K={K} p={p} rank={rank} />
-      <span className="nd-score">
-        <Ring K={K} p={p} size={34} />
-        <Answered K={K} p={p} />
-      </span>
-      <Gate p={p} />
+      {searchScores() ? (
+        <Found K={K} p={p} size={34} />
+      ) : (
+        <>
+          <span className="nd-score">
+            <Ring K={K} p={p} size={34} />
+            <Answered K={K} p={p} />
+          </span>
+          <Gate p={p} />
+        </>
+      )}
       <p>{[title, company].filter(Boolean).join(" at ")}</p>
       {top.map(c => (
         <span key={c.id} className="ms-ttop">

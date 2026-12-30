@@ -12,11 +12,13 @@ import type { App, Need, Person } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { Title, plus } from "../../_kit/react/page.tsx";
+import { listed, Mark } from "../criteria/mark.tsx";
 import { valuesSaid } from "../criteria/values.ts";
 import { SaidLine } from "../missing.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { needNext, schedSaid } from "../searches/schedule.ts";
 import { cwConfirm, cwPropose } from "../search/crit.ts";
+import { searchScores } from "../search-score.ts";
 import { saveCsv } from "../table/files.ts";
 import { BigTable } from "../table/table.tsx";
 import { PersonCard, StatusMenu, drawPeople } from "./cells.tsx";
@@ -55,7 +57,9 @@ function Setup({ K, n }: { K: App; n: Need }) {
         <small>
           {[
             plus(groups.length, "search criterion", "search criteria"),
-            P.critOk(n) ? plus(crit.length, "assessment criterion", "assessment criteria") : "no assessment criteria",
+            P.critOk(n) || searchScores()
+              ? plus(crit.length, "assessment criterion", "assessment criteria")
+              : "no assessment criteria",
             plus(searches.length, "search", "searches"),
             next === "None" ? "" : `next run ${next}`
           ]
@@ -87,11 +91,11 @@ function Setup({ K, n }: { K: App; n: Need }) {
               Assessment criteria
             </Title>
             <ul className="nd-crit">
-              {crit.map(c => (
+              {listed(crit).map(c => (
                 <li key={c.id}>
                   <span title={c.def}>{c.name}</span>
-                  {c.must ? (
-                    <Badge className="ms-ink" label="Must-have" />
+                  {c.must || searchScores() ? (
+                    <Mark c={c} />
                   ) : (
                     <>
                       <i style={{ "--v": w[c.id] / 100 }} />
@@ -102,19 +106,21 @@ function Setup({ K, n }: { K: App; n: Need }) {
               ))}
             </ul>
             {crit.length ? null : <p className="z">None yet</p>}
-            <div className="nd-unsure">
-              <span>An unsure answer counts as</span>
-              <SegmentedControl
-                size="sm"
-                label="An unsure answer counts as"
-                value={String(neutral)}
-                onChange={v => P.setNeutral(+v)}
-              >
-                <SegmentedControlItem value="0" label="Strict 0" data-s-neu="0" />
-                <SegmentedControlItem value="3" label="Cautious 3" data-s-neu="3" />
-                <SegmentedControlItem value="5" label="Middle 5" data-s-neu="5" />
-              </SegmentedControl>
-            </div>
+            {searchScores() ? null : (
+              <div className="nd-unsure">
+                <span>An unsure answer counts as</span>
+                <SegmentedControl
+                  size="sm"
+                  label="An unsure answer counts as"
+                  value={String(neutral)}
+                  onChange={v => P.setNeutral(+v)}
+                >
+                  <SegmentedControlItem value="0" label="Strict 0" data-s-neu="0" />
+                  <SegmentedControlItem value="3" label="Cautious 3" data-s-neu="3" />
+                  <SegmentedControlItem value="5" label="Middle 5" data-s-neu="5" />
+                </SegmentedControl>
+              </div>
+            )}
           </div>
           <div>
             <Title end={<Go label="New search" to="o01-search" />}>Schedule and runs</Title>
@@ -339,7 +345,7 @@ export function People(part: PartOf) {
     <>
       <Setup K={K} n={n} />
       <KnownPeople K={K} n={n} draw={() => P.again(K)} />
-      {P.critOk(n) || saved ? null : <FirstCriterion {...part} />}
+      {P.critOk(n) || saved || searchScores() ? null : <FirstCriterion {...part} />}
       {saved ? (
         <EmptyState
           data-s-nopeople=""

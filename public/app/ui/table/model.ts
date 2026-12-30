@@ -82,6 +82,8 @@ export type Spec<R> = {
   /** counted, and shown only when a filter asks for it */
   hidden?(r: R, f: TFilter[]): boolean;
   views: [TSaved, ...TSaved[]];
+  /** what sets some lines apart from the others until the person groups them themselves; null when nothing does */
+  apart?(): Col<R> | null;
   /** the views are the steps a line goes through on this page: each keeps its tab, also with nothing in it */
   steps?: boolean;
   /** the column that can be changed in place and for every ticked line */
@@ -266,7 +268,7 @@ export function tableModel<R>(spec: Spec<R>) {
         ? { id: "part", l: "", g: "", w: 0, v: part.of }
         : S.group
           ? C.find(c => c.id === S.group)
-          : undefined,
+          : (spec.apart?.() ?? undefined),
       groups = new Map<string, R[]>();
     if (groupCol) {
       const order = part ? [] : optionsOf(groupCol, all),

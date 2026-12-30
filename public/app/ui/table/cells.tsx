@@ -8,6 +8,7 @@ import { type Linked, refusalOf, refusedNow, sourceOf } from "../do-not-write.ts
 import { webLink } from "../dom.ts";
 import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { searchScores } from "../search-score.ts";
 import { knownSaid } from "../verdicts.ts";
 import { APPSERVICE } from "../words.ts";
 import { fold } from "../fold.ts";
@@ -30,7 +31,7 @@ export const StepPill = ({ v }: { v: string }) => {
 /** beside a score: how many of the scored criteria the profile answers, nothing when it answers them all */
 export function Answered({ K, p }: { K: App; p: Person }) {
   const { model } = P.data(K),
-    said = knownSaid(model.scored.map(c => model.read(p, c)));
+    said = searchScores() ? "" : knownSaid(model.scored.map(c => model.read(p, c)));
   return said ? (
     <small
       className="num"

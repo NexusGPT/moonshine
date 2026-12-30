@@ -11,6 +11,7 @@ import { readyHeads, sourceHead } from "../search-asked.ts";
 import { Client } from "./client.tsx";
 import { Document } from "./document.tsx";
 import { type PartOf, many } from "./parts.tsx";
+import { searchScores } from "../search-score.ts";
 import { MUSTS } from "../verdicts.ts";
 
 function Banners({ K, n }: { K: App; n: Need }) {
@@ -72,7 +73,8 @@ function Banners({ K, n }: { K: App; n: Need }) {
   }
   if (!first) return null;
   const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
-    scored = top.every(p => P.data(K).scoreOf(p) != null);
+    /* a search that scores people says no verdict on each must-have */
+    scored = !searchScores() && top.every(p => P.data(K).scoreOf(p) != null);
   return (
     <Banner
       status="info"

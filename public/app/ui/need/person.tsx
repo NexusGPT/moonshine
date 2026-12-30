@@ -13,6 +13,7 @@ import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { fitIn } from "../need-people.ts";
 import { addressOf } from "../person/address.ts";
 import { Fit, Past, pastOf } from "../searches/person.tsx";
+import { searchScores } from "../search-score.ts";
 import { saidOf } from "../verdicts.ts";
 import { Answered, NoLongerInCrm, PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { plural } from "../words.ts";
@@ -242,9 +243,10 @@ export function PersonPanel({ K, p }: { K: App; p: Person }) {
     >
       <div className="nd-sidebody">
         <DoNotWrite K={K} p={p} />
-        {P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
+        {!searchScores() && P.data(K).scoreOf(p) != null && p.reason ? <p>{p.reason}</p> : null}
         <Fit fit={fitIn(P.data(K).open, p)} />
-        {P.data(K).model.crit.length ? (
+        {/* where the search scores people, its sentence says how this one fits: the criteria alone say the same of everybody */}
+        {P.data(K).model.crit.length && !searchScores() ? (
           <>
             <h3>Assessment criteria</h3>
             <Criteria K={K} p={p} reason={asked?.reason} onReason={setReason} />

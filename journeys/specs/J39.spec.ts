@@ -383,8 +383,11 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       "rol_invented1"
     ]);
     await open.click();
-    const rows = page.locator('#view [data-tp="people"] [data-t-row]');
+    /* one line a person, and one over each group: who the agency knew has no score from the search */
+    const groups = page.locator("#view [data-t-gh]"),
+      rows = page.locator('#view [data-tp="people"] [data-t-row]').filter({ hasNot: page.locator("[data-t-gh]") });
     await expect(rows, msg).toHaveCount(KEPT);
+    await expect(groups, msg).toContainText([/You know them already\s*1 person/, /Found by .*3 people/]);
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
     await page.goto(at("o01-need&tab=searches"));
     await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
@@ -461,6 +464,9 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     const known = page.locator(".ms-side.person");
     for (const said of ["8 years", "Dutch, English", "Scheduling, Cost control", "Brivane", "Lumenhal"])
       await expect(known, msg).toContainText(said);
+    /* the search says how the person fits: the need's own criteria would say the same of everybody */
+    await expect(known, msg).toContainText("out of 100, from Prism");
+    await expect(known, msg).not.toContainText("Assessment criteria");
     const network = `${msg} (a link to a profile says the network it opens, not the service that searched)`;
     await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
     await page.goto(at("o01-person&p=0"));

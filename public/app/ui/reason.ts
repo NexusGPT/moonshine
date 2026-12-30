@@ -68,6 +68,7 @@ export type Pick = { n: Need; in: boolean };
 import { APP } from "../_kit/app.ts";
 import { O01X } from "./data.ts";
 import { putAt } from "./need-join.ts";
+import { searchScores } from "./search-score.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { AppStore } from "./store.ts";
@@ -99,7 +100,7 @@ export function criteriaOf(need: NeedRef) {
   const n = needOf(need),
     m = O01X.model;
   return n === O01X.open
-    ? { crit: m.crit, w: m.S.w, read: m.read }
+    ? { crit: m.crit, w: m.S.w, read: searchScores() ? null : m.read }
     : { crit: n ? O01X.critOf(n) : [], w: n?.cr?.S.w ?? {}, read: null };
 }
 
@@ -160,7 +161,7 @@ function snapshot(need: NeedRef, p: Person | undefined): Snapshot {
       text: c.def || ""
     })),
     read: was,
-    score: read && p ? p.score : null,
+    score: p && (read || searchScores()) ? p.score : null,
     person
   };
 }
@@ -335,7 +336,7 @@ function proposals(need: NeedRef): Proposals {
     state: a.state,
     /* said only beside an answer that shows */
     sample: a.state === "ready" && a.sample === true && a.texts.length + a.added.length > 0,
-    weights: weightLines(id, list).filter(w => !done.has(w.key)),
+    weights: searchScores() ? [] : weightLines(id, list).filter(w => !done.has(w.key)),
     texts: a.texts
       .map((t, i) => ({
         key: key("t", t, i),
