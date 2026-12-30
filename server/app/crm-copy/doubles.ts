@@ -34,8 +34,10 @@ import { employerKey } from "../../../src/at-client.ts";
 import { positionsOf } from "../../../src/contracts/crm-connector.ts";
 import { z } from "zod";
 import { Invalid, namesOf, parseWith } from "./read/common.ts";
+import { forgetKept } from "./read/kept.ts";
+import { forgetIndex } from "../match/store.ts";
 import { personLine, LINE_COLUMNS } from "./read/person-line.ts";
-import { crmNumberOf } from "./sources.ts";
+import { crmNumberOf, FILE_SOURCE, NOT_OF_A_FILE } from "./sources.ts";
 import {
   withFileLink,
   keptLinksSql
@@ -528,8 +530,8 @@ async function nameOfMember(db: Queryable, by: string | null | undefined) {
   return rows[0]?.name ?? null;
 }
 
-/** Keeps the answer about this person of the copy and whoever has one of these hashes. An answer that is there stays. asked: the hashes the
-    pair may wait under, when they are more. */
+/** Keeps the answer about this person of the copy and whoever has one of these hashes. An answer that is there stays. ref: who they are in
+    the app. asked: the hashes the pair may wait under, when they are more. */
 async function settle(
   tx: Queryable,
   {
@@ -537,8 +539,9 @@ async function settle(
     copyId,
     decision,
     by,
+    ref,
     asked = hashes
-  }: { hashes: string[]; copyId: string; decision: Decision; by?: string | null; asked?: string[] }
+  }: { hashes: string[]; copyId: string; decision: Decision; by?: string | null; ref?: string; asked?: string[] }
 ) {
   await tx.query(
     `insert into app_state (key, value, updated_by) select k, $2::jsonb, $3 from unnest($1::text[]) k on conflict (key) do nothing`,
@@ -560,6 +563,13 @@ async function settle(
     decision === "same" ? hashes.map(x => prefixOf("p", x)) : [],
     HEAD
   ]);
+  /* somebody of a file has a line of their own: it says whose second one it is (NOT_TWICE), of a line of the CRM alone */
+  if (decision === "same" && ref)
+    await tx.query(
+      `update crm_person f set raw_list = f.raw_list || jsonb_build_object('oneWith', c.id) from crm_person c
+       where f.id = $1 and c.id = $2 and f.raw_list ->> 'connector' = $3 and c.${NOT_OF_A_FILE}`,
+      [ref, copyId, FILE_SOURCE]
+    );
 }
 /** What a recruiter answered of each of these people, by the person of the copy it is about; a save to the CRM counts as "same". */
 export async function answersOf(db: Queryable, people: CheckBody["people"]): Promise<Map<string, Decision>[]> {
@@ -584,7 +594,7 @@ export async function sayTheSame(
   by?: string | null
 ) {
   const [{ hashes }, { hashes: asked }] = await keysOf(tx, [{ ...person, mails: [] }, person]);
-  await settle(tx, { hashes, asked, copyId, decision: "same", by });
+  await settle(tx, { hashes, asked, copyId, decision: "same", by, ref: person.ref });
 }
 
 /** Records "same" or "two" for a pair that was proposed. -> { ok, pair, decision, already?, link? }. Throws NotPending (nobody proposed it, or the person is removed) or Conflict (answered the other way). */
@@ -615,7 +625,10 @@ export async function decidePair(db: Database, pair: string, decision: Decision,
   const row = mine(waiting, "p");
   if (!row || !person) throw fail("not-found", new NotPending());
   const hashes = [...new Set([h, ...(row.value.keys ?? [])])];
-  await db.transaction(tx => settle(tx, { hashes, copyId, decision, by }));
+  await db.transaction(tx => settle(tx, { hashes, copyId, decision, by, ref: row.value.ref }));
+  /* the lists may hold one line less, and no run of a copy says so */
+  forgetKept(db);
+  forgetIndex();
   doublesLog("decide", "ok", { ms: since(t0) });
   return { ok: true, pair, decision, ...(link ? { link } : {}) };
 }

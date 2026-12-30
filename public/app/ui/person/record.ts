@@ -68,8 +68,8 @@ export async function readRecord(K: App, p: Person) {
     r.history = (Array.isArray(a.history) ? a.history : []).map(historyLine);
     if (a.historyIn === "crm") void readHistory(r, String(id));
     else r.past = "done";
-    /* whoever the app found keeps what it found: the CRM often holds a title and a company only */
-    if (p.bo?.id) data(K).crm?.add?.(a.person);
+    /* whoever the app found, or a file brought, keeps what they came with: the CRM often holds a title and a company only */
+    if (p.bo?.id === id) data(K).crm?.add?.(a.person);
   } else {
     r.st = "off";
     r.past = "off";

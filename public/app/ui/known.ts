@@ -12,6 +12,7 @@ import type {
   Search
 } from "../../../src/screen-types.ts";
 import { O01COPY } from "./copy.ts";
+import { LINKS, readLinks } from "./crm-links.ts";
 import { addPeople, keepOnce } from "./searches/need-add.ts";
 import { pdlPerson } from "./searches/person.ts";
 import { AppStore } from "./store.ts";
@@ -26,7 +27,11 @@ const SAID = new Map<string, (KnownAnswer & { crm: boolean }) | null>(),
 
 const idsOf = (p: KnownPerson) =>
   p.from === "crm"
-    ? [`bo:${p.id}`, `id:${p.id}`]
+    ? /* somebody of a file who is this person of the CRM stands in the need under the file's line */
+      [p.id, ...[...LINKS.of].flatMap(([ref, l]) => (l.id === p.id ? [ref] : []))].flatMap(id => [
+        `bo:${id}`,
+        `id:${id}`
+      ])
     : [`id:pdl-${p.person.id}`, `pdl-${p.person.id}`, ...(p.crmId ? [`bo:${p.crmId}`] : [])];
 /** Where each person the server named stands: given to the need as somebody known, still waiting, or neither, since a search of the need found
     them itself or a person took them out. */
@@ -124,7 +129,7 @@ async function join(K: App, X: Needs, n: Need, ps: KnownPerson[]) {
 }
 /** The best of the known people join the need until it holds `upTo` of them. */
 export async function addKnown(K: App, X: Needs, n: Need, upTo = AT_ONCE, runs?: Search) {
-  await readKnown(X, n, runs);
+  await Promise.all([readKnown(X, n, runs), readLinks(K)]);
   const s = sorted(n),
     next = s?.waiting.slice(0, Math.max(0, upTo - s.given.length)) ?? [];
   if (next.length) await join(K, X, n, next);

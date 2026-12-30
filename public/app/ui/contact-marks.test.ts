@@ -112,6 +112,21 @@ test("someone of the CRM by their record, someone found on the web by the record
   assert.deepEqual([server.asked.length, server.compared], [2, 1], "drawn again: nothing is asked twice");
 });
 
+test("somebody of a file who is in the CRM too has the marks of both", async () => {
+  const id = "candidate:file-0a1b2c3d-2",
+    p = { id, bo: { id } },
+    K = part({ P: [p], redraw() {} });
+  Object.assign(server, {
+    marks: { [id]: { ...said(false, true, false), optOutFile: true }, "candidate:701": said(true, false, true) },
+    links: { [id]: "candidate:701" }
+  });
+  assert.deepEqual(await known(K, part(p)), { ...said(true, true, true), optOutFile: true });
+  assert.equal(stopOf(K, part(p), false), "Marked Do not contact.");
+  server.marks = { "candidate:701": said(false, true, false) };
+  O01COPY.forget();
+  assert.deepEqual(await known(K, part(p)), said(false, true, false));
+});
+
 test("a mark the app kept stands with those of the copy; one the copy gained since shows once a copy ended", async () => {
   const p = { id: "c", bo: { id: "candidate:3", doNotContact: true } },
     K = part({ P: [p], redraw() {} });

@@ -80,12 +80,14 @@ async function read(K: App) {
 export function marksOf(K: App, p: Person): ContactMarks {
   for (const id of ofCrm(p)) seen.add(id);
   void read(K);
-  const m = marks.get(String(p.bo?.id ?? LINKS.of.get(p.id)?.id)),
-    file = m?.noEmail ? m.optOutFile : inFile.has(String(p.id));
+  /* somebody of a file who is in the CRM too has two lines: what either says holds */
+  const told = [p.bo?.id, LINKS.of.get(p.id)?.id].flatMap(id => marks.get(String(id)) ?? []),
+    out = told.filter(m => m.noEmail),
+    file = out.length ? out.every(m => m.optOutFile) : inFile.has(String(p.id));
   return {
-    doNotContact: p.bo?.doNotContact === true || m?.doNotContact === true,
-    noEmail: m?.noEmail === true || file === true,
-    noCalls: m?.noCalls === true,
+    doNotContact: p.bo?.doNotContact === true || told.some(m => m.doNotContact),
+    noEmail: out.length > 0 || file,
+    noCalls: told.some(m => m.noCalls),
     ...(file ? { optOutFile: true } : {})
   };
 }
