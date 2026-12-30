@@ -37,8 +37,9 @@ import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { APP } from "../_kit/app.ts";
 import { TYPED, shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { NOAI, UNREAD, mustRank, noScore, profileReader, verdictOf } from "./verdicts.ts";
-import { nothingConnected, notReady } from "./not-connected.ts";
+import { foundScore, scoresOf, searchScores } from "./search-score.ts";
+import { mustRank, profileReader, verdictOf } from "./verdicts.ts";
+import { notReady } from "./not-connected.ts";
 import { emptyFields } from "./search-fields.ts";
 import { qsa } from "./dom.ts";
 import { callMe, who } from "./shell/who.ts";
@@ -1262,6 +1263,8 @@ export function start() {
     const needKey = (n: Need) => `${(n && (n.need || n.title)) || "need"}|${(n && n.client) || ""}`;
     const openNeed = () => needs[UI.open] || needs.find(() => true);
     const verdict = (p: Person, c: Criterion) => {
+      if (searchScores())
+        return null; /* the search's score is the one there is: nothing read before counts beside it */
       const own = (p.evaluation || []).find(e => e.criterion === c.id); /* a criterion id is used by one need only */
       return own ? { status: own.status, ev: own.evidence } : verdictOf(p, needKey(openNeed()), crit, c.id);
     };
@@ -1274,7 +1277,7 @@ export function start() {
       }
     });
     const readPeople = (ps: Person[], n = openNeed()) =>
-      ST.off || noAi() || n !== openNeed() || !O01X?.critOK?.(n)
+      ST.off || noAi() || searchScores() || n !== openNeed() || !O01X?.critOK?.(n)
         ? Promise.resolve()
         : reader(
             ps.filter(p => p?.id && crit.some(c => !verdict(p, c))),
@@ -1322,6 +1325,7 @@ export function start() {
     const pts = (p: Person, c: Criterion, w = SS.w, n = SS.neutral) => (w[c.id] * cnts(p, c, n)) / 10;
     /* null (no score) until the AI has read the person, and while there is no criterion to read */
     const score = (p: Person, w = SS.w, n = SS.neutral) => {
+      if (searchScores()) return foundScore(openNeed(), p);
       if (!crit.length || crit.some(c => !verdict(p, c))) return null;
       const all = scored.reduce((a, c) => a + (w[c.id] || 0), 0);
       return all ? Math.round((scored.reduce((a, c) => a + pts(p, c, w, n), 0) * 100) / all) : 0;
@@ -1715,19 +1719,7 @@ export function start() {
       searchOK,
       confirmSearch,
       okDate,
-      noScore: (s?: number, why?: string) => noScore(s, notReady("ai-steps") ? "" : why),
-      scoreLine: (ps: Person[]) => (ps.some(p => X.scoreOf(p) == null) ? nothingConnected("ai-steps") : null),
-      scoreOf: (p: Person, n: Need | undefined) => {
-        if (!critOK(n)) return null;
-        if (p.score == null) askFor(p);
-        return p.score;
-      },
-      ringOf: (p: Person, s: number | undefined, n: Need | undefined) =>
-        X.scoreOf(p, n) == null ? X.noScore(s, critOK(n) ? (noAi() ? NOAI : UNREAD) : undefined) : K.ring(p, s),
-      critLine: (n: Need | undefined) =>
-        critOK(n)
-          ? ""
-          : `<p class="muted" data-critline style="display:flex;align-items:center;gap:8px;margin:0">${K.ic("scale")}<span>Scores appear when the assessment criteria of this need are confirmed.</span><a class="lnk" data-go="o01-criteria">Review the criteria</a></p>`
+      ...scoresOf(K, X, { critOK, noAi, askFor })
     });
     /* What the search held of the person is stored ONCE, by the person's own id, in the shared document "x.found":
        { "<id>": { person: { name, headline, current, positions, education, certifications, skills, languages, location, place, years_total, contact, cm, ct,

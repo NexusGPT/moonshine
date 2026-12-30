@@ -46,6 +46,7 @@ export type Service = {
   replies: boolean;
   searchContact: boolean;
   searchFeedback: boolean;
+  searchScores: boolean;
   searchProfiles: boolean;
   mails: boolean;
 };
@@ -244,6 +245,7 @@ export function start() {
       replies: false,
       searchContact: false,
       searchFeedback: false,
+      searchScores: false,
       searchProfiles: false,
       mails: false
     };
@@ -272,6 +274,8 @@ export function start() {
     APPSERVICE.searchContact = !!(app.search && app.search.contact === true);
     /* whether the people search wants to know who fits (boot.ts app.search.feedback, found-feedback.ts) */
     APPSERVICE.searchFeedback = app.search?.feedback === true;
+    /* whether the people search scores the people it finds (boot.ts app.search.scores, search-score.ts) */
+    APPSERVICE.searchScores = app.search?.scores === true;
     /* whether the people search reads one person's whole profile on a click (boot.ts app.search.profiles) */
     APPSERVICE.searchProfiles = app.search?.profiles === true;
     /* whether a member connects a mailbox too: the messaging connection writes e-mails, and is no stand-in */
