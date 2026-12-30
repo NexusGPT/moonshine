@@ -76,7 +76,9 @@ const DETAILS = {
 function account(given: { [path: string]: Reply | "no answer" } = {}) {
   const seen: { method: string; path: string; query: { [name: string]: string } }[] = [];
   const replies: { [path: string]: Reply | "no answer" } = {
-    [CONTACTS]: ok({ results: [{ id: "51001", properties: { firstname: "Ysolde", hs_email_optout: "" } }] }),
+    [CONTACTS]: ok({
+      results: [{ id: "51001", properties: { firstname: "Ysolde", hs_email_optout: "", hs_linkedin_url: null } }]
+    }),
     [COMPANIES]: ok({ results: [{ id: "61001", properties: { name: "Brivane Group" } }] }),
     [DEALS]: ok({ results: [{ id: "81001", properties: { dealname: "Site engineer" } }] }),
     [PIPELINES]: ok({ results: [{ id: "default" }] }),
@@ -324,14 +326,23 @@ test("stages that could not be read are asked for again at the next reading, and
   }
 });
 
-test("a wrong name for the opt-out property is told: every contact would read as not known", async () => {
+test("a property HubSpot does not give is told, with the setting that names it: every contact would read as not known", async () => {
   const test = async (own: object, contacts?: Reply) => {
     const { fetch } = account(contacts ? { [CONTACTS]: contacts } : {});
     const answer = connectTestOutput.parse(await createHubspot({ fetch, ...own }).connect.test({ key: KEY }));
     return answer.state === "connected" ? answer.hidden : answer.reason;
   };
   assert.equal(await test({}), undefined);
-  assert.deepEqual(await test({ own: { person_no_email: "hs_emial_optout" } }), ["hs_emial_optout"]);
+  assert.deepEqual(await test({ own: { person_no_email: "hs_emial_optout" } }), ["hs_emial_optout (person_no_email)"]);
+  assert.deepEqual(await test({ own: { person_linkedin: "linkedin", person_do_not_contact: "dnc" } }), [
+    "linkedin (person_linkedin)",
+    "dnc (person_do_not_contact)"
+  ]);
+  assert.equal(await test({ own: { person_linkedin: "" } }), undefined, "one an agency does not use is not missed");
+  assert.match(
+    String(await test({ own: { person_do_not_contact: "firstname" } })),
+    /firstname, which is not a yes\/no property/
+  );
   assert.equal(
     await test({ own: { person_no_email: "hs_emial_optout" } }, ok({ results: [] })),
     undefined,
@@ -353,7 +364,7 @@ test("the recorded replies have the fields HubSpot answered on a test account", 
     /* hs_email_optout is from the documentation: no account has answered it yet */
     [
       CONTACTS,
-      "city company country createdate email firstname hs_email_optout hs_object_id jobtitle lastmodifieddate lastname"
+      "city company country createdate email firstname hs_email_optout hs_linkedin_url hs_object_id jobtitle lastmodifieddate lastname"
     ],
     [COMPANIES, "createdate domain hs_lastmodifieddate hs_object_id name"],
     [DEALS, "createdate dealname dealstage description hs_lastmodifieddate hs_object_id hubspot_owner_id pipeline"]

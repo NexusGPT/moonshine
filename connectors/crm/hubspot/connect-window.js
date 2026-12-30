@@ -46,9 +46,17 @@ const CHOICE = {
   permissionHint: "Add it to the key in HubSpot, then try again."
 };
 
-/** The property of the opt-out, when HubSpot answers without it: its name is wrong in the settings. @param {string} name */
-const notGiven = name =>
-  `HubSpot gives no ${name}, so nobody will show as "No e-mail". Correct the setting person_no_email, then copy again.`;
+/** What it costs that HubSpot answers without a property, by the setting that names it. */
+const WITHOUT = new Map([
+  ["person_no_email", 'nobody will show as "No e-mail"'],
+  ["person_linkedin", "a contact is not recognised when a search finds them"],
+  ["person_do_not_contact", 'nobody will show as "Do not contact"']
+]);
+/** @param {string} told the property and its setting, as the test names them: "hs_email_optout (person_no_email)" */
+const notGiven = told => {
+  const [property, setting = ""] = told.replace(/\)$/, "").split(" (");
+  return `HubSpot gives no ${property}, so ${WITHOUT.get(setting) ?? "it is not known"}. Correct the setting ${setting}, then copy again.`;
+};
 
 /** @type {import("../../../server/connectors/contracts/_shapes.ts").Mount} */
 export default function mount(kit, ctx) {

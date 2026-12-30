@@ -12,7 +12,7 @@ The core reaches the CRM only through this contract. A CRM that offers saved vie
 
 What `connect.test()` may answer (`connectTestOutput` in `server/connectors/contracts/_shapes.ts`). A field that is not named here makes the whole answer a wrong shape, and the test counts as failed:
 
-- `{ state: "connected", account?, testAccount?, hidden? }`: `account` is the name of the CRM account that answered (at most 120 characters), `testAccount: true` says that the CRM calls it a test account. `hidden` names what the CRM keeps from this key and the copy can do without, in the CRM's own names (at most 5, of 80 characters): the e-mail opt-out, without which nobody is known to have opted out. The key still passes, and your window says what to do (`connected` in docs/connectors/connect-window.md). The CRM's row on Connections tells administrators too, and the app asks the test again after each whole copy, so a change in the CRM is told without anybody pressing Test. Name only what the CRM was seen to hide, never what could not be read. Leave out what the CRM does not say.
+- `{ state: "connected", account?, testAccount?, hidden? }`: `account` is the name of the CRM account that answered (at most 120 characters), `testAccount: true` says that the CRM calls it a test account. `hidden` names what the CRM keeps from this key and the copy can do without, in the CRM's own names (at most 5, of 80 characters): the e-mail opt-out, without which nobody is known to have opted out, or the LinkedIn address, without which nobody a search finds is known as a person of the CRM. The key still passes, and your window says what to do (`connected` in docs/connectors/connect-window.md). The CRM's row on Connections tells administrators too, and the app asks the test again after each whole copy, so a change in the CRM is told without anybody pressing Test. Name only what the CRM was seen to hide, never what could not be read. Leave out what the CRM does not say.
 - `{ state: "failed", reason, code?, missing?, read?, retryAfter?, mark? }`: `reason` is one sentence for a person. `code` is `refused`, `rate-limited`, `unavailable`, `invalid` or `not-connected` ("Errors" below). `missing` lists the permissions the CRM did not give and `read` those that worked, in the CRM's own names. `retryAfter` is the wait in seconds. `mark` names the box or the step your window marks (`a-z 0-9 -`).
 
 Answer `connected` only when people, clients and needs can all be read: the CRM's row on Connections says "Connected" only after a test that passed. No field ever holds a key.
@@ -48,14 +48,14 @@ one need by its id; an unknown id throws ConnectorError not-found.
 the people of the CRM, a page at a time; query filters by name; group, only with groups(): the people of one group, and a group that is gone throws ConnectorError not-found.
 
 - input: `{ query: text (optional), group: text (optional), after: text (optional) }`
-- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional) }, next: cursor or null }`
+- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional), doNotContact: true or false or null (optional), linkedin: text or null (optional) }, next: cursor or null }`
 
 ### getPerson()
 
 one person by id, with the history of the CRM (asked when a page opens the person: a list may leave it empty); an unknown id throws ConnectorError not-found.
 
 - input: `{ id: text }`
-- answer: `{ id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional) }`
+- answer: `{ id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional), doNotContact: true or false or null (optional), linkedin: text or null (optional) }`
 
 ### listClients()
 
@@ -76,7 +76,7 @@ optional: the saved views of the CRM the People page offers as tabs; a connector
 optional, with views(): the people of one view, a page at a time (after: the next of the page before); an unknown view id throws ConnectorError not-found.
 
 - input: `{ id: text, after: text (optional) }`
-- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional) }, next: cursor or null }`
+- answer: `{ items: array of { id: text, name: text, headline: text or null, email: text or null, location: text or null, skills: array of text, positions: array of { title: text, company: text or null, from: day or null, to: day or null }, history: array of { at: time, kind: text, text: text }, noEmail: true or false or null (optional), noCalls: true or false or null (optional), doNotContact: true or false or null (optional), linkedin: text or null (optional) }, next: cursor or null }`
 
 ### groups() (optional)
 
@@ -127,6 +127,8 @@ What a copy does:
 - an empty list of people or of clients removes nobody. An empty list of open requests closes them all: the last one may close. People, or clients, wait when more than one in five of them, and at least ten, would go in one copy: they stay until your CRM lists them again, or until an administrator presses "Remove them" on Connections or on Home;
 - a line whose record does not hold the contract's shape is not written, and still counts as listed, so answer its `id` whatever else is wrong. When a record has no `id` that can be read, that copy removes nobody from that list;
 - `noEmail` is a person who opted out of e-mail, `noCalls` one who asked not to be called. Answer true or false only when your CRM says it; answer null, or leave the field out, when it does not (a field hidden from this key, a setting that names none). Silence never clears a mark that is there: only a false does. Neither means "do not contact": the marks show on the person, and an e-mail opt-out leaves the other channels open. They stay after the 30 days;
+- `doNotContact` is a person nobody may write to, on any channel. It follows the same rule: silence never clears it, a false does;
+- `linkedin` is the address of their LinkedIn profile. Somebody a people search finds with the same address is known as this person: the pages say so, and what the person refused in the CRM holds for them. Answer null when your CRM holds no address, and leave the field out when it does not say: null clears the address the copy had, silence keeps it. Any address that is not a profile (`linkedin.com/in/...`) is not kept;
 - another CRM or another key put in place during a copy ends it: nothing of the new one is written under the old one's name;
 - a page that throws `unavailable`, `rate-limited` or `busy`, or that does not answer within 5 minutes, is asked again after 2, 10 and 30 seconds. Then the copy pauses at its place and goes on by itself after 5, 15, 30 and 60 minutes. It never asks sooner than `retryAfter`, so give it when your CRM says how long to wait;
 - a page that throws `refused` ends the copy at once: no other list is read, and the user is asked for a new key, or for the permission named in `missing`;
