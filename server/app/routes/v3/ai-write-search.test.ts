@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { startFake, useFake, envelope, SEARCH_STEP } from "./_ai-fake-runner.ts";
 import { StepError } from "../../../ai/step.ts";
 import { languageLists } from "./ai.ts";
+import { loadFields } from "./_ai-read-search.ts";
 import { searchToFields } from "./_ai-search-fields.ts";
 import { portOf } from "../../../port-of.ts";
 
@@ -132,6 +133,37 @@ test("G8 a good step answer gives available true with search, fields, notes, ms,
     ),
     logs.join(" | ")
   );
+});
+
+test("a language outside the 25 the network is offered in is asked for like any other", async () => {
+  const languages = ["Greek", "Ukrainian", "Luxembourgish"].map(value => ({
+    value,
+    level: null,
+    from: "speaks Dutch"
+  }));
+  fake.reply = () => ({ status: 200, body: envelope({ ...ANSWER, languages }) });
+  const r = await post("write-search", { sentence: SENT });
+  assert.deepEqual(r.body.fields.lang.inc, ["Greek", "Ukrainian", "Luxembourgish"]);
+  /* the 24 official languages of the European Union */
+  const offered = languageLists()?.languages ?? [];
+  const EU = "bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split(" "),
+    named = new Intl.DisplayNames(["en"], { type: "language" });
+  assert.deepEqual(
+    EU.map(code => named.of(code) ?? code).filter(name => !offered.includes(name)),
+    []
+  );
+});
+
+test("the stored questions of the two search steps carry the app's own lists: with no AI connected, one is answered only when it is asked word for word", () => {
+  const steps = path.join(HERE, "../../../../ai-steps"),
+    lists = path.join(HERE, "../../../../public/app/ui/lists.ts"),
+    inputs = (step: string) =>
+      fs
+        .readdirSync(path.join(steps, step, "cases"))
+        .map(name => JSON.parse(fs.readFileSync(path.join(steps, step, "cases", name), "utf8")).input);
+  for (const input of inputs("write-keywords")) assert.deepEqual(input.languageList, languageLists()?.languages);
+  const fields = JSON.parse(JSON.stringify(loadFields(lists)));
+  for (const input of inputs("read-search")) assert.deepEqual(input.fields, fields);
 });
 
 test("G8 the task finding nothing to search gives available true, search null, fields {} and notes []", async () => {

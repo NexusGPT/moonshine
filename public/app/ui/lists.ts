@@ -4959,83 +4959,25 @@ window.O01LISTS = {
    "read_on": "2026-12-04"
   },
   "values": [
-   {
-    "v": "English"
-   },
-   {
-    "v": "Arabic"
-   },
-   {
-    "v": "Chinese - Simplified"
-   },
-   {
-    "v": "Chinese - Traditional"
-   },
-   {
-    "v": "Czech"
-   },
-   {
-    "v": "Danish"
-   },
-   {
-    "v": "Indonesian"
-   },
-   {
-    "v": "Malaysian"
-   },
-   {
-    "v": "Dutch"
-   },
-   {
-    "v": "French"
-   },
-   {
-    "v": "Finnish"
-   },
-   {
-    "v": "German"
-   },
-   {
-    "v": "Italian"
-   },
-   {
-    "v": "Japanese"
-   },
-   {
-    "v": "Korean"
-   },
-   {
-    "v": "Norwegian"
-   },
-   {
-    "v": "Polish"
-   },
-   {
-    "v": "Portuguese"
-   },
-   {
-    "v": "Romanian"
-   },
-   {
-    "v": "Russian"
-   },
-   {
-    "v": "Spanish"
-   },
-   {
-    "v": "Swedish"
-   },
-   {
-    "v": "Thai"
-   },
-   {
-    "v": "Filipino"
-   },
-   {
-    "v": "Turkish"
-   }
+   { "v": "English" }, { "v": "Arabic" }, { "v": "Chinese - Simplified" }, { "v": "Chinese - Traditional" },
+   { "v": "Czech" }, { "v": "Danish" }, { "v": "Indonesian" }, { "v": "Malaysian" }, { "v": "Dutch" },
+   { "v": "French" }, { "v": "Finnish" }, { "v": "German" }, { "v": "Italian" }, { "v": "Japanese" },
+   { "v": "Korean" }, { "v": "Norwegian" }, { "v": "Polish" }, { "v": "Portuguese" }, { "v": "Romanian" },
+   { "v": "Russian" }, { "v": "Spanish" }, { "v": "Swedish" }, { "v": "Thai" }, { "v": "Filipino" },
+   { "v": "Turkish" }, { "v": "Afrikaans" }, { "v": "Albanian" }, { "v": "Amharic" }, { "v": "Armenian" },
+   { "v": "Azerbaijani" }, { "v": "Basque" }, { "v": "Belarusian" }, { "v": "Bengali" }, { "v": "Bosnian" },
+   { "v": "Bulgarian" }, { "v": "Burmese" }, { "v": "Catalan" }, { "v": "Croatian" }, { "v": "Estonian" },
+   { "v": "Galician" }, { "v": "Georgian" }, { "v": "Greek" }, { "v": "Gujarati" }, { "v": "Hebrew" },
+   { "v": "Hindi" }, { "v": "Hungarian" }, { "v": "Icelandic" }, { "v": "Irish" }, { "v": "Kazakh" },
+   { "v": "Khmer" }, { "v": "Kinyarwanda" }, { "v": "Kurdish" }, { "v": "Lao" }, { "v": "Latvian" },
+   { "v": "Lingala" }, { "v": "Lithuanian" }, { "v": "Luxembourgish" }, { "v": "Macedonian" }, { "v": "Malayalam" },
+   { "v": "Maltese" }, { "v": "Marathi" }, { "v": "Mongolian" }, { "v": "Nepali" }, { "v": "Pashto" },
+   { "v": "Persian" }, { "v": "Punjabi" }, { "v": "Serbian" }, { "v": "Sinhala" }, { "v": "Slovak" },
+   { "v": "Slovenian" }, { "v": "Somali" }, { "v": "Swahili" }, { "v": "Tamil" }, { "v": "Telugu" },
+   { "v": "Tigrinya" }, { "v": "Ukrainian" }, { "v": "Urdu" }, { "v": "Uzbek" }, { "v": "Vietnamese" },
+   { "v": "Welsh" }, { "v": "Wolof" }, { "v": "Yoruba" }
   ],
-  "note": "The 25 languages LinkedIn is offered in. Recruiter accepts any other spoken language live.",
+  "note": "The first 25 are the languages LinkedIn is offered in, from the page. Recruiter accepts any other spoken language live, and every people search takes one by its English name: the most spoken of them follow, in alphabetical order.",
   "read_on": "2026-12-04"
  },
  "lang_level": {

@@ -7,7 +7,7 @@
     "journeys/specs/J15.spec.ts": 17,
     "public/app/_data/data.ts": 882,
     "public/app/ui/data.ts": 1520,
-    "public/app/ui/lists.ts": 4738,
+    "public/app/ui/lists.ts": 4680,
     "public/app/ui/need-doc.ts": 4192,
     "public/app/ui/screen-need.ts": 1334,
     "public/app/ui/store.ts": 40,

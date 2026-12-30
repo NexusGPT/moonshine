@@ -163,6 +163,7 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
       name: p.name,
       headline: p.headline,
       email: p.email,
+      ...(i ? {} : { location: "Lumen-sur-Brivane Metropolitan Area Belgium, Belgium", years_total: YEARS[0] }),
       stage: "Sourced",
       evaluation: plant.found({ c1: i < 6 ? "met" : "not_met", c2: CLOUD[i] })
     }))
@@ -223,6 +224,17 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     await hit(card(), m, "click"); // the Need page, People tab
     await page.getByRole("tab", { name: /^People/ }).click(); // the need opens on its Brief (screen-need.ts:1208): the People tab holds the table
     await expect(rows().filter({ hasText: people[0].name }), m).toHaveCount(1); // the planted people
+    // a town too long for the column is cut short: the years after it are read whole, and no line's number gives its room away
+    const cut = await page.getByText(`· ${YEARS[0]} years`, { exact: true }).evaluate(el => {
+      const line = el.parentElement?.getBoundingClientRect().right ?? 0;
+      return el.getBoundingClientRect().right - line;
+    });
+    expect(cut, m + " (the years after a long town)").toBeLessThan(1);
+    const numbers = await page
+      .locator("[data-s-rank]")
+      .evaluateAll(all => all.map(el => el.getBoundingClientRect().width));
+    expect(numbers.length, m + " (a number on every line)").toBe(people.length);
+    expect(Math.min(...numbers), m + " (the numbers of the lines)").toBeGreaterThanOrEqual(16);
     await expect(head("Skills"), m + " (Skills shown before)").toBeVisible();
     expect(await x(head("Job title")), m + " (Job title before Company at the start)").toBeLessThan(
       await x(head("Company"))

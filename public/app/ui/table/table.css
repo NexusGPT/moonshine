@@ -197,7 +197,8 @@
   margin-left: auto;
 }
 :where(.ms-twho) > small:first-child {
-  width: 16px;
+  flex: none;
+  min-width: 16px;
   text-align: right;
 }
 :where(.ms-twho) > span:nth-of-type(2) {
@@ -208,6 +209,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* a long town is cut short, the years beside it never */
+:where(.ms-twho) .ms-place {
+  display: flex;
+}
+.ms-place > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-place > :last-child:not(:first-child) {
+  flex: none;
+  white-space: pre;
 }
 :where(.ms-twho) > a {
   color: var(--faint);

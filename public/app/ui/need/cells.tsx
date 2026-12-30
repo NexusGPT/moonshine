@@ -18,6 +18,7 @@ import {
   None,
   PersonMarks,
   Pill,
+  PlaceYears,
   Profile,
   StepPill,
   Text,
@@ -293,14 +294,7 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
 
 /** under the name: the town and the years, or that the CRM no longer lists them. The panel beside the list says the town */
 const Under = ({ K, p }: { K: App; p: Person }) =>
-  useGone(p.bo?.id) ? (
-    <LeftCrm id={p.bo?.id} />
-  ) : (
-    <small>
-      {K.city(p)}
-      {p.years_total == null ? "" : ` · ${p.years_total} years`}
-    </small>
-  );
+  useGone(p.bo?.id) ? <LeftCrm id={p.bo?.id} /> : <PlaceYears place={K.city(p)} years={p.years_total} />;
 const InCrm = ({ p }: { p: Person }) =>
   !useGone(p.bo?.id) && P.inCrm(p) ? (
     <span className="ms-tdb" role="img" aria-label="In the CRM" data-tip="In the CRM">

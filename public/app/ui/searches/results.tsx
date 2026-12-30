@@ -12,7 +12,7 @@ import { plus } from "../../_kit/react/page.tsx";
 import { O01CO } from "../data.ts";
 import { SaidLine } from "../missing.tsx";
 import { blocked, closed, missing } from "../search-asked.ts";
-import { None, PersonMarks, Pill, Profile, Text, Tokens, Two } from "../table/cells.tsx";
+import { None, PersonMarks, Pill, PlaceYears, Profile, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPSERVICE } from "../words.ts";
@@ -57,7 +57,11 @@ function FoundBy({ S, p }: { S: SearchRec; p: Person }) {
 function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
   const name = p.short || p.name || "Name not stated",
     wide = isWd(S) && p.pdl,
-    langs = profOf(p).lg.map(l => l.name);
+    langs = profOf(p).lg.map(l => l.name),
+    /* a similar search checks the place and the languages: both are said */
+    place = simOf(K, S)
+      ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
+      : K.city(p);
   return (
     <span className="ms-twho">
       <Html html={K.av(p, 30)} />
@@ -77,15 +81,13 @@ function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
             </span>
           ) : null}
         </span>
-        <small>
-          {wide ? <FoundBy S={S} p={p} /> : null}
-          {wide ? " · " : ""}
-          {/* a similar search checks the place and the languages: both are said whole */}
-          {simOf(K, S)
-            ? [str(p.location) || "Place not stated", langs.join(", ")].filter(Boolean).join(" · ")
-            : K.city(p)}
-          {p.years_total != null && !wide ? ` · ${p.years_total} years` : ""}
-        </small>
+        {wide ? (
+          <small>
+            <FoundBy S={S} p={p} /> · {place}
+          </small>
+        ) : (
+          <PlaceYears place={place} years={p.years_total} />
+        )}
       </span>
       <PersonMarks K={K} p={p} small />
       {isReading(p) ? <small data-reading="">reading</small> : null}
