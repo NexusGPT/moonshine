@@ -448,7 +448,12 @@ function Result() {
       <Icon name={there ? "database" : "check"} size={18} />
       <h3>{there ? "Already in the CRM" : "Written to the CRM"}</h3>
       <p>
-        {there ? (
+        {S.other ? (
+          <>
+            The CRM knows {name} by an address of {S.other}, {record} {no}. Nothing was written. If they are two people,
+            say so under Possible duplicates on the People page, then add {name} again.
+          </>
+        ) : there ? (
           <>
             The CRM already holds {name} as {record} {no}. Nothing was written.
           </>

@@ -82,7 +82,9 @@ export function State({ K, r }: { K: App; r: Row }) {
   if (about.blocked(K, r)) return <NoContact p={r.line ?? r.p} />;
   const state = about.state(r);
   if (state) return <Pill tone={stateTone(state)} icon="circle-dot" label={state} />;
-  return r.line && !r.line.fromFile ? <None /> : <None said="Not in the CRM" />;
+  /* the line of a file is in the CRM once its person was saved there */
+  const listed = (r.line && !r.line.fromFile) || (r.p && inCrm(K, r.p));
+  return listed ? <None /> : <None said="Not in the CRM" />;
 }
 
 /** the need a line stands in, the newest first, and how many more */

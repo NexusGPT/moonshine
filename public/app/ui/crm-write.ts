@@ -33,6 +33,8 @@ export type WriteAnswer = {
   crmId?: string | number | null;
   /** their record in the copy of the CRM */
   key?: string | null;
+  /** as the CRM has them; with no key it may be somebody else of the same mailbox */
+  name?: string | null;
   available?: boolean;
   reason?: string;
   exists?: boolean;
@@ -120,6 +122,10 @@ export const S: {
   /** the CRM was asked to write and nobody knows whether it did */
   maybe: boolean;
   crmId: string | number | null;
+  /** whom the CRM has at an address of this person, when it is not said that it is them */
+  other: string;
+  /** the e-mails of the line of somebody of an imported file */
+  mails: string[];
   /** fields: those the CRM takes, null when it names none */
   server: { mode: string; enabled: boolean; reason: string; fields: string[] | null } | null;
   sent: number;
@@ -138,6 +144,8 @@ export const S: {
   byKey: false,
   maybe: false,
   crmId: null,
+  other: "",
+  mails: [],
   server: null,
   sent: 0
 };
@@ -265,7 +273,12 @@ function fieldsOf(kind: string, p: Person, o: WriteOpts) {
     fld("company", "Company", "building-2", str(pos[0]?.company)),
     fld("town", "Town", "map-pin", town, { who: true }),
     fld("country", "Country", "globe", country, { who: true }),
-    fld("email", "Email", "mail", str(p.email || p.contact?.workEmail || p.contact?.emails?.[0]?.address)),
+    fld(
+      "email",
+      "Email",
+      "mail",
+      str(p.email || p.contact?.workEmail || p.contact?.emails?.[0]?.address || S.mails[0])
+    ),
     fld("linkedin", `${APPSERVICE.networkHead} profile`, "link", linkOf(p)),
     fld("source", "Source", "link", linkOf(p) ? "LinkedIn" : "Moonshine", {
       pick: ["LinkedIn", "Moonshine", "Referral", "Other"]
@@ -337,7 +350,14 @@ export const who = () => {
 };
 
 /* ---------- the server ---------- */
+/** The list of an imported file's people holds no e-mail: their line in the copy does. */
+async function readMails(p: Person | null) {
+  if (!isFromFile(p?.bo?.id)) return;
+  const said = await O01COPY.person(String(p?.bo?.id)).catch(() => null);
+  if (S.person === p) S.mails = said?.person?.emails ?? [];
+}
 async function readServer() {
+  await readMails(S.person);
   try {
     const r = await fetch(PATH, { method: "GET", headers: { accept: "application/json" } });
     const b = await r.json().catch(() => null);
@@ -374,7 +394,7 @@ function bodyOf() {
       name: str(p.name) || null,
       /* the address and the e-mails also when their field is left out: the CRM is asked by them whether it knows this person */
       linkedin: (link && vtext(link)) || linkOf(p) || null,
-      emails: [...new Set([mail ? vtext(mail) : "", str(p.email), ...mailsOf(p)])].filter(Boolean),
+      emails: [...new Set([mail ? vtext(mail) : "", str(p.email), ...mailsOf(p), ...S.mails])].filter(Boolean),
       crmId: crmNo(p) || null
     },
     fields,
@@ -435,6 +455,7 @@ function answered(status: number, b: WriteAnswer) {
   } else if (status === 409 && b.exists === true) {
     S.phase = "exists";
     S.crmId = b.crmId != null ? String(b.crmId) : "";
+    S.other = b.key == null ? str(b.name) : "";
   } else if (status === 422) {
     S.phase = "refused";
     S.byKey = b.byKey === true;
@@ -527,6 +548,8 @@ function open(person: Person | null | undefined, opts?: WriteOpts) {
     byKey: false,
     maybe: false,
     crmId: null,
+    other: "",
+    mails: [],
     sent: 0
   });
   if (panel) draw();

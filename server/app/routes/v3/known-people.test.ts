@@ -6,10 +6,12 @@ import assert from "node:assert/strict";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import type { KnownAnswer } from "../../../../src/screen-types-answers.ts";
+import { checkPeople, decidePair } from "../../crm-copy/doubles.ts";
 import { ensureFoundSchema } from "../../found/schema.ts";
 import { saveFull, savePage } from "../../found/store.ts";
 import { ApiError } from "../../router.ts";
 import { putDoc, scratchDatabase } from "../../schedule/tests/_scratch.ts";
+import { refuseFor } from "../../usecases/outreach/do-not-write.ts";
 import { routes } from "./known-people.ts";
 
 globalThis.fetch = async () => {
@@ -27,6 +29,7 @@ before(async () => {
 after(() => S?.drop());
 beforeEach(async () => {
   await db.query("truncate found_person, found_person_source, crm_person cascade");
+  await db.query("delete from app_state where key like '@server/crm-doubles.%' or key = 'x.refusals'");
   await putDoc(db, "x.team", { v: 1, d: { rules: { cliEdited: true, clients: ["Talmerei"] } } });
   await putDoc(db, "x.needs", [{ uid: "n1", need: "Buyer", client: "Brivane" }]);
 });
@@ -51,6 +54,11 @@ const found = (p: Found, { need = "n0", by = "u-noor", at = "2026-12-12T09:00:00
 type InCrm = {
   id: string;
   title: string;
+  /** else "Invented <id>" */
+  name?: [first: string, last: string];
+  /** the jobs of the list and of the full record, as a CRM keeps them; else one at `company` */
+  jobs?: object[];
+  full?: object[];
   company?: string;
   town?: string;
   linkedin?: string;
@@ -59,9 +67,9 @@ type InCrm = {
 };
 const inCrm = (p: InCrm) =>
   db.query(
-    `insert into crm_person (id, kind, crm_id, first_name, last_name, title, town, emails, linkedin_url, do_not_contact, raw_list, search)
-     values ('candidate:' || $1, 'candidate', $1, 'Invented', $1, $2, $3, $4::jsonb, $5, $6, $7::jsonb,
-       to_tsvector('simple', unaccent(concat_ws(' ', $2::text, $3::text))))`,
+    `insert into crm_person (id, kind, crm_id, first_name, last_name, title, town, emails, linkedin_url, do_not_contact, raw_list, search, raw_technical, name_search)
+     values ('candidate:' || $1, 'candidate', $1, $8, $9, $2, $3, $4::jsonb, $5, $6, $7::jsonb,
+       to_tsvector('simple', unaccent(concat_ws(' ', $2::text, $3::text))), $10::jsonb, lower(concat_ws(' ', $8::text, $9::text)))`,
     [
       p.id,
       p.title,
@@ -70,8 +78,12 @@ const inCrm = (p: InCrm) =>
       p.linkedin ?? null,
       p.refused === true,
       JSON.stringify({
-        attributes: { references: [{ title: p.title, company: p.company ?? "Quenlis", startDate: null, endDate: "" }] }
-      })
+        attributes: {
+          references: p.jobs ?? [{ title: p.title, company: p.company ?? "Quenlis", startDate: null, endDate: "" }]
+        }
+      }),
+      ...(p.name ?? ["Invented", p.id]),
+      p.full ? JSON.stringify({ attributes: { references: p.full } }) : null
     ]
   );
 
@@ -175,6 +187,61 @@ test("with no address in common, the same name at the same employer is one perso
   const a = await known([["buyer"]]);
   assert.deepEqual(who(a).sort(), ["7", "8", "candidate:8"], "another employer is another person");
   assert.equal(a.people.flatMap(p => (p.from === "found" && p.person.id === "7" ? [p.crmId] : []))[0], "candidate:7");
+});
+
+test("a namesake at the same employer with another LinkedIn address is somebody else, and so is one a recruiter told apart", async () => {
+  await found({ id: "7", title: "Buyer", company: "Orvanne" });
+  const name: InCrm["name"] = ["Invented", "7"];
+  await inCrm({ id: "70", title: "Buyer", company: "Orvanne", name, linkedin: "https://www.linkedin.com/in/other-7" });
+  await inCrm({ id: "71", title: "Buyer", company: "Orvanne", name });
+  assert.deepEqual(who(await known([["buyer"]])).sort(), ["7", "candidate:70"], "71 has no address: the same person");
+  const one = { ref: "pdl-7", name: "Invented 7", linkedin: null, mails: [], employer: "Orvanne" };
+  const [{ doubtful }] = (await checkPeople(db, [one])).results;
+  for (const { pair } of doubtful) await decidePair(db, pair, "two");
+  assert.deepEqual(who(await known([["buyer"]])).sort(), ["7", "candidate:70", "candidate:71"]);
+});
+
+test("the CRM has somebody twice: a mark on either record holds them", async () => {
+  await found({ id: "7", title: "Buyer", company: "Orvanne" });
+  const same = { title: "Buyer", company: "Orvanne", name: ["Invented", "7"] satisfies InCrm["name"] };
+  await inCrm({ id: "1", ...same });
+  await inCrm({ id: "2", ...same, refused: true });
+  const a = await known([["buyer"]]);
+  assert.deepEqual([who(a), a.ruledOut.map(x => x.why)], [[], ["marked do not contact"]]);
+});
+
+test("the jobs of the CRM are read as its page reads them: the full record first, a year as an end, the newest first", async () => {
+  await inCrm({
+    ...{ id: "1", title: "Buyer" },
+    jobs: [
+      { title: "Buyer", company: "Brivane", startYear: "2019", endYear: "2021" },
+      { title: "Lead buyer", company: "Quenlis", startYear: "2022", endYear: "" }
+    ]
+  });
+  await inCrm({
+    ...{ id: "2", title: "Buyer" },
+    jobs: [{ title: "Buyer", company: "Quenlis", startYear: "2020", endYear: "" }],
+    full: [{ title: "Buyer", company: "Brivane", startYear: "2024", endYear: "" }]
+  });
+  const a = await known([["buyer"]]);
+  assert.deepEqual(who(a), ["candidate:1"], "left the client in 2021");
+  assert.equal(a.people[0].from === "crm" && a.people[0].positions[0].company, "Quenlis");
+  assert.deepEqual(
+    a.ruledOut.map(x => x.why),
+    ["works at a company the agency does not recruit from"]
+  );
+});
+
+test("who asked not to be written to again is held with no address too, as the person of the CRM or as the one found", async () => {
+  const no = { name: null, at: "2026-12-12T09:00:00Z", words: "No, thank you", by: "Noor Invented" };
+  await inCrm({ id: "1", title: "Buyer" });
+  await inCrm({ id: "2", title: "Buyer", mail: "two@example.com" });
+  await found({ id: "2", title: "Buyer" });
+  const at = "2026-12-12T10:00:00Z";
+  await saveFull(db, { vendor: "fixture", personId: "2", at, parts: { email: { at, email: "two@example.com" } } });
+  for (const id of ["1", "2"]) await refuseFor(db, `app:candidate:${id}`, no);
+  const a = await known([["buyer"]]);
+  assert.deepEqual([who(a), a.ruledOut.map(x => x.why)], [[], Array(2).fill("asked not to be written to again")]);
 });
 
 test("whom this need's own search found is not offered again as the person of the CRM", async () => {

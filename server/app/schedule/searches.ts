@@ -41,17 +41,9 @@ import {
   queryOf,
   searchPageOf
 } from "../found/people-connector.ts";
-import {
-  type Person,
-  type Run,
-  RUN_MAX_DEFAULT,
-  claim,
-  leavingOut,
-  oneMore,
-  unclaim
-} from "../routes/v3/people-run.ts";
+import { type Person, type Run, RUN_MAX_DEFAULT, claim, oneMore, unclaim } from "../routes/v3/people-run.ts";
 import { afterPage } from "../found/hooks.ts";
-import { rulesOfSearch } from "../rules/of-search.ts";
+import { leavingOut, rulesOfSearch } from "../rules/of-search.ts";
 import { criteriaOf } from "../routes/v3/people-search.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { type Hours, closingPassed, searchDue } from "./when.ts";

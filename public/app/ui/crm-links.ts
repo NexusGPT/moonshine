@@ -1,4 +1,4 @@
-/* The app's people who are not of the CRM and share an address with someone of its copy: each is that person. The server compares them
+/* The app's people the CRM did not bring and who share an address with someone of its copy: each is that person. The server compares them
    (POST /api/v3/copy/doubles/check). Whoever was saved to the CRM from here is linked too, with no address as well. Read by the People page
    (people/doubles.ts), by the marks beside a name (contact-marks.ts), and by every page that says who is in the CRM (recordKey). */
 import type { App, Person } from "../../../src/screen-types.ts";
@@ -21,9 +21,9 @@ export const recordKey = (p: Pick<Person, "id" | "bo">) =>
   [p.bo?.id, LINKS.of.get(p.id)?.id].map(id => String(id ?? "")).find(id => id && !isFromFile(id)) ?? "";
 
 /** Somebody who was just saved is their record at once: comparing everybody again takes a question for each few hundred people. Whoever has
-    a record of their own, or a line of a file, is never compared. */
+    a record of their own is never compared. */
 export function linkNow(p: Person, key: string) {
-  if (p.bo?.id) return;
+  if (p.bo?.id && !isFromFile(p.bo.id)) return;
   LINKS.of = new Map(LINKS.of).set(p.id, { id: key });
   LINKS.v++;
 }
@@ -45,7 +45,8 @@ export const mailsOf = (p: Person) => {
   for (const e of c.emails || []) all.push(e?.address);
   return [...new Set(all.flatMap(x => (typeof x === "string" && x.trim() ? [x.trim()] : [])))].slice(0, 10);
 };
-export const outside = (K: App) => K.P.filter(p => p?.id && !p.bo?.id);
+/** whoever the CRM did not bring: somebody of an imported file has a line of the copy, and may be in the CRM too */
+export const outside = (K: App) => K.P.filter(p => p?.id && (!p.bo?.id || isFromFile(p.bo.id)));
 export const keyOf = (people: Person[]) => people.map(p => p.id).join("|");
 
 let reading: Promise<boolean> | null = null;

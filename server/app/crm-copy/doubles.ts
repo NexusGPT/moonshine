@@ -345,13 +345,15 @@ export async function checkPeople(db: Queryable, people: CheckBody["people"], by
   const t0 = performance.now();
   await ensureState(db);
   const keys = await keysOf(db, people);
-  const [shared, stored] = await Promise.all([
+  const [sharing, stored] = await Promise.all([
     sharedAddress(db, keys),
     rowsOf(
       db,
       keys.flatMap(k => k.hashes.flatMap(h => [prefixOf("l", h), prefixOf("d", h), prefixOf("p", h)]))
     )
   ]);
+  /* somebody of an imported file is asked about by the line they are, and it is no second record of them */
+  const shared = sharing.filter(r => r.id !== people[r.i].ref);
   const rowsOfPerson = (i: number, type: RowType) =>
     stored.filter(r => keys[i].hashes.some(h => r.key.startsWith(`${prefixOf(type, h)}.`)));
   const live = shared.map(r => linkOf(r, r.via));
@@ -391,6 +393,7 @@ export async function checkPeople(db: Queryable, people: CheckBody["people"], by
   });
   const doubtfulOf: CopyPerson[][] = people.map(() => []);
   for (const r of await sameName(db, wanted)) {
+    if (r.id === people[r.i].ref) continue;
     const p = people[r.i],
       w = nameOf(p.name),
       theirs = nameWords(r.nameSearch);
@@ -525,10 +528,17 @@ async function nameOfMember(db: Queryable, by: string | null | undefined) {
   return rows[0]?.name ?? null;
 }
 
-/** Keeps the answer about this person of the copy and whoever has one of these hashes. An answer that is there stays. */
+/** Keeps the answer about this person of the copy and whoever has one of these hashes. An answer that is there stays. asked: the hashes the
+    pair may wait under, when they are more. */
 async function settle(
   tx: Queryable,
-  { hashes, copyId, decision, by }: { hashes: string[]; copyId: string; decision: Decision; by?: string | null }
+  {
+    hashes,
+    copyId,
+    decision,
+    by,
+    asked = hashes
+  }: { hashes: string[]; copyId: string; decision: Decision; by?: string | null; asked?: string[] }
 ) {
   await tx.query(
     `insert into app_state (key, value, updated_by) select k, $2::jsonb, $3 from unnest($1::text[]) k on conflict (key) do nothing`,
@@ -546,21 +556,35 @@ async function settle(
   );
   /* this pair leaves the list; on "same" every other pair of this person leaves it too (the person is known now) */
   await tx.query("delete from app_state where key = any($1::text[]) or left(key, $3) = any($2::text[])", [
-    hashes.map(x => rowKey("p", x, copyId)),
+    asked.map(x => rowKey("p", x, copyId)),
     decision === "same" ? hashes.map(x => prefixOf("p", x)) : [],
     HEAD
   ]);
 }
+/** What a recruiter answered of each of these people, by the person of the copy it is about; a save to the CRM counts as "same". */
+export async function answersOf(db: Queryable, people: CheckBody["people"]): Promise<Map<string, Decision>[]> {
+  if (!people.length || !(await stateExists(db))) return people.map(() => new Map());
+  const keys = await keysOf(db, people),
+    rows = await rowsOf(
+      db,
+      keys.flatMap(k => k.hashes.map(h => prefixOf("d", h)))
+    );
+  return keys.map(k => {
+    const mine = rows.filter(r => k.hashes.some(h => r.key.startsWith(`${prefixOf("d", h)}.`)));
+    return new Map(mine.flatMap(({ value: v }) => (v.copy && v.decision ? [[v.copy, v.decision] as const] : [])));
+  });
+}
 /** The person of the app is this person of the copy, as a recruiter saved them to the CRM (save-person.ts): the answer "same" with no
-    question. Their own ref is enough, so somebody with no address is known too. */
+    question. Kept by their own ref, so somebody with no address is known too, and by their LinkedIn address, never by an e-mail: it can be
+    a mailbox that others share. */
 export async function sayTheSame(
   tx: Queryable,
   person: CheckBody["people"][number],
   copyId: string,
   by?: string | null
 ) {
-  const [{ hashes }] = await keysOf(tx, [person]);
-  await settle(tx, { hashes, copyId, decision: "same", by });
+  const [{ hashes }, { hashes: asked }] = await keysOf(tx, [{ ...person, mails: [] }, person]);
+  await settle(tx, { hashes, asked, copyId, decision: "same", by });
 }
 
 /** Records "same" or "two" for a pair that was proposed. -> { ok, pair, decision, already?, link? }. Throws NotPending (nobody proposed it, or the person is removed) or Conflict (answered the other way). */

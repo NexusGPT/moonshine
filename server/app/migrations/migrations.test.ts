@@ -68,7 +68,8 @@ const EXPECTED = {
   "0008_sign_in_accounts": ["user", "session", "account", "verification"],
   "0009_removals_on_hold": [],
   "0010_email_opt_out": [],
-  "0011_file_opt_out": ["file_opt_out"]
+  "0011_file_opt_out": ["file_opt_out"],
+  "0012_do_not_contact_index": []
 };
 // Tables of the stored documents, the CRM copy and the sign-in library: no record of records.ts. Records left out with the chat assistant.
 const NOT_RECORDS = new Set([
@@ -530,7 +531,7 @@ describe("Migrations", () => {
   });
 
   it("0009 gives who was removed long ago their 30 days from now, and leaves the others as they are", async () => {
-    for (const step of ["0011", "0010", "0009"]) assert.equal(run("down").code, 0, step);
+    for (const step of ["0012", "0011", "0010", "0009"]) assert.equal(run("down").code, 0, step);
     const line = (id: string, removed_at: string | null) =>
       insert("crm_person", { id: `candidate:${id}`, kind: "candidate", crm_id: id, removed_at });
     await line("gone", "2020-01-02T00:00:00Z");
@@ -547,7 +548,7 @@ describe("Migrations", () => {
   });
 
   it("0010 leaves who was here with no word on e-mail or calls, and indexes only who opted out of e-mail", async () => {
-    for (const step of ["0011", "0010"]) assert.equal(run("down").code, 0, step);
+    for (const step of ["0012", "0011", "0010"]) assert.equal(run("down").code, 0, step);
     await insert("crm_person", { id: "candidate:here", kind: "candidate", crm_id: "here" });
     assert.equal(run("up").code, 0);
     const { rows } = await db.query("select no_email, no_calls, do_not_contact from crm_person");
@@ -559,14 +560,26 @@ describe("Migrations", () => {
 
   it("0011 is not reversed while it holds an opt-out: it is a promise made to a person", async () => {
     await insert("file_opt_out", { import_id: "0a1b2c3d", key: "mail:ann@example.com" });
+    assert.equal(run("down").code, 0, "0012");
     const r = run("down");
     assert.equal(r.code, 1, r.out);
     assert.match(r.err, /refused: reversing 0011_file_opt_out would delete data in file_opt_out \(1 rows\)/);
     await db.query("delete from file_opt_out");
+    assert.equal(run("up").code, 0);
+  });
+
+  it("0012 indexes only who is marked do not contact, and loses no mark on the way back", async () => {
+    await insert("crm_person", { id: "candidate:no", kind: "candidate", crm_id: "no", do_not_contact: true });
+    const index = await db.query("select indexdef from pg_indexes where indexname = 'crm_person_do_not_contact'");
+    assert.match(index.rows[0].indexdef, /\(id\) WHERE do_not_contact$/);
+    assert.equal(run("down").code, 0);
+    assert.deepEqual((await db.query("select do_not_contact from crm_person")).rows, [{ do_not_contact: true }]);
+    assert.equal(run("up").code, 0);
+    await db.query("delete from crm_person");
   });
 
   it("down refuses to reverse a script whose table holds a row, and changes nothing", async () => {
-    for (const step of ["0011", "0010", "0009"]) assert.equal(run("down").code, 0, step);
+    for (const step of ["0012", "0011", "0010", "0009"]) assert.equal(run("down").code, 0, step);
     await insert("verification", { id: "v-1", identifier: "x", value: "x", expiresAt: T });
     try {
       const before = await snapshot();
@@ -574,7 +587,7 @@ describe("Migrations", () => {
       assert.equal(r.code, 1, r.out);
       assert.match(r.err, /refused: reversing 0008_sign_in_accounts would delete data in verification \(1 rows\)/);
       assert.deepEqual(await snapshot(), before);
-      assert.equal(run("status").lines.at(-1), `${SCRIPTS - 3} of ${SCRIPTS} applied`);
+      assert.equal(run("status").lines.at(-1), `${SCRIPTS - 4} of ${SCRIPTS} applied`);
     } finally {
       await db.query("delete from verification where id = 'v-1'");
       run("up");

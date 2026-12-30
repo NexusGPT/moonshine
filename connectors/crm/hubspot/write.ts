@@ -37,7 +37,8 @@ function handleOf(address: string | null | undefined) {
   const handle = /linkedin\.com\/in\/([^/?#\s]+)/i.exec(address ?? "")?.[1];
   if (!handle) return null;
   try {
-    return decodeURIComponent(handle).toLowerCase();
+    /* an accent is one letter, or a letter and its mark: the same text */
+    return decodeURIComponent(handle).normalize("NFC").toLowerCase();
   } catch {
     return handle.toLowerCase();
   }

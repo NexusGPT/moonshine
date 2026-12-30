@@ -16,7 +16,9 @@ history.replaceState(null, "", "/?nostore=1");
 startWords();
 startStore();
 startCopy();
-Object.assign(shared, { O01: () => ({ real: true, needs: [], open: { i: 0 }, openNeeds: () => [] }) });
+Object.assign(shared, {
+  O01: () => ({ real: true, needs: [], open: { i: 0 }, openNeeds: () => [], canContact: () => true })
+});
 const asked: { sources?: string[]; ids?: string[]; limit?: number }[] = [];
 Object.assign(
   O01COPY,
@@ -32,6 +34,8 @@ Object.assign(
   })
 );
 const { Totals } = await import("./people.tsx");
+const { State } = await import("./cells.tsx");
+const { LINKS, linkNow } = await import("../crm-links.ts");
 const { CP, remote } = await import("./copy.ts");
 const { inCrm, mode, sourceOf, sourceOfRow } = await import("./members.ts");
 /** what a test needs of the app */
@@ -105,4 +109,13 @@ test("the values of the filter carry how many each holds", async () => {
     { v: "File", n: 2 },
     { v: "People search", n: 1 }
   ]);
+});
+
+test("the line of a file says that somebody is not in the CRM until they are saved there", () => {
+  const state = () =>
+    renderToStaticMarkup(createElement(State, { K, r: part({ p: P[0], line: { id: FILE, fromFile: true } }) }));
+  assert.match(state(), /Not in the CRM/);
+  linkNow(part(P[0]), "candidate:900");
+  assert.doesNotMatch(state(), /Not in the CRM/);
+  LINKS.of = new Map();
 });

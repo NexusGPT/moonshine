@@ -145,10 +145,12 @@ test("an answer that was on its way when somebody was saved does not take them o
   Object.assign(globalThis, { fetch });
 });
 
-test("people are compared by the addresses of their contact: an e-mail noted on the person itself makes nobody one of the CRM", async () => {
+test("people the CRM did not bring are compared, those of a file too, by the addresses of their contact: an e-mail noted on the person itself makes nobody one of the CRM", async () => {
   const bodies: { people: { ref: string; mails: string[] }[] }[] = [],
     { fetch } = globalThis,
     people = [
+      { id: "candidate:7", bo: { id: "candidate:7" } },
+      file,
       { id: "noted", email: "own@example.com" },
       {
         id: "found",
@@ -168,6 +170,7 @@ test("people are compared by the addresses of their contact: an e-mail noted on 
   assert.deepEqual(
     bodies[0].people.map(p => [p.ref, p.mails]),
     [
+      [file.id, []],
       ["noted", []],
       ["found", ["work@example.com", "home@example.com"]]
     ]

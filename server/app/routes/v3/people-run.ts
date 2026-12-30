@@ -106,7 +106,11 @@ import { bodyOf } from "../_body.ts";
 import { faultOf } from "../../db/database.ts";
 import * as bodies from "./_people-search-bodies.ts";
 export { RUN_MAX_LIMIT, PERSON_IDS_MAX } from "./_people-search-bodies.ts";
-import { rulesOfSearch } from "../../rules/of-search.ts"; /* at call time only: it imports similar.ts, which imports this file */
+import {
+  findsNobody,
+  leavingOut,
+  rulesOfSearch
+} from "../../rules/of-search.ts"; /* at call time only: it imports similar.ts, which imports this file */
 import { criteriaOf, keywordsCutOf, recordUsage, logSafe, ask, connectorOf } from "./people-search.ts";
 import {
   queryOf,
@@ -510,13 +514,6 @@ const isFault = (err: unknown) =>
 const roomOf = (run: Run) => run.max - run.taken - (run.ruledOut ?? []).reduce((n, x) => n + x.n, 0);
 export const oneMore = (all: NonNullable<Run["ruledOut"]> = [], why: Why) =>
   all.some(x => x.why === why) ? all.map(x => (x.why === why ? { why, n: x.n + 1 } : x)) : [...all, { why, n: 1 }];
-/** The criteria with these companies left out as well, after those the search itself leaves out. */
-export function leavingOut(c: Criteria, companies: string[]): Criteria {
-  if (!companies.length) return c;
-  const comp = c.fields?.comp ?? { inc: [], exc: [], range: null };
-  return { ...c, fields: { ...c.fields, comp: { ...comp, exc: [...new Set([...comp.exc, ...companies])] } } };
-}
-
 /* ---- a run goes on: pages of the connector's search() ---- */
 /** Reads up to `pages` pages; answers the new people (not in exclude, not taken before). Writes nothing but the people documents. */
 async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: string) {
@@ -708,6 +705,8 @@ export const routes = [
       /* a connector that searches the criteria themselves is judged on them: a school, a degree or years alone have no query of search() */
       if (byCriteria(pc) ? !hasCriteria(c) : isEmpty(query))
         ctx.fail("invalid", "give at least one criterion to search", "criteria");
+      const barred = await findsNobody(ctx.db, c, b.needId ?? null);
+      if (barred) ctx.fail("invalid", barred, "criteria");
       if (b.exclude != null && (!Array.isArray(b.exclude) || b.exclude.some(x => typeof x !== "string")))
         ctx.fail("invalid", "exclude must be a list of ids", "exclude");
       const ck = b.key ?? b.clickKey;

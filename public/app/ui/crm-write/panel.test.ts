@@ -117,6 +117,34 @@ test("the address left out is not written, and still goes with the person: the C
   assert.match(shown(), /The CRM already holds Sam Example as record 55\. Nothing was written\./);
 });
 
+test("another person of the same mailbox: the window names whom the CRM has, and says where to tell them apart", async () => {
+  await open();
+  await written(() => Response.json({ exists: true, crmId: "55", key: null, name: "Cleo Marsh" }, { status: 409 }));
+  assert.match(shown(), /The CRM knows Sam Example by an address of Cleo Marsh, record 55\. Nothing was written\./);
+  assert.match(shown(), /Possible duplicates/);
+  AppCrmWrite.close();
+  await open();
+  await written(() =>
+    Response.json({ exists: true, crmId: "55", key: "candidate:55", name: "Sam B. Example" }, { status: 409 })
+  );
+  assert.match(shown(), /The CRM already holds Sam Example as record 55\. Nothing was written\./);
+});
+
+test("somebody of an imported file: the e-mail of their line is shown, written and looked for, and once saved they are in the CRM", async () => {
+  const line = "candidate:file-0a1b2c3d-2",
+    { person } = O01COPY;
+  O01COPY.person = async id => ({ available: true, person: { id, emails: ["vera@example.com", "v@example.com"] } });
+  await open({ id: line, bo: { id: line }, contact: {} });
+  O01COPY.person = person;
+  assert.match(shown(), /vera@example\.com/);
+  await written(() => Response.json({ written: true, crmId: "701", key: "candidate:701" }));
+  assert.deepEqual(
+    [posts[0].fields.email, posts[0].person.emails],
+    ["vera@example.com", ["vera@example.com", "v@example.com"]]
+  );
+  assert.equal(recordKey({ id: line, bo: { id: line } }), "candidate:701");
+});
+
 test("every e-mail the app knows of them goes along to look for them, the one left out and the one typed too; only a field is written", async () => {
   await open({
     email: "sam.first@example.com",

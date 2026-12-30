@@ -39,7 +39,7 @@ export function KnownPeople({ K, n, draw, nobody }: { K: App; n: Need; draw: () 
           variant="ghost"
           label="Try again"
           isDisabled={busy}
-          onClick={() => act(() => addKnown(K, X, n))}
+          onClick={() => act(async () => void (await readKnown(X, n)))}
         />
       </SaidLine>
     );

@@ -154,3 +154,20 @@ test("a search of no need holds the team's list too", async () => {
   }));
   assert.deepEqual(ids(await run({ criteria, max: 5 })), ["x"]);
 });
+
+test("a search for people of such companies alone is refused in words, and nothing is asked: who works there now, not who did", async () => {
+  let asked = 0;
+  DOOR.plantForTests("fixture", "searchCriteria", async () => {
+    asked += 1;
+    return { people: [], total: 0, next: null };
+  });
+  const at = (inc: string[], when?: string) => ({ titles: ["Buyer"], fields: { comp: { inc, exc: [], when } } });
+  await assert.rejects(
+    run({ criteria: at(["Talmerei", "Brivane"]), needId: "n1" }),
+    /^ApiError: Your team does not recruit from Talmerei and Brivane, so this search can find nobody\./
+  );
+  assert.equal(asked, 0);
+  await run({ criteria: at(["Talmerei", "Quenlis"]), needId: "n1" });
+  await run({ criteria: at(["Talmerei"], "past"), needId: "n1" });
+  assert.equal(asked, 2);
+});

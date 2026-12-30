@@ -3,6 +3,7 @@
 import { APP } from "../../_kit/app.ts";
 import type { App, CrmLine, Person } from "../../../../src/screen-types.ts";
 import { O01COPY } from "../copy.ts";
+import { isFromFile } from "../copy-ids.ts";
 import { LINKS, askDoubles, keyOf, mailsOf, outside, readLinks } from "../crm-links.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
@@ -156,7 +157,7 @@ function fromServer(K: App, x: ServerPair): Pair[] {
         both("loc", "Location", K.city(p) || "", c.city || ""),
         ...(mail ? [both("mail", "Email", mail, mail)] : [])
       ],
-      here: p.source === "manual" ? "Added by hand" : "Found by a search",
+      here: isFromFile(p.bo?.id) ? "From a file" : p.source === "manual" ? "Added by hand" : "Found by a search",
       there: `Record ${recordNo(c.id)}`,
       does: `One person stays in ${APPBRAND.name}, with every need, the CRM link and the values picked. The CRM stays as it is.`,
       merge: "Merge into one person"
