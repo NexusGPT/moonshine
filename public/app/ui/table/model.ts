@@ -5,9 +5,9 @@ import {
   OPS,
   compare,
   has,
+  countsOf,
   optionsOf,
   test,
-  valuesOf,
   type TCell,
   type TFilter,
   type TSaved,
@@ -331,13 +331,19 @@ export function tableModel<R>(spec: Spec<R>) {
     change(() => S.f.splice(i, 1, f));
   }
 
+  /** the values of a column that hold `word`, each with how many lines have it */
+  function holding(c: Col<R>, all: R[], word: string) {
+    const n = countsOf(c, all);
+    return optionsOf(c, all)
+      .filter(o => fold(o).includes(fold(word)))
+      .map(o => ({ v: o, n: n.get(o) ?? 0 }));
+  }
+
   /** what the words typed could also mean: a value of a column, or the word in one column */
   function suggest(C: Col<R>[], all: R[]) {
     if (!S.q || remote) return [];
     const values = C.filter(c => c.t === "enum").flatMap(c =>
-        optionsOf(c, all)
-          .filter(o => fold(o).includes(fold(S.q)))
-          .map(o => ({ c: c.id, l: c.l, op: "in", v: o, n: all.filter(r => valuesOf(c, r).includes(o)).length }))
+        holding(c, all, S.q).map(x => ({ c: c.id, l: c.l, op: "in", ...x }))
       ),
       words = [nameCol, ...C.filter(c => c.t === "text" || c.t === "list")]
         .map(c => ({ c: c.id, l: c.l, op: "has", v: S.q, n: all.filter(r => has(c.v(r), S.q)).length }))
@@ -402,9 +408,7 @@ export function tableModel<R>(spec: Spec<R>) {
     async values(c: Col<R>, word = "") {
       if (remote) return remote.values(c.id, word, { q: S.q, f: S.f, sort: S.sort, view: S.view });
       const { all } = look();
-      return optionsOf(c, all)
-        .filter(o => fold(o).includes(fold(word)))
-        .map(o => ({ v: o, n: all.filter(r => valuesOf(c, r).includes(o)).length }));
+      return holding(c, all, word);
     },
     find: (q: string) => change(() => (S.q = q)),
     pick: (id: string, values: string[]) =>

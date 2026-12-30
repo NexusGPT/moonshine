@@ -77,6 +77,20 @@ export function fitCol<P extends Known>(people: P[], fitOf: (p: P) => Fit | unde
     : [];
 }
 
+let PLACES: { all: Known[]; n: number; at: Map<Stored, number[]> } | null = null;
+/** The places in `all` of each identity a need may have stored: read once for every need of a drawing, and again in the next task. */
+export function placesIn(all: Known[]) {
+  if (PLACES?.all === all && PLACES.n === all.length) return PLACES.at;
+  const at = new Map<Stored, number[]>();
+  all.forEach((p, i) => {
+    if (p) for (const v of new Set(storedAs(p))) at.set(v, [...(at.get(v) ?? []), i]);
+  });
+  PLACES = { all, n: all.length, at };
+  queueMicrotask(() => {
+    PLACES = null;
+  });
+  return at;
+}
 /** The places in `all` of the people of a need, the ones taken out of it left out, and those removed from the app (`removed`: by their own id).
     In the sample, its first need with no list holds everyone. */
 export function memberPlaces(
@@ -87,18 +101,19 @@ export function memberPlaces(
 ): number[] {
   const list = Array.isArray(n.people) ? n.people : !real && n.i === 0 ? null : [],
     gone = Array.isArray(n.gone) ? n.gone : [],
-    placed = (l: Stored[]) => new Set(real ? [] : l.filter(isPlace).map(Number)),
-    at = placed(list ?? []),
-    goneAt = placed(gone),
+    placed = (l: Stored[]) => (real ? [] : l.filter(isPlace).map(Number)),
+    goneAt = new Set(placed(gone)),
     who = new Set<Stored>((list ?? []).filter(isWho)),
     goneWho = new Set(gone.filter(isWho));
   for (const a of Array.isArray(n.added) ? n.added : []) {
     const v = nameIn(a);
     if (v != null && v !== "") who.add(isWho(v) ? v : `id:${v}`);
   }
-  return all.flatMap((p, i) => {
-    if (!p || Object.hasOwn(removed, String(p.id)) || goneAt.has(i)) return [];
-    const as = storedAs(p);
-    return (!list || at.has(i) || as.some(v => who.has(v))) && !as.some(v => goneWho.has(v)) ? [i] : [];
-  });
+  const at = list ? new Set([...placed(list), ...[...who].flatMap(v => placesIn(all).get(v) ?? [])]) : all.keys();
+  return [...at]
+    .sort((a, b) => a - b)
+    .filter(i => {
+      const p = all[i];
+      return !!p && !Object.hasOwn(removed, String(p.id)) && !goneAt.has(i) && !storedAs(p).some(v => goneWho.has(v));
+    });
 }

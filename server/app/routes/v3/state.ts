@@ -121,14 +121,18 @@ export const ownerOf = (c: { userId?: string | null; email?: string | null }) =>
   c.userId ?? (c.email ? `email:${String(c.email).trim().toLowerCase()}` : "app");
 const rowKey = (pre: string, key: string, me: Me) =>
   PERSONAL.includes(key) ? pre + ownPrefix(me.owner) + key : pre + key;
-/* The two statements of the list read: a scope's rows, or the normal rows; neither carries a loader row. The own rows are left
-   out after the read (listDocs), never answered. */
-export const LIST_SCOPED = `select key, value, updated_at::text as at from app_state where left(key, length($1)) = $1 and substr(key, length($1) + 1, ${LOADER_ONLY.length}) <> '${LOADER_ONLY}'`;
-export const LIST_NORMAL = `select key, value, updated_at::text as at from app_state where left(key, 1) <> '@' and left(key, ${LOADER_ONLY.length}) <> '${LOADER_ONLY}'`;
+/* A scope's rows, or the normal ones (no "@"). Those no page is given are left out by the database, by the start of their key: the loader's rows,
+   every person's own rows and what the page asks to skip, the files among them, which would else be read whole at every start. */
+const LIST = `select key, value, updated_at::text as at from app_state where starts_with(key, $1)
+  and not exists (select 1 from unnest($2::text[]) as no(start) where starts_with(substr(key, length($1) + 1), no.start))`;
+export async function listRows(db: Queryable, pre: string, skip: string[]) {
+  const { rows }: Rows<StateRow> = await db.query(LIST, [pre, [LOADER_ONLY, OWN, ...(pre ? [] : ["@"]), ...skip]]);
+  return rows;
+}
 /** The caller's own documents of a scope ("" normal): { <bare key>: { value, at } }, PERSONAL keys only. */
 export async function readOwn(db: Queryable, pre: string, owner: unknown) {
   const p = pre + ownPrefix(owner);
-  const { rows }: Rows<StateRow> = await db.query(LIST_SCOPED, [p]);
+  const rows = await listRows(db, p, []);
   const out: Own = {};
   for (const r of rows) {
     const k = r.key.slice(p.length);
@@ -142,7 +146,7 @@ export function listDocs(rows: StateRow[], pre: string, skip: string[], own: Own
   const at: { [key: string]: string } = {};
   for (const r of rows) {
     const k = r.key.slice(pre.length);
-    if (k.startsWith(OWN) || PERSONAL.includes(k) || skip.some(x => k.startsWith(x))) continue;
+    if (PERSONAL.includes(k)) continue;
     docs[k] = forPage(k, r.value);
     at[k] = r.at;
   }
@@ -363,8 +367,8 @@ export const routes = [
       const pre = scopeOf(ctx);
       const skip = skipOf(ctx);
       await ensure(ctx.db);
-      const read: Rows<StateRow> = pre ? await ctx.db.query(LIST_SCOPED, [pre]) : await ctx.db.query(LIST_NORMAL);
-      const { docs, at } = listDocs(read.rows, pre, skip, await readOwn(ctx.db, pre, me.owner));
+      const [rows, own] = await Promise.all([listRows(ctx.db, pre, skip), readOwn(ctx.db, pre, me.owner)]);
+      const { docs, at } = listDocs(rows, pre, skip, own);
       return { docs, at, me: answerMe(me) };
     }
   },

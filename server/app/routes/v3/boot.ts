@@ -24,7 +24,7 @@
      part alone. */
 
 import type { Ctx, Route } from "../../router.ts";
-import type { Database, Rows } from "../../db/database.ts";
+import type { Database } from "../../db/database.ts";
 import type { StateRow, Own } from "./state.ts";
 import type { Skippable } from "../../../../src/contracts/setup.ts";
 import type { Caller } from "../../identity/caller.ts";
@@ -36,7 +36,7 @@ import { adminOf } from "./connections.ts";
 import { PROFILES_FROM } from "./person-full.ts";
 import { routes as crmRoutes } from "./crm.ts";
 import { routes as signinRoutes } from "../settings/signin.ts";
-import { LIST_SCOPED, LIST_NORMAL, SERVER_SCOPES, readOwn, listDocs, ownerOf } from "./state.ts";
+import { SERVER_SCOPES, listRows, readOwn, listDocs, ownerOf } from "./state.ts";
 import { loadSettings } from "../../../settings/load.ts";
 import { currentConnectors } from "../../../connectors/registry.ts";
 import { KINDS } from "../../../connectors/kinds.ts";
@@ -86,9 +86,8 @@ async function readState(ctx: Ctx, { pre, skip }: { pre: string; skip: string[] 
   let rows: StateRow[] = [];
   let own: Own = {};
   try {
-    const read: Rows<StateRow> = pre ? await ctx.db.query(LIST_SCOPED, [pre]) : await ctx.db.query(LIST_NORMAL);
-    rows = read.rows;
-    own = await readOwn(ctx.db, pre, ownerOf(c)); /* the caller's own documents, as the state route answers them */
+    /* the caller's own documents beside the others, as the state route answers them */
+    [rows, own] = await Promise.all([listRows(ctx.db, pre, skip), readOwn(ctx.db, pre, ownerOf(c))]);
   } catch (e) {
     if (faultOf(e).pgCode !== NO_TABLE) throw e; /* no table yet: no document */
   }

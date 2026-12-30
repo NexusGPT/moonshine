@@ -1876,16 +1876,16 @@ export function start() {
           i--;
         }
       }
-      const at = new Map();
+      const at = new Map<string, number>();
       K.P.forEach((p, i) => {
-        if (p && (p.xf || sampleP(p))) at.set(String(p.id), i); // the seed writes its people in "data" and in the found record
+        if (p && (p.xf || sampleP(p)))
+          at.set(String(p.id), i); // the seed writes its people in "data" and in the found record
+        else if (p?.pdl && !at.has(String(p.id))) at.set(String(p.id), -1); // an earlier version kept them whole in "data"
       });
-      Object.keys(FOUND).forEach(id => {
-        const r = FOUND[id];
-        if (!r || typeof r !== "object" || !r.person) return;
-        const i = at.get(id);
-        if (i != null) K.P[i] = mkFound(id, r, K.P[i]);
-        else if (!K.P.some(p => p && !p.xf && p.pdl && String(p.id) === id)) K.P.push(mkFound(id, r));
+      Object.entries(FOUND).forEach(([id, r]) => {
+        const i = r?.person ? at.get(id) : -1;
+        if (i == null) K.P.push(mkFound(id, r));
+        else if (i >= 0) K.P[i] = mkFound(id, r, K.P[i]);
       });
     }
     /* one save of document key, told: true once the store wrote it, false when the save failed (the store's error changed, or none after 15 s) */

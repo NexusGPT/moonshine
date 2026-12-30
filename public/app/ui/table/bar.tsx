@@ -17,7 +17,7 @@ import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { printPdf, saveCsv } from "./files.ts";
 import type { Col, Model } from "./model.ts";
-import { OPL, optionsOf, valuesOf, type TFilter } from "./rules.ts";
+import { OPL, countsOf, optionsOf, type TFilter } from "./rules.ts";
 
 type Look<R> = ReturnType<Model<R>["look"]>;
 type Of<R> = { K: App; T: Model<R>; now: Look<R> };
@@ -247,7 +247,8 @@ function Search<R>({ T, now }: Of<R>) {
 }
 
 function Quick<R>({ T, now, c, value }: Of<R> & Shown<R> & { c: Col<R> }) {
-  const on = [T.quick(c.id)?.v ?? []].flat();
+  const on = [T.quick(c.id)?.v ?? []].flat(),
+    counts = countsOf(c, now.all);
   return (
     <MultiSelector
       size="sm"
@@ -263,7 +264,7 @@ function Quick<R>({ T, now, c, value }: Of<R> & Shown<R> & { c: Col<R> }) {
       renderOption={o => (
         <span className="ms-topt" data-t-qv={c.id} data-v={o.value}>
           {value?.(c, o.value) ?? o.label}
-          <small>{now.all.filter(r => valuesOf(c, r).includes(o.value)).length}</small>
+          <small>{counts.get(o.value) ?? 0}</small>
         </span>
       )}
       onChange={vs => T.pick(c.id, vs)}

@@ -6,6 +6,7 @@ import { isFromFile } from "../copy-ids.ts";
 import { recordKey } from "../crm-links.ts";
 import { O01CLOCK } from "../data.ts";
 import { dayTime, lastContact } from "../last-contact.ts";
+import { placesIn } from "../need-people.ts";
 import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
@@ -137,8 +138,7 @@ function perDraw<T>(make: () => T) {
     return now.v;
   };
 }
-const places = perDraw(() => new Map(APP.P.map((p, i) => [p, i])));
-export const idx = (K: App, p: Person) => places().get(p) ?? K.P.indexOf(p);
+export const idx = (K: App, p: Person) => K.idx(p);
 const ranks = perDraw(() => {
   const list = [...APP.P].sort((a, b) => (b.score || 0) - (a.score || 0));
   return {
@@ -192,14 +192,15 @@ export function members(K: App) {
     M: Map<number, Place[]> = X.real ? new Map(K.P.map((_, i) => [i, []])) : sampleMembers(K),
     who = O01NEEDPPL,
     put = (n: Need, p: Person, place: Pick<Place, "sc" | "t" | "at">) => {
-      const m = M.get(K.P.indexOf(p));
+      const m = M.get(K.idx(p));
       if (m && !m.some(x => x.n === n.i)) m.push({ n: n.i, s: who.step(n, p), ...place });
     },
     left = (n: Need, p: Person) => Array.isArray(n.gone) && n.gone.includes(who.who(p) ?? "");
+  const at = placesIn(K.P);
   for (const n of X.needs) {
     (n.added || []).forEach((a: Added | null, j: number) => {
       const e = a && typeof a === "object" ? a : { id: a ?? undefined },
-        p = e.id == null ? undefined : K.P.find(x => x && (x.id === e.id || who.who(x) === e.id));
+        p = e.id == null ? undefined : K.P[(at.get(e.id) ?? at.get(`id:${e.id}`) ?? [])[0]];
       if (p && !left(n, p)) put(n, p, { sc: e.sc ?? null, t: 30 + j, at: e.at || "Today" });
     });
     if (X.real) for (const p of who.of(n).people || []) put(n, p, { sc: null, t: 20, at: "Today" });
