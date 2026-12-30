@@ -84,6 +84,20 @@ export function droppedTables(downSql: string) {
   return [...downSql.matchAll(/^\s*drop\s+table\s+("?)([a-z_][a-z0-9_]*)\1\s*;/gim)].map(m => m[2]);
 }
 
+/** The columns a down file drops, in order. Matches `alter table <t> drop column <c>` including a comma list. */
+export function droppedColumns(downSql: string): { table: string; column: string }[] {
+  const sql = downSql.replace(/--[^\n]*/g, "");
+  const found: { table: string; column: string }[] = [];
+  const statements =
+    /alter\s+table\s+([a-z_][a-z0-9_]*)\s+((?:drop\s+column\s+[a-z_][a-z0-9_]*\s*,\s*)*drop\s+column\s+[a-z_][a-z0-9_]*)\s*;/gi;
+  for (const statement of sql.matchAll(statements)) {
+    const table = statement[1];
+    for (const column of statement[2].matchAll(/drop\s+column\s+([a-z_][a-z0-9_]*)/gi))
+      found.push({ table, column: column[1] });
+  }
+  return found;
+}
+
 /** Refuses a host other than 127.0.0.1 / localhost unless allowRemote. Returns a printable target. */
 export function checkTarget(
   connectionString: string | undefined,
@@ -194,7 +208,7 @@ export async function up({
   });
 }
 
-/** Reverse the last applied script only. Refuses when a table it drops holds a row. */
+/** Reverse the last applied script only. Refuses when a table it drops holds a row, or a column it drops holds a value. */
 export async function down({
   connectionString,
   allowRemote = false,
@@ -226,6 +240,25 @@ export async function down({
     if (full.length)
       throw new MigrationError(
         `refused: reversing ${s.name} would delete data in ${full.join(", ")}. Nothing was changed.`
+      );
+    const columns = droppedColumns(s.downSql);
+    const held = [];
+    for (const { table, column } of columns) {
+      const exists = await client.query("select to_regclass($1) is not null as ok", [`public.${table}`]);
+      if (!exists.rows[0].ok) continue;
+      const col = await client.query(
+        `select 1 from information_schema.columns where table_schema = 'public' and table_name = $1 and column_name = $2`,
+        [table, column]
+      );
+      if (!col.rows.length) continue;
+      const r: { rows: { n: number }[] } = await client.query(
+        `select count(*)::int as n from "${table}" where "${column}" is not null`
+      );
+      if (r.rows[0].n > 0) held.push(`${table}.${column} (${r.rows[0].n} rows)`);
+    }
+    if (held.length)
+      throw new MigrationError(
+        `refused: reversing ${s.name} would drop data in ${held.join(", ")}. Nothing was changed.`
       );
     await client.query("begin");
     try {
