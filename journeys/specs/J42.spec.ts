@@ -27,9 +27,10 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
   await step("J42#1", async () => {
     await open("view=o01-home");
     await press("o01-people");
-    /* the list draws again while the people are read: a click in that moment is lost, so it is made again */
+    /* Home stays on the screen until People can be drawn, and a need opens there by its name: the name clicked is one of People. The list
+       draws again while the people are read: a click in that moment is lost, so it is made again */
     await expect(async () => {
-      await view.locator(".ms-open").first().click();
+      await view.locator(".pp .ms-open").first().click();
       await expect(side, "J42: expected: a person opens over the list").toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 10_000 });
     await page.goBack();
