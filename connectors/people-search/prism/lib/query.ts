@@ -9,7 +9,7 @@
                    (seniorityOf, sizesOf below); any other value is in the sentence only
    func, ctype and lang have no field of the service: they are in the sentence only.
 
-   criteriaBody(criteria) -> { body: { query, requirements?, preferences? }, notSearched } or throws ConnectorError invalid: the
+   criteriaBody(criteria, wanted?) -> { body: { query, requirements?, preferences? }, notSearched } or throws ConnectorError invalid: the
    body of searchCriteria(), from a need's criteria (the contract's CRITERIA: the screen's lists and its fields). Each field goes to the
    service's field of the same meaning, as the recruiter set it:
      requirements  every person returned is checked against each; a profile that does not show one leaves the person out (the
@@ -31,7 +31,8 @@
        skills <- skills (as a requirement the service asks for every skill; Moonshine asks for any one of them)
        industries <- ind; seniority <- level; company_size <- csize, a size of the service only when the screen's sizes make it exactly
      query         one sentence of every value sent, the keywords, and the function and company type (the service has no field for
-                   them: it reads them here; the function and company type are named approximate)
+                   them: it reads them here; the function and company type are named approximate). After it, the lines of the need
+                   (wanted) under their three marks, as the service writes a role's own: it ranks people by them, must-haves first
    A list of the service holds at most FIELD_MAX values (LANGS_MAX languages): the rest is named and is not in the sentence either; a
    past title or company is sent only with its exclusion. notSearched names, with why, what none of these carries: a left-out value of
    any other field, a field the service has no filter for, a seniority or a company size the service has not, an employer kind, and
@@ -43,6 +44,7 @@ import { SECTIONS } from "../../../../server/connectors/contracts/people-search.
 
 export type Criteria = import("../../../../server/connectors/contracts/people-search.ts").Criteria;
 export type CriteriaPage = import("../../../../server/connectors/contracts/people-search.ts").CriteriaPage;
+export type Wanted = import("../../../../server/connectors/contracts/people-search.ts").Wanted;
 /** The filters of one part of a search body, by the service's field. */
 export type Filters = {
   locations?: string[];
@@ -253,7 +255,8 @@ const LABELS: Record<string, string> = {
   spot: "Spotlights",
   net: "Network relationships",
   ract: "Recruiting activity",
-  seen: "Hide previously viewed"
+  seen: "Hide previously viewed",
+  wanted: "What matters for this hire"
 };
 const REASON = {
   noField: "the people search has no filter for it",
@@ -289,9 +292,32 @@ const SENT = new Set([
 /** The fields whose left-out values are sent (as exclude_titles and exclude_companies). */
 const EXCLUDED = new Set(["titles", "comp"]);
 /** A value of the screen at most 200 characters (the service's longest value); "Chinese - Simplified" (LinkedIn's list) is the language Chinese */
-const texts = (v: unknown) =>
-  uniq((Array.isArray(v) ? v : []).filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 200)));
+const texts = (v: unknown, longest = 200) =>
+  uniq((Array.isArray(v) ? v : []).filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, longest)));
 export const langOf = (v: string) => v.replace(/\s+-\s+.*$/, "");
+const TIERS: [mark: keyof Wanted, said: string][] = [
+  ["must", "Every person must meet:"],
+  ["important", "Important:"],
+  ["nice", "Nice to have:"]
+];
+/** The sentence with the lines of the need after it, each on a line of its own in quotes, so it is only read as the recruiter's words; whole
+    lines, as many as fit. out: those left out */
+function withLines(sentence: string, wanted: Wanted) {
+  let query = sentence;
+  const out: string[] = [];
+  for (const [mark, said] of TIERS) {
+    let head = `\n${said}`;
+    for (const line of texts(wanted[mark], 500)) {
+      const next = `${query}${head}\n"${line.replaceAll('"', "'")}"`;
+      if (next.length > QUERY_MAX) out.push(line);
+      else {
+        query = next;
+        head = "";
+      }
+    }
+  }
+  return { query, out };
+}
 const yearsWords = ([lo, hi]: [number, number | null]) =>
   hi == null
     ? `with at least ${lo} years of experience`
@@ -300,7 +326,7 @@ const yearsWords = ([lo, hi]: [number, number | null]) =>
       : `with at most ${hi} years of experience`;
 const quoted = (ws: string[]) => ws.map(w => `"${w}"`);
 
-export function criteriaBody(criteria: Criteria) {
+export function criteriaBody(criteria: Criteria, wanted: Wanted = { must: [], important: [], nice: [] }) {
   const c: Partial<Criteria> = criteria && typeof criteria === "object" ? criteria : {};
   const F: NonNullable<Criteria["fields"]> = c.fields && typeof c.fields === "object" ? c.fields : {};
   const inc = (id: string) => texts(F[id]?.inc),
@@ -362,7 +388,7 @@ export function criteriaBody(criteria: Criteria) {
   );
   if (F.titles?.employer?.concept) ns("titles", [F.titles.employer.concept], REASON.employer);
   /* keywords: one group of words each (any word of a group), the words in no group one more group */
-  const groups = (Array.isArray(F.key?.groups) ? F.key.groups : []).map(texts).filter(g => g.length),
+  const groups = (Array.isArray(F.key?.groups) ? F.key.groups : []).map(g => texts(g)).filter(g => g.length),
     grouped = new Set(groups.flat().map(w => w.toLowerCase()));
   const loose = texts([...texts(c.keywords), ...inc("key")]).filter(w => !grouped.has(w.toLowerCase()));
   for (const g of loose.length ? [...groups, loose] : groups) clauses.push(["key", `with ${or(quoted(g))}`]);
@@ -496,9 +522,11 @@ export function criteriaBody(criteria: Criteria) {
       "invalid",
       `this search does not fit the people search's sentence of ${QUERY_MAX} characters`
     );
+  const told = withLines(`${query}.`, wanted);
+  if (told.out.length) ns("wanted", told.out, REASON.long);
   return {
     body: {
-      query: `${query}.`,
+      query: told.query,
       ...(Object.keys(requirements).length ? { requirements } : {}),
       ...(Object.keys(preferences).length ? { preferences } : {})
     },

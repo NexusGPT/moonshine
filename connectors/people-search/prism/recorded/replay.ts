@@ -6,6 +6,7 @@
      POST /people/{person_id}/contact   contact-a1b2.json for the first person of search-page1.json, else the 404 reply
      POST, DELETE /searches/{id}/people/{person_id}/feedback   the verdict, or that it is taken back
      GET  /balance                      balance.json
+     POST /clients, /roles              a made-up client, a made-up role
    reply(method, route, body) -> { status, body }   (pure: no network) */
 
 import { readFileSync } from "node:fs";
@@ -52,6 +53,10 @@ export function reply(method: string, route: string, body: ReturnType<typeof JSO
     if (method === "DELETE") return { status: 200, body: { deleted: true } };
   }
   if (method === "GET" && route === "/balance") return { status: 200, body: recorded("balance.json") };
+  if (method === "POST" && route === "/clients")
+    return { status: 201, body: { id: "cli_invented1", name: body?.name } };
+  if (method === "POST" && route === "/roles")
+    return { status: 201, body: { id: "rol_invented1", title: body?.title, status: "open" } };
   return { status: 404, body: recorded("error-404.json") };
 }
 

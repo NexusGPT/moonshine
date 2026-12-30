@@ -18,8 +18,11 @@
                  the service could not have given (not per_ and 24 hex characters) is not-found, with no call.
    searchCriteria()  the same pages, cursor, exclude and size for a need's criteria themselves (lib/query.ts criteriaBody): the filters go to the service's
                  requirements and preferences, with notSearched naming what the service has no field for and what is only asked
-                 near (approximate). filtered and leftOutBy are what the service's checks left out of the page (its `removed`,
+                 near (approximate). wanted, the lines of the need, goes in the sentence the service scores people by, and role as its
+                 role_id. filtered and leftOutBy are what the service's checks left out of the page (its `removed`,
                  lib/query.ts leftOutOf). Every person the service returns is answered: none is paid for and then hidden.
+   ensureRole()  the service's client of that name (POST /clients answers the one it has) and a role there (POST /roles), under the
+                 caller's key: the service reads what feedback() said of anyone a search of the role found, in each later one. Free.
    similar()     a fast search with like_person_ids: the one id given; any other shape of id is refused, with no call. The run's
                  exclude (the service's own ids, the last EXCLUDE_MAX) goes as exclude_person_ids and its place as
                  requirements.locations, so nobody the run would drop is paid for; never more people than the run's size.
@@ -118,6 +121,11 @@ const Balance = z.object({ available_credits: z.number().min(0) });
 /** What a refusal for credits names: the people the account can still pay for (a person costs CREDITS.person). */
 const Details = z.object({ available: num }).catch({});
 const Contact = z.object({ email: str, phone: str }).catch({});
+/** A client or a role as the service answers it when it made one, or has it already. */
+const Made = z.object({ id: z.string().min(1).max(200) });
+/** Whether the service refused a search for its role: closed there since, or deleted. */
+const noRole = (e: unknown) =>
+  e instanceof ConnectorError && (e.code === "not-found" || ("param" in e && e.param === "role_id"));
 
 /** The service gave no answer, or none that can be read: not the failure of a search, which it names. */
 const unanswered = (e: unknown): e is ConnectorError =>
@@ -228,10 +236,11 @@ export default async function create({ settings = null, env = process.env, db = 
       exclude,
       size,
       key,
-      notShown
+      notShown,
+      role
     }: Pick<
       import("../../../server/connectors/contracts/people-search.ts").CriteriaInput,
-      "page" | "exclude" | "size" | "key" | "notShown"
+      "page" | "exclude" | "size" | "key" | "notShown" | "role"
     > = {}
   ) {
     const max = Math.min(pageSize(), size !== undefined && Number.isInteger(size) && size >= 1 ? size : PAGE_MAX);
@@ -251,19 +260,19 @@ export default async function create({ settings = null, env = process.env, db = 
       const skip = (Array.isArray(exclude) ? exclude : [])
         .filter(x => typeof x === "string" && PERSON_ID.test(x))
         .slice(-EXCLUDE_MAX);
-      started = await searchFor(
-        "/searches",
-        {
-          ...body,
-          mode: "fast",
-          include_email: false,
-          exclude_contacted: true,
-          ...(notShown ? { include_not_shown: true } : {}),
-          ...(skip.length ? { exclude_person_ids: skip } : {})
-        },
-        max,
-        key
-      );
+      const first = {
+        ...body,
+        mode: "fast",
+        include_email: false,
+        exclude_contacted: true,
+        ...(notShown ? { include_not_shown: true } : {}),
+        ...(skip.length ? { exclude_person_ids: skip } : {})
+      };
+      /* the role only makes the service remember: one closed there since must not stop the search */
+      started = await searchFor("/searches", role ? { ...first, role_id: role } : first, max, key).catch(e => {
+        if (!role || !noRole(e)) throw e;
+        return searchFor("/searches", first, max, key && `${key}-no-role`);
+      });
     }
     const r = await finished(started);
     const people = peopleOf(r);
@@ -284,6 +293,7 @@ export default async function create({ settings = null, env = process.env, db = 
     typedPlaces: true,
     /* more of a search leaves out the people it returned; those its checks left out are found, and counted, again */
     recountsLeftOut: true,
+    scores: true,
     connect: {
       /* the card waits only while none of the keys keyNow reads is there: the server's setting counts (no request) */
       needsKey: async () => !(await keyNow()),
@@ -308,10 +318,16 @@ export default async function create({ settings = null, env = process.env, db = 
         throw new ConnectorError("invalid", "action is search, profile or similar");
       return { amount: action === "profile" ? CREDITS.refresh : pageSize() * CREDITS.person, unit: "credits" };
     },
-    async searchCriteria({ criteria, page = 1, exclude, size, key, notShown }) {
-      const { body, notSearched } = criteriaBody(criteria);
-      const { r, out } = await pageOf(body, { page, exclude, size, key, notShown });
+    async searchCriteria({ criteria, page = 1, exclude, size, key, notShown, wanted, role }) {
+      const { body, notSearched } = criteriaBody(criteria, wanted);
+      const { r, out } = await pageOf(body, { page, exclude, size, key, notShown, role });
       return { ...out, notSearched, ...leftOutOf(r), asksNotShown: true, leavesOut: LEAVES_OUT };
+    },
+    /* its title alone: the sentence of each search says the rest, and a line of a role that names years becomes a filter nobody set */
+    async ensureRole({ client, title, key }) {
+      const made = Made.parse(await call("POST", "/clients", { name: client }, { paid: false })),
+        role = { client_id: made.id, title, description: title, must_haves: [title] };
+      return Made.parse(await call("POST", "/roles", role, { idem: key }));
     },
     async balance() {
       return { credits: Balance.parse(await call("GET", "/balance", undefined, { paid: false })).available_credits };
