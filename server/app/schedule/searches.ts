@@ -43,6 +43,7 @@ import {
 } from "../found/people-connector.ts";
 import { type Person, type Run, RUN_MAX_DEFAULT, claim, oneMore, unclaim } from "../routes/v3/people-run.ts";
 import { afterPage } from "../found/hooks.ts";
+import { roleOf, wantedOf, type Told } from "../found/wanted.ts";
 import { leavingOut, rulesOfSearch } from "../rules/of-search.ts";
 import { criteriaOf } from "../routes/v3/people-search.ts";
 import { loadSettings } from "../../settings/load.ts";
@@ -166,18 +167,22 @@ const boughtFor = (needs: (JobNeed | null)[], { need }: StoredSearch) =>
     a && typeof a === "object" && typeof a.id === "string" && a.id.startsWith("pdl-") ? [a.id.slice(4)] : []
   );
 
+type Part = { page?: string; exclude?: string[]; size: number; key: string };
+type Asks = {
+  input: Criteria | SearchInput;
+  page: (part: Part, told: Told) => Promise<SearchPage>;
+};
 /** What a scheduled run asks: the criteria "Run now" sends (ask), or the fields of a search saved before they were kept. Null when
     there is nothing to search. companies: whom nobody is recruited from, told to a service that searches the criteria themselves. */
-function askOf(item: StoredSearch, door: Door, companies: string[]) {
-  type Part = { page?: string; exclude?: string[]; size: number; key: string };
+function askOf(item: StoredSearch, door: Door, companies: string[]): Asks | null {
   if (item.ask) {
     const { c: wanted } = criteriaOf({ criteria: item.ask });
     if (byCriteria(door) ? !hasCriteria(wanted) : isEmpty(queryOf(wanted))) return null;
     const c = byCriteria(door) ? leavingOut(wanted, companies) : wanted;
-    return { input: c, page: (part: Part) => searchPageOf(door, { criteria: c, ...part }) };
+    return { input: c, page: (part, told) => searchPageOf(door, { criteria: c, ...part, ...told }) };
   }
   const input = searchInput(item);
-  return input && { input, page: (part: Part) => door.connector.search({ ...input, ...part }) };
+  return input && { input, page: part => door.connector.search({ ...input, ...part }) };
 }
 
 /** Whether the search's need still wants people: not closed, paused, filled or gone, nor past its closing day when the schedule
@@ -278,10 +283,13 @@ export async function runSearches({
         held = [...new Set([...boughtFor(again.needs, item), ...(chain.held ?? []), ...(last?.ids ?? [])])].slice(
           -HELD_MAX
         );
-      const of = JSON.stringify(input),
+      /* a mark changed since makes another search of it */
+      const wanted = await wantedOf(db, door, needId),
+        of = JSON.stringify(wanted ? { ...input, wanted } : input),
         goOn = chain.of === of && typeof chain.next === "string" ? chain.next : null,
         /* the most people the person lets one run take ("Take at most") */
-        size = item.max ?? RUN_MAX_DEFAULT;
+        size = item.max ?? RUN_MAX_DEFAULT,
+        role = goOn ? undefined : await roleOf(db, door, needId);
       const keep = (tx: Queryable, next: string | null, ids: string[]) =>
         tx.query(PUT, [
           ck,
@@ -294,16 +302,17 @@ export async function runSearches({
           JOB_WRITER
         ]);
       try {
-        const got = await asks.page({
+        const part = {
           ...(goOn ? { page: goOn } : {}),
           ...(held.length ? { exclude: held } : {}),
           size,
           /* the same until this ask is saved, so a connector that takes a key pays once for an answer that was lost; made of all that is
              asked, since a key sent again with another body is refused */
           key: `scheduled-${createHash("sha256")
-            .update(JSON.stringify([ck, due, of, goOn, held, size]))
+            .update(JSON.stringify([ck, due, of, goOn, held, size, ...(role ? [role] : [])]))
             .digest("hex")}`
-        });
+        };
+        const got = await asks.page(part, { wanted, role });
         const found = got.total ?? got.people.length,
           bought = got.people.map(p => ({ ...personOf(p, door.name), id: p.id })),
           people: Person[] = [];

@@ -91,6 +91,8 @@ export type Run = {
   needId?: string;
   /** the companies nobody was recruited from when the run started: a page asked again must ask the same */
   notFrom?: string[];
+  /** what the run told of its need: its first page asked again under its key must ask the same */
+  told?: Told;
   /** how many people the team's rules of contact kept out, by reason; they were paid for, so they count in max */
   ruledOut?: { why: Why; n: number }[];
   /** the connector can also answer the people whose profile does not say a criterion; notShown: this run asked for them */
@@ -106,11 +108,8 @@ import { bodyOf } from "../_body.ts";
 import { faultOf } from "../../db/database.ts";
 import * as bodies from "./_people-search-bodies.ts";
 export { RUN_MAX_LIMIT, PERSON_IDS_MAX } from "./_people-search-bodies.ts";
-import {
-  findsNobody,
-  leavingOut,
-  rulesOfSearch
-} from "../../rules/of-search.ts"; /* at call time only: it imports similar.ts, which imports this file */
+/* at call time only: it imports similar.ts, which imports this file */
+import { findsNobody, leavingOut, rulesOfSearch } from "../../rules/of-search.ts";
 import { criteriaOf, keywordsCutOf, recordUsage, logSafe, ask, connectorOf } from "./people-search.ts";
 import {
   queryOf,
@@ -132,6 +131,7 @@ import {
 } from "../../found/hooks.ts"; /* found-store: the permanent store, after each write of today */
 
 export const RUN_PREFIX = "@server/people-run.";
+import { tellAgain, toldOf, type Told } from "../../found/wanted.ts";
 import { productName } from "../../../settings/load.ts";
 /** The pages one tick reads of a run; a request of the screen reads one. */
 export const RUN_PAGES = 5;
@@ -524,6 +524,7 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
   const rules = await rulesOfSearch(ctx.db, run.needId ?? null, new Date()),
     kept: Person[] = [];
   run.notFrom ??= rules.companies;
+  run.told ??= await toldOf(ctx.db, pc, run.needId);
   const criteria = leavingOut(run.criteria, run.notFrom);
   for (let i = 0; i < pages && run.status === "running"; i++) {
     if (!(await goesOn(ctx.db, id))) {
@@ -550,6 +551,7 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
         exclude: [...seen],
         size,
         key,
+        ...run.told,
         ...(run.notShown ? { notShown: true } : {})
       });
     } catch (err) {
@@ -693,6 +695,7 @@ export const routes = [
         if (!run) return answerOf(b.runId, was, [], was.taken || 0);
         if (b.max != null && b.max > run.max) {
           run.max = b.max;
+          await tellAgain(ctx.db, pc, run);
           if (run.status === "done" && run.next != null) run.status = "running";
         }
         const from = run.taken || 0;

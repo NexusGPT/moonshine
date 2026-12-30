@@ -12,7 +12,8 @@
    searchPageOf(c, { criteria, query?, page, criteriaFirst?, exclude?, size? }) -> { people, total, next, notSearched?, filtered?, leftOutBy? }
                                      one page of a search: searchCriteria({ criteria, page }) when the connector has it (and criteriaFirst is
                                      not false), else search({ ...(query || queryOf(criteria)), page }) as a connector without it has always
-                                     been asked; exclude and size (the contract's RUN_PARTS) go with it when the caller gives them
+                                     been asked; exclude and size (the contract's RUN_PARTS) go with it when the caller gives them, and
+                                     wanted and role (wanted.ts) with searchCriteria() alone
    addLeftOut(a, b, again?)       -> the lines of leftOutBy of two pages added up by label (the well-shaped lines only); again: the second
                                      page counts the people of the first again (recountsLeftOut), so the larger count of each stands
    personOf(raw, source)          -> the app's person of a rawPerson (no gender, no birth date, no age: the contract keeps none);
@@ -33,7 +34,8 @@ import type {
   Fit,
   SearchInput,
   SearchPage,
-  CriteriaPage
+  CriteriaPage,
+  Wanted
 } from "../../connectors/contracts/people-search.ts";
 import type { ErrorCode } from "../router.ts";
 /** One page of a search, from search() or searchCriteria(): the second adds notSearched, filtered and leftOutBy. */
@@ -226,6 +228,8 @@ export async function searchPageOf(
     page = 1,
     criteriaFirst = true,
     notShown,
+    wanted,
+    role,
     ...run
   }: {
     criteria: Criteria;
@@ -233,13 +237,20 @@ export async function searchPageOf(
     page?: number | string;
     criteriaFirst?: boolean;
     notShown?: boolean;
+    wanted?: Wanted;
+    role?: string;
     exclude?: string[];
     size?: number;
     key?: string;
   }
 ): Promise<Page> {
   if (criteriaFirst && byCriteria(c))
-    return c.connector.searchCriteria({ criteria, page, ...(notShown ? { notShown } : {}), ...run });
+    return c.connector.searchCriteria({
+      ...{ criteria, page, ...run },
+      ...(notShown ? { notShown } : {}),
+      ...(wanted ? { wanted } : {}),
+      ...(role ? { role } : {})
+    });
   return c.connector.search({ ...(query || queryOf(criteria)), page, ...run });
 }
 

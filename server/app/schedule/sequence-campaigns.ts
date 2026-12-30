@@ -33,9 +33,9 @@
    adopted, paused or stopped: another installation's, or another tool's, on the same key are left alone.
    Only ids the state route keeps (safeKey) are read or written. */
 
-import type { Queryable, Rows } from "../db/database.ts";
+import type { Queryable } from "../db/database.ts";
 import type { MessagingInput } from "../../connectors/contracts/messaging.ts";
-import { roleCriteria } from "./role-criteria.ts";
+import { clientOf, roleCriteria } from "./role-criteria.ts";
 import type { PlanCtx, Owner, SequenceMessaging } from "./sequences.ts";
 import { doneWith } from "./need-done.ts";
 import type {
@@ -83,7 +83,6 @@ export type Settled = {
   going?: Wanted[];
 };
 import { createHash, randomUUID } from "node:crypto";
-import { faultOf } from "../db/database.ts";
 import { codeOf } from "../../connectors/errors.ts";
 import { readDoc, updateDoc, JOB_WRITER } from "./docs.ts";
 import { contactedElsewhere, ELSEWHERE, rulesOf } from "./contact.ts";
@@ -130,8 +129,6 @@ const SKIPPED: { [reason: string]: { stop?: string; why?: Why; again?: boolean }
   "not-a-profile": { why: "the campaign could not read their profile link" },
   "already-in": { why: "the campaign says they are in it already" }
 };
-const CLIENT_SQL = `select c.name from crm_opportunity o join crm_company c on c.crm_id = o.company_id and c.removed_at is null
-  where o.crm_id = $1 and o.removed_at is null`;
 const LOG = "[app:schedule] sequences as campaigns:";
 
 /** The campaign's steps from the sequence's: { steps }, or { why } a campaign cannot take them. */
@@ -167,20 +164,6 @@ export function stepsOf(
     : n > MESSAGES_MAX
       ? { why: `a campaign takes at most ${MESSAGES_MAX} messages` }
       : { steps };
-}
-
-/** The need's client: by the ids of its request in the copy of the CRM, else the one the need names; "" when none. */
-async function clientOf(db: Queryable, need: JobNeed) {
-  const id = /^opportunity:(.+)$/.exec(str(need?.boId))?.[1];
-  if (id) {
-    try {
-      const { rows }: Rows<{ name: string | null }> = await db.query(CLIENT_SQL, [id]);
-      if (rows.length === 1 && str(rows[0].name)) return str(rows[0].name);
-    } catch (e) {
-      if (faultOf(e).pgCode !== "42P01" && faultOf(e).code !== "42P01") throw e;
-    }
-  }
-  return str(need?.client);
 }
 
 /** Why the whole sequence waits, or null; with the owner's account and the need when it goes. */
