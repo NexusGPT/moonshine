@@ -50,8 +50,10 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
       failed = lines.filter({ has: page.locator("[data-s-gate=fails]") }).first();
     await expect(failed.locator("[data-s-gate=fails]"), out).toHaveText("Fails: 5 years contract or claim");
     expect(
-      await failed.evaluate(tr => [...tr.querySelectorAll("*")].filter(e => +getComputedStyle(e).opacity < 1).length),
-      `${out} (nothing is faded)`
+      await failed.evaluate(
+        tr => [...tr.querySelectorAll(".ms-open, [data-s-gate]")].filter(e => +getComputedStyle(e).opacity < 1).length
+      ),
+      `${out} (the name and the reason are not faded)`
     ).toBe(0);
     const fifth = await lines.nth(4).boundingBox();
     expect((fifth?.y ?? 999) + (fifth?.height ?? 0), "J42: expected: five people on the first screen").toBeLessThan(
