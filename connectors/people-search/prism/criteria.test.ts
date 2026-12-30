@@ -613,3 +613,97 @@ test("people the team already wrote to are never asked for; people whose profile
   assert.match(plain.leavesOut ?? "", /already wrote to/);
   assert.equal(contract.functions.searchCriteria.output.safeParse(asked).success, true);
 });
+
+/* ---- what the need asks for, line by line ---- */
+const WANTED = {
+  must: ["Payroll: Payroll processing is named in a job.", 'Fluent Dutch: "Dutch" is listed.'],
+  important: ["Insurance sector: A job at an insurer."],
+  nice: ["Spanish"]
+};
+const asked = criteria({ loc: f(["Ghent"]) });
+
+test("the lines of a need follow the sentence under their three marks, in that order, each in quotes as the service writes a role's own", () => {
+  const { body, notSearched } = criteriaBody(asked, WANTED);
+  assert.equal(
+    body.query,
+    [
+      "Find people located in Ghent.",
+      "Every person must meet:",
+      '"Payroll: Payroll processing is named in a job."',
+      "\"Fluent Dutch: 'Dutch' is listed.\"",
+      "Important:",
+      '"Insurance sector: A job at an insurer."',
+      "Nice to have:",
+      '"Spanish"'
+    ].join("\n")
+  );
+  assert.deepEqual(notSearched, []);
+  assert.deepEqual(body.requirements, { locations: ["Ghent"] }, "a line is no filter of the search");
+  assert.equal(criteriaBody(asked, { must: [], important: [], nice: ["Spanish"] }).body.query.includes("must"), false);
+  assert.equal(criteriaBody(asked).body.query, "Find people located in Ghent.");
+});
+
+test("a sentence too long for the service keeps whole lines, the must-haves first, and names those it left out", () => {
+  const lines = Array.from({ length: 9 }, (_, n) => `Invented line ${n + 1} ${"x".repeat(480)}`),
+    { body, notSearched } = criteriaBody(asked, {
+      must: lines.slice(0, 5),
+      important: lines.slice(5),
+      nice: ["Short"]
+    });
+  assert.ok(body.query.length <= QUERY_MAX);
+  assert.deepEqual(
+    lines.filter(x => !body.query.includes(`"${x}"`)),
+    lines.slice(7)
+  );
+  assert.ok(body.query.endsWith('Nice to have:\n"Short"'), "a later line that fits still goes");
+  assert.deepEqual(
+    notSearched.map(x => [x.label, x.values]),
+    [["What matters for this hire", lines.slice(7)]]
+  );
+});
+
+test("a search of a need goes under the need's role at the service, and without it when the service no longer takes that role", async () => {
+  const x = await live(),
+    ask = () => x.searchCriteria({ criteria: asked, wanted: WANTED, role: "rol_1", key: "page-invented-0" }),
+    sentOf = () => S.calls.map(c => [c.body.role_id, c.idem]);
+  S.calls.length = 0;
+  await ask();
+  assert.deepEqual(sentOf(), [["rol_1", "page-invented-0"]]);
+  const refused = (param: string) => ({
+    status: 400,
+    body: { error: { code: "invalid_request", message: "This role is closed.", request_id: "req_1", param } }
+  });
+  S.calls.length = 0;
+  S.script.push(refused("role_id"));
+  assert.ok((await ask()).people.length);
+  assert.deepEqual(sentOf(), [
+    ["rol_1", "page-invented-0"],
+    [undefined, "page-invented-0-no-role"]
+  ]);
+  S.script.push(refused("query"));
+  await assert.rejects(ask(), { code: "refused" }, "any other fault of the search stays one");
+});
+
+test("the role of a need is made once for its key, with its title alone: a line that names years would become a filter nobody set", async () => {
+  const x = await live();
+  S.calls.length = 0;
+  assert.deepEqual(await x.ensureRole({ client: "Brivane", title: "Payroll officer", key: "role-invented-need" }), {
+    id: "rol_invented1"
+  });
+  assert.deepEqual(
+    S.calls.map(c => [c.path.replace("/api/v1", ""), c.body, c.idem]),
+    [
+      ["/clients", { name: "Brivane" }, null],
+      [
+        "/roles",
+        {
+          client_id: "cli_invented1",
+          title: "Payroll officer",
+          description: "Payroll officer",
+          must_haves: ["Payroll officer"]
+        },
+        "role-invented-need"
+      ]
+    ]
+  );
+});
