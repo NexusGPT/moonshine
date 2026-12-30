@@ -46,7 +46,7 @@ const FILE = "candidate:file-0a1b2c3d-2",
     { id: "candidate:7", src: "crm", bo: { id: "candidate:7" } },
     { id: "typed-1", name: "Typed", positions: [], skills: [] }
   ],
-  K = part({ P, redraw() {}, stage: () => "" });
+  K = part({ P, idx: (p: (typeof P)[number]) => P.indexOf(p), redraw() {}, stage: () => "" });
 for (const id of ["app", "view", "toast"])
   document.body.appendChild(Object.assign(document.createElement("div"), { id }));
 Object.assign(shared, { DATA: { people: P, criteria: [] } });

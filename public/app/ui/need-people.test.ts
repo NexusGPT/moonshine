@@ -38,3 +38,30 @@ test("a person removed from the app leaves every need, and is back in them once 
   assert.deepEqual(memberPlaces([ada, ben], n, true, { "app-1": { why: "Removed by you", at: "2026-12-01" } }), [1]);
   assert.deepEqual(memberPlaces([ada, ben], n, true, {}), [0, 1]);
 });
+
+test("who is in each of many needs is found without reading every person again for each", () => {
+  let read = 0;
+  const all = Array.from({ length: 1000 }, (_, i) => ({
+      get id() {
+        read++;
+        return `app-${i}`;
+      }
+    })),
+    needs = Array.from({ length: 100 }, (_, n) => ({
+      added: Array.from({ length: 10 }, (_, k) => `app-${n * 10 + k}`),
+      i: n
+    }));
+  assert.deepEqual(
+    needs.flatMap(n => memberPlaces(all, n, true)),
+    all.map((_, i) => i)
+  );
+  assert.ok(read < 20_000, `${read} reads of 1,000 people for 100 needs`);
+});
+
+test("somebody who joins the list, or takes the place of another, is found at once", () => {
+  const all: { id: string }[] = [ada, ben],
+    n = { added: ["app-2", "app-9"], i: 1 };
+  assert.deepEqual(memberPlaces(all, n, true), [1]);
+  all.push({ id: "app-9" });
+  assert.deepEqual(memberPlaces(all, n, true), [1, 2]);
+});

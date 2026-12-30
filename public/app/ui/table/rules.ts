@@ -95,6 +95,13 @@ export function compare<R>(c: Values<R>, a: R, b: R) {
 export const optionsOf = <R>(c: Values<R>, rows: R[]) =>
   c.opts ? [...c.opts] : [...new Set(rows.flatMap(r => valuesOf(c, r)))].filter(Boolean).sort();
 
+/** how many lines hold each value of a column, all of them counted in one read of the lines */
+export function countsOf<R>(c: Values<R>, rows: R[]) {
+  const n = new Map<string, number>();
+  for (const r of rows) for (const v of new Set(valuesOf(c, r))) n.set(v, (n.get(v) ?? 0) + 1);
+  return n;
+}
+
 /** a cell of a file; words that start like a formula get a quote before them, so that no spreadsheet runs them */
 export const csvCell = (v: TCell | undefined) => {
   const said = Array.isArray(v) ? v.join("; ") : v,

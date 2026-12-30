@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { tableModel, type Spec } from "./model.ts";
-import { csvCell, csvOf } from "./rules.ts";
+import { countsOf, csvCell, csvOf } from "./rules.ts";
 
 type P = { id: number; name: string; step: string; score: number | null; skills: string[]; skipped?: boolean };
 const PEOPLE: P[] = [
@@ -313,4 +313,24 @@ test("a table read from a server asks each question once, and shows the answer a
   t.pick("step", ["Sourced"]);
   assert.equal(asked.length, before + 1);
   assert.match(asked[before], /"Sourced"/);
+});
+
+test("the lines behind each value of a filter are counted in one read of the lines, one line once for a value it has twice", () => {
+  let read = 0;
+  const skills = {
+    id: "skills",
+    l: "Skills",
+    v: (r: string[]) => {
+      read++;
+      return r;
+    }
+  };
+  assert.deepEqual(
+    [...countsOf(skills, [["SQL", "SQL", "dbt"], ["SQL"], []])],
+    [
+      ["SQL", 2],
+      ["dbt", 1]
+    ]
+  );
+  assert.equal(read, 3);
 });

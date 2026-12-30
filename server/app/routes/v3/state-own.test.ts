@@ -12,7 +12,7 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { createDatabase } from "../../db/index.ts";
 import { ensureState } from "../../crm-copy/schema.ts";
-import { routes as stateRoutes } from "./state.ts";
+import { listRows, routes as stateRoutes } from "./state.ts";
 import { routes as connRoutes } from "./connections.ts";
 import { runConnectionsCheck } from "../../schedule/connections-check.ts";
 import { readTeamAccounts } from "../../usecases/connections/team-accounts.ts";
@@ -269,4 +269,21 @@ test("the filters, the ticked people, the views and the search being written are
     assert.ok(ana && "docs" in ana);
     assert.deepEqual(ana.docs[key], of("Ana").value, `${key}: Bo's leaves Ana's as it was`);
   }
+});
+
+test("what no page is given is left out by the database, never read: the files the page skips and the own rows of others", async () => {
+  await ensureState(db);
+  for (const k of [
+    "needdoc-f.1",
+    "needdoc.1",
+    "own/u-else/ui.home",
+    "client-logo.1",
+    "@t9/needdoc-f.1",
+    "@t9/needdoc.1"
+  ])
+    await db.query("insert into app_state (key, value) values ($1, '{}')", [k]);
+  const read = async (pre: string) =>
+    (await listRows(db, pre, ["needdoc-f.", "x.", "ui."])).map(r => r.key).filter(k => /needdoc|own|logo/.test(k));
+  assert.deepEqual(await read(""), ["needdoc.1"]);
+  assert.deepEqual(await read("@t9/"), ["@t9/needdoc.1"]);
 });

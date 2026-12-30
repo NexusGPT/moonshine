@@ -96,7 +96,15 @@ export function start() {
     const ring = (p: Person | Pick<Person, "score">, s = 34) =>
       `<span class="ring" style="--s:${s}px;--v:${esc(p.score ?? 0)}"${p.score == null ? ` data-tip="No score yet"` : ""}><b>${esc(p.score ?? "–")}</b></span>`;
     const first = (p: Person) => p.short.split(" ")[0];
-    const idx = (p: Person) => P.indexOf(p);
+    /* a person's place in the list, looked for once while they stand there: every line of every table asks it */
+    const at = new WeakMap<Person, number>();
+    const idx = (p: Person) => {
+      const had = p ? at.get(p) : undefined;
+      if (had != null && P[had] === p) return had;
+      const i = P.indexOf(p);
+      if (i >= 0) at.set(p, i);
+      return i;
+    };
     const NEEDS = () =>
       !T
         ? []

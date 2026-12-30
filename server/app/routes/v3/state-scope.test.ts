@@ -72,11 +72,13 @@ function fakeDb(rows) {
         const w = s.match(/ where (.*)$/);
         if (w) {
           const cond = w[1];
-          /* since 6 Dec (lane client-logos-server) both list reads leave out the logo loader's rows "client-logo.<id>" */
-          if (cond === "left(key, 1) <> '@' and left(key, 12) <> 'client-logo.'")
-            keys = keys.filter(k => k[0] !== "@" && !k.startsWith("client-logo."));
-          else if (cond === "left(key, length($1)) = $1 and substr(key, length($1) + 1, 12) <> 'client-logo.'")
-            keys = keys.filter(k => k.startsWith(params[0]) && !k.slice(params[0].length).startsWith("client-logo."));
+          if (
+            cond ===
+            "starts_with(key, $1) and not exists (select 1 from unnest($2::text[]) as no(start) where starts_with(substr(key, length($1) + 1), no.start))"
+          )
+            keys = keys.filter(
+              k => k.startsWith(params[0]) && ![...params[1]].some(x => k.slice(params[0].length).startsWith(x))
+            );
           else throw new Error("fake db: unknown where " + cond);
         }
         return { rows: keys.map(k => ({ key: k, value: JSON.parse(String(table.get(k))), at: at.get(k) })) };

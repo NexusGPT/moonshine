@@ -283,5 +283,36 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
     await write.click({ force: true });
     expect(crm.posts, msg).toHaveLength(before);
   });
+
+  await step("J36#11", async () => {
+    const EACH = 50,
+      /* opens Needs, then the Dashboard, with that many needs of 50 people each: how long both take, in ms */
+      took = async (needs: number) => {
+        await plant.resetPageDocs();
+        const people = Array.from({ length: needs * EACH }, (_, i) => ({
+          id: `per_${i}`,
+          name: `Invented Person ${i}`,
+          pdl: true
+        }));
+        await plant.data({ people });
+        await plant.doc(
+          "x.needs",
+          Array.from({ length: needs }, (_, i) => {
+            const added = people.slice(i * EACH, (i + 1) * EACH).map((p, k) => ({ id: `id:${p.id}`, s: k % 5 }));
+            return { need: `Invented role ${i}`, client: CLIENT, people: added.map(a => a.id), added };
+          })
+        );
+        const began = performance.now();
+        await page.goto(`${HOME}?view=o01-needs`);
+        await expect(page.locator("#view"), "J36: expected: the needs are there").toContainText(`${needs} open needs`);
+        await page.locator("[data-go=o01-dash]").first().click();
+        await expect(page.locator("#view"), "J36: expected: the Dashboard opens").toContainText("Team funnel");
+        return Math.round(performance.now() - began);
+      };
+    const few = await took(10),
+      year = await took(150);
+    // about 5 times as long; when each need looked through every person again, 18 times
+    expect(year, `J36: expected: 15 times the work opens in at most 10 times the ${few} ms`).toBeLessThan(10 * few);
+  });
   await plant.close();
 });
