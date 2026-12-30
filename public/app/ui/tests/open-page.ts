@@ -4,9 +4,11 @@
 import { registerHooks } from "node:module";
 import { mock } from "node:test";
 import { JSDOM } from "jsdom";
+import { timersEndWithTests } from "../../../../scripts/lib/page-timers.ts";
 
 /** answers: what the server says at each address, to change as the test goes. sent: the last body sent to each. */
 export async function openPage(docs: { [key: string]: { v: number | string; d: unknown } }) {
+  timersEndWithTests();
   const answers: { [address: string]: object } = {
     "/api/v3/boot": {
       status: 200,
