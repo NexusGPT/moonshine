@@ -92,6 +92,8 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
     c.id = `q${i}`;
   }
   const wasScored = s.ac.includes(c) && !c.must;
+  /* a choice of the person: the next reading keeps it */
+  c.isNew = true;
   s.calls = s.calls.filter(x => x !== c);
   if (choice === "call" || choice === "callMust" || choice === "remove") {
     s.ac = s.ac.filter(x => x !== c);
@@ -104,8 +106,6 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
     if (!s.ac.includes(c)) s.ac.push(c);
     c.must = choice === "must";
     c.priority = choice;
-    /* a choice of the person: the next reading keeps it */
-    c.isNew = true;
   }
   const scored = choice === "important" || choice === "nice";
   if (scored) {
@@ -123,18 +123,20 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
   s.wby = "hand";
 }
 
-/** the line under a name: what its choice does, else a question that helps to choose */
+const effect = (s: Assessed, c: NewNeedCriterion) =>
+  c.must ? "Only a clear mismatch rules someone out" : `Scored · ${s.w[c.id] ?? 0}%`;
+/** the line under a name: until the person chose, a question that helps to choose; then, or with nothing to ask, what the choice does */
 export function question(s: Assessed, c: Line) {
   if (!isExcerpt(c)) {
     if (s.calls.includes(c)) return "For the first call · kept out of scoring";
-    if (c.priority) return c.must ? "Only a clear mismatch rules someone out" : `Scored · ${s.w[c.id]}%`;
+    if (c.priority && c.isNew) return effect(s, c);
   }
   if (/\b(notice|available|availability|start date)\b/i.test(c.name)) return "Can you confirm this on the first call?";
   if (/\byears?\b/i.test(c.name)) return "Would you consider someone outside this range?";
   if (/\b(french|dutch|english|languages?)\b/i.test(c.name)) return "Does the profile need to show this language?";
   if (/\b(hybrid|remote|on.site)\b/i.test(c.name)) return "Is the working arrangement flexible?";
   if (isExcerpt(c)) return "From the description · how important is this?";
-  return c.origin === "assumed" ? "Suggested by the reader · does the hiring team require this?" : "";
+  return c.origin === "assumed" ? "Suggested by the reader · does the hiring team require this?" : effect(s, c);
 }
 /** the questions of a reading, five at most; one asked before keeps its answer */
 export function questions(before: NewNeedFollowUp[], incoming: unknown): NewNeedFollowUp[] {

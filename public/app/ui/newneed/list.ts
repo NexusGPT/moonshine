@@ -12,7 +12,7 @@ const touched = (c: NewNeedCriterion) => {
 };
 /** must-have or scored; one that was scored before comes back with its weight */
 function kind(c: NewNeedCriterion, must: boolean, weight = c.w0 || START) {
-  delete c.priority;
+  c.priority = must ? "must" : "important";
   touched(c);
   if (must) {
     c.w0 = S.w[c.id];
@@ -72,7 +72,7 @@ export const host: Host = {
     let k = 1;
     while (S.ac.some(c => c.id === `w${k}`)) k++;
     const id = `w${k}`;
-    S.ac.push({ id, name, must, def: desc || name, isNew: true });
+    S.ac.push({ id, name, must, priority: must ? "must" : "important", def: desc || name, isNew: true });
     /* a ready one is added without a weight chosen: it gets an equal share */
     const share = saved ? 100 / S.ac.filter(c => !c.must).length : Math.max(5, Math.min(80, w));
     if (!must) weigh(id, share);
