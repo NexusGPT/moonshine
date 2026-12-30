@@ -48,3 +48,20 @@ test("no answer carries gender, birth date or age", async () => {
     []
   );
 });
+
+test("a live call refuses a redirect", async () => {
+  const redirects: unknown[] = [];
+  let calls = 0;
+  const c = createFolio({
+    base: "https://folio.example.test",
+    key: "invented-folio-key-0000",
+    fetch: async (_url, init) => {
+      calls++;
+      redirects.push(init?.redirect);
+      return new Response(JSON.stringify({ data: [], paging: {} }), { status: 200 });
+    }
+  });
+  await c.listPeople({});
+  assert.equal(calls, 1);
+  assert.equal(redirects[0], "error");
+});

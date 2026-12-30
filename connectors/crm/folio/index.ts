@@ -124,7 +124,8 @@ export function createFolio({
     try {
       res = await fetch(url, {
         headers: { authorization: `Bearer ${useKey}`, accept: "application/json" },
-        signal: AbortSignal.timeout(TIMEOUT_MS)
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: "error"
       });
     } catch {
       throw new ConnectorError("unavailable");

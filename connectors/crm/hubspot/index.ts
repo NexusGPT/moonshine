@@ -299,7 +299,8 @@ export function createHubspot({
         method,
         headers,
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(TIMEOUT_MS)
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: "error"
       });
     } catch {
       throw new ConnectorError("unavailable", "HubSpot did not answer");
