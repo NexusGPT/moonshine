@@ -1,15 +1,15 @@
 /* Lets a test import a screen's .tsx file and draw it: Node runs .ts as it is and knows neither .tsx nor .css. Import this file
    first, then the screen with `await import(...)`, so that the hook and the page are there when the screen loads. */
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { createRequire, enableCompileCache, registerHooks } from "node:module";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { timersEndWithTests } from "./page-timers.ts";
 
-const { directory = tmpdir() } = enableCompileCache(),
+/* among the packages, not in the machine's shared folder: what is kept here is run */
+const KEPT = fileURLToPath(new URL("../../node_modules/.cache/tsx/", import.meta.url)),
   require = createRequire(import.meta.url),
   { version }: { version: string } = require("typescript/package.json");
 
@@ -17,7 +17,7 @@ const { directory = tmpdir() } = enableCompileCache(),
     text for the others, under the hash of all it is made from. */
 function translated(file: string) {
   const source = readFileSync(file, "utf8"),
-    kept = path.join(directory, `tsx-${createHash("sha256").update(version).update(source).digest("hex")}.js`);
+    kept = path.join(KEPT, `${createHash("sha256").update(version).update(source).digest("hex")}.js`);
   try {
     return readFileSync(kept, "utf8");
   } catch {
@@ -27,6 +27,7 @@ function translated(file: string) {
       }),
       /* moved into place whole: another process may read it at once */
       part = `${kept}.${randomUUID()}`;
+    mkdirSync(KEPT, { recursive: true });
     writeFileSync(part, outputText);
     renameSync(part, kept);
     return outputText;
