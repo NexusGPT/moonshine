@@ -332,6 +332,7 @@ create index if not exists crm_person_updated on crm_person (crm_updated_at desc
 create index if not exists crm_person_manager on crm_person (main_manager_id);
 create index if not exists crm_person_detail_due on crm_person (detail_synced_at) where removed_at is null;
 create index if not exists crm_person_no_email on crm_person (id) where no_email;
+create index if not exists crm_person_do_not_contact on crm_person (id) where do_not_contact;
 
 -- what an imported file says of someone already here (migration 0011)
 create table if not exists file_opt_out (

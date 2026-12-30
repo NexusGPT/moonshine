@@ -157,12 +157,14 @@ test("an address that only begins the same is somebody else, past the first page
   assert.deepEqual(await connector.writeCandidate(ada()), { crmId: "12", created: false });
 });
 
-test("an address with an accent is the same, percent-encoded or not", async () => {
+test("an address with an accent is the same, percent-encoded or not, the accent a letter of its own or not", async () => {
   const { connector } = account([
     contact("12", { hs_linkedin_url: "https://www.linkedin.com/in/ren%C3%A9e-invented" })
   ]);
-  const linkedin = "https://www.linkedin.com/in/renée-invented";
-  assert.deepEqual(await connector.writeCandidate(ada({ linkedin })), { crmId: "12", created: false });
+  for (const form of ["NFC", "NFD"]) {
+    const linkedin = "https://www.linkedin.com/in/renée-invented".normalize(form);
+    assert.deepEqual(await connector.writeCandidate(ada({ linkedin })), { crmId: "12", created: false }, form);
+  }
 });
 
 test("known by the e-mail that is sent, also of a contact the search does not know yet", async () => {

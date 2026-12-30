@@ -95,7 +95,9 @@ const good = (over = {}) => ({
   ...over
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await db.query("delete from crm_person");
+  await db.query("delete from app_state where key like '@server/crm-doubles.%'");
   writes = [];
   held.clear();
   wireCrmWriter(inUse(writing));
@@ -126,7 +128,7 @@ test("W6 GET: enabled true when the CRM connector can write, false with the reas
 test("W6 POST: a candidate is written once through the connector; the second write is 409 exists with the same crmId", async () => {
   let r = await call("POST", { body: good() });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(r.body, { written: true, crmId: "candidate-sample-7", key: null });
+  assert.deepEqual(r.body, { written: true, crmId: "candidate-sample-7", key: "candidate:candidate-sample-7" });
   assert.deepEqual(writes, [
     {
       personId: "sample-7",
@@ -137,7 +139,7 @@ test("W6 POST: a candidate is written once through the connector; the second wri
   ]);
   r = await call("POST", { body: good() });
   assert.equal(r.status, 409);
-  assert.deepEqual(r.body, { exists: true, crmId: "candidate-sample-7", key: null });
+  assert.deepEqual(r.body, { exists: true, crmId: "candidate-sample-7", key: null, name: null });
 });
 
 test("W6 POST: a field left out is not written; the name falls back to person.name", async () => {

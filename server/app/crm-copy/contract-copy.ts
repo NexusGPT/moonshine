@@ -199,6 +199,18 @@ export function personRow(p: output<typeof personShape>, { connector, prefix = "
     no_calls: p.noCalls ?? null
   };
 }
+/** What the CRM answers, or "unavailable" when it takes longer. */
+export async function inTime<T>(answer: Promise<T>, limitMs: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(() => no(new ConnectorError("unavailable")), limitMs);
+  });
+  try {
+    return await Promise.race([answer, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 /** A client of the contract as a row of crm_company (state 1: a client). */
 export function clientRow(c: output<typeof clientShape>, { connector, prefix = "" }: From) {
   const domain = hostOf(text(c.site));
@@ -429,19 +441,6 @@ export function createContractCopy({
     return r.rowCount > 0;
   }
 
-  /** What the CRM answers, or "unavailable" when it takes longer than a page may. */
-  async function inTime<T>(answer: Promise<T>): Promise<T> {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<never>((_, no) => {
-      timer = setTimeout(() => no(new ConnectorError("unavailable")), pageLimitMs);
-    });
-    try {
-      return await Promise.race([answer, late]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   /** Reads one page of the cursor's object. Answers { items } or { code }. */
   async function readPage(
     read: ReadList,
@@ -455,7 +454,8 @@ export function createContractCopy({
           ...LISTS[object].args,
           ...(object === "people" && only ? { group: only.id } : {}),
           ...(after ? { after } : {})
-        })
+        }),
+        pageLimitMs
       );
       const page = answer && typeof answer === "object" && Array.isArray(answer.items) ? answer : null;
       if (!page) return { code: "invalid" };

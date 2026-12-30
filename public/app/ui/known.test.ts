@@ -170,6 +170,8 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
     { addPeople, keepOnce } = await import("./searches/need-add.ts"),
     { pdlPerson } = await import("./searches/person.ts"),
     { O01NEEDPPL } = await import("./screen-need.ts"),
+    { addNote } = await import("./person-notes.ts"),
+    { AppStore } = await import("./store.ts"),
     X = data(APP),
     n: Need = { ...X.needs[0], uid: "need-of-twins", added: [], gone: [], i: X.needs.length },
     crm = (id: string, name: string, linkedin: string | null = null) => ({
@@ -186,20 +188,23 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
       crm("address", "Ada Invented", "https://be.linkedin.com/in/Ada-Invented/"),
       crm("moved", "Moira Invented-Moved"),
       crm("other", "Oona Invented-Other"),
-      crm("removed", "Rhea Invented-Removed")
+      crm("removed", "Rhea Invented-Removed"),
+      crm("namesake", "Nils Invented-Same", "https://www.linkedin.com/in/nils-of-the-crm"),
+      crm("noted", "Nora Invented-Noted"),
+      crm("written", "Wim Invented-Written")
     ],
     /* a recruiter put this one into the need from the People page, which keeps an entry of another form */
     byHand = crm("hand", "Hanne Invented-Hand", "https://www.linkedin.com/in/hanne-invented");
   X.needs.push(n);
   X.searches.push({ ...X.searches[0], need: n.i });
-  answers["/api/v3/known-people"] = { total: 5, people: people.map(p => p.known), ruledOut: [] };
-  answers["/api/v3/copy/people"] = { available: true, total: 5, people: people.map(p => p.line) };
+  answers["/api/v3/known-people"] = { total: 8, people: people.map(p => p.known), ruledOut: [] };
+  answers["/api/v3/copy/people"] = { available: true, total: 8, people: people.map(p => p.line) };
   await addKnown(APP, X, n);
   const there = () =>
     O01NEEDPPL.of(n)
       .people.map(p => p.id)
       .sort();
-  assert.equal(there().length, 5);
+  assert.equal(there().length, 8);
   const hand = X.crm.toPerson({ ...byHand.line, kind: "candidate" });
   APP.P.push(hand);
   n.added = [...(n.added ?? []), { id: String(hand.id), s: 0 }];
@@ -207,6 +212,13 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
   const moved = O01NEEDPPL.of(n).people.find(p => p.bo?.id === "candidate:moved");
   assert.ok(moved);
   addPeople(APP, n, [moved], { s: 1 });
+  const noted = O01NEEDPPL.of(n).people.find(p => p.bo?.id === "candidate:noted");
+  assert.ok(noted);
+  addNote(APP, noted, true, "Asked to be called in January");
+  Object.assign(AppStore.get("x.sequences", {}), {
+    list: [{ id: "seq-twins", name: "Buyers", state: "running", steps: [], people: 1 }],
+    enrolled: { "seq-twins": ["candidate:written"] }
+  });
   const found = (id: string, name: string, company: string, handle: string) =>
     pdlPerson(
       {
@@ -226,7 +238,10 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
       found("t-moved", "Moira Invented-Moved", "Orvanne", "moira-invented"),
       found("t-other", "Oona Invented-Other", "Quenlis", "oona-invented"),
       found("t-removed", "Rhea Invented-Removed", "Orvanne", "rhea-invented"),
-      found("t-hand", "Hanne Invented-Hand", "Quenlis", "hanne-invented")
+      found("t-hand", "Hanne Invented-Hand", "Quenlis", "hanne-invented"),
+      found("t-namesake", "Nils Invented-Same", "Orvanne", "nils-somebody-else"),
+      found("t-noted", "Nora Invented-Noted", "Orvanne", "nora-invented"),
+      found("t-written", "Wim Invented-Written", "Orvanne", "wim-invented")
     ].map(p => keepOnce(APP, X, p, {}))
   );
   addPeople(
@@ -238,20 +253,48 @@ test("somebody of the CRM whom the search finds too is one person: the fuller pr
   assert.deepEqual(there(), [
     "candidate:hand",
     "candidate:moved",
+    "candidate:namesake",
+    "candidate:noted",
     "candidate:other",
+    "candidate:written",
     "pdl-t-address",
     "pdl-t-look",
+    "pdl-t-namesake",
     "pdl-t-other"
   ]);
   assert.deepEqual(
     knownOf(n),
-    { here: 4, total: 4, next: 0, ruledOut: 0, crm: true },
+    { here: 7, total: 7, next: 0, ruledOut: 0, crm: true },
     "nobody waits to be added again"
   );
   /* a recruiter who adds somebody by hand, after taking their record of the CRM out, is obeyed */
   const back = come.filter(p => p?.id === "pdl-t-removed").filter(p => p !== null);
   assert.equal(addPeople(APP, n, back, { s: 1 }).added, 1);
   assert.ok(there().includes("pdl-t-removed"));
+  X.needs.pop();
+  X.searches.pop();
+});
+
+test("a page left before its first search answered asks for the same: as many people at the most, and none of those the agency knows", async () => {
+  const { readRun } = await import("./newneed/run.ts"),
+    { S } = await import("./newneed/state.ts"),
+    X = data(APP),
+    n: Need = { ...X.needs[0], uid: "need-left", added: [], gone: [], i: X.needs.length };
+  X.needs.push(n);
+  const criteria = { titles: ["buyer"], locations: [] };
+  X.searches.push({ ...X.searches[0], need: n.i, runKey: "nn-left", runCrit: criteria, max: 40 });
+  answers["/api/v3/known-people"] = {
+    total: 1,
+    people: [{ from: "found", person: { id: "inv-known", name: "Kit Invented", title: "Buyer" }, by: null, on: null }],
+    ruledOut: []
+  };
+  answers["/api/v3/people-search/run"] = { runId: "run-left", status: "done", people: [] };
+  S.madeAt = X.searches.length - 1;
+  await readRun(APP);
+  const body = JSON.parse(sent["/api/v3/people-search/run"]);
+  assert.deepEqual([body.key, body.max, body.criteria], ["nn-left", 40, criteria]);
+  assert.ok(body.exclude.includes("inv-known"));
+  S.madeAt = null;
   X.needs.pop();
   X.searches.pop();
 });

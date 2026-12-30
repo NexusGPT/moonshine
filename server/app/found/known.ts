@@ -4,7 +4,9 @@
    A search of a service may never answer the same person again, so without this somebody found for one need is lost for the next. */
 import { z } from "zod";
 import type { Criteria } from "../../connectors/contracts/people-search.ts";
+import { positionsOf } from "../../../src/contracts/crm-connector.ts";
 import { looksOf } from "../../../src/same-person.ts";
+import { answersOf, JOBS } from "../crm-copy/doubles.ts";
 import type { Database, Queryable, Rows } from "../db/database.ts";
 import { rulesOfSearch } from "../rules/of-search.ts";
 import type { Why } from "../schedule/stored-docs.ts";
@@ -58,7 +60,7 @@ const FOUND = (sighting: string, where: string) => `
 const FOUND_BEFORE = FOUND("($4::text is null or x.need_id is distinct from $4)", "f.search_text @@ $1::tsquery");
 const FOUND_HERE = FOUND("x.need_id = $4", "true");
 const IN_CRM = `
-  select p.id, concat_ws(' ', p.first_name, p.last_name) as name, p.linkedin_url, p.emails as mails, p.raw_list #> '{attributes,references}' as jobs,
+  select p.id, concat_ws(' ', p.first_name, p.last_name) as name, p.linkedin_url, p.emails as mails, ${JOBS} as jobs,
     coalesce(p.crm_updated_at, p.synced_at) as seen,
     ${RANK("p.search", "concat_ws(' ', p.town, p.country)")}
   from crm_person p
@@ -82,13 +84,15 @@ const text = z
   .string()
   .nullish()
   .transform(v => v?.trim() || null);
+const Jobs = z.array(z.object({ title: text, company: text, from: text, to: text }));
 const CrmRow = z.object({
   ...Rank,
   id: z.string(),
   name: z.string(),
   linkedinUrl: z.string().nullable(),
   mails: Mails,
-  jobs: z.array(z.object({ title: text, company: text, startDate: text, endDate: text })).catch([])
+  /* read as the person's own page reads them, the newest first */
+  jobs: z.unknown().transform(references => Jobs.parse(positionsOf({ references })))
 });
 
 /** Somebody of either store, with all that the rules of contact and the order need. */
@@ -96,7 +100,10 @@ type Somebody = {
   who: Known;
   handle: string | null;
   mails: string[];
-  crmId: string | null;
+  /** as the page names them: its rules and a "no" may be kept under it */
+  appId: string;
+  /** every record of the CRM that is them: a mark on any one holds them */
+  crmIds: string[];
   employers: { company: string | null; current: boolean }[];
   /** what tells them from a record with none of their addresses */
   looks: string[];
@@ -123,49 +130,63 @@ function ofFound(row: z.infer<typeof FoundRow>): Somebody | null {
     },
     handle: row.handle,
     mails: lower(row.mails),
-    crmId: null,
+    appId: `pdl-${id}`,
+    crmIds: [],
     employers,
     looks: looksOf(text.catch(null).parse(record.name), today(employers)),
     rank: row
   };
 }
 const ofCrm = (row: z.infer<typeof CrmRow>): Somebody => {
-  const employers = row.jobs.map(j => ({ company: j.company, current: !j.endDate }));
+  const employers = row.jobs.map(j => ({ company: j.company, current: !j.to }));
   return {
     who: {
       from: "crm",
       id: row.id,
       name: row.name,
-      positions: row.jobs.map(j => ({ title: j.title ?? "", company: j.company, from: j.startDate, to: j.endDate }))
+      positions: row.jobs.map(j => ({ ...j, title: j.title ?? "" }))
     },
     handle: handleOfValue(row.linkedinUrl),
     mails: lower(row.mails),
-    crmId: row.id,
+    appId: row.id,
+    crmIds: [row.id],
     employers,
     looks: looksOf(row.name, today(employers)),
     rank: row
   };
 };
+const addressOf = (p: Somebody) => p.handle && `https://www.linkedin.com/in/${p.handle}`;
 const first = ({ rank: a }: Somebody, { rank: b }: Somebody) =>
   b.hits - a.hits || Number(b.near) - Number(a.near) || Number(b.seen) - Number(a.seen);
 /** Each person once, the best first: somebody of the CRM who was found too is the one found, whose profile says more, and the CRM's marks
-    hold them. here: whom the need's own searches found, who are not offered again as the person of the CRM. A record of a CRM may hold a job title and no more, so its words cannot be counted against a whole profile's: the two take turns. */
-function once(found: Somebody[], crm: Somebody[], here: Somebody[]) {
-  const all = [...here, ...found],
-    byHandle = new Map(all.flatMap(p => (p.handle ? [[p.handle, p] as const] : []))),
-    byMail = new Map(all.flatMap(p => p.mails.map(m => [m, p] as const))),
-    byLooks = new Map(all.flatMap(p => p.looks.map(l => [l, p] as const))),
-    others: Somebody[] = [];
-  for (const p of crm) {
-    const twin =
-      (p.handle && byHandle.get(p.handle)) ||
-      p.mails.map(m => byMail.get(m)).find(Boolean) ||
-      p.looks.map(l => byLooks.get(l)).find(Boolean);
-    if (!twin) others.push(p);
-    else if (!twin.crmId) {
-      Object.assign(twin, { crmId: p.crmId, mails: [...twin.mails, ...p.mails] });
-      Object.assign(twin.who, { crmId: p.crmId });
-    }
+    hold them. They share an address, or the same name at the same employer when one of the two has no LinkedIn address to compare; whom a
+    recruiter said are two people stay two. here: whom the need's own searches found, who are not offered again as the person of the CRM.
+    A record of a CRM may hold a job title and no more, so its words cannot be counted against a whole profile's: the two take turns. */
+async function once(db: Queryable, found: Somebody[], crm: Somebody[], here: Somebody[]) {
+  const by = new Map<string, Somebody[]>();
+  for (const p of [...found, ...here])
+    for (const key of [p.handle ?? [], p.mails, p.looks].flat()) by.set(key, [...(by.get(key) ?? []), p]);
+  const sharing = (keys: string[]) => keys.flatMap(k => by.get(k) ?? []),
+    pairs = crm.flatMap(p => {
+      const twins = [
+        ...sharing([p.handle ?? [], p.mails].flat()),
+        ...sharing(p.looks).filter(t => !t.handle || !p.handle)
+      ];
+      return [...new Set(twins)].map(twin => ({ p, twin }));
+    }),
+    answers = await answersOf(
+      db,
+      pairs.map(({ twin: t }) => ({ ref: t.appId, name: null, linkedin: addressOf(t), mails: t.mails, employer: null }))
+    ),
+    /* the surest sign is the first, and the last written stays */
+    twinOf = new Map(
+      pairs.flatMap(({ p, twin }, i) => (answers[i].get(p.appId) === "two" ? [] : [[p, twin] as const])).reverse()
+    ),
+    others = crm.filter(p => !twinOf.has(p));
+  for (const [p, twin] of twinOf) {
+    twin.crmIds.push(p.appId);
+    twin.mails.push(...p.mails);
+    if (twin.who.from === "found") twin.who.crmId = twin.crmIds[0];
   }
   found.sort(first);
   others.sort(first);
@@ -198,31 +219,39 @@ export async function knownPeople(
       needId ? read(db, FoundRow, FOUND_HERE, askFound) : []
     ]),
     rules = await rulesOfSearch(db, needId, now);
-  const why = (p: Somebody) =>
-    rules.why({
-      url: p.who.from === "found" ? p.who.person.linkedin : p.handle && `https://www.linkedin.com/in/${p.handle}`,
-      experience: p.employers.map(e => ({ current: e.current, company: e.company })),
-      crmId: p.crmId,
-      mails: p.mails
-    });
+  const why = async (p: Somebody) => {
+    for (const appId of [...new Set([p.appId, ...p.crmIds])]) {
+      const no = await rules.why({
+        url: addressOf(p),
+        experience: p.employers,
+        crmId: p.crmIds.find(id => id === appId),
+        mails: p.mails,
+        appId
+      });
+      if (no) return no;
+    }
+    return null;
+  };
   const own = here.flatMap(r => ofFound(r) ?? []),
-    all = once(
+    all = await once(
+      db,
       found.flatMap(r => ofFound(r) ?? []),
       crm.map(ofCrm),
       own
     ),
+    told = new Set(all.map(p => p.appId)),
+    /* a search of this need paid for them and did not offer them, whatever their words: told, so a person can decide otherwise */
+    asked = [...all, ...own.filter(p => !told.has(p.appId))],
     people: Known[] = [],
     ruledOut: KnownPeople["ruledOut"] = [];
-  for (const p of all) {
-    const no = await why(p);
-    if (no) ruledOut.push({ who: p.who, why: no });
-    else people.push(p.who);
-  }
-  /* a search of this need paid for them and did not offer them, whatever their words: told, so a person can decide otherwise */
-  const told = new Set(all.map(p => p.who.from === "found" && p.who.person.id));
-  for (const p of own.filter(p => p.who.from === "found" && !told.has(p.who.person.id))) {
-    const no = await why(p);
-    if (no) ruledOut.push({ who: p.who, why: no });
+  for (let i = 0; i < asked.length; i += 5) {
+    const some = asked.slice(i, i + 5),
+      nos = await Promise.all(some.map(why));
+    some.forEach((p, k) => {
+      const no = nos[k];
+      if (no) ruledOut.push({ who: p.who, why: no });
+      else if (told.has(p.appId)) people.push(p.who);
+    });
   }
   const beyond = (rows: { of: number }[]) => (rows[0]?.of ?? 0) - rows.length;
   return { total: people.length + beyond(found) + beyond(crm), people: people.slice(0, KNOWN_MAX), ruledOut };

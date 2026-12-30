@@ -16,8 +16,10 @@ import { O01ME } from "../data.ts";
 import { handleAt } from "../do-not-write.ts";
 import { skipIn } from "../need-join.ts";
 import { fitIn } from "../need-people.ts";
+import { notesOf } from "../person-notes.ts";
 import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
+import { O01SEQ } from "../screen-sequences.ts";
 import { reached } from "../step-days.ts";
 import { HELD, MY, R, ST, again, svcId, data, per, pid, privOf, pst, shown, str } from "./base.ts";
 import { APPWORDS, plural } from "../words.ts";
@@ -175,9 +177,10 @@ const keepAdded0 = (K: App) => {
  A person the need holds already (through any search) is not added again; one the need had removed comes back. Returns { need, added, had }.
  Sample mode, or a search with no need: the search's own list only, need null. */
 /* A need shows one person once. Whom it holds as a person of the CRM and a search now finds: one it was given as known gives their place to the
- one found, whose profile says more and who keeps the record's id. One whom a recruiter put there, moved on, skipped or took out stays as they
- are, and the one found does not join, unless a recruiter adds them by hand after taking the other out. Told by the profile address, else by the name at the employer of today (src/same-person.ts): the pair
- waits for a recruiter's answer all the same. */
+ one found, whose profile says more and who keeps the record's id. One whom a recruiter put there, moved on, skipped, took out, wrote a note on
+ or put in a sequence stays as they are, and the one found does not join, unless a recruiter adds them by hand after taking the other out.
+ Told by the profile address, else, when one of the two has none, by the name at the employer of today (src/same-person.ts): the pair waits
+ for a recruiter's answer all the same. */
 function twinsIn(K: App, n: Need, people: Person[], byHand: boolean) {
   const all = Array.isArray(n.added) ? n.added : [],
     gone = new Set((n.gone ?? []).map(String)),
@@ -186,24 +189,30 @@ function twinsIn(K: App, n: Need, people: Person[], byHand: boolean) {
         (a && typeof a === "object" ? [a.who, a.id] : [a]).map(v => [String(v).replace(/^(bo|id):/, ""), a] as const)
       )
     ),
-    held = new Map<string, { p: Person; given: Partial<NeedAdded> | null }>(),
-    signs = (p: Person) => {
-      const handle = handleAt(p.linkedin);
-      return [...(handle ? [handle] : []), ...looksOf(p.name, employersNow(p))];
-    };
+    held: { p: Person; handle: string | null; looks: string[]; given: Partial<NeedAdded> | null }[] = [],
+    signs = (p: Person) => ({ handle: handleAt(p.linkedin), looks: looksOf(p.name, employersNow(p)) });
   for (const p of people.some(q => !q.bo) ? K.P : []) {
     const a = p?.bo?.id == null ? undefined : (entries.get(String(p.bo.id)) ?? entries.get(String(p.id)));
     if (!a) continue;
     const tookOut = goneForms(p).some(v => gone.has(String(v))) || O01NEEDPPL.out(n, p);
     if (tookOut && byHand) continue;
-    const untouched = typeof a === "object" && a.known && !tookOut && O01NEEDPPL.step(n, p) < 1;
-    for (const sign of signs(p)) held.set(sign, { p, given: untouched ? a : null });
+    const untouched =
+      typeof a === "object" &&
+      a.known &&
+      !tookOut &&
+      O01NEEDPPL.step(n, p) < 1 &&
+      !notesOf(K, p, true, []).length &&
+      !O01SEQ.of(p.id).length;
+    held.push({ p, ...signs(p), given: untouched ? a : null });
   }
   const instead = new Map<Person, string>(),
     stays = new Set<Person>(),
     out = new Set<unknown>();
-  for (const q of held.size ? people : []) {
-    const twin = q.bo ? undefined : signs(q).flatMap(sign => held.get(sign) ?? [])[0];
+  for (const q of held.length ? people.filter(q => !q.bo) : []) {
+    const { handle, looks } = signs(q),
+      twin =
+        held.find(h => handle && h.handle === handle) ??
+        held.find(h => !(handle && h.handle) && h.looks.some(l => looks.includes(l)));
     if (!twin || out.has(twin.given)) continue;
     if (!twin.given) stays.add(q);
     else {

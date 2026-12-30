@@ -136,9 +136,11 @@ export async function readRun(K: App) {
   back = true;
   const same = asked();
   try {
+    /* not started as far as this page knows: whom the agency knows comes first, as in firstRun */
+    if (!s.runId) await addKnown(K, X, n);
     const first = s.runId
       ? await ask(`/${encodeURIComponent(s.runId)}`)
-      : await ask("", { criteria: s.runCrit, key: s.runKey, ...ofNeed(n) });
+      : await ask("", { criteria: s.runCrit, max: s.max, key: s.runKey, ...ofNeed(n) });
     for await (const a of pages(first)) {
       const people = note(X, s, a);
       if (same()) S.frun = standOf(a, s.found);

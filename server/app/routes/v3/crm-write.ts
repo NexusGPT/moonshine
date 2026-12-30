@@ -8,7 +8,8 @@
    POST /api/v3/crm/write  body { kind: "candidate" | "note" | "state", person: { id, name?, linkedin?, emails?, ... }, fields: { <key>: <value> }, leftOut: [<key>] }
         -> { written: true, crmId, key }       the candidate record is written through the connector; key: the record in the copy of the
                                                CRM, by which the page knows them at once, null when the copy could not take them
-        -> 409 { exists: true, crmId, key }    the CRM already holds this person
+        -> 409 { exists: true, crmId, key, name }    the CRM already holds this person, or another of the same mailbox: name is as it
+                                               has them, and key null until somebody says that it is them
         -> { available: false, reason }        the connector cannot write, or the kind is not one the CRM is written with (note, state)
         -> 422 with the CRM's reason           the CRM did not take the record; with byKey, it refused the key or a permission of it, which is named
         -> 503 with written: false             nothing was written; the message says why
@@ -199,7 +200,7 @@ export const routes = [
         case "written":
           return { written: true, crmId: end.crmId, key: end.key };
         case "held":
-          ctx.json(409, { exists: true, crmId: end.crmId, key: end.key });
+          ctx.json(409, { exists: true, crmId: end.crmId, key: end.key, name: end.name });
           return null;
         case "refused":
           return ctx.fail("refused", `the CRM did not take the record: ${end.reason}`);

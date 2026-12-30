@@ -8,7 +8,7 @@ import { type CrmConnector, EMAILS_ASKED } from "../../connectors/contracts/crm.
 import { createFixtureCrm, type FixturePerson } from "../../connectors/fixtures/crm/index.mjs";
 import type { Database } from "../db/database.ts";
 import { scratchDatabase } from "../schedule/tests/_scratch.ts";
-import { checkPeople } from "./doubles.ts";
+import { checkPeople, decidePair } from "./doubles.ts";
 import { savePersonLinkedin } from "./person-linkedin.ts";
 import { readMarks } from "./read/marks.ts";
 import { readStatus } from "./read/status.ts";
@@ -91,7 +91,7 @@ test("somebody with no address is known by who they are in the app: a second cli
   assert.deepEqual(await save(crm, who), { kind: "written", crmId: "701", key: "candidate:701" });
   assert.deepEqual(await linkedTo("typed-1"), ["candidate:701"]);
   assert.deepEqual(await linkedTo("typed-2"), [], "a namesake is somebody else");
-  assert.deepEqual(await save(crm, who), { kind: "held", crmId: "701", key: "candidate:701" });
+  assert.deepEqual(await save(crm, who), { kind: "held", crmId: "701", key: "candidate:701", name: "Ada Quill" });
   assert.equal(crm.asked.length, 1);
 });
 
@@ -131,7 +131,7 @@ test("another server of the agency waits too: the lock is the database's", async
 
 test("the CRM had them already: nobody is written, and they are in the copy at once", async () => {
   const crm = crmWith([person("55", { linkedin: LINKEDIN })], async () => ({ crmId: "55", created: false }));
-  assert.deepEqual(await save(crm), { kind: "held", crmId: "55", key: "candidate:55" });
+  assert.deepEqual(await save(crm), { kind: "held", crmId: "55", key: "candidate:55", name: "Ada Quill" });
   assert.deepEqual(
     (await lines()).map(l => l.id),
     ["candidate:55"]
@@ -149,8 +149,9 @@ test("known in the copy by any of their e-mails, whether it is written or not", 
     emails: ["ada.quill@example.com", "Ada.Second@example.com"],
     fields: { first: "Ada", last: "Quill" }
   });
-  assert.deepEqual(await save(crm, who), { kind: "held", crmId: "55", key: "candidate:55" });
+  assert.deepEqual(await save(crm, who), { kind: "held", crmId: "55", key: "candidate:55", name: "Ada Quill" });
   assert.deepEqual(crm.asked, []);
+  assert.deepEqual(await waiting(), [], "and no recruiter is asked whether it is them");
 });
 
 test("the CRM is asked by a few of their e-mails: the written one first, each once, and no text that is no address", async () => {
@@ -171,11 +172,103 @@ test("the copy is not believed when the CRM no longer has the record: they are w
   assert.deepEqual(await linkedTo("web-1", LINKEDIN), ["candidate:702"], "the record that is gone links nobody");
 });
 
-test("the CRM took them and the app could not keep it: they are saved, and that is what is said", async () => {
+test("the CRM made a record and does not give it back: the line is what was sent, so a second press makes no other", async () => {
   const crm = crmWith([], async () => ({ crmId: "9", created: true }));
-  /* the CRM does not give the record back */
-  assert.deepEqual(await save(crm), { kind: "written", crmId: "9", key: null });
+  assert.deepEqual(await save(crm), { kind: "written", crmId: "9", key: "candidate:9" });
+  assert.deepEqual(await lines(), [
+    { id: "candidate:9", firstName: "Ada", lastName: "Quill", linkedinUrl: LINKEDIN, removedAt: null }
+  ]);
+});
+
+test("the CRM had them and the app could not keep it: they are there, and that is what is said", async () => {
+  const crm = crmWith([], async () => ({ crmId: "9", created: false }));
+  assert.deepEqual(await save(crm), { kind: "held", crmId: "9", key: null, name: null });
   assert.deepEqual(await lines(), []);
+});
+
+const SHARED = "jobs@brivane.example";
+/** Cleo, whose record holds a mailbox that others use too, in the CRM and in the copy */
+async function cleo() {
+  const crm = crmWith([person("55", { name: "Cleo Marsh", email: SHARED })], async ({ emails, fields }) => {
+    const there = crm.held.people.find(p => p.email && emails?.includes(p.email));
+    if (there) return { crmId: there.id, created: false };
+    crm.held.people.push(person("56", { name: "Bo Wren", email: fields.email ?? null }));
+    return { crmId: "56", created: true };
+  });
+  await db.query(
+    `insert into crm_person (id, kind, crm_id, first_name, last_name, emails, raw_list)
+     values ('candidate:55', 'candidate', '55', 'Cleo', 'Marsh', $1::jsonb, '{"connector":"invented","id":"55"}')`,
+    [JSON.stringify([SHARED])]
+  );
+  return crm;
+}
+const bo = (fields: object = {}) =>
+  ask({
+    ...{ personId: "bo", name: "Bo Wren", linkedin: "https://www.linkedin.com/in/inv-bo", emails: [SHARED] },
+    fields: { first: "Bo", last: "Wren", ...fields }
+  });
+/** the pairs that wait for a recruiter's answer */
+const waiting = async () =>
+  (await db.query("select value->>'copy' as copy, key from app_state where key like '@server/crm-doubles.p.%'")).rows;
+
+test("a mailbox that two people share: the answer names whom the CRM has, and a recruiter says who is who", async () => {
+  const crm = await cleo();
+  assert.deepEqual(await save(crm, bo()), { kind: "held", crmId: "55", key: null, name: "Cleo Marsh" });
+  assert.deepEqual(await linkedTo("bo", "https://www.linkedin.com/in/inv-bo"), [], "nobody said that Bo is Cleo");
+  const [{ copy, key }] = await waiting();
+  await decidePair(db, `${copy}~${key.split(".")[2]}`, "two");
+  const no = await save(crm, bo({ email: SHARED }));
+  assert.ok(no.kind === "refused");
+  assert.match(no.reason, /Cleo Marsh.*two people.*Leave the e-mail out/);
+  assert.deepEqual(crm.asked.length, 0);
+  assert.deepEqual(await save(crm, bo()), { kind: "written", crmId: "56", key: "candidate:56" });
+  assert.deepEqual(await linkedTo("bo"), ["candidate:56"]);
+});
+
+test("a saved person's mailbox makes nobody else of it the same person", async () => {
+  await save(crmWith(), bo({ email: SHARED }));
+  const [{ links, doubtful }] = (
+    await checkPeople(db, [{ ref: "cy", name: null, linkedin: null, mails: [SHARED], employer: null }])
+  ).results;
+  assert.deepEqual([links.length, doubtful.length], [0, 0]);
+});
+
+test("whom a copy of one group left out is still known as the record they were saved as", async () => {
+  const crm = crmWith();
+  const who = ask({ personId: "typed-1", linkedin: null, fields: { first: "Ada", last: "Quill" } });
+  await save(crm, who);
+  await db.query("update crm_person set removed_at = now()");
+  assert.deepEqual(await save(crm, who), { kind: "held", crmId: "701", key: "candidate:701", name: "Ada Quill" });
+  assert.equal(crm.asked.length, 1);
+});
+
+test("a CRM that never answers holds the next save up for a while only, and nobody says that nothing was written", async () => {
+  const stuck = crmWith([], () => new Promise(() => {}));
+  const [first, next] = await Promise.all([
+    savePerson(db, stuck, ask(), null, 60),
+    savePerson(db, crmWith(), ask({ personId: "web-2", linkedin: null }), null, 5000)
+  ]);
+  assert.deepEqual([first.kind, next.kind], ["maybe", "written"]);
+});
+
+test("somebody of an imported file is not made a pair with their own line", async () => {
+  const line = "candidate:file-0a1b2c3d-1";
+  await db.query(
+    `insert into crm_person (id, kind, crm_id, first_name, emails, raw_list)
+     values ($1, 'candidate', 'file-0a1b2c3d-1', 'Vera', '["vera@example.com"]', '{"connector":"@file"}')`,
+    [line]
+  );
+  const crm = crmWith();
+  await save(crm, ask({ personId: line, name: "Vera Invented", linkedin: null, emails: ["vera@example.com"] }));
+  assert.deepEqual(crm.asked[0].emails, ["vera@example.com"]);
+  assert.deepEqual(await waiting(), []);
+  const [{ links }] = (
+    await checkPeople(db, [{ ref: line, name: null, linkedin: null, mails: ["vera@example.com"], employer: null }])
+  ).results;
+  assert.deepEqual(
+    links.map(l => l.id),
+    ["candidate:701"]
+  );
 });
 
 test("a LinkedIn address the app read in somebody's CV tells who they are, and never goes to the CRM", async () => {
@@ -189,7 +282,7 @@ test("a LinkedIn address the app read in somebody's CV tells who they are, and n
   assert.deepEqual(await savePersonLinkedin(db, kept), { ok: true, stored: true });
   assert.deepEqual(
     await save(crm),
-    { kind: "held", crmId: "55", key: "candidate:55" },
+    { kind: "held", crmId: "55", key: "candidate:55", name: "Ada Quill" },
     "known by the address of the CV"
   );
   assert.deepEqual(crm.asked, []);
