@@ -27,7 +27,7 @@
       {
         "text": "Payroll processing",
         "what": "Payroll processing is named in a job.",
-        "priority": "must-have",
+        "priority": "main-work",
         "factor": "experience",
         "origin": "stated",
         "quote": "Je verwerkt maandelijks de lonen van ongeveer 400 bedienden"

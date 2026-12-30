@@ -322,7 +322,7 @@ export const routes = [
       console.error(s.line.replace(`${SEARCH_LOG}:`, `${SEARCH_LOG}: req=${ctx.requestId}`));
       /* a canned sample's criteria are of another text */
       const { search, required } = s.search
-        ? searchMusts(s.search, got.sample ? [] : answer.criteria, text)
+        ? searchMusts(s.search, got.sample ? [] : got.output.criteria, text)
         : { search: null, required: undefined };
       return {
         ...answer,

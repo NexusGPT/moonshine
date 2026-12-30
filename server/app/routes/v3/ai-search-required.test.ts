@@ -193,6 +193,33 @@ test("what the client requires is searched, and a wish is only offered", async (
   );
 });
 
+test("the main work is a must-have, and the other words of its sentence are only offered", async () => {
+  const work = priority => ({
+    ...READ_OUT,
+    criteria: [
+      {
+        text: "Bid management",
+        priority,
+        factor: "experience",
+        origin: "stated",
+        quote: "a bid manager in Ghent for tenders, public procurement, BIM, rail"
+      }
+    ]
+  });
+  const asked = async priority => {
+    fake.reply = req => ({ status: 200, body: envelope(req.step === SEARCH_STEP ? SEARCH_OUT : work(priority)) });
+    const { status, body } = await post("read-need", { text: TEXT });
+    assert.equal(status, 200, JSON.stringify(body));
+    return [body.criteria[0].type, body.criteria[0].weight, body.searchFields.key.labels];
+  };
+  assert.deepEqual(await asked("main-work"), ["hard", 3, ["Tender"]]);
+  assert.deepEqual(
+    await asked("must-have"),
+    ["hard", 3, ["Tender", "Public procurement", "BIM", "Rail"]],
+    "what the client's own words require is still searched"
+  );
+});
+
 test("years the text asks for stay a filter, also when their criterion is a nice-to-have", async () => {
   answers(EMAIL_READ, EMAIL_SEARCH);
   const { search, searchFields } = (await post("read-need", { text: EMAIL })).body;

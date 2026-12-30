@@ -27,12 +27,13 @@ const criterionBase = {
   text: filledTextSchema.refine(t => words(t) <= AI_TEXT_LIMITS.criterionWords.refuse, { message: "at most 18 words" }),
   what: z.string().max(240, { message: "what is at most 240 characters" }).nullable().optional()
 };
-/** A stated criterion quotes needText; an assumed one has no quote and is a nice-to-have. */
+/** A stated criterion quotes needText; an assumed one has no quote and is a nice-to-have. main-work: a must-have because it names the work,
+    not because the client's words require it. */
 export const readNeedCriterionSchema = z.union([
   z
     .object({
       ...criterionBase,
-      priority: z.enum(CRITERION_PRIORITIES),
+      priority: z.enum([...CRITERION_PRIORITIES, "main-work"]),
       factor: factorSchema,
       origin: z.literal("stated"),
       quote: filledTextSchema
