@@ -23,12 +23,12 @@ The core calls one function, in place of the Nexus client's `runTask` and `callN
 
 ```js
 import { runStep } from "../../../ai/step.ts"; // server/ai/step.ts, from the core file's own folder
-const { output, sample } = await runStep("read-need", { text });
+const { output, sample } = await runStep("read-need", { needText, today });
 ```
 
-- `runStep(step, input, { settings?, runner? })` reads `ai-steps/<step>/`, checks the input format has no protected field,
-  hands the step to the runner the settings name for it and answers `{ output, sample }` (the shape of the ai-steps
-  contract; a wrong shape throws `StepError`).
+- `runStep(step, input, { settings?, runner? })` reads `ai-steps/<step>/`, checks the input against `input.schema.json`
+  and refuses a protected field in the input value, hands the step to the runner the settings name for it and answers
+  `{ output, sample }` (the shape of the ai-steps contract; a wrong shape throws `StepError`).
 - The caller never names a runner, a model, a task id or a key: they are settings. A page shows `sample: true` with
   the sample-answer line (`AiSampleLine`, `public/app/ui/ai-sample-line.ts`).
 - The core imports no file of `connectors/_lib/nexus-client/`: `node scripts/check-policies.ts --rule core-nexus`
