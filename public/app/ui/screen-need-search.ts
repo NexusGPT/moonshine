@@ -2,7 +2,8 @@
    that search, the four start windows open over the need, and "Full screen" goes to the page with "Back to the need" on it. need/searches.tsx
    draws these parts of New search and of the page of a search with a kit of their own, whose state, redraw and moves stay in the need.
    The address keeps view=o01-need and tab=searches; an open search adds s=<its place in the list of searches>, so a reload opens it again. */
-import { APP, keepInAddress } from "../_kit/app.ts";
+import { APP } from "../_kit/app.ts";
+import { keepInAddress } from "./page-address.ts";
 import type { App, Need, Needs, Search } from "../../../src/screen-types.ts";
 import { near, one, oneOf } from "./dom.ts";
 import { dropRead, run as runSearch } from "./search/run.ts";

@@ -26,7 +26,8 @@ import { added, draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/j
 import { ownerIn } from "./sequences/owner.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
-import { APP, keepInAddress, namedIn } from "../_kit/app.ts";
+import { APP } from "../_kit/app.ts";
+import { keepInAddress, namedIn } from "./page-address.ts";
 import { shared } from "./shared.ts";
 
 /** what the other screens read */
