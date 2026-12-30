@@ -54,7 +54,7 @@ test("a need takes the best of the people the agency knows, a few at a time, eac
   answers["/api/v3/known-people"] = {
     total: 140,
     people: [found(0), inCrm, ...Array.from({ length: 28 }, (_, i) => found(i + 1))],
-    ruledOut: [{ who: { ...found(99) }, why: "works at a client of the agency" }]
+    ruledOut: [{ who: { ...found(99) }, why: "works at a company the agency does not recruit from" }]
   };
   answers["/api/v3/copy/people"] = {
     available: true,
@@ -154,7 +154,7 @@ test("somebody the rules keep out joins when a person says so, and whoever was t
   X.needs.pop();
   X.searches.pop();
   answers["/api/v3/known-people"] = before;
-  assert.equal(out.why, "works at a client of the agency");
+  assert.equal(out.why, "works at a company the agency does not recruit from");
   await addAnyway(APP, X, n, out.who);
   assert.deepEqual(keptOut(n), []);
   assert.ok(n.added?.some(a => typeof a === "object" && a?.id === "pdl-inv-99"));

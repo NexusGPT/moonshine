@@ -166,7 +166,9 @@ test("J29: Set the search of a new need", async ({ page, app, ids, plant }) => {
       ).toBeVisible();
     }
     await expect(page.locator(sel("rules")), m).toContainText("Always left out");
-    await expect(page.locator(sel("rules")), m).toContainText("A person at a client we have ruled out");
+    await expect(page.locator(sel("rules")), m).toContainText(
+      "A person at the client, or at another company you do not recruit from"
+    );
     await expect(page.locator(sel("rules")), m).toContainText("A person a colleague contacted in the last 30 days");
     // the live count of the drafted search, asked for a number only
     await expect(page.locator("[data-s-counts]"), m + " (the count in the people search)").toBeVisible();

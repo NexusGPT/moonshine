@@ -95,6 +95,7 @@ test("a member cannot change a limit, the wait, the clients or who may write nex
     { lim: { inv: 100, msg: 40, inm: 25, mail: 60 } },
     { wait: 3 },
     { clients: [], cliEdited: true },
+    { agency: "Folio Search" },
     { who: 2 },
     { who: 2, free: 1 }
   ]) {

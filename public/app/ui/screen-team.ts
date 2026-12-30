@@ -5,7 +5,8 @@
    SAMPLE, without a sign-in: the accounts, the sends and the last activity of the kit's own members. */
 import type { App, Member, Need, Needs, Person } from "../../../src/screen-types.ts";
 import type { SeqApi } from "./screen-sequences.ts";
-import { clientOf, employersNow } from "../../../src/at-client.ts";
+import { clientOf, employersNow, NO_CLIENT } from "../../../src/at-client.ts";
+import { fold } from "./fold.ts";
 export type Acc = [state: string, detail: string];
 export type Today = { [limit: string]: number };
 type Accounts = { network?: boolean; email?: boolean; week?: number[]; today?: Today };
@@ -33,6 +34,8 @@ export type Rules = {
   who: number;
   free: number;
   clients: string[] | null;
+  /** the agency's own company, which it does not recruit from either */
+  agency?: string;
   back: string[];
   why: { [id: string]: { scope: string; reason: string } };
   wait?: number;
@@ -432,18 +435,21 @@ function model() {
   const accBad = (m: MemberRow) => m.acc.filter(a => a[0] === "bad" || a[0] === "warn").length;
   const seats = (m: MemberRow) => m.acc.filter(a => a[0] !== "none").length;
   /* The clients of the rule: the list a person saved, else computed at each draw from the needs (never stored, so new needs and new data show). */
-  const clientList = (K: App): string[] =>
-    R.cliEdited && Array.isArray(R.clients)
-      ? R.clients
-      : first().contactOwnClientsPeople
+  const clientList = (K: App): string[] => {
+    const ofNeeds = () =>
+      first().contactOwnClientsPeople
         ? []
-        : [
-            ...new Set(
-              data(K)
-                .needs.filter(Boolean)
-                .map(n => n.client)
-            )
-          ];
+        : data(K)
+            .needs.filter(Boolean)
+            .map(n => n.client);
+    const list = R.cliEdited && Array.isArray(R.clients) ? R.clients : ofNeeds();
+    return [...new Set(list)].filter(c => c && c !== NO_CLIENT);
+  };
+  /** Everybody's companies the rule holds: those on the list, and the agency's own. */
+  const notFrom = (K: App) => {
+    const list = clientList(K);
+    return R.agency && !list.some(c => fold(c) === fold(R.agency)) ? [...list, R.agency] : list;
+  };
   const hasClient = (x: { p: Person; i: number; c: string | undefined }): x is AtClient => !!x.c;
   const atClient = (K: App, list: string[]) =>
     K.P.map((p, i) => ({
@@ -458,7 +464,8 @@ function model() {
     wait: waitOf(),
     who: R.who,
     free: R.free,
-    clients: [...clientList(K)]
+    clients: [...clientList(K)],
+    agency: R.agency ?? ""
   });
   type Rule = "lim" | "wait" | "cli" | "who";
   type Ui = {
@@ -495,7 +502,7 @@ function model() {
     invite: null,
     inviting: false,
     edit: null,
-    draft: { lim: {}, wait: 0, who: 0, free: 0, clients: [] },
+    draft: { lim: {}, wait: 0, who: 0, free: 0, clients: [], agency: "" },
     ro: null,
     everyNeed: false,
     reason: ""
@@ -514,7 +521,7 @@ function model() {
   /** The values the address asks for, once each time it names another state. */
   function follow(K: App, state: string) {
     if (state === UI.of) return;
-    const out = atClient(K, clientList(K));
+    const out = atClient(K, notFrom(K));
     Object.assign(UI, {
       of: state,
       tab: /^(rules|rule-edit|ruled-out)$/.test(state) ? "rules" : "members",
@@ -565,7 +572,7 @@ function model() {
       target: ms.reduce((a, m) => a + (m.b.active && !m.b.partner ? m.b.target : 0), 0),
       seats: seat,
       bad,
-      out: atClient(K, clientList(K)).filter(x => !isBack(K, x.i)).length
+      out: atClient(K, notFrom(K)).filter(x => !isBack(K, x.i)).length
     };
   }
 
@@ -661,8 +668,8 @@ function model() {
         ? { stops: false, lines: ["No change yet: pick another choice"] }
         : { stops: d.who !== 1, lines: [`From the next message: ${whoSays(d)}`] };
     if (rule === "cli") {
-      const n = atClient(K, d.clients).length,
-        was = atClient(K, clientList(K)).length;
+      const n = atClient(K, [...d.clients, d.agency]).length,
+        was = atClient(K, notFrom(K)).length;
       return {
         stops: n > was,
         lines: [
@@ -687,13 +694,24 @@ function model() {
     if (UI.edit === "lim") R.lim = d.lim;
     else if (UI.edit === "wait") R.wait = d.wait;
     else if (UI.edit === "who") Object.assign(R, { who: d.who, free: d.free });
-    else if (UI.edit === "cli") Object.assign(R, { clients: d.clients, cliEdited: true });
-    saved("Saved for the team. Applies from the next send.", { edit: null });
+    else if (UI.edit === "cli") {
+      const was = clientList(APP);
+      /* a list nobody changed stays the clients of the needs, the ones to come too */
+      if (d.clients.length !== was.length || d.clients.some((c, i) => c !== was[i]))
+        Object.assign(R, { clients: d.clients, cliEdited: true });
+      R.agency = d.agency.trim();
+    }
+    saved(
+      UI.edit === "cli"
+        ? "Saved for the team. Applies from the next search and the next send."
+        : "Saved for the team. Applies from the next send.",
+      { edit: null }
+    );
   }
 
   /* ---------- a person at a client ---------- */
   function ruledOut(K: App) {
-    const hit = atClient(K, clientList(K)).find(x => x.i === UI.ro);
+    const hit = atClient(K, notFrom(K)).find(x => x.i === UI.ro);
     return hit ? { ...hit, back: isBack(K, hit.i), why: R.why[pk(K, hit.i)] } : null;
   }
   const openPerson = (i: number | null) => set({ ro: i, everyNeed: false, reason: "" });
@@ -748,6 +766,7 @@ function model() {
     send,
     share,
     clientList,
+    notFrom,
     atClient,
     isBack,
     waitOf,

@@ -8,7 +8,7 @@ import { ruledOut } from "./own-clients.ts";
 import { putDoc, scratchDatabase } from "../schedule/tests/_scratch.ts";
 import { clientOf, employersNow } from "../../../src/at-client.ts";
 
-const RULED = "works at a client of the agency";
+const RULED = "works at a company the agency does not recruit from";
 let s: Awaited<ReturnType<typeof scratchDatabase>>;
 before(async () => {
   s = await scratchDatabase();

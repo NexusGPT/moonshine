@@ -67,7 +67,7 @@ test("somebody the rules keep out is not offered, is not bought again, and every
   assert.deepEqual(item.ids, ["free"]);
   assert.deepEqual(asked[0].criteria.fields?.comp?.exc, ["Brivane", "Talmerei"]);
   const run = (await getDoc(s.db, `${RUN_PREFIX}${item.run.id}`))?.value;
-  assert.deepEqual(run.ruledOut, [{ why: "works at a client of the agency", n: 2 }]);
+  assert.deepEqual(run.ruledOut, [{ why: "works at a company the agency does not recruit from", n: 2 }]);
   const { rows } = await s.db.query("select need_id from found_person_source where run_id = $1", [item.run.id]);
   assert.equal(rows.length, 3);
   await runOn(1, search);

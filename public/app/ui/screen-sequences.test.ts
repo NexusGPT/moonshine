@@ -377,7 +377,7 @@ test("a running sequence whose campaign does not send says Waiting with the camp
 test("a running sequence whose people are all held says Waiting and why; one person who may be written to, or who is waited for, and it runs", () => {
   const S = sequences(true),
     s = { id: "s1", state: "active", steps: [{ ch: "li" }, { ch: "li" }] },
-    at = "works at a client of the agency",
+    at = "works at a company the agency does not recruit from",
     of = (...runs) => {
       S.Q.D.enrolled.s1 = runs.map((_, i) => `p${i}`);
       const { st, why = "" } = S.stateOf(s, { s1: Object.fromEntries(runs.map((r, i) => [`p${i}`, r])) });
