@@ -7,6 +7,7 @@ import http from "node:http";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { createAppRouter, DEFAULT_ROUTE_ROOTS } from "./router.ts";
 import { forOwnPage, STEP } from "./own-page.ts";
@@ -118,4 +119,30 @@ test("a text of one document that stands in another too is no shorter for it: ea
   assert.equal(await lengthOf({ me: secret, docs: { typed: secret } }), wrong, "nor what stands beside the documents");
   /* in one document it does show: what the parts keep apart */
   assert.ok((await lengthOf({ me: "x", docs: { both: [secret, secret] } })) < wrong);
+});
+
+test("the two start answers repeat nothing of their request, so they may go out compressed", async () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const app = await createAppRouter({ db, roots: [path.join(here, "routes/v3"), path.join(here, "routes/settings")] });
+  const real = http.createServer((q, s) => void app.handle(q, s, new URL(q.url ?? "/", "http://x")));
+  await new Promise<void>(ok => real.listen(0, "127.0.0.1", () => ok()));
+  const mark = "zz9-guess-of-another-site";
+  try {
+    for (const address of ["/api/v3/boot", "/api/v3/state"])
+      for (const query of [
+        `skip=${mark}`,
+        `with=${mark}`,
+        `with=app&skip=${mark}`,
+        "scope=zz9-guess",
+        `${mark}=${mark}`
+      ]) {
+        const r = await fetch(`http://127.0.0.1:${portOf(real)}${address}?${query}`, {
+          headers: { "x-vibe-auth-via": "session", "x-vibe-user-id": "u-invented", referer: `http://x/${mark}` }
+        });
+        assert.doesNotMatch(await r.text(), /zz9/, `${address}?${query}`);
+      }
+  } finally {
+    real.closeAllConnections();
+    real.close();
+  }
 });
