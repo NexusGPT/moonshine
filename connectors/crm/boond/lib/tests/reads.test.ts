@@ -163,6 +163,17 @@ test("a page shorter than its own total fails: it would end the list, and everyb
   assert.equal(await codeIn(listPeople(over(listed(600, {}, 99)).deps, { after: "2" })), "invalid");
 });
 
+test("a page that does not tell its total fails: nobody knows whether another one follows", async () => {
+  for (const meta of [undefined, {}, { totals: {} }, { totals: { rows: null } }, { totals: { rows: "many" } }]) {
+    const run: Run = async () => ({ meta, data: [row(1, { state: 0, name: "Invented" })], included: [] });
+    for (const list of [listPeople, listClients])
+      assert.equal(await codeIn(list(over(run).deps, {})), "invalid", `${list.name} ${JSON.stringify(meta)}`);
+    assert.equal(await codeIn(listNeeds(over(run).deps, { state: "open" })), "invalid", JSON.stringify(meta));
+  }
+  const text: Run = async () => ({ meta: { totals: { rows: "1" } }, data: [row(1, {})], included: [] });
+  assert.equal((await listPeople(over(text).deps, {})).next, null, "a number written as text is one");
+});
+
 test("the last page is the one that brings the rest", async () => {
   assert.equal((await listPeople(over(listed(30)).deps, {})).next, null);
   assert.equal((await listPeople(over(listed(500)).deps, {})).next, null);

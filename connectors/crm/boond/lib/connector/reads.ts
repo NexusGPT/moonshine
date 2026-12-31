@@ -29,7 +29,7 @@ import { wholePage } from "../page.ts";
 import type { Codes } from "../states.ts";
 import { readNeeds, readNeed, readPerson } from "../v3/index.ts";
 import { ACTION_TYPE, CLIENT_COMPANY_STATE } from "../v3/codes.ts";
-import { listOf, totalOf, text, checked, type Row } from "../v3/map-common.ts";
+import { listOf, text, checked, type Row } from "../v3/map-common.ts";
 import { toPersonLine } from "../v3/map-person.ts";
 
 /** What a pace refusal or a missing setting of one call leaves behind. */
@@ -180,7 +180,7 @@ export async function listPeople(deps: Deps, { query, after }: { query?: string;
       },
       COPY_ROWS
     );
-    const rows = wholePage(a, { page, rows: COPY_ROWS, what: "people" });
+    const { list: rows, total } = wholePage(a, { page, rows: COPY_ROWS, what: "people" });
     const items = rows
       .map(raw => {
         const { attributes }: Row = checked(raw, "candidate");
@@ -192,7 +192,7 @@ export async function listPeople(deps: Deps, { query, after }: { query?: string;
         };
       })
       .filter(p => p.name);
-    return { items, next: nextOf(page, totalOf(a.meta, rows)) };
+    return { items, next: nextOf(page, total) };
   } catch (e) {
     throw connectorError(e, deps.signal);
   }
@@ -248,7 +248,7 @@ export async function listClients(deps: Deps, { after }: { after?: string } = {}
       { sort: "name", order: "asc", page, maxResults: COPY_ROWS },
       COPY_ROWS
     );
-    const rows = wholePage(a, { page, rows: COPY_ROWS, what: "clients" });
+    const { list: rows, total } = wholePage(a, { page, rows: COPY_ROWS, what: "clients" });
     const items = rows
       .map(raw => {
         const row = checked(raw, "company");
@@ -261,7 +261,7 @@ export async function listClients(deps: Deps, { after }: { after?: string } = {}
         };
       })
       .filter(c => c.name);
-    return { items, next: nextOf(page, totalOf(a.meta, rows)) };
+    return { items, next: nextOf(page, total) };
   } catch (e) {
     throw connectorError(e, deps.signal);
   }

@@ -31,7 +31,33 @@ test("a name that does not say it is never taken for do not contact: nobody's ma
 
 test("the settings win over the dictionary, as one number or several", () => {
   const own = { open_states: "3, 4", do_not_contact_states: 7 };
-  assert.deepEqual(codesFrom(state(NEEDS, []), own), { open: [3, 4], won: [], lost: [], doNotContact: [7] });
+  assert.deepEqual(codesFrom(state(NEEDS, [{ id: 7, value: "Vivier" }]), own), {
+    open: [3, 4],
+    won: [],
+    lost: [],
+    doNotContact: [7]
+  });
+});
+
+test("a setting that names a state the agency does not have is refused: every need would read as closed", () => {
+  const states = state(NEEDS, [{ id: 7, value: "Vivier" }]);
+  for (const own of [
+    { open_states: 99 },
+    { open_states: "3, 99" },
+    { open_states: "0x3" },
+    { open_states: "3.0" },
+    { open_states: "En cours" },
+    { do_not_contact_states: 3 }
+  ])
+    assert.throws(
+      () => codesFrom(states, own),
+      e =>
+        e instanceof ConnectorError &&
+        e.code === "invalid" &&
+        e.mark === "states-setting" &&
+        e.message.includes(Object.keys(own)[0]),
+      JSON.stringify(own)
+    );
 });
 
 test("a number may come as text; with no active state none is open, and none is guessed", () => {

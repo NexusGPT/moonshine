@@ -34,8 +34,9 @@ export async function readNeeds(
     longest = 0;
   const needs = [];
   for (const a of answers) {
-    const rows = as ? wholePage(a, { page, rows: size, what: "needs" }) : listOf(a.data, "needs");
-    const all = totalOf(a.meta, rows);
+    const { list: rows, total: all } = as
+      ? wholePage(a, { page, rows: size, what: "needs" })
+      : { list: listOf(a.data, "needs"), total: totalOf(a.meta, listOf(a.data, "needs")) };
     total += all;
     longest = Math.max(longest, all);
     for (const r of rows) needs.push(toNeedLine(r, a.included));

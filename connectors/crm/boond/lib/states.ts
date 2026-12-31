@@ -35,19 +35,19 @@ const dictionary = z.object({
 
 /** Small letters, no accents, one space between words. */
 const plain = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
-/** The numbers of a setting, or null when it names none. */
-function numbersOf(value: Own[string]): number[] | null {
-  const given = String(value ?? "")
+/** The numbers of a setting, or null when it names none. A number the agency's list does not hold is a mistake, and an open state that
+    does not exist would close every need. */
+function numbersOf(own: Own, setting: string, known: { id: number }[]): number[] | null {
+  const given = String(own[setting] ?? "")
     .split(",")
     .map(v => v.trim())
-    .filter(Boolean)
-    .map(Number);
-  if (given.some(n => !Number.isInteger(n)))
-    throw new ConnectorError(
-      "invalid",
-      "open_states and do_not_contact_states hold numbers of states, comma separated"
+    .filter(Boolean);
+  if (!given.every(v => /^\d+$/.test(v) && known.some(s => s.id === Number(v))))
+    throw Object.assign(
+      new ConnectorError("invalid", `the setting ${setting} names a state that BoondManager does not have`),
+      { mark: "states-setting" }
     );
-  return given.length ? given : null;
+  return given.length ? given.map(Number) : null;
 }
 
 export function codesFrom(answer: unknown, own: Own): Codes {
@@ -56,10 +56,10 @@ export function codesFrom(answer: unknown, own: Own): Codes {
   const { opportunity, candidate } = read.data.setting.state;
   const no = candidate.filter(s => SAYS_NO.some(words => plain(s.value ?? "").includes(words))).map(s => s.id);
   return {
-    open: numbersOf(own.open_states) ?? opportunity.filter(s => s.active === true).map(s => s.id),
+    open: numbersOf(own, "open_states", opportunity) ?? opportunity.filter(s => s.active === true).map(s => s.id),
     won: [],
     lost: [],
-    doNotContact: numbersOf(own.do_not_contact_states) ?? (no.length ? no : null)
+    doNotContact: numbersOf(own, "do_not_contact_states", candidate) ?? (no.length ? no : null)
   };
 }
 

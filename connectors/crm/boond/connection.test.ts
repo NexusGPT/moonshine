@@ -238,6 +238,12 @@ test("a full month, a wrong Nexus key and an outage are each told as what they a
   assert.deepEqual(await told(crm), { code: "unavailable", mark: undefined, retryAfter: undefined });
 });
 
+test("a setting that names no state of the agency is told as that", async () => {
+  const told = await direct(undefined, { own: { open_states: 99 } }).crm.connect.test({});
+  assert.ok(told.state === "failed" && connectTestOutput.safeParse(told).success);
+  assert.deepEqual([told.code, told.mark], ["invalid", "states-setting"]);
+});
+
 test("the test after a copy, made with the kept key, does not read the states again: calls are counted by the month", async () => {
   const { crm, asked } = direct();
   await crm.listPeople({});
