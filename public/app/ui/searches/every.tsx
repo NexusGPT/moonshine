@@ -1,5 +1,6 @@
 /* Searches of every need (view o01-every-search): one list on the app's shared table, with each search's need, what it found and its plan.
    A search opens in the Searches tab of its need; what is done to one (run, pause, plan, archive) is in its "..." and on a right click. */
+import "../say/index.ts";
 import { useMemo, useState } from "react";
 import type { App, ScreenView, SearchRec } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
@@ -62,13 +63,17 @@ const count = (id: string, l: string, v: (x: Line) => number): Col<Line> => ({
   kind: "num",
   v
 });
-const columns = (): Col<Line>[] => [
+/* each head opens its word of say/searches.ts; the state of one line says which it is */
+const columns = (): Col<Line>[] => all().map(c => (c.id === "acts" ? c : { ...c, say: `searches:col-${c.id}` }));
+const all = (): Col<Line>[] => [
   text("need", "Need", 180, needName, { group: true }),
   text("client", "Client", 140, l => needOfS(app(), l.S)?.client ?? ""),
   count("found", "Found", l => l.S.found),
   count("fresh", "New", l => l.S.fresh),
   text("sched", "Schedule", 200, l => l.S.sched ?? ""),
-  text("state", "State", 110, l => stateOf(app(), l.S, l.i).label),
+  text("state", "State", 110, l => stateOf(app(), l.S, l.i).label, {
+    sayCell: l => ({ say: "searches:col-state", line: `This one: ${stateOf(app(), l.S, l.i).label}` })
+  }),
   text("last", "Last run", 150, l => timeWords(l.S.last)),
   text("next", "Next run", 130, l => (l.S.paused ? "Paused" : nextOf(app(), l.S))),
   text("acts", " ", 56, () => "")
@@ -80,11 +85,11 @@ const table = () =>
     title: "Searches",
     file: "searches",
     noun: ["search", "searches"],
-    name: { l: "Search", g: "Search", w: 280, v: l => nameOf(l.S) },
+    name: { l: "Search", g: "Search", w: 280, say: "searches:col-name", v: l => nameOf(l.S) },
     cols: columns,
     rows: () => rows(app()),
     key: l => l.S.at ?? l.i,
-    views: [{ id: "all", name: "All", st: { f: [], sort: [], group: null, hide: [] } }],
+    views: [{ id: "all", name: "All", say: "searches:view-all", st: { f: [], sort: [], group: null, hide: [] } }],
     menu: list => (list.length === 1 ? acts(list[0]).map(a => ({ label: a.label, icon: a.icon, on: a.run })) : []),
     open: id => {
       const l = rows(app()).find(x => (x.S.at ?? x.i) === id);
@@ -109,7 +114,7 @@ const Searches: ScreenView = ({ K }) => {
         className="lb-head"
         title={
           <>
-            Searches <small>{all.length}</small>
+            Searches <small data-say="searches:total">{all.length}</small>
           </>
         }
         back={{ label: "Needs", view: "o01-needs" }}
@@ -121,10 +126,13 @@ const Searches: ScreenView = ({ K }) => {
             icon="archive-restore"
             label={`Restore ${gone} archived`}
             data-sr-unarch=""
+            data-say="searches:restore"
             onClick={() => restoreAll(K)}
           />
         ) : null}
-        {data(K).open ? <Button kind="dark" icon="plus" label="New search" data-go="o01-search" /> : null}
+        {data(K).open ? (
+          <Button kind="dark" icon="plus" label="New search" data-go="o01-search" data-say="searches:new" />
+        ) : null}
       </Head>
       <div className="ms-page">
         <BigTable
@@ -163,6 +171,7 @@ const Searches: ScreenView = ({ K }) => {
               small
               icon="pause"
               label="Pause"
+              data-say="searches:pause"
               onClick={() => {
                 for (const l of rows(K))
                   if (T.state.tick.has(l.S.at ?? l.i) && !l.S.paused && l.S.f.rep !== "once") pause(K, l.S);

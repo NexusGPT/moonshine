@@ -405,6 +405,9 @@
   text-align: left;
   cursor: pointer;
 }
+.ms-mi .ic.ms-blank {
+  visibility: hidden;
+}
 .ms-mi .ms-mt {
   display: grid;
   flex: 1;

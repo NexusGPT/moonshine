@@ -6,6 +6,7 @@ import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { INBOX } from "../screen-inbox.ts";
 import { FACETS, type Facet, facetOf, type Offer } from "./filters.ts";
+import "../say/index.ts";
 
 const tagSaid = (f: Facet, v: string[]) => (v.length > 1 ? `${v.length} ${facetOf(f).label.toLowerCase()}s` : v[0]);
 
@@ -25,7 +26,7 @@ function Line({ K, o, at, open, pick }: { K: App; o: Offer; at: boolean; open: F
           o.name
         ) : (
           <span>
-            {open ? null : <em>{facetOf(o.f).label} </em>}
+            {open ? null : <em data-say={`inbox:f-${o.f}`}>{facetOf(o.f).label} </em>}
             {o.v}
           </span>
         )}
@@ -145,7 +146,7 @@ export function Search({ K }: { K: App }) {
           {facet ? (
             <header>
               <Button kind="icon" small icon="chevron-left" label="All filters" onClick={() => openFacet(null)} />
-              <b>{facetOf(facet).label}</b>
+              <b data-say={`inbox:f-${facet}`}>{facetOf(facet).label}</b>
             </header>
           ) : null}
           {menu

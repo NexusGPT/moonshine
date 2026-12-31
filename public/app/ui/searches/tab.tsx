@@ -298,7 +298,7 @@ export function NeedSearches({ K, need, bump }: NeedSearchesProps) {
       <div className={`sx ${named ? "in" : ""} ${table ? "wide" : ""}`} data-nsx-open="">
         <aside className="sx-li">
           <header>
-            <h2>Saved searches</h2>
+            <h2 data-say="need:saved">Saved searches</h2>
             <small>{lines.length}</small>
           </header>
           <Button
@@ -306,6 +306,7 @@ export function NeedSearches({ K, need, bump }: NeedSearchesProps) {
             className="sx-new"
             icon="plus"
             label="New search"
+            data-say="need:newsearch"
             aria-haspopup="dialog"
             data-s-news=""
             onClick={e => setNewBy(e.currentTarget)}

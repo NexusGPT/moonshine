@@ -276,6 +276,21 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+.st-tag {
+  margin-right: auto;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #f1f4f9;
+  color: var(--g2);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.st-stand .st-tag {
+  margin-right: 0;
+}
+.st-grid + .st-stand {
+  margin-top: 16px;
+}
 .st-none {
   display: flex;
   flex-direction: column;
@@ -306,12 +321,12 @@
 }
 .st-cd > header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 9px;
 }
 .st-cd > header > b {
+  min-width: 0;
   font-weight: 600;
   font-size: 13.5px;
 }
@@ -716,4 +731,7 @@
 .st-job * {
   min-width: 0;
   max-width: 100%;
+}
+.st-grid ~ .st-parts {
+  margin-top: 22px;
 }

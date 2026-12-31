@@ -215,10 +215,21 @@
   }
 }
 /* as high as the head of Home, so that the pages change without a step */
-.ms-screen > .ms-head.lb-head {
-  height: 50px;
-  min-height: 50px;
-  padding-top: 8px;
+@media (min-width: 761px) {
+  .ms-screen > .ms-head.lb-head {
+    height: 50px;
+    min-height: 50px;
+    padding-top: 8px;
+  }
+}
+/* a phone has no keys to name: the loupe alone */
+@media (max-width: 760px) {
+  .lb-search > .ms-btn kbd {
+    display: none;
+  }
+  .lb-search > .ms-btn {
+    padding-right: var(--btn-pad, 12px);
+  }
 }
 /* closed, the field takes no height either: folded to no width it stood three lines high */
 .lb-search:not(.open) .lb-field {
@@ -266,6 +277,12 @@
 }
 @media (max-width: 1360px) {
   .lb-head:has(.lb-search.open) [data-pp-open="dup"] {
+    display: none;
+  }
+}
+/* the keys' help is for a keyboard */
+@media (max-width: 760px) {
+  .lb-search [data-mt-help] {
     display: none;
   }
 }

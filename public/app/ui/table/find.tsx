@@ -154,7 +154,16 @@ const recent = new Map<string, string[]>();
 
 const plural = (noun: string) => noun.charAt(0).toUpperCase() + noun.slice(1);
 
-export function Find<R>({ T, C }: { T: Model<R>; C: Col<R>[] }) {
+/** the icon of one line of the list, by what the list holds */
+const ROW_ICON: Record<string, string> = {
+  need: "briefcase",
+  client: "building-2",
+  sequence: "route",
+  message: "send"
+};
+
+/** `folded`: the field opened out of the Search button of a head, which says the key that closes it */
+export function Find<R>({ T, C, folded }: { T: Model<R>; C: Col<R>[]; folded?: boolean }) {
   const S = T.state,
     input = useRef<HTMLInputElement>(null),
     box = useRef<HTMLDivElement>(null),
@@ -326,8 +335,13 @@ export function Find<R>({ T, C }: { T: Model<R>; C: Col<R>[] }) {
         }}
       />
       <Hit label="Keys and gestures" className="mt-help" data-mt-help="" onClick={() => setKeys(true)}>
-        <kbd>/</kbd>
+        <kbd>{folded ? "?" : "/"}</kbd>
       </Hit>
+      {folded ? (
+        <Hit label="Close the search" className="mt-help" data-mt-esc="">
+          <kbd>esc</kbd>
+        </Hit>
+      ) : null}
       {shown ? (
         // biome-ignore lint/a11y/noStaticElementInteractions: a press keeps the focus in the field
         <div className="mt-offer" data-mt-offer="" onMouseDown={e => e.preventDefault()}>
@@ -366,7 +380,15 @@ export function Find<R>({ T, C }: { T: Model<R>; C: Col<R>[] }) {
                 data-mt-offered={o.kind}
                 onClick={() => take(o)}
               >
-                <Icon name={o.kind === "person" ? "user-round" : o.kind === "value" ? "list-filter" : "columns-3"} />
+                <Icon
+                  name={
+                    o.kind === "person"
+                      ? (ROW_ICON[T.spec.noun[0]] ?? "user-round")
+                      : o.kind === "value"
+                        ? "list-filter"
+                        : "columns-3"
+                  }
+                />
                 <span>{o.label}</span>
                 {o.kind === "value" ? (
                   <em>

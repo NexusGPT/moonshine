@@ -35,7 +35,7 @@ function When({ t }: { t: Thread }) {
   const min = INBOX.waited(t);
   if (min == null) {
     const snoozed = asleep(INBOX.entry(t), t.since);
-    return <time data-say={snoozed ? "inbox:snoozed" : undefined}>{snoozed ? "Snoozed" : INBOX.stamp(t)}</time>;
+    return <time data-say={snoozed ? "inbox:snoozed" : "inbox:stamp"}>{snoozed ? "Snoozed" : INBOX.stamp(t)}</time>;
   }
   return (
     <time className={INBOX.isLate(t) ? "wr" : ""} data-ib-late="" data-say="inbox:waiting">
@@ -83,7 +83,7 @@ function Row({ K, t }: { K: App; t: Thread }) {
       <span className="ib-rb">
         <span className="ib-l1">
           <b>{p.short}</b>
-          {c.unread ? <i role="img" aria-label="Unread" /> : null}
+          {c.unread ? <i role="img" aria-label="Unread" data-say="inbox:unread" /> : null}
           <When t={t} />
         </span>
         <em className="ib-prev">
@@ -97,10 +97,21 @@ function Row({ K, t }: { K: App; t: Thread }) {
         </em>
         <span className="ib-l3">
           {n ? <Logo K={K} n={n} size="xs" /> : null}
-          <span data-ib-need="" data-tip={n ? `${n.need}, ${n.client}` : "Not in a need yet"}>
+          <span
+            data-ib-need=""
+            data-say={n ? "inbox:need" : "inbox:noneed"}
+            data-say-line={n ? `${n.need}, ${n.client}` : undefined}
+          >
             {n ? n.need : "No need yet"}
           </span>
-          <span className="ib-held" role="img" aria-label={INBOX.held(K, t)} data-held={heldAs(who)}>
+          <span
+            className="ib-held"
+            role="img"
+            aria-label={INBOX.held(K, t)}
+            data-held={heldAs(who)}
+            data-say="inbox:holder"
+            data-say-line={INBOX.held(K, t)}
+          >
             {who != null && !INBOX.isMe(who) ? <Mate K={K} who={who} size={20} /> : null}
           </span>
           <span className="ib-sr" data-ib-turn={whose}>
@@ -134,7 +145,7 @@ function Channels({ K }: { K: App }) {
         data-say-line={count ? `${count} in this tab` : "No conversation here"}
         onClick={() => INBOX.narrow(K, { ch: on ? "all" : id })}
       >
-        {id === "all" ? <b>All</b> : <ChannelSign ch={id} />}
+        {id === "all" ? <b data-say="inbox:ch-all">All</b> : <ChannelSign ch={id} />}
         {id !== "all" && on ? <b>{short(id)}</b> : null}
         {id !== "all" && count && (Q.ch === "all" || on) ? <em>{count}</em> : null}
       </Hit>
@@ -241,7 +252,7 @@ export function Threads({ K }: { K: App }) {
         ) : null}
         {groups.map(g => (
           <section key={g.day} aria-label={g.day}>
-            <h2>
+            <h2 data-say="inbox:day" data-say-title={g.day} data-say-line={`${g.ts.length} here`}>
               {g.day}
               <small>{g.ts.length}</small>
             </h2>

@@ -83,8 +83,15 @@ export const Title = ({ children, said, end }: { children: ReactNode; said?: Rea
 );
 
 /** One figure with its name over it and what it is made of under it; `Figures` holds a few beside each other. */
-export const Figure = (props: { name: string; value: ReactNode; quiet?: boolean; children?: ReactNode }) => (
-  <div className="ms-fig">
+/** `say`: the explained word of the figure (ui/say/<page>.ts) */
+export const Figure = (props: {
+  name: string;
+  value: ReactNode;
+  quiet?: boolean;
+  children?: ReactNode;
+  say?: string;
+}) => (
+  <div className="ms-fig" data-say={props.say} data-say-title={props.say ? props.name : undefined}>
     <span>{props.name}</span>
     <b className={`num ${props.quiet ? "z" : ""}`}>{props.value}</b>
     {props.children}

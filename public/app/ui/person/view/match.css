@@ -1,4 +1,13 @@
 /* Match on the page (match.tsx): two columns of criteria, each a part that opens on what proves it. */
+/* the search's own fit: a small title as the groups have, its score in the running text */
+.mc-fit h3 {
+  font: var(--t-label);
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+.mc-fit p {
+  margin: 0 0 4px;
+}
 .pg .mc {
   display: grid;
   gap: 14px;

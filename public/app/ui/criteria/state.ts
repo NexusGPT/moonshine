@@ -259,6 +259,13 @@ export function stop(K: App) {
   again();
 }
 
+/** closes a calibration that had nothing to compare: no weight was asked about, so nothing is said */
+export function leave(then?: () => void) {
+  C.calib = null;
+  again();
+  if (then) requestAnimationFrame(then);
+}
+
 /* ---- the page opens ---- */
 
 /** a need whose criteria were never drafted nor written has none of its own */

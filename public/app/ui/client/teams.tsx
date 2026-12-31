@@ -93,7 +93,7 @@ function Side({ v, t }: { v: Visit; t: Team }) {
           {t.place}
         </p>
       ) : null}
-      <h4>People</h4>
+      <h4 data-say="clients:team-people">People</h4>
       {people.length ? (
         people.map(({ c, role }) => (
           <div key={c.id} className="cl-ct">
@@ -225,7 +225,7 @@ export function Teams({ v, create }: { v: Visit; create(): void }) {
     <div className="cl-map">
       <div className="cl-org">
         <Button small label="New team" icon="plus" className="cl-newtm" data-cl-newtm="" onClick={create} />
-        <div className="cl-root">
+        <div className="cl-root" data-say="clients:map">
           <Mark K={v.K} name={v.name} id={v.rec.client.id} domain={v.rec.client.domain} size="sm" />
           <b>{v.name}</b>
         </div>

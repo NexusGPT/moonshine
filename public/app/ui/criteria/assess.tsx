@@ -150,6 +150,7 @@ export function AssessSheet(props: AssessProps) {
                   <div
                     key={x.id}
                     className="as-row"
+                    data-say="need:criterion"
                     data-on={x.id === c?.id || undefined}
                     onPointerDown={press(x.id)}
                     data-s-line={x.id}
@@ -193,7 +194,9 @@ export function AssessSheet(props: AssessProps) {
                       {weighed.word}
                     </small>
                   ) : null}
-                  <span data-s-wsum="">Total {sum}%</span>
+                  <span data-s-wsum="" data-say="need:total">
+                    Total {sum}%
+                  </span>
                 </span>
               </div>
               {scored.map(x => (

@@ -58,6 +58,7 @@ type Props<R> = {
   bar?: HTMLElement | null;
   pills?: ReactNode;
   pilled?: string[];
+  fold?: boolean;
   /** with cells: between the views and the search (a strip, limit cards), and at the end of the tools */
   between?: ReactNode;
   tools?: ReactNode;
@@ -184,6 +185,12 @@ const Waiting = () => (
   </div>
 );
 
+/** the card of a column's head: on the sorting button, which lies over its words, else on the words themselves */
+const word = (say: string | undefined, title: string, line?: string): Record<`data-${string}`, string> =>
+  say ? { "data-say": say, "data-say-title": title, ...(line ? { "data-say-line": line } : {}) } : {};
+const explained = (sorts: boolean, attrs: Record<`data-${string}`, string>, head: ReactNode) =>
+  sorts || !attrs["data-say"] ? head : <span {...attrs}>{head}</span>;
+
 function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: ReturnType<Model<R>["look"]> }) {
   const S = T.state,
     /* the drawing reads the newest of these; the plugin itself stays the same object, as the table asks */
@@ -195,14 +202,19 @@ function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: Ret
       key: "name",
       header: T.spec.name.l,
       width: pixel(S.wd.name ?? T.spec.name.w),
-      sortable: { sortKey: "name", buttonDataAttributes: { "data-t-sort": "name" } },
+      sortable: {
+        sortKey: "name",
+        buttonDataAttributes: { "data-t-sort": "name", ...word(T.spec.name.say, T.spec.name.l) }
+      },
       renderCell: l => draw.name(l.r, now.rank.get(l.id) ?? 0)
     },
     ...now.vis.map(c => ({
       key: c.id,
-      header: draw.head?.(c) ?? c.l,
+      header: explained(can.has(c.id), word(c.say, c.l, c.sayLine), draw.head?.(c) ?? c.l),
       width: pixel(S.wd[c.id] ?? c.w),
-      sortable: can.has(c.id) ? { sortKey: c.id, buttonDataAttributes: { "data-t-sort": c.id } } : undefined,
+      sortable: can.has(c.id)
+        ? { sortKey: c.id, buttonDataAttributes: { "data-t-sort": c.id, ...word(c.say, c.l, c.sayLine) } }
+        : undefined,
       renderCell: (l: Line<R>) => draw.cell?.(c, l.r) ?? drawValue(c.kind, c.v(l.r), optionsOfCol(c), [])
     }))
   ];

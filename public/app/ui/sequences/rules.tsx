@@ -22,8 +22,10 @@ import {
   momentText,
   nextFrom,
   PRESETS,
+  rulesOf,
   scheduleFrom,
   spansOf,
+  weekdaysOnly,
   windowFor
 } from "./schedule/model.ts";
 import { Weeks } from "./schedule/weeks.tsx";
@@ -146,7 +148,7 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
       put({ daysOff: off ? [...new Set([...d.daysOff, day])].sort() : d.daysOff.filter(x => x !== day) });
 
   const save = () => {
-    SEQ.setSending(K, scheduleFrom(d, s, team), d.ask);
+    SEQ.setSending(K, scheduleFrom(d, s, team), rulesOf(d, s));
     setTyped(null);
   };
   /* "Ask me before each send" is nobody's to turn on in a campaign, which asks nobody */
@@ -156,8 +158,8 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
     <div className={`sq-rules sqr ${edit ? "edit" : ""}`} data-sq-rules="">
       <section className="sqr-when">
         <header>
-          <h3>Sending hours</h3>
-          <span className="sqr-said" data-sq-said="">
+          <h3 data-say="sequences:hours">Sending hours</h3>
+          <span className="sqr-said" data-sq-said="" data-say="sequences:nothing">
             {said}
           </span>
           {edit ? (
@@ -177,7 +179,9 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
             </>
           ) : (
             <>
-              <span className="sqr-zone">{d.zone}</span>
+              <span className="sqr-zone" data-say="sequences:zone">
+                {d.zone}
+              </span>
               <Button small icon="pencil" label="Edit" data-sq-edit="" onClick={() => setTyped(saved)} />
             </>
           )}
@@ -198,7 +202,7 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
 
       <div className="sqr-side">
         <section>
-          <h3>Pace</h3>
+          <h3 data-say="sequences:pace">Pace</h3>
           <Line name="Messages a day" say="perday">
             {edit ? (
               <Count
@@ -227,7 +231,7 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
           </Line>
         </section>
         <section>
-          <h3>People</h3>
+          <h3 data-say="sequences:whom">People</h3>
           <Line name="Skip if contacted in the last" say="skip">
             {edit ? (
               <Count
@@ -273,7 +277,7 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
         <Accounts K={K} s={s} campaignNote={campaignNote(d, w)} />
         {lines.length ? (
           <section aria-live="polite">
-            <h3>What Save changes</h3>
+            <h3 data-say="sequences:changes">What Save changes</h3>
             <ul className="sqr-changes" data-sq-changes="">
               {lines.map(x => (
                 <li key={x}>{x}</li>
@@ -289,6 +293,7 @@ function Schedule({ K, s }: { K: App; s: Seq }) {
           label="Presets"
           onClose={() => setPresets(null)}
           items={[
+            { label: "Weekdays only", run: () => put(weekdaysOnly(d)) },
             ...PRESETS.map(p => ({ label: p.name, run: () => put({ week: p.week }) })),
             { label: "The team's hours", apart: true, run: () => put({ week: null, zone: team.time_zone }) }
           ]}
@@ -325,7 +330,7 @@ function Accounts({ K, s, campaignNote }: { K: App; s: Seq; campaignNote: string
     used = figuresOf(SEQ.Q.D, APPSENDING.zone).used;
   return (
     <section>
-      <h3 className="sqr-from">
+      <h3 className="sqr-from" data-say="sequences:from">
         Sends from
         <Button kind="quiet" icon="plug" label="Connections" data-go="o01-connections" />
       </h3>
@@ -342,7 +347,12 @@ function Accounts({ K, s, campaignNote }: { K: App; s: Seq; campaignNote: string
               })
             : [];
         return (
-          <div key={f} className="sqr-acc">
+          <div
+            key={f}
+            className="sqr-acc"
+            data-say="sequences:account"
+            data-say-line={left.length ? `${left.join(", ")} left today` : undefined}
+          >
             <Ci ch={chs[0]} />
             <span>
               <b>{a.name}</b>

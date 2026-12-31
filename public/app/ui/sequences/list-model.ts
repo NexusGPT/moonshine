@@ -86,6 +86,26 @@ export function listModel(K: App, does: Doing): Model<Seq> {
   });
   const num = (id: string, l: string, w: number, icon: string, v: (s: Seq) => number, more: Partial<Col<Seq>> = {}) =>
     col(id, l, w, icon, v, { t: "num", kind: "num", dir: ["Low first", "High first"], ...more });
+  const WORD: { [id: string]: string } = {
+    path: "path",
+    own: "owners",
+    chn: "chans",
+    cln: "client",
+    ned: "need",
+    stt: "statecol",
+    sent: "sentcol",
+    stp: "steps",
+    len: "length",
+    lng: "language"
+  };
+  /* the next day's cell says which sequence it is the day of */
+  const next = (s: Seq) => ({ say: "sequences:next", line: s.name });
+  const said = (all: Col<Seq>[]) =>
+    all.map(c => ({
+      ...c,
+      ...(WORD[c.id] ? { say: `sequences:${WORD[c.id]}` } : {}),
+      ...(c.id === "due" ? { sayCell: next } : {})
+    }));
   const cols = (): Col<Seq>[] => [
     col("act", "Active", 76, "power", s => (s.state === "active" ? "Yes" : "No"), {
       t: "enum",
@@ -159,6 +179,7 @@ export function listModel(K: App, does: Doing): Model<Seq> {
     view = (id: string, name: string, f: { c: string; op: string; v: string | string[] }[] = []) => ({
       id,
       name,
+      say: `sequences:v${id}`,
       st: { f, sort: [{ k: "ppl", d: -1 }], group: null, hide }
     });
   const T: Model<Seq> = tableModel<Seq>({
@@ -168,8 +189,15 @@ export function listModel(K: App, does: Doing): Model<Seq> {
     noun: ["sequence", "sequences"],
     findIn: "Search, or describe the sequences you look for",
     cells: true,
-    cols,
-    name: { l: "Sequence", g: "Sequence", w: 262, v: s => s.name, q: s => `${s.name} ${subOf(K, s)} ${s.state}` },
+    cols: () => said(cols()),
+    name: {
+      say: "sequences:name",
+      l: "Sequence",
+      g: "Sequence",
+      w: 262,
+      v: s => s.name,
+      q: s => `${s.name} ${subOf(K, s)} ${s.state}`
+    },
     rows: () => SEQ.Q.seqs ?? [],
     key: s => s.id,
     /* a draft and an archived sequence show only where a view asks for them */

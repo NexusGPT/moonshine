@@ -604,10 +604,10 @@ function model() {
       );
       K.redraw();
     },
-    /** the Rules tab's Save: the sequence's own schedule (undefined: the team's hours) and whether each send is asked first */
-    setSending(K: App, schedule: Seq["schedule"], ask: boolean) {
+    /** the Rules tab's Save: the sequence's own schedule (undefined: the team's hours) and its four rules */
+    setSending(K: App, schedule: Seq["schedule"], rules: boolean[]) {
       const s = openSeq();
-      Object.assign(s, { schedule, rules: [0, 1, 2, 3].map(j => (j === 3 ? ask : rule(s, j))) });
+      Object.assign(s, { schedule, rules });
       save(s);
       K.redraw();
     },

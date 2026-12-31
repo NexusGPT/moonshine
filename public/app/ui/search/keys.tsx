@@ -12,6 +12,8 @@ export const groupsIn = (g: Keyed) => g.groups ?? g.inc.map(v => [v]);
 const nameOf = (g: Keyed, i: number) => g.labels?.[i] || groupsIn(g)[i]?.[0] || "New group";
 
 export function KeyGroups({ K, g }: { K: App; g: Keyed }) {
+  /** the word being changed in place, as "group:word" */
+  const [editing, setEditing] = useState<string | null>(null);
   /** every change writes the groups, their names and the words searched together */
   const set = (groups: string[][], labels: (string | null)[], more = g.offered ?? []) =>
     change(K, () => {
@@ -24,6 +26,8 @@ export function KeyGroups({ K, g }: { K: App; g: Keyed }) {
   const groups = groupsIn(g),
     labels = groups.map((_, i) => g.labels?.[i] ?? null),
     more = g.offered ?? [],
+    /* the group just removed, which Undo puts back where it stood */
+    [gone, setGone] = useState<{ words: string[]; label: string | null; at: number } | null>(null),
     without = <T,>(list: T[], i: number) => list.filter((_, n) => n !== i);
   return (
     <div className="sf-groups" data-s-keygroups="">
@@ -60,29 +64,51 @@ export function KeyGroups({ K, g }: { K: App; g: Keyed }) {
               label={`Remove ${nameOf(g, i)}`}
               className="sf-x"
               data-kdel=""
-              onClick={() => set(without(groups, i), without(labels, i))}
+              onClick={() => {
+                setGone({ words: [...words], label: labels[i], at: i });
+                set(without(groups, i), without(labels, i));
+              }}
             >
               <Icon name="x" size={12} />
             </Hit>
           </header>
           <div className="sf-words">
-            {words.map(w => (
-              <span key={w} className="sf-chip inc">
-                <span className="sf-said">{w}</span>
-                <Hit
-                  label={`Remove ${w}`}
-                  className="sf-x"
-                  onClick={() =>
+            {words.map(w =>
+              editing === `${i}:${w}` ? (
+                <ChangeWord
+                  key={w}
+                  word={w}
+                  keep={v => {
+                    setEditing(null);
+                    if (v === w) return;
                     set(
-                      groups.map((list, n) => (n === i ? list.filter(x => x !== w) : list)),
+                      groups.map((list, n) =>
+                        n === i ? [...new Set(list.map(x => (x === w ? v : x)).filter(Boolean))] : list
+                      ),
                       labels
-                    )
-                  }
-                >
-                  <Icon name="x" size={11} />
-                </Hit>
-              </span>
-            ))}
+                    );
+                  }}
+                />
+              ) : (
+                <span key={w} className="sf-chip inc">
+                  <Hit label={`Change ${w}`} className="sf-said" data-kw={w} onClick={() => setEditing(`${i}:${w}`)}>
+                    {w}
+                  </Hit>
+                  <Hit
+                    label={`Remove ${w}`}
+                    className="sf-x"
+                    onClick={() =>
+                      set(
+                        groups.map((list, n) => (n === i ? list.filter(x => x !== w) : list)),
+                        labels
+                      )
+                    }
+                  >
+                    <Icon name="x" size={11} />
+                  </Hit>
+                </span>
+              )
+            )}
             <Word
               name={nameOf(g, i)}
               add={w =>
@@ -95,6 +121,25 @@ export function KeyGroups({ K, g }: { K: App; g: Keyed }) {
           </div>
         </div>
       ))}
+      {gone ? (
+        <p className="sf-gone" role="status">
+          <span>Group removed</span>
+          <Hit
+            label="Undo"
+            className="sf-preset"
+            data-kundo=""
+            onClick={() => {
+              set(
+                [...groups.slice(0, gone.at), gone.words, ...groups.slice(gone.at)],
+                [...labels.slice(0, gone.at), gone.label, ...labels.slice(gone.at)]
+              );
+              setGone(null);
+            }}
+          >
+            Undo
+          </Hit>
+        </p>
+      ) : null}
       <Hit
         label="New group"
         className="sf-preset sf-new"
@@ -141,6 +186,33 @@ function Word({ name, add }: { name: string; add: (word: string) => void }) {
         e.preventDefault();
         add(typed.trim());
         setTyped("");
+      }}
+    />
+  );
+}
+
+/** one word, changed where it stands: Enter or leaving keeps it, Escape leaves it as it was, empty removes it */
+function ChangeWord({ word, keep }: { word: string; keep: (to: string) => void }) {
+  const [typed, setTyped] = useState(word);
+  return (
+    <input
+      className="sf-add"
+      aria-label={`Change ${word}`}
+      value={typed}
+      data-kedit=""
+      // biome-ignore lint/a11y/noAutofocus: the field opens on the press that asked for it
+      autoFocus
+      onChange={e => setTyped(e.target.value)}
+      onBlur={() => keep(typed.trim())}
+      onKeyDown={e => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          keep(word);
+        } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          keep(typed.trim());
+        }
       }}
     />
   );

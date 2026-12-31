@@ -81,8 +81,12 @@ export function StepSide({ K, s }: { K: App; s: Seq }) {
           label="Show the message"
           value={Q.show ? "p" : "t"}
           items={[
-            { id: "t", label: "Text", hooks: { "data-sq-text": "" } },
-            { id: "p", label: p ? K.first(p) : "Preview", hooks: { "data-sq-prev": String(i) } }
+            { id: "t", label: "Text", hooks: { "data-sq-text": "", "data-say": "sequences:preview" } },
+            {
+              id: "p",
+              label: p ? K.first(p) : "Preview",
+              hooks: { "data-sq-prev": String(i), "data-say": "sequences:preview" }
+            }
           ]}
           onChange={w => SEQ.pickShow(K, w === "p")}
         />
@@ -111,7 +115,11 @@ export function StepSide({ K, s }: { K: App; s: Seq }) {
           <Segment
             label="Language"
             value={s.lang || "EN"}
-            items={["EN", "FR", "NL"].map(l => ({ id: l, label: l, hooks: { "data-sq-lang": l } }))}
+            items={["EN", "FR", "NL"].map(l => ({
+              id: l,
+              label: l,
+              hooks: { "data-sq-lang": l, "data-say": "sequences:lang" }
+            }))}
             onChange={l => SEQ.setLang(K, l)}
           />
         )}
@@ -202,7 +210,11 @@ export function StepSide({ K, s }: { K: App; s: Seq }) {
                 />
               </>
             )}
-            <small className={`sq-cnt ${c.max && filled.length > c.max ? "bad" : ""}`} data-sq-cnt="">
+            <small
+              className={`sq-cnt ${c.max && filled.length > c.max ? "bad" : ""}`}
+              data-sq-cnt=""
+              data-say="sequences:chars"
+            >
               <b className="num">{c.max ? filled.length : filled.split(/\s+/).filter(Boolean).length}</b>{" "}
               {c.max ? `of ${c.max.toLocaleString("en")}` : "words"}
             </small>

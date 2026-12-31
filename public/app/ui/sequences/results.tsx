@@ -14,6 +14,7 @@ import { Ci } from "./signs.tsx";
 import { Strip } from "./strip.tsx";
 import type { Seq } from "./types.ts";
 import "../say/index.ts";
+import { whySaid } from "./queue-words.ts";
 
 export function Results({ K, s }: { K: App; s: Seq }) {
   const [open, setOpen] = useState(false),
@@ -45,12 +46,12 @@ export function Results({ K, s }: { K: App; s: Seq }) {
         funnel={funnelOf(readsOf(K), [s], figures, 0)}
         onPerson={i => K.P[i] && K.go("o01-person", addressOf(K.P[i]))}
       />
-      <h3>Step by step</h3>
+      <h3 data-say="sequences:bystep">Step by step</h3>
       <div className="sq-tbl">
         <table>
           <thead>
             <tr>
-              <th>Step</th>
+              <th data-say="sequences:stepcol">Step</th>
               <th data-say="sequences:sent">Sent</th>
               <th data-say="sequences:stepreplied">Replied</th>
               <th data-say="sequences:steprate">Reply rate</th>
@@ -76,24 +77,26 @@ export function Results({ K, s }: { K: App; s: Seq }) {
                       </span>
                     </Hit>
                   </td>
-                  <td className="num">
+                  <td className="num" data-say="sequences:sent">
                     {c.practice
                       ? `${c.n} practice`
                       : c.n || <span className="sq-q">{figures ? "Not yet" : "Not read"}</span>}
                   </td>
-                  <td className="num">{c.n ? c.replied : ""}</td>
-                  <td>
+                  <td className="num" data-say="sequences:stepreplied">
+                    {c.n ? c.replied : ""}
+                  </td>
+                  <td data-say="sequences:steprate">
                     {c.n ? (
                       <span className="sq-rsb">
                         <i>
                           <u style={{ width: `${rate(i)}%` }} />
                         </i>
                         <b className="num">{rate(i)}%</b>
-                        {i === best ? <em>Best step</em> : null}
+                        {i === best ? <em data-say="sequences:best">Best step</em> : null}
                       </span>
                     ) : null}
                   </td>
-                  <td>
+                  <td data-say="sequences:wait">
                     <span className="sq-avs">
                       {waiting.slice(0, 5).map(p => (
                         <Html key={p.id ?? p.short} html={K.av(p, 20)} />
@@ -110,33 +113,35 @@ export function Results({ K, s }: { K: App; s: Seq }) {
       {records.length ? (
         /* what each step brings is said above; who got what, and when, opens on a press */
         <section className={`sq-records ${open ? "on" : ""}`} data-sq-records="">
-          <Hit label="Records" className="sq-recb" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <Icon name="chevron-right" size={13} />
-            Records <small>{recordsLine(records.map(y => y.r))}</small>
-          </Hit>
+          <span data-say="sequences:records">
+            <Hit label="Records" className="sq-recb" aria-expanded={open} onClick={() => setOpen(!open)}>
+              <Icon name="chevron-right" size={13} />
+              Records <small>{recordsLine(records.map(y => y.r))}</small>
+            </Hit>
+          </span>
           <div className="sq-fold" inert={!open}>
             <div>
               <div className="sq-tbl">
                 <table>
                   <thead>
                     <tr>
-                      <th>Person</th>
-                      <th>Step</th>
-                      <th>Status</th>
-                      <th>When</th>
+                      <th data-say="sequences:rperson">Person</th>
+                      <th data-say="sequences:stepcol">Step</th>
+                      <th data-say="sequences:rstatus">Status</th>
+                      <th data-say="sequences:rwhen">When</th>
                     </tr>
                   </thead>
                   <tbody>
                     {records.map(({ p, i, r }) => (
                       <tr key={`${p.id} ${i}`} data-sq-rr={String(K.idx(p))}>
-                        <td>{p.short}</td>
-                        <td>
+                        <td data-say="sequences:rperson">{p.short}</td>
+                        <td data-say="sequences:stepcol">
                           {i + 1}, {SEQ.CH[r.ch || s.steps[i].ch].s}
                         </td>
-                        <td>
+                        <td data-say="sequences:rstatus" data-say-line={whySaid(recordSaid(r).st)}>
                           <Pill of={recordSaid(r)} />
                         </td>
-                        <td className="num">
+                        <td className="num" data-say="sequences:rwhen">
                           {r.on ? new Date(r.on).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}{" "}
                           {r.at || ""}
                         </td>

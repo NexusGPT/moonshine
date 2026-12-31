@@ -21,7 +21,7 @@ export function FilterPill<R>({ T, col, all }: { T: Model<R>; col: string; all: 
     given = c.opts ?? c.options?.().map(o => (typeof o === "string" ? o : o.label)),
     options = [...new Set(given ?? rows().sort())].filter(Boolean);
   return (
-    <span className={`lb-pill ${chosen.length ? "on" : ""}`}>
+    <span className={`lb-pill ${chosen.length ? "on" : ""}`} data-say={c.say} data-say-title={c.l}>
       <Button
         kind="white"
         endContent={chosen.length ? undefined : <Icon name="chevron-down" size={13} />}
@@ -102,6 +102,12 @@ export function SearchBox(p: { words: string; told: boolean; clear: () => void; 
     <span
       ref={box}
       className={`lb-search ${open ? "open" : ""}`}
+      onClickCapture={e => {
+        if (e.target instanceof Element && e.target.closest("[data-mt-esc]")) {
+          setAsked(false);
+          clear();
+        }
+      }}
       onKeyDownCapture={e => {
         if (e.key === "Escape" && !words) {
           setAsked(false);

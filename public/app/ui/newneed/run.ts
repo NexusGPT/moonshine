@@ -45,6 +45,9 @@ export function noteRun(X: Needs, s: Search, a: RunAnswer & { runId: string }) {
     found: a.progress?.taken ?? people.length,
     last: new Date().toISOString()
   });
+  /* a run that stopped for credits is said on the need, after a reload too, as every other run is */
+  if (a.error && a.outOfCredits) s.pdlMiss = { t: "credits", ...(a.source === "renidly" ? { v: "renidly" } : {}) };
+  else if (s.pdlMiss?.t === "credits") delete s.pdlMiss;
   X.save("searches");
   return people;
 }

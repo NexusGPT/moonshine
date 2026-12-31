@@ -14,6 +14,8 @@ import { toSettle } from "./records.ts";
 import { Ci } from "./signs.tsx";
 import { StopAsk } from "./stop-ask.tsx";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
+import { whySaid } from "./queue-words.ts";
 
 type Of = { K: App; s: Seq };
 
@@ -135,7 +137,7 @@ export function People({ K, s }: Of) {
           items={filters.map(f => ({
             ...f,
             count: all.filter(x => f.id === "all" || SEQ.FILTERS[f.id](x.w)).length,
-            hooks: { "data-sq-flt": f.id }
+            hooks: { "data-sq-flt": f.id, "data-say": `sequences:f${f.id}` }
           }))}
           onChange={v => SEQ.pickFilter(K, v)}
         />
@@ -170,7 +172,7 @@ export function People({ K, s }: Of) {
                   </span>
                 ))}
               </span>
-              <span className="sq-state">
+              <span className="sq-state" data-say="sequences:stands" data-say-line={w.st ? whySaid(w.st) : undefined}>
                 <State K={K} s={s} p={p} w={w} />
               </span>
               <span className="sq-does">

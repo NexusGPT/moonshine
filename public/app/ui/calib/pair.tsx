@@ -225,9 +225,15 @@ function Weights({ of, two }: { of: Calibration; two: Two }) {
           );
         })}
       </ul>
+      {/* what the last answer cannot tell, said under the weights */}
+      {two.V.result?.flags.slice(0, 2).map(f => (
+        <small key={f} className="w" data-cd-flag="">
+          {f}
+        </small>
+      ))}
       {two.list.length ? (
         <small className="num" data-cd-quality={q.value} data-tip="Each choice makes the weights surer">
-          Certainty {q.value}%
+          Certainty {q.value}%{q.value >= 55 ? ". Good enough to search" : ""}
         </small>
       ) : null}
     </aside>

@@ -125,6 +125,17 @@ const isMine = (r: ClientLine) => !!ownerName(r) && mineNames().includes(flat(ow
 
 /* ---- the table ---- */
 
+/** today's figure of a column, over the clients of the list */
+function lineOf(id: string) {
+  const rows = ownOnly() ? OWN.rows.map(ownLine) : S.rows,
+    sum = (f: (r: ClientLine) => number) => `${rows.reduce((a, r) => a + f(r), 0).toLocaleString("en-GB")} in all`;
+  if (id === "openreq") return sum(openCount);
+  if (id === "with") return sum(withClient);
+  if (id === "placed") return sum(r => r.placedNow ?? 0);
+  if (id === "contacts") return sum(r => r.contacts ?? 0);
+  return undefined;
+}
+
 function columns(): Col<ClientLine>[] {
   const num = (
     id: string,
@@ -142,6 +153,8 @@ function columns(): Col<ClientLine>[] {
     icon,
     t: "num",
     v: r => v(r) ?? "",
+    say: `clients:col-${id}`,
+    sayLine: lineOf(id),
     from: "This comes from the CRM and your needs.",
     ...more
   });
@@ -163,6 +176,7 @@ function columns(): Col<ClientLine>[] {
     kind: "one",
     group: true,
     v,
+    say: `clients:col-${id}`,
     from: "This comes from the CRM.",
     ...more
   });
@@ -176,6 +190,8 @@ function columns(): Col<ClientLine>[] {
     }),
     {
       id: "openreq",
+      say: "clients:col-openreq",
+      sayLine: lineOf("openreq"),
       g: "Work",
       l: "Open needs",
       w: 220,
@@ -188,6 +204,7 @@ function columns(): Col<ClientLine>[] {
     },
     {
       id: "needs",
+      say: "clients:col-needs",
       g: "Work",
       l: "Needs",
       w: 220,
@@ -219,6 +236,7 @@ function columns(): Col<ClientLine>[] {
     }),
     {
       id: "crm",
+      say: "clients:col-crm",
       g: "Client",
       l: "CRM number",
       w: 150,
@@ -252,6 +270,7 @@ const view = (
 ): TSaved => ({
   id,
   name,
+  say: `clients:view-${id}`,
   ic,
   st: { f, sort, group: null, hide: HIDE, calc: { openreq: "sum", with: "sum", placed: "sum" } }
 });
@@ -266,6 +285,7 @@ const make = () =>
     steps: true,
     layouts: "table",
     name: {
+      say: "clients:col-name",
       l: "Client",
       g: "Client",
       w: 244,

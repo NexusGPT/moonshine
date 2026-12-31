@@ -52,6 +52,21 @@ const can = (icon: string, lead: boolean) =>
   g(150, 80, `${who(GY, 1.2)}<g transform="translate(34 4)">${lead ? tick() : cross}</g>`, an("fade9", 900));
 const crown = `<path d="M-13 8V-8l7 7 6-10 6 10 7-7v16z" fill="${OR}"/>`;
 
+/* three members of the table, and what one column says of each */
+const column = (cell: (i: number) => string) =>
+  n(3, i =>
+    g(
+      134,
+      24 + i * 32,
+      `${sheet(-108, -14, 216, 28)}<g transform="translate(-90 0)">${man([BL, IN, SK][i], 0.8)}</g>${bar(-74, -2, 52)}<g transform="translate(50 0)"><g ${an("pop9", 300 + i * 280)}>${cell(i)}</g></g>`,
+      an("up9", i * 90)
+    )
+  );
+const figure = (value: string, sign: string) =>
+  g(80, 56, sign, an("pop9", 100)) +
+  g(176, 58, `<text text-anchor="middle" y="6" class="nl">${value}</text>`, an("up9", 450));
+const tag = (c: string, w: number) => `<rect x="${-w / 2}" y="-9" width="${w}" height="18" rx="9" fill="${c}"/>`;
+
 export const words: Words = {
   lead: word(
     "Role",
@@ -276,6 +291,76 @@ export const words: Words = {
         an("up9", i * 160)
       )
     )
+  ),
+  "col-name": word(
+    "Name",
+    "The member, with their email. Press the name to open them.",
+    column(() => bar(-40, -2, 70, "#aab6d6", 6))
+  ),
+  "col-role": word(
+    "Role",
+    "What the member may do here. Invited and ended invitations are marked beside it.",
+    column(i => tag(["#ffe9cf", "#eaf0ff", "#eaf0ff"][i], 54))
+  ),
+  "col-state": word(
+    "State",
+    "Needs attention: one of their accounts has a problem. All fine: nothing to do.",
+    column(i => (i === 1 ? `<circle r="9" fill="${OR}"/>${tx("!", 0, 4, "wl")}` : tick("#0f7a4a")))
+  ),
+  "col-sends": word(
+    "Sends",
+    "Invitations and messages that left from this member's accounts.",
+    column(i => tx([42, 27, 8][i], 0, 5, "nl"))
+  ),
+  "col-replies": word(
+    "Replies",
+    "Answers that came back to this member.",
+    column(i => `${say9(i ? PL : BL, 30)}<g transform="translate(30 0)">${tx([9, 5, 1][i], 0, 5, "nl")}</g>`)
+  ),
+  "col-interviews": word(
+    "Interviews",
+    "Interviews of this member this week, out of their target when they have one.",
+    column(i => tx(["3 of 4", "2 of 4", "1 of 4"][i], 0, 5, "nl"))
+  ),
+  "col-last": word(
+    "Last active",
+    "The last day the member did something. A server account has no such day.",
+    column(i => `<g transform="scale(.9)">${clock([BL, SK, PL][i])}</g>`)
+  ),
+  "view-all": word(
+    "All members",
+    "Everyone in the team.",
+    n(5, i => g(62 + i * 36, 56, who([BL, IN, SK, PL, BL][i], 1.8), an("pop9", i * 140)))
+  ),
+  "view-attention": word(
+    "Needs attention",
+    "Only members with an account that has a problem.",
+    n(5, i => g(62 + i * 36, 56, who(i === 2 ? BL : GY, 1.8), an("fade9", i * 120))) +
+      g(150, 38, `<circle r="10" fill="${OR}"/>${tx("!", 0, 4, "wl")}`, an("pop9", 800))
+  ),
+  "fig-sends": word(
+    "Sends this week",
+    "Invitations and messages sent by the whole team this week.",
+    figure("77", `<g transform="scale(1.8)">${env}</g>`)
+  ),
+  "fig-replies": word("Replies", "Answers the whole team got.", figure("15", say9(BL, 52))),
+  "fig-interviews": word(
+    "Interviews this week",
+    "Interviews of the whole team, out of the sum of their targets.",
+    figure(
+      "6 of 12",
+      `<rect x="-22" y="-20" width="44" height="40" rx="8" fill="#fff" stroke="${BL}" stroke-width="3"/><path d="M-22-8H22" stroke="${BL}" stroke-width="3"/>`
+    )
+  ),
+  "fig-accounts": word(
+    "Accounts connected",
+    "Sending accounts that work, out of all the members' accounts.",
+    figure("5 of 6", link)
+  ),
+  "fig-out": word(
+    "Ruled out now",
+    "People of the open needs ruled out because they work at a company you do not recruit from.",
+    figure("2", `<g transform="scale(1.8)">${stop}</g>`)
   ),
   role: word(
     "What each role can do",

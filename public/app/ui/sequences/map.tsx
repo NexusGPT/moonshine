@@ -176,7 +176,7 @@ export function Path({ K, s }: { K: App; s: Seq }) {
       parts.push(
         // biome-ignore lint/suspicious/noArrayIndexKey: a wait belongs to its place, the steps move past it
         <At key={`w${i}`} y={y + gap / 2 - 16} w={W} className={`sq-wait ${w.cond ? "cd" : ""}`}>
-          <span className="sq-chip" data-sq-wait="">
+          <span className="sq-chip" data-sq-wait="" data-say="sequences:days">
             <Button
               kind="icon"
               small
@@ -271,14 +271,16 @@ export function Path({ K, s }: { K: App; s: Seq }) {
       parts.push(
         <At key={`h${keyOf(x)}`} y={y + H0 / 2 - 1} x={W} w={RX - W + 2} className="sq-out" />,
         <At key={`c${keyOf(x)}`} y={y + H0 / 2 - 17} x={RX} className="sq-rc">
-          <Hit
-            label={`${left.length} replied after step ${o + 1}`}
-            className="sq-rcb"
-            onClick={e => setList({ i: o, by: e.currentTarget })}
-          >
-            <Some K={K} who={left} n={3} />
-            <b className="num">{left.length}</b>
-          </Hit>
+          <span data-say="sequences:stepreplied">
+            <Hit
+              label={`${left.length} replied after step ${o + 1}`}
+              className="sq-rcb"
+              onClick={e => setList({ i: o, by: e.currentTarget })}
+            >
+              <Some K={K} who={left} n={3} />
+              <b className="num">{left.length}</b>
+            </Hit>
+          </span>
         </At>
       );
     }
@@ -304,7 +306,7 @@ export function Path({ K, s }: { K: App; s: Seq }) {
         <div className="sq-mpr" style={{ height: total * zoom, width: width * zoom }}>
           <div className={`sq-mps ${quiet ? "q0" : ""}`} style={{ width, height: total, transform: `scale(${zoom})` }}>
             <At y={0} w={W} className="sq-top">
-              <span className="sq-chip">
+              <span className="sq-chip" data-say="sequences:count">
                 <Icon name="users-round" size={14} />
                 <b>{s.people ? `${s.people} ${s.people === 1 ? "person" : "people"}` : "No one yet"}</b>
                 {people.length ? <Some K={K} who={people} n={5} /> : null}
@@ -361,7 +363,9 @@ export function Path({ K, s }: { K: App; s: Seq }) {
       </div>
       <div className="sq-zoom">
         <Button kind="icon" small icon="minus" label="Smaller" onClick={() => setZ(zoom - 0.1)} />
-        <b className="num">{Math.round(zoom * 100)}%</b>
+        <b className="num" data-say="sequences:zoom">
+          {Math.round(zoom * 100)}%
+        </b>
         <Button kind="icon" small icon="plus" label="Larger" onClick={() => setZ(zoom + 0.1)} />
         <Button kind="icon" small icon="maximize" label="Fit to the page" onClick={fit} />
       </div>

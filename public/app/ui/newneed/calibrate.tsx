@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { plus, Title } from "../../_kit/react/page.tsx";
-import { Calibration } from "../calib/calibration.tsx";
+import { Calibration, isEmpty } from "../calib/calibration.tsx";
 import { calibration, later } from "./calibrate.ts";
 import { finding, findPeople, M } from "./matches.ts";
 import { Again, Loading } from "./parts.tsx";
@@ -68,17 +68,15 @@ export function Calibrate({ K, onByHand }: { K: App; onByHand: () => void }) {
       </div>
     );
   const of = calibration(K),
-    none = !S.ac.length
-      ? { title: "No criterion yet", said: "Add a criterion before reviewing people.", icon: "scale" }
-      : M.err
-        ? { title: "Your database did not answer", said: M.err, icon: "cloud-off" }
-        : of.cfg.people.length
-          ? null
-          : {
-              title: "Nobody to review yet",
-              said: "No person in your database matches this need. Set the weights by hand, or calibrate after the first search.",
-              icon: "users"
-            };
+    none = S.ac.length && M.err ? { title: "Your database did not answer", said: M.err, icon: "cloud-off" } : null;
+  if (!none && isEmpty(of))
+    return (
+      <div className="nn-cal-e" data-cal-state="">
+        {skipped}
+        <Calibration K={K} of={of} ways={{ add: onByHand, hand: onByHand }} />
+        {of.cfg.criteria.length > 1 ? <Later /> : null}
+      </div>
+    );
   if (none)
     return (
       <div className="nn-two" data-cal-state="">

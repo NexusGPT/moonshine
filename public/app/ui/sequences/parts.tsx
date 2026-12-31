@@ -33,6 +33,7 @@ export const Rich = ({ text, values }: { text: string | undefined; values?: { [v
         // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a text have no other name than their place
         key={i}
         className={values ? (values[k] ? "o01sq-val" : "o01sq-val miss") : "o01sq-var"}
+        data-say="sequences:variable"
         data-tip={
           values
             ? values[k]

@@ -41,6 +41,7 @@ import {
 import { NewClient, useCompany } from "./new.tsx";
 import { OWN } from "./own.ts";
 import { ClientPanel } from "./panel.tsx";
+import "../say/index.ts";
 import "../needs/needs.css";
 import "./clients.css";
 
@@ -65,13 +66,15 @@ function Card({ K, r }: { K: App; r: ClientLine }) {
         ) : null
       }
       figures={[
-        [openCount(r), "Open needs"],
-        [withClient(r), "With the client"],
-        [r.placedNow ?? 0, "Placed"]
+        [openCount(r), "Open needs", "clients:fig-open"],
+        [withClient(r), "With the client", "clients:fig-with"],
+        [r.placedNow ?? 0, "Placed", "clients:fig-placed"]
       ]}
       footer={
         <>
-          <small>{lastSaid(r) || (own ? `${many(r.people ?? 0)} people in its needs` : "No contact noted")}</small>
+          <small data-say="clients:card-last">
+            {lastSaid(r) || (own ? `${many(r.people ?? 0)} people in its needs` : "No contact noted")}
+          </small>
           <Hit label={`Open ${r.name}`} className="ms-btn white sm o01nl-rev" onClick={() => open(r)}>
             Open
             <Icon name="arrow-right" size={13} />

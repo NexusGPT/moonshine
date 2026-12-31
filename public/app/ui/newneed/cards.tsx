@@ -8,10 +8,18 @@ import { searchSet } from "./draft-search.ts";
 import { readAgain, searchIsOld, undoReadAgain } from "./read.ts";
 import { valuesSaid } from "./search.ts";
 import { S } from "./state.ts";
+import { source } from "./weights.ts";
 import { O01X } from "../data.ts";
 import { inWindowOrder } from "./card-order.ts";
 
-type Card = { id: "search" | "assess"; title: string; set: boolean; said: string };
+type Card = {
+  id: "search" | "assess" | "calibrate";
+  title: string;
+  set: boolean;
+  said: string;
+  /** what it waits for; a need starts without it */
+  wait?: string;
+};
 /** after a change of the text that kept the person's own search */
 function Again() {
   const old = S.again?.before ? "read" : S.again || searchIsOld() ? "kept" : "";
@@ -55,31 +63,46 @@ export function Cards({ open }: { open: (door: Door) => void }) {
       title: "Assessment criteria",
       set: S.ac.length > 0,
       said: [musts ? `${musts} must-have` : "", scored ? `${scored} weighted` : ""].filter(Boolean).join(" · ")
+    },
+    reviewed = S.wby === "calib" || S.wby === "review",
+    calibrate: Card = {
+      id: "calibrate",
+      title: "Calibration",
+      set: reviewed,
+      said: source().title,
+      wait: reviewed ? undefined : "Optional"
     };
   return (
     <>
       <div className="nn-cards">
-        {[search, assess].map(c => {
+        {[search, assess, calibrate].map(c => {
           const check =
             c.set &&
+            c.id !== "calibrate" &&
             (c.id === "assess"
               ? [...S.ac, ...S.calls].some(x => x.drafted && !S.seen.rows?.includes(x.id))
               : !S.seen.search && S.srch != null && S.srchFor != null);
           return (
-            <div key={c.id} className={`nn-card ${c.set ? (check ? "check" : "ok") : "unset"}`} data-s-card={c.id}>
+            <div
+              key={c.id}
+              className={`nn-card ${c.set ? (check ? "check" : "ok") : c.wait ? "later" : "unset"}`}
+              data-s-card={c.id}
+            >
               <i>
-                <Icon name={c.set ? "check" : "triangle-alert"} size={15} />
+                <Icon name={c.set ? "check" : c.wait ? "scale" : "triangle-alert"} size={15} />
               </i>
               <div>
-                <b data-say={`newneed:${c.id}`} data-say-line={c.set ? c.said : "Not set"}>
+                <b data-say={`newneed:${c.id}`} data-say-line={c.set ? c.said : (c.wait ?? "Not set")}>
                   {c.title}
                 </b>
-                <small data-s-cardsaid="">{c.set ? `${check ? "To check · " : ""}${c.said}` : "Not set"}</small>
+                <small data-s-cardsaid="">
+                  {c.set ? `${check ? "To check · " : ""}${c.said}` : (c.wait ?? "Not set")}
+                </small>
               </div>
               <Button
                 small
-                label={c.set ? "Edit" : "Set"}
-                aria-label={`${c.set ? "Edit" : "Set"} ${c.title}`}
+                label={c.wait ? "Calibrate" : c.set ? "Edit" : "Set"}
+                aria-label={c.wait ? "Calibrate" : `${c.set ? "Edit" : "Set"} ${c.title}`}
                 data-s-open={c.id}
                 onClick={() => open(c.id)}
               />

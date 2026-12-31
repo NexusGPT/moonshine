@@ -1,5 +1,6 @@
 /* The members as the shared table: what each one sends, gets back and holds, with the sums at the foot and the week's totals over
    it. The cards of members.tsx are its other layout. */
+import "../say/index.ts";
 import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
@@ -27,7 +28,16 @@ function columns(): Col<MemberRow>[] {
     w: number,
     icon: string,
     more: Omit<Col<MemberRow>, "id" | "g" | "l" | "w" | "icon">
-  ): Col<MemberRow> => ({ id, g: GROUP, l, w, icon, ...more });
+  ): Col<MemberRow> => ({
+    id,
+    g: GROUP,
+    l,
+    w,
+    icon,
+    /* its head opens its word of say/team.ts */
+    say: `team:${id === "needs" || id === "accounts" ? id : `col-${id}`}`,
+    ...more
+  });
   return [
     col("role", "Role", 150, "user-round", { t: "enum", kind: "one", group: true, v: m => m.role }),
     col("needs", "Needs", 220, "briefcase", { t: "list", grow: true, v: m => m.needs.map(n => n.need) }),
@@ -50,6 +60,7 @@ const view = (id: string, name: string, ic: string, f: { c: string; op: string; 
   id,
   name,
   ic,
+  say: `team:view-${id}`,
   /* a member of the server has no day of last activity */
   st: {
     f,
@@ -69,7 +80,14 @@ const table = () =>
     findIn: "Search the members",
     cells: true,
     layouts: "table",
-    name: { l: GROUP, g: GROUP, w: 236, v: m => m.b.n, q: m => [m.b.n, m.b.email, m.role].join(" ") },
+    name: {
+      l: GROUP,
+      g: GROUP,
+      w: 236,
+      say: "team:col-name",
+      v: m => m.b.n,
+      q: m => [m.b.n, m.b.email, m.role].join(" ")
+    },
     cols: columns,
     rows: () => rows,
     key: m => m.d.id,
@@ -152,18 +170,18 @@ function cell(c: Col<MemberRow>, m: MemberRow) {
 /** what the team did this week, over the lines */
 function Totals({ K, ms }: { K: App; ms: MemberRow[] }) {
   const f = CREW.figures(K, ms),
-    all: [string, string][] = [
-      ["Sends this week", String(f.sends)],
-      ["Replies", String(f.replies)],
-      ["Interviews this week", f.target ? `${f.interviews} of ${f.target}` : String(f.interviews)],
-      ["Accounts connected", `${f.seats - f.bad} of ${f.seats}`],
-      ["Ruled out now", String(f.out)]
+    all: [string, string, string][] = [
+      ["Sends this week", String(f.sends), "fig-sends"],
+      ["Replies", String(f.replies), "fig-replies"],
+      ["Interviews this week", f.target ? `${f.interviews} of ${f.target}` : String(f.interviews), "fig-interviews"],
+      ["Accounts connected", `${f.seats - f.bad} of ${f.seats}`, "fig-accounts"],
+      ["Ruled out now", String(f.out), "fig-out"]
     ];
   return (
     <dl className="st-tot" data-tm-figures="">
-      {all.map(([term, n]) => (
+      {all.map(([term, n, word]) => (
         <div key={term}>
-          <dt>{term}</dt>
+          <dt data-say={`team:${word}`}>{term}</dt>
           <dd className="num">{n}</dd>
         </div>
       ))}

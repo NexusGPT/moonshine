@@ -6,9 +6,9 @@ import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Menu } from "../../_kit/react/popup.tsx";
 import { Window } from "../../_kit/react/window.tsx";
-import { Calibration } from "../calib/calibration.tsx";
+import { Calibration, isEmpty } from "../calib/calibration.tsx";
 import { Sheet } from "../criteria/sheet.tsx";
-import { arrive, C, confirm, enter, stop } from "../criteria/state.ts";
+import { arrive, C, confirm, enter, leave, stop } from "../criteria/state.ts";
 import { CriterionWindow } from "../criteria/window.tsx";
 import "../criteria/criteria.css";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
@@ -111,12 +111,21 @@ export function Assessment({ K }: { K: App }) {
       {calib ? (
         <Window
           title="Who fits this need better?"
-          width={960}
+          width={isEmpty(calib.of) ? 480 : 960}
           className="cr-calib"
           onClose={() => stop(K)}
           footer={null}
         >
-          <Calibration K={K} of={calib.of} onClose={() => stop(K)} />
+          <Calibration
+            K={K}
+            of={calib.of}
+            ways={{
+              /* the page's own button: on a need that runs, the new one is part of a change that Save applies */
+              add: () => leave(() => document.querySelector<HTMLElement>("#view [data-cr-add]")?.click()),
+              search: () => leave(() => P.pickTab("searches"))
+            }}
+            onClose={() => (isEmpty(calib.of) ? leave() : stop(K))}
+          />
         </Window>
       ) : null}
       <CriterionWindow />

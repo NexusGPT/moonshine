@@ -46,6 +46,8 @@ export type GridProps<R> = {
   pilled?: string[];
   /** the page's filters, as pills after the view */
   pills?: ReactNode;
+  /** the search is a button until it is pressed, where the controls stand over the lines */
+  fold?: boolean;
   /** the lines are still read */
   waiting?: boolean;
   /** a narrow screen shows cards in place of the lines */
@@ -275,7 +277,7 @@ export function Grid<R>(p: GridProps<R>) {
           told={S.f.some(f => !T.ofView(f) && !(f.op === "in" && p.pilled?.includes(f.c)))}
           clear={() => T.find("")}
         >
-          <Find T={T} C={T.cols()} />
+          <Find T={T} C={T.cols()} folded />
         </SearchBox>
       ) : null}
       <div className="mt-head">
@@ -291,7 +293,13 @@ export function Grid<R>(p: GridProps<R>) {
       </div>
       {inHead ? null : p.between}
       <div className="mt-tools">
-        {inHead ? null : <Find T={T} C={T.cols()} />}
+        {inHead ? null : p.fold ? (
+          <SearchBox words={S.q} told={S.f.some(f => !T.ofView(f))} clear={() => T.find("")}>
+            <Find T={T} C={T.cols()} folded />
+          </SearchBox>
+        ) : (
+          <Find T={T} C={T.cols()} />
+        )}
         <Hit
           label={inHead && sortedBy ? `Sort: ${sortedBy}` : "Sort"}
           className="mt-tool"

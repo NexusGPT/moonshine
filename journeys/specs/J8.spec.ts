@@ -4,6 +4,7 @@
    Sign-in (runner part L3) does not exist yet: as rule T4 says, the test opens the app as it is today.
    Locators come from the real table (public/app/ui/screen-table.ts, screen-need.ts) and the seed click test journeys/seed-drives/drive-need.mjs. */
 
+import { openSearch } from "../lib/views.ts";
 import { test, expect, step } from "../lib/journey.ts";
 
 /* L:start  locator table: name: [selector, view, source, flag, act]  (the probe reads it) */
@@ -295,6 +296,7 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     const m = "J8: expected: the rows that match";
     const target = people[3]; // P04 (the plan's Teodor Vallisk): a name from the roster
     const word = target.lastName;
+    await openSearch(page);
     await hit(page.locator(sel("search")), m, "click");
     await page.keyboard.type(word.slice(0, 4), { delay: 20 });
     await expect(rows(), m + " (narrows while typing)").toHaveCount(1);

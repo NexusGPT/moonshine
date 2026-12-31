@@ -1,6 +1,7 @@
 /* The needs: their state, their people, their searches, how one is closed, and what the page of one need holds and does. The list of needs
    is drawn by needs/, the page of one need by need/; both read and call what this file hands out.
    REAL: need 0, its four criteria, its ten people, their evidence lines. SAMPLE: weights, scores per criterion, confidence, sources, the other needs. */
+import { explained } from "./say/column.ts";
 import type {
   App,
   EvaluationStatus,
@@ -1795,8 +1796,9 @@ function build() {
     },
     noun: ["person", "people"],
     findIn: "Search people",
-    cols: columns,
+    cols: () => explained("need", columns(), ["score"]),
     name: {
+      say: "need:col-name",
       l: "Name",
       g: "Person",
       w: 250,

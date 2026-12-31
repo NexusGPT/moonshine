@@ -192,6 +192,11 @@
   gap: 5px;
   color: var(--g2);
 }
+.sqr-weeks header .sqr-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .sqr-weeks header i {
   width: 8px;
   height: 8px;

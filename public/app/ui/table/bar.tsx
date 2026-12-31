@@ -89,7 +89,13 @@ function Views<R>({ T, now }: Of<R>) {
   return (
     <SegmentedControl size="sm" label="View" value={view} onChange={T.view}>
       {tabs.map(v => (
-        <SegmentedControlItem key={v.id} value={v.id} label={label(v)} data-t-view={v.id} />
+        <SegmentedControlItem
+          key={v.id}
+          value={v.id}
+          label={label(v)}
+          data-t-view={v.id}
+          data-say={T.state.saved.find(x => x.id === v.id)?.say}
+        />
       ))}
     </SegmentedControl>
   );

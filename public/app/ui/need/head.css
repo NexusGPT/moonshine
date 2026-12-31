@@ -208,7 +208,8 @@
   justify-content: flex-end;
   align-items: center;
   gap: 14px;
-  margin: -4px 0 6px;
+  height: 18px;
+  margin: -9px 2px 5px;
   color: var(--mute);
   font: var(--t-small);
 }
@@ -399,7 +400,7 @@
   color: var(--bad);
 }
 .nd-who,
-.mt td.mt-nm > span > .nd-who {
+.nd .mt td.mt-nm > span > .nd-who {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -782,23 +783,23 @@
 .nd-out-link:not(:has(a)) {
   display: none;
 }
-.mt tr:hover .nd-out-link,
-.ms-tcard:hover .nd-out-link,
+.nd .mt tr:hover .nd-out-link,
+.nd .ms-tcard:hover .nd-out-link,
 .nd-out-link:focus-within {
   opacity: 1;
   pointer-events: auto;
 }
-.ms-tcard .nd-out-link {
+.nd .ms-tcard .nd-out-link {
   position: static;
   transform: none;
 }
 /* the mark of the search stands only while the line is under the pointer or holds the focus; touch screens have no hover */
 @media (hover: hover) {
-  .mt tbody .nd-by {
+  .nd .mt tbody .nd-by {
     opacity: 0;
   }
-  .mt tbody tr:hover .nd-by,
-  .mt tbody tr:focus-within .nd-by {
+  .nd .mt tbody tr:hover .nd-by,
+  .nd .mt tbody tr:focus-within .nd-by {
     opacity: 1;
   }
 }

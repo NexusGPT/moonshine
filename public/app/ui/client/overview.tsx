@@ -69,6 +69,7 @@ function OpenNeeds({ v, needs }: { v: Visit; needs: NeedLine[] }) {
     <Card data-cl2-card="needs">
       <Small
         title="Open needs"
+        say="clients:card-needs"
         said={open.length}
         end={
           <Button
@@ -146,7 +147,7 @@ function Next({ lines }: { lines: Line[] }) {
   if (!planned.length) return null;
   return (
     <Card data-cl2-card="nextsteps">
-      <Small title="Next steps" said={planned.length} />
+      <Small title="Next steps" say="clients:card-next" said={planned.length} />
       <List className="cl-whole">
         {planned.map(l => (
           <LineItem key={l.key} l={l} />
@@ -163,6 +164,7 @@ function Talks({ v }: { v: Visit }) {
     <Card data-cl2-card="conversations">
       <Small
         title="Conversations"
+        say="clients:card-talks"
         said={`${talks.length} ${talks.length === 1 ? "waits" : "wait"} for you`}
         end={<Button kind="quiet" small className="cl-lk" label="All" onClick={() => pickTab("conversations")} />}
       />
@@ -181,6 +183,7 @@ function Latest({ lines }: { lines: Line[] }) {
     <Card data-cl2-card="latest">
       <Small
         title="Latest activity"
+        say="clients:card-latest"
         said={past.length || null}
         end={
           past.length ? (
@@ -216,6 +219,7 @@ function Teams({ v }: { v: Visit }) {
     <Card data-cl2-card="teams">
       <Small
         title="Teams"
+        say="clients:card-teams"
         said={teams.length}
         end={<Button kind="quiet" small className="cl-lk" label="Map" onClick={() => pickTab("teams")} />}
       />
@@ -242,7 +246,7 @@ function Now({ v }: { v: Visit }) {
     placed = v.rec.placed;
   return (
     <Card data-cl2-card="placed">
-      <Small title="With the client now" />
+      <Small title="With the client now" say="clients:card-now" />
       {placed.map(p => (
         <div key={`${p.person.id}:${p.need.id ?? p.need.title}`} className="cl-ln">
           <Face who={{ n: nameOf(p.person), i: "" }} size={28} />
@@ -293,6 +297,7 @@ function People({ v }: { v: Visit }) {
     <Card data-cl2-card="contacts">
       <Small
         title="Contacts"
+        say="clients:card-contacts"
         said={contacts.length}
         end={
           contacts.length ? (

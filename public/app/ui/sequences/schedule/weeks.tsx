@@ -60,23 +60,30 @@ export function Weeks({
     <div className="sqr-weeks" data-sq-weeks="">
       <header>
         <h3 data-say="sequences:weeks">Coming weeks</h3>
-        <span data-sq-ahead="">{said}</span>
+        <span data-sq-ahead="" data-say="sequences:nothing">
+          {said}
+        </span>
         {held.length ? (
           <Hit
             label={`${held.length} held${reasons.length === 1 ? `: ${reasons[0]}` : ""}`}
             className="sqr-held"
             aria-haspopup="dialog"
             data-sq-held=""
+            data-say="sequences:heldpeople"
             onClick={e => setList(e.currentTarget)}
           >
             {held.length} held{reasons.length === 1 ? `: ${reasons[0]}` : ""}
           </Hit>
         ) : null}
         <small className="sqr-key">
-          <i className="f" />
-          First
-          <i />
-          Follow-up
+          <span data-say="sequences:first">
+            <i className="f" />
+            First
+          </span>
+          <span data-say="sequences:follow">
+            <i />
+            Follow-up
+          </span>
         </small>
       </header>
       {list ? (
@@ -96,7 +103,9 @@ export function Weeks({
       ) : null}
       <div className="sqr-cal">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => (
-          <small key={d}>{d}</small>
+          <small key={d} data-say="sequences:date">
+            {d}
+          </small>
         ))}
         {days.map(day => {
           const x = ahead.days[day],
@@ -110,6 +119,8 @@ export function Weeks({
               label={`${short(day)}: ${past ? "past" : closed ? "closed" : `${first + follow} messages`}`}
               className={`sqr-date ${past || closed ? "off" : ""} ${day === today ? "today" : ""}`}
               data-sq-date={day}
+              data-say="sequences:date"
+              data-say-line={`${short(day)}: ${past ? "past" : closed ? "closed" : `${first + follow} messages`}`}
               isDisabled={past}
               aria-haspopup="dialog"
               onClick={e => setOpen({ day, by: e.currentTarget })}

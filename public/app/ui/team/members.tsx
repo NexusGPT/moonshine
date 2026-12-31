@@ -150,7 +150,7 @@ export function Member({ K, m }: { K: App; m: MemberRow }) {
               <Ring n={m.today.inv ?? 0} max={lim.inv} name="Invitations" kind="inv" />
               <Ring n={m.today.msg ?? 0} max={lim.msg} name="Messages" kind="msg" />
               <Sample />
-              <span className="st-acs" data-tm-accounts="" data-say="team:accounts">
+              <span className="st-acs" data-tm-accounts="">
                 {mine.length ? (
                   mine.map(a => (
                     <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>

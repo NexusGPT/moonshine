@@ -218,8 +218,8 @@
 /* the two sets of criteria: amber until set */
 .nn-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 6px;
 }
 .nn-card {
@@ -262,6 +262,10 @@
 :where(.nn-card:is(.unset, .check) > i) {
   background: #fdf0da;
   color: #b4710b;
+}
+:where(.nn-card.later > i) {
+  background: #eef1f6;
+  color: #4d5a70;
 }
 :where(.nn-card:is(.unset, .check) small) {
   color: #9a5b06;
@@ -762,4 +766,8 @@
   .nn-answer {
     padding-left: 24px;
   }
+}
+.nn-cal-e {
+  width: min(480px, 100%);
+  margin: 0 auto;
 }

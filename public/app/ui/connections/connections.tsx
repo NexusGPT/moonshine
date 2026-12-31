@@ -59,7 +59,7 @@ const wordsOf = ({ c, name, label }: Item, title: string) => {
 /** a service the agency uses: connected for real, or broken */
 const uses = (c: Card) => !standIn(c) && !CONN.isSample(c) && /^(connected|failed|stopped)$/.test(c.state);
 
-/** who does each of the five jobs now; a press goes to that group */
+/** who does each of the five jobs now; a press shows the services for it */
 function Jobs({ go }: { go: (kind: string) => void }) {
   return (
     <div className="st-jobs">
@@ -132,9 +132,8 @@ function Connections() {
     ...groups.map((g): [string, string] => [g.kind, g.chip])
   ];
   const go = (kind: string) => {
-    setFilter("all");
+    setFilter(kind);
     setFind("");
-    document.querySelector(`[data-cx-group="${kind}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   return (
     <>
@@ -185,31 +184,24 @@ function Connections() {
               />
             </label>
           </div>
-          {groups.map(g => {
-            const stand = g.c && standIn(g.c) && (filter === "all" || filter === g.kind) && !q;
-            return g.shown.length || stand ? (
-              <section key={g.kind} className="st-gr" data-cx-group={g.kind} aria-label={g.title}>
-                <header>
-                  <h2>{g.title}</h2>
-                  {stand && g.c ? <Stand c={g.c} /> : null}
-                </header>
-                <div className="st-grid">
-                  {g.shown.map(x =>
-                    x.own ? (
-                      <Service key={keyOf(x.c)} c={x.c} quiet={broken || x.c !== next} />
-                    ) : (
-                      <Offer key={`${g.kind}/${x.name}`} c={x.c} name={x.name} label={x.label} logo={x.logo} />
-                    )
-                  )}
-                </div>
-              </section>
-            ) : null;
-          })}
+          <div className="st-grid">
+            {groups.flatMap(g =>
+              g.shown.map(x =>
+                x.own ? (
+                  <Service key={keyOf(x.c)} c={x.c} tag={g.chip} quiet={broken || x.c !== next} />
+                ) : (
+                  <Offer key={`${g.kind}/${x.name}`} c={x.c} tag={g.chip} name={x.name} label={x.label} logo={x.logo} />
+                )
+              )
+            )}
+          </div>
+          {groups.map(g =>
+            g.c && standIn(g.c) && (filter === "all" || filter === g.kind) && !q ? (
+              <Stand key={g.kind} c={g.c} tag={g.chip} />
+            ) : null
+          )}
           {parts.length ? (
-            <section className="st-gr st-parts" aria-label="Part of the app">
-              <header>
-                <h2>Part of {APPBRAND.name}</h2>
-              </header>
+            <section className="st-parts" aria-label={`Part of ${APPBRAND.name}`}>
               {parts.map(c => (
                 <Line key={keyOf(c)} c={c} />
               ))}

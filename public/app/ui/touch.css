@@ -19,7 +19,7 @@
   .nd-head .nd-said button.nd-name,
   .nd-who .nd-nm button.ms-open,
   .st-mb .st-t button.st-name,
-  .pg .pg-y button.ms-flat,
+  .pg-y button.ms-flat,
   .pg-q.ms-flat,
   .pr-f button.pr-invite,
   .nn-ps .nn-pr button.nn-pv {
@@ -32,8 +32,8 @@
     overflow: clip;
     overflow-clip-margin: 12px;
   }
-  .pg .pg-y button.ms-flat > span,
-  .pg .pg-y button.ms-flat > span > span {
+  .pg-y button.ms-flat > span,
+  .pg-y button.ms-flat > span > span {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -43,7 +43,7 @@
   .nd-who .nd-nm .ms-open::after,
   .pr-f .pr-invite::after,
   .pg-q.ms-flat::after,
-  .pg .pg-y button::after,
+  .pg-y button.ms-flat::after,
   .nn-ps .nn-pr button.nn-pv::after,
   .st-mb .st-t .st-name::after,
   .ib-ch::after {
@@ -80,7 +80,7 @@
     bottom: auto;
     transform: translate(-50%, -50%);
   }
-  .pg .pg-y button,
+  .pg-y button.ms-flat,
   .nd-who .nd-nm .ms-open,
   .st-mb .st-t .st-name,
   .ib-list .ib-turns {

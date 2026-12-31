@@ -293,6 +293,7 @@ export function People(part: PartOf) {
           <BigTable
             K={K}
             T={P.T}
+            fold
             draw={drawPeople(K)}
             open={P.Q.person}
             top={<Aside K={K} />}

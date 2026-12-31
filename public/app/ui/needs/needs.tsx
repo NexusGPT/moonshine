@@ -33,6 +33,7 @@ import {
   weeks
 } from "./model.ts";
 import { drawCell } from "./table.tsx";
+import "../say/index.ts";
 import "./needs.css";
 
 function actions(K: App, X: Needs, n: Need): Action[] {
@@ -86,10 +87,22 @@ export function Dots({ K, X, n }: { K: App; X: Needs; n: Need }) {
 function Chip({ n }: { n: Need }) {
   const d = leftOf(n),
     s = stateOf(n);
-  if (need.shut(n)) return <span className="o01nl-dl p">{s}</span>;
-  if (n.state === "paused") return <span className="o01nl-dl p">Paused</span>;
+  if (need.shut(n) || n.state === "paused")
+    return (
+      <span className="o01nl-dl p" data-say="needs:state" data-say-title={need.shut(n) ? s : "Paused"}>
+        {need.shut(n) ? s : "Paused"}
+      </span>
+    );
   if (d == null) return null;
-  return <span className={`o01nl-dl ${d <= 10 ? "w" : ""}`}>{d < 0 ? `${-d} days late` : `${d} days left`}</span>;
+  return (
+    <span
+      className={`o01nl-dl ${d <= 10 ? "w" : ""}`}
+      data-say="needs:days"
+      data-say-line={n.closes ? `Closes ${closesSaid(n)}` : ""}
+    >
+      {d < 0 ? `${-d} days late` : `${d} days left`}
+    </span>
+  );
 }
 
 /** one need as a card; `team` names the team alone, when the client is already said above */
@@ -117,14 +130,16 @@ export function NeedCard({ K, X, n, team }: { K: App; X: Needs; n: Need; team?: 
       }
       end={<Faces who={owners(n)} size={20} />}
       figures={[
-        [fresh, "To review"],
-        [c[3] ?? 0, APPWORDS.stage(3)],
-        [c[5] ?? 0, APPWORDS.stage(5)]
+        [fresh, "To review", "needs:fig-rev"],
+        [c[3] ?? 0, APPWORDS.stage(3), "needs:fig-rep"],
+        [c[5] ?? 0, APPWORDS.stage(5), "needs:fig-sub"]
       ]}
       footer={
         <>
-          <Weeks by={by} />
-          <small>
+          <span data-say="needs:weeks" data-say-line={`${added} added this week`}>
+            <Weeks by={by} />
+          </span>
+          <small data-say={shut ? "needs:col-end" : "needs:added"}>
             {shut ? (n.closes ? `Closes ${closesSaid(n)}` : "Closed") : added ? `+${added} this week` : "No new people"}
           </small>
           {shut ? (
@@ -189,6 +204,7 @@ function Request({ K, X, r, i }: { K: App; X: Needs; r: CopyLine; i: number }) {
       </span>
       <Button
         small
+        data-say="needs:create"
         label="Create the need"
         aria-label={`Create the need ${r.t}`}
         icon="plus"
@@ -207,7 +223,7 @@ function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCr
         said={line || (wait ? null : total || null)}
         end={st === "off" && !wait ? <Button small label="Try again" onClick={() => list.readCopy(K, X)} /> : null}
       >
-        Requests in the CRM
+        <span data-say="needs:crm">Requests in the CRM</span>
       </Title>
       <SaidLine said={wait} />
       {line || wait ? null : (
@@ -330,6 +346,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
             icon="inbox"
             label={`Requests ${crm.total}`}
             aria-haspopup="dialog"
+            data-say="needs:tool-requests"
             data-s-requests=""
             onClick={e => setAsked(e.currentTarget)}
           />

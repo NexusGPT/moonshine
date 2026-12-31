@@ -7,13 +7,16 @@ export type Word = { title: string; text: string; pic: string | ((n: number) => 
 export type Words = { [id: string]: Word };
 
 const PAGES: { [page: string]: () => Promise<{ words: Words }> } = {
+  clients: () => import("./clients.ts"),
   connections: () => import("./connections.ts"),
   inbox: () => import("./inbox.ts"),
   need: () => import("./need.ts"),
+  needs: () => import("./needs.ts"),
   newneed: () => import("./newneed.ts"),
   people: () => import("./people.ts"),
   person: () => import("./person.ts"),
   search: () => import("./search.ts"),
+  searches: () => import("./searches.ts"),
   sequences: () => import("./sequences.ts"),
   table: () => import("./table.ts"),
   team: () => import("./team.ts")
