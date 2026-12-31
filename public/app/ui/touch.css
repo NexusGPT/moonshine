@@ -1,0 +1,138 @@
+/* By touch, the controls the pages draw take a finger as the shared ones do (_kit/react/touch.css): an unseen area over the
+   control grows, the picture stays. */
+@media (pointer: coarse) {
+  /* the plus at the head of a kind of criterion */
+  [data-as-group] h3 button {
+    position: relative;
+    overflow: visible;
+  }
+  [data-as-group] h3 button::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+    min-width: 40px;
+  }
+  :where(.ib-ch, .pg-q.ms-flat) {
+    position: relative;
+  }
+  /* a control that cuts its own text would cut its area too: the cut moves to what it holds */
+  .nd-head .nd-said button.nd-name,
+  .nd-who .nd-nm button.ms-open,
+  .st-mb .st-t button.st-name,
+  .pg .pg-y button.ms-flat,
+  .pg-q.ms-flat,
+  .pr-f button.pr-invite,
+  .nn-ps .nn-pr button.nn-pv {
+    overflow: visible;
+  }
+  /* what stands over a cutting control lets 12 px of it out */
+  .nd-who > span:nth-child(2),
+  .pr-f:has(.pr-invite) dd,
+  .st-mb .st-t {
+    overflow: clip;
+    overflow-clip-margin: 12px;
+  }
+  .pg .pg-y button.ms-flat > span,
+  .pg .pg-y button.ms-flat > span > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* one area, 40 px high and as wide as its control, over the middle of it */
+  .nd-said .nd-name::after,
+  .nd-who .nd-nm .ms-open::after,
+  .pr-f .pr-invite::after,
+  .pg-q.ms-flat::after,
+  .pg .pg-y button::after,
+  .nn-ps .nn-pr button.nn-pv::after,
+  .st-mb .st-t .st-name::after,
+  .ib-ch::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    min-width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  /* need: the path to it stands over its name, so its area grows upward */
+  .nd-said .nd-crumb {
+    position: relative;
+    z-index: 1;
+  }
+  .nd-said .nd-crumb::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: calc(50% - 9px);
+    left: 0;
+    height: 40px;
+  }
+  /* the filters in a pill are not the row of tabs: nothing is taken back outside, and what leaves the pill is not cut */
+  .nd-part .mt-head .ms-tabs {
+    margin-top: 0;
+    padding-top: 3px;
+    overflow: visible;
+  }
+  .nd-part .mt-head .ms-tabs button::after {
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+  }
+  .pg .pg-y button,
+  .nd-who .nd-nm .ms-open,
+  .st-mb .st-t .st-name,
+  .ib-list .ib-turns {
+    z-index: 1;
+  }
+  .ib-list .ib-turns {
+    position: relative;
+  }
+  :is(.pg-add) input {
+    margin-block: -9.5px;
+  }
+  /* a field has no box of its own to draw: it is taller and takes back what it grew by */
+  .pg-add input {
+    margin-block: -9.5px;
+  }
+  :is(.pg-add, .nn-ps, .ib-box .ib-m) input {
+    position: relative;
+    z-index: 1;
+    height: 40px;
+  }
+  .nn-ps input.nn-pv {
+    margin-block: -5px;
+  }
+  .ib-box .ib-m input {
+    margin-block: -6px;
+  }
+  /* a link inside a sentence: room above and below that moves no line */
+  .ai-sample-line a {
+    position: relative;
+    padding-block: 11px;
+  }
+  /* the window that asks before needs are closed, drawn by the older code */
+  .o01sheet .btn {
+    position: relative;
+  }
+  .o01sheet .btn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    min-width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  .pp-li {
+    position: relative;
+  }
+  .pp-li::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+    z-index: -1;
+  }
+}

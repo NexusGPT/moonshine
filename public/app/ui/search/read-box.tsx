@@ -1,16 +1,18 @@
 /* A sentence as it was read: its criteria, how many people match and what the run costs, then "Run the search". Nothing is spent before that
    click. The New search page and the Searches tab of a need draw the same box. */
-import { useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+
+import { DefaultPlace } from "../searches/default-place.tsx";
 import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import { SaidLine } from "../missing.tsx";
+import { critOf, critSet, editRead, O01RUNMAX } from "../screen-search-read.ts";
 import { missing, sourceHead, unread } from "../search-asked.ts";
 import { upTo } from "../searches/cost.ts";
 import { PSV } from "../searches/why.ts";
-import { O01RUNMAX, critOf, critSet, editRead } from "../screen-search-read.ts";
 import { O01WW } from "../writer-wait.ts";
 import { CritRows } from "./rows.tsx";
 import { askCount, go, outLine } from "./run.ts";
@@ -156,6 +158,7 @@ export function ReadBox({ K, R, change }: { K: App; R: Read; change: () => void 
     <div className="sch-read" data-s-read="">
       {R.sample ? <Html html={AiSampleLine.html(true)} /> : null}
       <Sentence text={R.text || R.label || ""} change={change} />
+      <DefaultPlace of={{ crit: critOf(X, R.fields), needPlace: X.open?.place ?? "" }} />
       <CritRows
         X={X}
         of={critSet(X, R)}

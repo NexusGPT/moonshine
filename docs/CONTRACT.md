@@ -86,3 +86,24 @@ The product's name, logo and colours come from the settings through the boot rea
 the logo from it; the brand's own file draws only the mark. The role names and the six stage names come the same way
 (`window.APPWORDS`); the Team screen's words win over the file's.
 Check: the unit test `server/settings/words-brand.test.ts` passes.
+
+## Rule: screen-documents
+
+The documents of the redrawn screens (`ui.views`, `x.fields`, `x.field-values.<of>`, `x.client-teams`, the `layout` of
+`ui.home`) have one shape each, in `src/contracts/documents.ts`, and each is saved as `{ v, d }`. `x.crm-write` is
+written by the server alone.
+Check: `PUT /api/v3/state/:key` answers `invalid` to a value outside the shape of each, and `forbidden` to a page's
+`x.crm-write`.
+
+## Rule: sequence-queue
+
+`GET /api/v3/sequences/queue`, its actions `POST .../queue/move`, `check` and `stop`, and `GET /api/v3/sequences/figures`
+are typed in `src/contracts/sequence-queue.ts`. The queue and the sequences job ask one function (`plansFor` of
+`server/app/schedule/sequences.ts`), so the screen says what the job will do. No action sends a message.
+Check: the five routes are there; the job and the queue both call `plansFor`; neither the queue nor its routes call a send.
+
+## Rule: crm-company
+
+`createCompany` is an optional function of the CRM contract. `GET /api/v3/crm/company` says whether the connected CRM
+has it; `POST /api/v3/crm/company` makes a company and keeps what was made in `x.crm-write`.
+Check: with a connector that has no `createCompany`, the GET answers `enabled: false` and the POST `available: false`.

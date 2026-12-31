@@ -1,0 +1,98 @@
+/* By touch every shared control takes a finger: at least 40 px to press. The picture does not change: an unseen area over the
+   control grows, never the control. A control a page draws with its own ::after is not listed here. */
+@media (pointer: coarse) {
+  :where(.ms-btn, .ms-tabs button, .ms-seg button, .ms-chip .ms-x, .mt-help, .sample-tag) {
+    position: relative;
+  }
+  .ms-btn::after,
+  .ms-tabs button::after,
+  .ms-seg button::after,
+  .ms-chip .ms-x::after,
+  .mt-help::after,
+  .sample-tag::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    min-width: 40px;
+    height: 100%;
+    min-height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  /* the row of tabs scrolls, so it cuts what leaves it: the room is made inside it and taken back outside */
+  .ms-tabs {
+    margin-top: -2px;
+    padding-top: 2px;
+  }
+  .ms-tabs button::after {
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  /* the line under the chosen tab takes no press */
+  .ms-line {
+    pointer-events: none;
+  }
+  .ms-mi {
+    min-height: 40px;
+  }
+  /* a box to tick and a switch: the unseen input over the picture grows */
+  .astryx-checkbox-input input,
+  .astryx-radio-list-item input[type="radio"],
+  .astryx-switch input {
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+  /* a narrow button at the side of others: its own room is over theirs */
+  .ms-bar .ms-btn,
+  .mt-tools .ms-btn,
+  .ms-tabs button,
+  .ms-btn.icon.sm {
+    z-index: 1;
+  }
+  .mt-views {
+    margin-inline: -5px;
+    padding-inline: 5px;
+  }
+  /* a field of the library stands in a box that is already tall: the field fills it and takes back what it grew by */
+  .astryx-text-input input,
+  .astryx-command-palette-input input {
+    height: 40px;
+    margin-block: -11px;
+  }
+  /* a choice of two or three, and a list that opens from a box */
+  .astryx-segmented-control-item,
+  .astryx-selector button,
+  dialog .btn {
+    position: relative;
+  }
+  .astryx-segmented-control-item::after,
+  .astryx-selector button::after,
+  dialog .btn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    min-width: 40px;
+    height: 100%;
+    min-height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  .ms-choose .ms-mi {
+    height: auto;
+    min-height: 40px;
+  }
+  /* a search field has no box of its own to draw: the field itself is taller and takes back what it grew by */
+  .mt-tools .mt-find > input {
+    position: relative;
+    z-index: 1;
+    height: 40px;
+    margin-block: -6.5px;
+  }
+}

@@ -1,0 +1,40 @@
+/* The default place of a search (default-place.tsx), in the tab, the search window and the reading of a sentence. */
+.sx-dflt {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+span.sx-place,
+.sx-place.ms-flat {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 9px;
+  background: #f3f5f9;
+  white-space: nowrap;
+  gap: 6px;
+}
+.sx-place.ms-flat > span > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sx-place svg {
+  color: var(--g2);
+  flex: none;
+}
+.sx-place small {
+  color: var(--g2);
+  font-size: 11px;
+}
+.sx-x.ms-flat {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--g2);
+}
+.sx-x.ms-flat:hover {
+  background: var(--soft);
+  color: var(--ink);
+}

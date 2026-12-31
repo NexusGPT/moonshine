@@ -95,6 +95,13 @@ export default function create({ settings, own = {}, env = process.env, key = nu
             return { state: "failed", reason: "the task API asks to wait before the next call" };
           return { state: "failed", reason: "the task API did not answer" };
         }
+        /* a key with no task runs no step: saying "connected" would take the place of an AI that works */
+        if (!recorded && !Object.keys(env).some(v => v.startsWith(taskVar("")) && settingOf(env, v)))
+          return {
+            state: "failed",
+            reason:
+              "the key works, but no task is made yet: run pnpm run setup:nexus-ai on the server, set the lines it prints and restart"
+          };
         return { state: "connected" };
       }
     },

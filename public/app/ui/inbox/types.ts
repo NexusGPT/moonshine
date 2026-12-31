@@ -3,6 +3,7 @@ import type { WindowLogo } from "../../../../server/connectors/contracts/_shapes
 import type { Need } from "../../../../src/screen-types.ts";
 import type { Who } from "../inbox-team.ts";
 import type { Message } from "../last-contact.ts";
+import type { Tagged } from "./filters.ts";
 
 /** a channel as it is drawn: the service's own logo when it brings one, else the icon */
 export type Channel = { name: string; icon: string; logo?: WindowLogo; kind: string };
@@ -136,16 +137,16 @@ export type State = {
   state: string;
   /** the open conversation */
   sel: string;
+  /** it was opened by the page, not pressed: it stays unread */
+  auto: boolean;
+  /** the tab: "me", "col", "cand" or "done" */
   turn: string;
-  need: number | null;
+  /** a channel, or "all" */
   ch: string;
-  /** "none": held by nobody yet */
-  who: Who | null;
+  /** the words in the search box, and the filters taken from it */
   q: string;
-  /** the people whose conversations are unfolded */
-  open: Set<number>;
-  /** the conversation whose person was unfolded when it opened: a fold by hand stays */
-  unfolded: string;
+  tags: Tagged[];
+  /** the person panel is open */
   prof: boolean;
   /** another conversation of the same person, read beside the open one */
   beside: string | null;
@@ -158,13 +159,16 @@ export type State = {
   ai: string | null;
   /** the text in the box of each conversation */
   text: { [id: string]: string };
-  /** the drafts that are a sample answer */
-  smp: { [id: string]: boolean };
+  /** the sample draft put in a box: no AI wrote it */
+  smp: { [id: string]: string };
+  /** the conversation whose Send has asked about an unchanged sample draft */
+  sure: string;
   /** marked done while this page is open */
   done: Set<string>;
   /** the box takes the focus at the next draw */
   focus: boolean;
-  sending: boolean;
+  /** the conversations whose answer is on its way */
+  sending: Set<string>;
 };
 /** the open need an application fits, as the AI step read it */
 export type Fit = {

@@ -1,15 +1,16 @@
 /* A run of the people search whose server goes away between two pages: the screen reads what the server kept, then asks it to go on.
    Run: node --test public/app/ui/searches/run.test.ts */
-import { mock, test } from "node:test";
+
 import assert from "node:assert/strict";
+import { mock, test } from "node:test";
 import { shared } from "../shared.ts";
 import { start } from "../words.ts";
-import { HELD, HERE, R, data } from "./base.ts";
+import { data, HELD, HERE, R } from "./base.ts";
 import { model } from "./model.ts";
 import { runToNeed } from "./need-add.ts";
 import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
-import { loadRun } from "./run-more.ts";
+import { addRunPeople, loadRun } from "./run-more.ts";
 import { enter } from "./visit.ts";
 import { missText } from "./why.ts";
 
@@ -130,7 +131,6 @@ test("a page opened again on a run that goes on: an answer lost, or a run anothe
   Object.assign(data(K), { searches: [stored], count: () => 1 });
   HELD.m = part({ n: 1, L: [S] });
   R.run = null;
-  R.runGo = undefined;
   HERE.on = true;
   loadRun(K, 0);
   for (let i = 0; i < 12; i++) {
@@ -265,4 +265,54 @@ test("the search just started is the one that opens and runs, also when another 
   enter(K, "one");
   assert.deepEqual([R.sel, R.go, R.goAt], [1, 1, null]);
   Object.assign(R, { sel: null, go: null, last: "" });
+});
+
+test("a draft launched while a run is read moves every later search one place: the people still go to the search that ran", async () => {
+  Object.assign(globalThis, { window: { __appPdlAsk: true }, location: { search: "?nopdl=1" } });
+  const gate: { open?: () => void } = {};
+  mock.method(globalThis, "fetch", async () => {
+    await new Promise<void>(r => {
+      gate.open = r;
+    });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        runId: "run-9",
+        status: "done",
+        at: "t1",
+        from: 0,
+        progress: { taken: 1, total: 1, done: true },
+        people: [person(1)]
+      })
+    };
+  });
+  const mine = part({ k: "x1", at: 1, people: [], crit: [], hasF: false, run: { id: "run-9" } }),
+    launched = part({ k: "x0", at: 0, people: [], crit: [], hasF: false }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} }),
+    X = part({ searches: [{}], real: true, groups: [], count: () => 1, save() {}, critOK: () => false, open: null });
+  shared.O01 = part(() => X);
+  /* the list counts as current, so nothing makes it again but this test */
+  const n = data(K).count(data(K).searches);
+  HELD.m = part({ n, L: [mine] });
+  loadRun(K, 0);
+  for (let j = 0; j < 5; j++) await Promise.resolve();
+  HELD.m = part({ n, L: [launched, mine] });
+  gate.open?.();
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(launched.people.length, 0, "the launched need's search is not given people it did not run");
+  assert.equal(mine.people.length, 1, "the search that ran has them");
+});
+
+test("the day a person was found stays theirs when the search runs again", async () => {
+  const S = part({ k: "x0", at: 0, people: [], crit: [], hasF: false, runP: { taken: 1, total: 1 } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  const n = data(K).count(data(K).searches);
+  HELD.m = part({ n, L: [S] });
+  addRunPeople(K, 0, part([person(7)]), false, "r1");
+  const first = S.people[0].foundAt;
+  assert.ok(first);
+  await new Promise(r => setTimeout(r, 5));
+  addRunPeople(K, 0, part([person(8)]), false, "r2");
+  assert.equal(S.people[0].foundAt, first);
 });

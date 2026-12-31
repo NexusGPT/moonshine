@@ -1,367 +1,269 @@
-/* The list of sequences: the figures of those in use, the steps of two weeks, the limits of the day, and a line for each
-   sequence with its panel beside the page. */
-import { useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { TextInput } from "@astryxdesign/core/TextInput";
-import { fold } from "../fold.ts";
+/* The list of sequences: the period and the new one in the head, the strip of where people are lost, and the table of the app. */
+import { useMemo, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
-import { Faces, Html, Icon } from "../../_kit/react/kit.tsx";
-import { Figure, Figures, Head, Title, plus } from "../../_kit/react/page.tsx";
-import { Beside, Side } from "../../_kit/react/side.tsx";
-import { lags, size } from "../needs/angles.ts";
-import { Weeks } from "../pace.tsx";
-import { SaidLine } from "../missing.tsx";
-import { notReady, nothingConnected } from "../not-connected.ts";
+import { Button, Hit } from "../../_kit/react/button.tsx";
+import { Faces } from "../../_kit/react/kit.tsx";
+import { Head } from "../../_kit/react/page.tsx";
+import { Segment } from "../../_kit/react/tabs.tsx";
+import { travel } from "../../_kit/react/travel.ts";
+import { addressOf } from "../person/address.ts";
 import { SEQ } from "../screen-sequences.ts";
+import { drawValue } from "../table/draw.tsx";
+import type { Col } from "../table/model.ts";
+import { FilterPill } from "../table/barline.tsx";
+import { BigTable } from "../table/table.tsx";
+import { CountsLost } from "./counts-lost.tsx";
+import { readsOf, stampOf, useFigures } from "./figures.ts";
+import { type Counts, funnelOf } from "./funnel.ts";
+import { channelsOf, figure, listModel, shown } from "./list-model.ts";
+import { More } from "./more.tsx";
+import { Ci, Mark, Path, subOf } from "./signs.tsx";
+import { Strip } from "./strip.tsx";
+import { emptyWords } from "./empty.tsx";
+import { StartAsk, TickedBar } from "./ticked.tsx";
+import { nextSaid, useQueue } from "./queue-data.ts";
+import { Titles } from "./titles.tsx";
 import type { Seq } from "./types.ts";
-import { APPWORDS } from "../words.ts";
-import { Chain, Closed, forWhom, length, Mark, Outline, State } from "./parts.tsx";
+import "../say/index.ts";
 
-const SCOPES = { mine: "Mine", team: "Everyone's" };
-const STATES: { [state: string]: { tab: string; many: string; none: string } } = {
-  all: { tab: "In use", many: "in use", none: "A sequence comes here once people are added to it." },
-  draft: { tab: "Drafts", many: "in draft", none: "A new sequence is a draft until its people are added." },
-  arch: {
-    tab: "Archived",
-    many: "in the archive",
-    none: "A sequence you archive comes here with its results. Nothing goes out from it."
-  }
+const start = (K: App, rows: Seq[]) => {
+  for (const s of rows) SEQ.turn(K, s.id, "active");
+  K.redraw();
+};
+/** pauses them, with an "Undo" that gives each back as it was */
+const pause = (K: App, rows: Seq[]) => {
+  const were = rows.map(s => ({ s, owner: s.owner }));
+  const done = were.filter(({ s }) => SEQ.turn(K, s.id, "paused"));
+  if (!done.length) return;
+  K.redraw();
+  K.toast(
+    done.length === 1 ? `${done[0].s.name} paused. Nothing leaves` : `${done.length} paused. Nothing leaves`,
+    () => {
+      for (const { s, owner } of done) SEQ.turn(K, s.id, "active", { owner });
+      K.redraw();
+    }
+  );
 };
 
-const Sent = ({ by, brief }: { by: number[]; brief?: boolean }) => (
-  <Weeks by={by} what="Steps sent" none="Nothing sent" sign="" brief={brief} />
-);
-
-function Overview({ K }: { K: App }) {
-  const o = SEQ.overview(K),
-    most = Math.max(1, ...o.days.map(d => d.sent + d.due));
-  return (
-    <div className="o01sq-ov">
-      <Figures>
-        <Figure name="People" value={o.people} quiet={!o.people}>
-          <small>in {plus(o.sequences, "sequence")}</small>
-        </Figure>
-        <Figure name="Steps sent" value={o.sent30} quiet={!o.sent30}>
-          <small>
-            in 30 days
-            {o.dry30 ? `, ${plus(o.dry30, "dry run")} apart` : ""}
-          </small>
-          <Sent by={o.weeks} />
-        </Figure>
-        <Figure name={APPWORDS.stage(3)} value={o.replied} quiet={!o.replied}>
-          <small>{o.share}% of the people</small>
-        </Figure>
-        <Figure name={o.dueName} value={o.due} quiet={!o.due}>
-          <small>{o.next}</small>
-        </Figure>
-      </Figures>
-      <section>
-        <Title
-          end={
-            <span className="o01sq-leg">
-              <span>
-                <i />
-                Sent
-              </span>
-              <span>
-                <i className="f" />
-                Planned
-              </span>
-            </span>
+export function Listed({ K }: { K: App }) {
+  const [, turned] = useState(0),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
+    [live] = useState<{ counts: Counts | null }>(() => ({ counts: null })),
+    [starting, setStarting] = useState<Seq[] | null>(null),
+    T = useMemo(
+      () =>
+        listModel(K, {
+          open: s => travel(() => SEQ.openOne(K, s.id)),
+          redraw: () => K.redraw(),
+          counts: () => live.counts,
+          start: rows => (rows.length > 1 ? setStarting(rows) : start(K, rows)),
+          pause: rows => pause(K, rows),
+          archive: (rows, on) => {
+            for (const s of rows) SEQ.setArchived(s, on);
+            K.redraw();
+            K.toast(on ? "Archived. Nothing goes out from it" : "Restored from the archive", () => {
+              for (const s of rows) SEQ.setArchived(s, !on);
+              K.redraw();
+            });
           }
-        >
-          Steps per day
-        </Title>
-        <ol className="o01sq-days">
-          {o.days.map(({ label, sent, due, today }) => (
-            <li
-              key={label}
-              className={today ? "on" : ""}
-              data-tip={`${[sent || !due ? `${sent} sent` : "", due ? `${due} planned` : ""].filter(Boolean).join(", ")} · ${label}`}
-            >
-              <b className="num">{sent + due || ""}</b>
-              <i style={{ height: `${((sent + due) / most) * 100}%` }}>
-                <u style={{ height: `${due ? (due / (sent + due)) * 100 : 0}%` }} />
-              </i>
-              <small>{today ? "Today" : label.split(" ")[0]}</small>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className="o01sq-lim" data-sq-limits="">
-        <Title>Team limits today</Title>
-        {o.limits.map(l => (
-          <ProgressBar
-            key={l.label}
-            label={l.label}
-            value={l.used}
-            max={l.of || 1}
-            hasValueLabel
-            formatValueLabel={() => `${l.used} of ${l.of}`}
-          />
-        ))}
-      </section>
-    </div>
-  );
-}
+        }),
+      [K, live]
+    ),
+    { queue } = useQueue(K, (SEQ.Q.seqs ?? []).map(s => s.state).join()),
+    now = T.look(),
+    view = T.state.view,
+    funnel = funnelOf(
+      readsOf(K),
+      now.rows.filter(s => s.state !== "draft" && s.state !== "archived"),
+      useFigures(shown.period, stampOf()),
+      shown.period
+    ),
+    longest = Math.max(14, ...(SEQ.Q.seqs ?? []).map(s => SEQ.dayAt(s)));
 
-/** @param top the biggest figure of the list; usual: how much of the people these sequences together had an answer from */
-const Row = ({ K, s, top, usual }: { K: App; s: Seq; top: number; usual: number }) => {
-  const n = SEQ.replied(s),
-    rate = SEQ.rate(s),
-    low = lags(SEQ.share(s), usual, SEQ.reached(s));
-  return (
-    /* the whole row takes the click, its name takes the keyboard */
-    <tr className={SEQ.Q.sel === s.id ? "on" : ""} data-open="" data-sq-row={s.id} onClick={() => SEQ.pick(K, s.id)}>
-      <td>
-        <span className="ms-who">
-          <Mark K={K} s={s} size="sm" />
-          <span>
-            <Button variant="ghost" className="ms-open" label={s.name} />
-            <small>{forWhom(K, s)}</small>
-          </span>
-        </span>
-      </td>
-      <td className="c-steps">
-        <Chain steps={s.steps} />
-        <small>{length(s)}</small>
-      </td>
-      <td className={`r num c-ppl ${s.people ? "" : "z"}`} data-sq-people="">
-        {s.people}
-        <i className="ms-size" style={{ "--v": size(s.people, top) }} />
-      </td>
-      <td className={`r num c-sent ${s.sent ? "" : "z"}`}>
-        {s.sent}
-        <i className="ms-size" style={{ "--v": size(s.sent, top) }} />
-      </td>
-      <td className="c-pace">
-        <Sent by={SEQ.weeksOf(s)} brief />
-      </td>
-      <td className={`r num c-rep ${n ? "" : "z"}`}>{n}</td>
-      <td className="c-rate">
-        {s.people ? (
-          <span
-            className={`o01sq-rate ${low ? "w" : ""}`}
-            data-tip={`${low ? "Low: these" : "These"} sequences together do ${Math.round(usual * 100)}%`}
-          >
-            <i>
-              <u style={{ width: `${Math.min(100, rate)}%` }} />
-            </i>
-            <span className="num">{rate}%</span>
-          </span>
-        ) : (
-          <small>Not started</small>
-        )}
-      </td>
-      <td className="c-own">
-        <Faces who={SEQ.owners(K, s)} size={20} />
-      </td>
-      <td className="c-state">
-        <State s={s} />
-        <Closed K={K} s={s} />
-      </td>
-    </tr>
-  );
-};
+  live.counts = useFigures(0, stampOf());
 
-function Panel({ K, s }: { K: App; s: Seq }) {
-  const next = SEQ.nextSends(K, s),
-    waits = SEQ.waitsFor(s),
-    closed = !!SEQ.needClosed(K, s);
-  return (
-    <Side
-      label={s.name}
-      className="o01sq-panel"
-      mark={<Mark K={K} s={s} size="" />}
-      title={s.name}
-      sub={forWhom(K, s)}
-      onClose={() => SEQ.pick(K, s.id)}
-      footer={
-        <>
+  const cell = (c: Col<Seq>, s: Seq) => {
+    const f = figure(K, s);
+    switch (c.id) {
+      case "act":
+        return s.state === "active" || s.state === "paused" ? (
           <Button
-            variant="secondary"
-            label="Add people"
-            icon={<Icon name="user-plus" />}
-            isDisabled={closed}
-            data-tip={closed ? "The need is closed" : null}
+            kind="quiet"
+            label={`${s.name} is active`}
+            className={`sq-sw ${s.state === "active" ? "on" : ""}`}
+            role="switch"
+            aria-checked={s.state === "active"}
+            data-sq-switch={s.id}
             onClick={() => {
-              SEQ.openOne(K);
-              SEQ.askPeople(K);
+              const to = s.state === "active" ? "paused" : "active";
+              const owner = s.owner;
+              if (!SEQ.turn(K, s.id, to)) return;
+              K.redraw();
+              K.toast(to === "active" ? `${s.name} runs again` : `${s.name} paused. Nothing leaves`, () => {
+                SEQ.turn(K, s.id, to === "active" ? "paused" : "active", { owner });
+                K.redraw();
+              });
             }}
           />
-          <Button
-            variant="primary"
-            label="Open the sequence"
-            endContent={<Icon name="arrow-right" />}
-            data-sq-open=""
-            onClick={() => SEQ.openOne(K)}
-          />
-        </>
-      }
-    >
-      <div className="o01sq-stats">
-        {[
-          [s.people, "People"],
-          [s.sent, "Sent"],
-          [SEQ.replied(s), APPWORDS.stage(3)],
-          [`${SEQ.rate(s)}%`, "Reply rate"]
-        ].map(([v, label]) => (
-          <span key={label}>
-            <b className="num">{v}</b>
-            <small>{label}</small>
-          </span>
-        ))}
-      </div>
-      <section>
-        <Title end={<State s={s} />}>{plus(s.steps.length, "step")}</Title>
-        <Outline of={s}>
-          <li>
-            <span className="o01sq-ch">
-              <Icon name="octagon-x" />
-            </span>
-            <div>
-              <b>Stops on a reply</b>
-              <small>Or on a refusal, or when the person is selected</small>
-            </div>
-          </li>
-        </Outline>
-      </section>
-      <section>
-        <Title>Next sends{SEQ.dryNote()}</Title>
-        {next.map(({ p, w }) => (
-          <div key={p.id} className="ms-who o01sq-next" data-sq-next="">
-            <Html html={K.av(p, 28)} />
+        ) : (
+          <span className="sq-tag">{s.state === "draft" ? "Draft" : "Archived"}</span>
+        );
+      case "path":
+        return <Path steps={s.steps} most={longest} />;
+      case "ppl":
+        return (
+          <span
+            className="sq-prog"
+            data-sq-people=""
+            data-say="sequences:added"
+            data-say-line={`${f.contacted} messaged · ${f.rep} replied`}
+          >
             <span>
-              <b>{p.short}</b>
-              <small>
-                Step {w.at + 1}, {SEQ.CH[s.steps[w.at].ch].l}
-              </small>
+              <i style={{ width: `${s.people ? (f.contacted / s.people) * 100 : 0}%` }} />
+              <i className="r" style={{ width: `${s.people ? (f.rep / s.people) * 100 : 0}%` }} />
             </span>
-            <span className="num">{SEQ.clock(w.next)}</span>
-          </div>
-        ))}
-        <SaidLine said={nothingConnected("messaging")} />
-        {next.length || notReady("messaging") ? null : (
-          <small>
-            {waits
-              ? SEQ.stateOf(s).why
-              : s.state === "draft"
-                ? "Nothing yet. Add people to start it."
-                : s.state === "paused"
-                  ? "Paused. Nothing goes out until you start it again."
-                  : "No step is planned."}
-          </small>
-        )}
-      </section>
-    </Side>
-  );
-}
+            <b className="num">{s.people}</b>
+          </span>
+        );
+      case "rate":
+        return f.rate != null ? (
+          <span
+            className={`sq-rate ${f.rate >= 50 ? "hi" : f.contacted > 1 && f.rate < 34 ? "lo" : ""}`}
+            data-say="sequences:rate"
+            data-say-line={`${f.rep} of ${f.contacted}`}
+          >
+            <b className="num">{f.rate}%</b>
+            <small>
+              {f.rep} of {f.contacted}
+            </small>
+          </span>
+        ) : null;
+      case "due": {
+        /* what leaves, as the queue and the calendar of the Rules tab count it */
+        const said = nextSaid(queue, s.id);
+        return said.today ? (
+          <span data-say="sequences:next">
+            <Button
+              kind="quiet"
+              label={`${said.today} today`}
+              className="sq-today"
+              onClick={() => SEQ.pickView(K, "queue")}
+            />
+          </span>
+        ) : said.words ? (
+          <span className="sq-q" data-say="sequences:next">
+            {said.words}
+          </span>
+        ) : null;
+      }
+      case "int":
+        return live.counts?.get(s.id)?.some(x => x.interested) ? (
+          <span data-say="sequences:interested">{drawValue(c.kind, c.v(s), [], [])}</span>
+        ) : (
+          <span />
+        );
+      case "own":
+        return <Faces who={SEQ.owners(K, s)} size={20} />;
+      case "chn":
+        return (
+          <span className="sq-chips">
+            {s.steps
+              .map(x => x.ch)
+              .filter((ch, i, all) => all.indexOf(ch) === i)
+              .map(ch => (
+                <Ci key={ch} ch={ch} small />
+              ))}
+            {channelsOf(s).length ? null : "None"}
+          </span>
+        );
+      default:
+        return drawValue(c.kind, c.v(s), [], []);
+    }
+  };
 
-function None({ K, q, clear }: { K: App; q: string; clear: () => void }) {
-  const { state, scope } = SEQ.Q,
-    others = SEQ.listed().length;
-  if (q || others)
-    return (
-      <EmptyState
-        headingLevel={2}
-        icon={<Icon name={q ? "search-x" : "workflow"} size={22} />}
-        title={q ? "No sequence matches" : "No sequence of yours"}
-        description={
-          q
-            ? `No sequence here matches “${q}”.`
-            : `${plus(others, "sequence")} of your colleagues ${STATES[state].many}.`
+  return (
+    <div className="sq sq-ls">
+      <Head className="lb-head" title={<Titles K={K} on="list" />}>
+        <div className="lb-slot" ref={setSlot} />
+        <More K={K} T={T} />
+        <Button kind="dark" icon="plus" label="New sequence" data-sq-new="" onClick={() => SEQ.startNew(K)} />
+      </Head>
+      {starting ? (
+        <StartAsk
+          K={K}
+          rows={starting}
+          onClose={() => setStarting(null)}
+          onStart={() => {
+            setStarting(null);
+            start(K, starting);
+          }}
+        />
+      ) : null}
+      <BigTable
+        K={K}
+        T={T}
+        bar={slot}
+        pilled={["cln"]}
+        pills={
+          <>
+            <FilterPill T={T} col="cln" all="All clients" />
+            <Segment
+              label="Period"
+              value={String(shown.period)}
+              items={[
+                { id: "7", label: "7 days" },
+                { id: "30", label: "30 days" },
+                { id: "0", label: "All" }
+              ]}
+              onChange={v => {
+                shown.period = v === "7" ? 7 : v === "30" ? 30 : 0;
+                turned(n => n + 1);
+              }}
+            />
+          </>
         }
-        actions={
-          q ? (
-            <Button label="Clear the search" icon={<Icon name="x" />} onClick={clear} />
-          ) : (
-            <Button label="Show everyone's" icon={<Icon name="users" />} onClick={() => SEQ.pickScope(K, "team")} />
+        between={
+          view === "dr" || view === "ar" ? null : (
+            <>
+              <CountsLost />
+              <Strip K={K} funnel={funnel} onPerson={i => K.P[i] && K.go("o01-person", addressOf(K.P[i]))} />
+            </>
           )
         }
-        data-sq-none={scope}
-      />
-    );
-  return (
-    <EmptyState
-      headingLevel={2}
-      icon={<Icon name={state === "arch" ? "archive" : "workflow"} size={22} />}
-      title={`No sequence ${STATES[state].many}`}
-      description={STATES[state].none}
-      data-sq-none={state}
-    />
-  );
-}
-
-export function Listed({ K, beside }: { K: App; beside: Seq | undefined }) {
-  const [typed, setTyped] = useState(""),
-    { Q } = SEQ,
-    q = fold(typed.trim()),
-    all = SEQ.rows(K),
-    rows = all.filter(s => fold(`${s.name} ${forWhom(K, s)} ${SEQ.stateOf(s).st}`).includes(q)),
-    { many } = STATES[Q.state],
-    sum = (of: (s: Seq) => number) => all.reduce((a, s) => a + of(s), 0),
-    top = Math.max(0, ...all.flatMap(s => [s.people, s.sent])),
-    usual = sum(s => SEQ.replied(s)) / Math.max(1, sum(SEQ.reached)),
-    waiting = Q.state === "all" ? all.filter(s => s.state === "active" && SEQ.waitsFor(s)).length : 0;
-  return (
-    <Beside className="o01sq" side={beside ? <Panel K={K} s={beside} /> : null}>
-      <Head
-        title={`${all.length || "No"} sequence${all.length === 1 ? "" : "s"} ${many}`}
-        said={waiting ? `${waiting} waiting to send` : null}
-      >
-        <SegmentedControl label="State" value={Q.state} onChange={v => SEQ.pickState(K, v)}>
-          {Object.entries(STATES).map(([k, { tab }]) => (
-            <SegmentedControlItem key={k} value={k} label={`${tab} ${SEQ.listed(k).length}`} data-sq-tf={k} />
-          ))}
-        </SegmentedControl>
-        <SegmentedControl label="Whose sequences" value={Q.scope} onChange={v => SEQ.pickScope(K, v)}>
-          {Object.entries(SCOPES).map(([k, label]) => (
-            <SegmentedControlItem key={k} value={k} label={label} data-sq-scope={k} />
-          ))}
-        </SegmentedControl>
-        <div className="o01sq-find ms-end">
-          <TextInput
-            label="Search the sequences"
-            isLabelHidden
-            placeholder="Find a sequence"
-            startIcon={<Icon name="search" />}
-            hasClear
-            value={typed}
-            onChange={setTyped}
-            data-sq-q=""
-          />
-        </div>
-      </Head>
-      <div className="ms-page">
-        <Overview K={K} />
-        {rows.length ? (
-          <table className="ms-table o01sq-list">
-            <thead>
-              <tr>
-                <th>Sequence</th>
-                <th className="c-steps">Steps</th>
-                <th className="r c-ppl">People</th>
-                <th className="r c-sent">Sent</th>
-                <th className="c-pace">Sent this week</th>
-                <th className="r c-rep">{APPWORDS.stage(3)}</th>
-                <th className="c-rate">Reply rate</th>
-                <th className="c-own">Owners</th>
-                <th className="c-state">State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(s => (
-                <Row key={s.id} K={K} s={s} top={top} usual={usual} />
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <None K={K} q={typed.trim()} clear={() => setTyped("")} />
+        draw={{
+          name: s => (
+            <Hit label={s.name} className="sq-nm" data-sq-row={s.id} onClick={() => T.spec.open(s.id)}>
+              <span className="sq-nmi">
+                <Mark K={K} s={s} />
+                <span>
+                  <b>{s.name}</b>
+                  <small>{subOf(K, s)}</small>
+                </span>
+              </span>
+            </Hit>
+          ),
+          cell
+        }}
+        bulk={<TickedBar K={K} T={T} />}
+        none={emptyWords(T, {
+          all: "No sequence in use yet",
+          mine: "No sequence of yours is in use",
+          low: "No sequence has few replies",
+          dr: "No draft yet",
+          ar: "Nothing archived"
+        })}
+        card={s => (
+          <div className="sq-card" data-sq-row={s.id}>
+            <Mark K={K} s={s} />
+            <span>
+              <b>{s.name}</b>
+              <small>{subOf(K, s)}</small>
+              <Path steps={s.steps} most={longest} />
+            </span>
+            <span className="num">{s.people}</span>
+          </div>
         )}
-      </div>
-    </Beside>
+      />
+    </div>
   );
 }

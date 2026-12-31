@@ -2,8 +2,8 @@
    A typed value stays in Moonshine (n.edits) and wins over the CRM's; emptied, the CRM's shows again. Nothing is written to the CRM. */
 import type { BoRef, EvaluationStatus, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { isFromFile, isRequestId } from "../copy-ids.ts";
-import { recordKey } from "../crm-links.ts";
 import { copyAsk, NOTEAM } from "../crm-copy.ts";
+import { recordKey } from "../crm-links.ts";
 import { O01X } from "../data.ts";
 import { dayFull, dayWords, nearYear } from "../need-dates.ts";
 import type { BqIn, BqView, ClContact } from "../screen-need.ts";
@@ -24,7 +24,20 @@ export const requestOf = (n: Need): BoRef | null =>
 export const startOf = (b: BoRef | null | undefined) =>
   b ? (b.start ? dayFull(b.start) || String(b.start) : b.startText || "Not stated") : "";
 
-export type Field = "contact" | "place" | "reference" | "start" | "end" | "due" | "closes" | "expertise" | "team";
+export type Field =
+  | "contact"
+  | "place"
+  | "reference"
+  | "start"
+  | "end"
+  | "due"
+  | "closes"
+  | "expertise"
+  | "team"
+  | "onsite"
+  | "contract"
+  | "salary"
+  | "hire";
 /** the lines of the card, in their order; `day` is a date */
 export const FIELDS: { id: Field; icon: string; label: string; day?: boolean }[] = [
   { id: "contact", icon: "user", label: "Contact" },
@@ -71,7 +84,7 @@ const crmOf = (n: Need): BqView | null =>
 /** the CRM's own value of a line */
 function crmValue(n: Need, f: Field): string | ClContact | null {
   const q = crmOf(n);
-  if (f === "closes") return null;
+  if (f === "closes" || f === "onsite" || f === "contract" || f === "salary" || f === "hire") return null;
   if (q) return f === "expertise" && q.expertise?.trim() === "-1" ? null : (q[f] ?? null);
   if (f === "reference") return requestOf(n)?.reference ?? null;
   return !fromCrm(n) ? null : f === "place" ? text(n.place) : f === "team" ? text(n.clientTeam) : null;

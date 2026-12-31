@@ -56,13 +56,29 @@ export function asSaid(sentence: string, title: string) {
   return at < 0 ? title : sentence.slice(at, at + title.length + 1);
 }
 
+/* The words that only ask, at the start of a sentence, in English, French and Dutch: never a title or a keyword. "search", "find" and
+   "recherche" are asking words only before "for", an article or "me": "Search engineers" is a job. */
+const ASKING = [
+  "also|and|plus|i am|i'm|i’m|we are|we're|we’re|i|we|am|are|is|looking|searching|need|needs|want|wants|seeking|hiring|me|us|for|to|a|an|the|some|someone",
+  "(?:search|find|look|seek|hire)(?= (?:for|me|us|a|an|the)\\b)",
+  "je|nous|j'ai|j’ai|ai|cherche|cherchons|chercher|recherchons|recherche(?= (?:un|une|des|de)\\b)|besoin|d'un|d’un|d'une|d’une|de|des|un|une|le|la|les|voudrais|voulons|veux|trouver|pour",
+  "ik|wij|zoek|zoeken|zoekt|op zoek naar|op|naar|zijn|een|het|nodig|wil|willen|vind|vinden|hebben"
+].join("|");
+const ASK_LEAD = new RegExp(`^(?:(?:${ASKING})(?![\\p{L}\\p{N}'’])[\\s,:]*)+`, "iu");
+
+/* "no", "not", "without", "except": what follows one of them, up to the next comma or "and", is left out of the search. */
+const LEFT_OUT =
+  /(?<![\p{L}])(?:no|not|without|except|excluding|sans|pas de|hors|geen|zonder|behalve)\s+(?:(?:a|an|any|the|un|une|de|een)\s+)?([^,;.]+?)(?=\s*(?:[,;.]|$|\s(?:and|or|et|en)\s))/giu;
+
 /* The sentence of a new search, read by rules (no AI). Only what the sentence says: a place, "N years" as the minimum,
  the languages named, the job title words before "in" or "with", every other part as a skill (when the skills list knows it) or a keyword. */
 export function readSentence(X: Needs, text: unknown) {
   const LS = window.O01LISTS || {};
   const G = (id: string): Partial<SearchField> & { id: string; l: string; ic: string } =>
     X.groups.find(g => g.id === id) || { id, l: id, ic: "list-checks" };
-  const t = str(text).replace(/\s+/g, " "),
+  const said = str(text).replace(/\s+/g, " ").replace(ASK_LEAD, ""),
+    left = [...said.matchAll(LEFT_OUT)].map(m => m[1].trim()),
+    t = said.replace(LEFT_OUT, "").replace(/\s+([,;.])/g, "$1"),
     lo = t.toLowerCase(),
     wd = (w: string) =>
       new RegExp("(^|[^\\p{L}])" + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu");
@@ -82,8 +98,8 @@ export function readSentence(X: Needs, text: unknown) {
     (a, b) => b.length - a.length
   );
   const listed = places.filter(n => wd(n).test(lo)),
-    /* the longest name, a town's country included: "Antwerp, Belgium" is one place, in Antwerp */
-    place = (
+    /* the longest name first, a town's country included: "Antwerp, Belgium" is one place, in Antwerp; "Ghent and Luxembourg" is two */
+    found = (
       listed.length
         ? listed
         : namedAfterIn(t)
@@ -92,10 +108,13 @@ export function readSentence(X: Needs, text: unknown) {
     )
       .map(n => {
         const from = lo.indexOf(n.toLowerCase());
-        return t.slice(from, placeEnd(t, from, from + n.length));
+        return { from, said: t.slice(from, placeEnd(t, from, from + n.length)) };
       })
-      .sort((a, b) => b.length - a.length)[0];
-  if (place) {
+      .sort((a, b) => b.said.length - a.said.length);
+  const taken: { from: number; said: string }[] = [];
+  for (const x of found)
+    if (!taken.some(y => x.from < y.from + y.said.length && y.from < x.from + x.said.length)) taken.push(x);
+  for (const { said: place } of taken.sort((a, b) => a.from - b.from)) {
     add("loc", place);
     cut(new RegExp("\\b(in|around|near|from|at)?\\s*" + place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i"));
   }
@@ -153,11 +172,19 @@ export function readSentence(X: Needs, text: unknown) {
     .forEach(x => {
       add(known.has(x.toLowerCase()) ? "skills" : "key", x);
     });
+  /* what was left out goes where a value of its kind would: a place, a language, else a keyword */
+  const langs = (LS.lang?.values || []).map(x => str(x.v).split(" - ")[0].toLowerCase()),
+    gone: { [id: string]: string[] } = {};
+  for (const word of left) {
+    const low = word.toLowerCase(),
+      id = places.some(n => n.toLowerCase() === low) ? "loc" : langs.includes(low) ? "lang" : "key";
+    gone[id] = [...(gone[id] ?? []), word];
+  }
   const crit = ["titles", "loc", "years", "ind", "lang", "skills", "key"]
-    .filter(id => (id === "years" ? years : out[id]))
+    .filter(id => (id === "years" ? years : out[id] || gone[id]))
     .map(id => {
       const g = G(id);
-      if (id !== "years" || !years) return { id, l: g.l, ic: g.ic, inc: out[id], exc: [] };
+      if (id !== "years" || !years) return { id, l: g.l, ic: g.ic, inc: out[id] ?? [], exc: gone[id] ?? [] };
       const { min, max, said } = years;
       return {
         id,

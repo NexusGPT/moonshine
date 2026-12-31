@@ -1,23 +1,39 @@
 /* The state of one big table and what can be done to it: find, filter, sort, group, pick columns, tick lines, keep views, make a
    file. table.tsx draws it; each call changes the state, keeps it for the person and asks the page to draw again. */
-import { AppStore } from "../store.ts";
+import { fieldColumns, type OwnFields } from "../fields/columns.ts";
+import type { FileValue } from "../fields/store.ts";
+import { fold } from "../fold.ts";
 import {
-  OPS,
+  fromView,
+  handOver,
+  listOf,
+  readLayout,
+  readList,
+  readTable,
+  toView,
+  writeLayout,
+  writeList,
+  writeTable
+} from "../views/store.ts";
+import { type Change, type Edit, writer } from "./change.ts";
+import { isEmpty, type Kind, type Option } from "./kinds.ts";
+import type { Phrase } from "./phrases.ts";
+import {
   compare,
-  has,
   countsOf,
+  has,
+  OPS,
   optionsOf,
-  test,
   type TCell,
   type TFilter,
   type TSaved,
   type TSort,
-  type TStored,
   type TView,
+  test,
   type Values
 } from "./rules.ts";
-import { fold } from "../fold.ts";
 
+export type { Change, Edit };
 export type Id = string | number;
 export type Col<R> = Values<R> & {
   /** the category it stands under in the menu of columns */
@@ -33,6 +49,33 @@ export type Col<R> = Values<R> & {
   grow?: boolean;
   /** the words of its two sort orders, the high end first */
   dir?: [string, string];
+  /* the typed cell (docs/TABLE.md) */
+  kind?: Kind;
+  icon?: string;
+  /** the smallest width */
+  min?: number;
+  /** changes the line in memory; without it the column is read only */
+  set?(r: R, value: TCell): void;
+  /** writes what changed, once per action */
+  save?(changes: Change<R>[]): void | Promise<void>;
+  options?(): (Option | string)[];
+  /** a value that is not one of the options may be typed */
+  free?: boolean;
+  check?(text: string): string;
+  /** read only: where the value comes from */
+  from?: string | ((r: R) => string);
+  see?: { label: string; open(r: R): void };
+  /** a press on a cell of it opens the line, as a press on the name does */
+  opens?: boolean;
+  /** the explained word of its head, "<page>:<id>" (say/<page>.ts), and the line under it */
+  say?: string;
+  sayLine?: string;
+  /** what a cell of it explains: its word and the line's own fact */
+  sayCell?(r: R): { say: string; line: string } | undefined;
+  /** a field the agency added itself: it can be renamed, retyped and deleted */
+  field?: boolean;
+  /** a column of type "file": the file of a line, and another one in its place */
+  file?: { held(r: R): FileValue | null; put(r: R, v: FileValue | null): void };
 };
 /** what a remote table is asked */
 export type Question = { q: string; f: TFilter[]; sort: TSort[]; view: string };
@@ -60,6 +103,8 @@ export type Remote<R> = {
   sort: string[];
   /** sorted lines can stand in parts that are sorted apart; null when they do not */
   parts(): { of(r: R): string; size(part: string): number } | null;
+  /** the columns the lines can be grouped by right now, through parts(); without it a server list offers no grouping */
+  grouped?(): string[];
 };
 export type Spec<R> = {
   id: string;
@@ -71,7 +116,7 @@ export type Spec<R> = {
   findIn?: string;
   cols(): Col<R>[];
   /** the first column: always shown, in its place while the others move sideways */
-  name: { l: string; g: string; w: number; v(r: R): string; q?(r: R): string };
+  name: { l: string; g: string; w: number; say?: string; v(r: R): string; q?(r: R): string };
   rows(): R[];
   key(r: R): Id;
   tie?(a: R, b: R): number;
@@ -93,6 +138,20 @@ export type Spec<R> = {
   remote?: Remote<R>;
   open(id: Id): void;
   redraw(): void;
+  /** cells are selected and edited, and a press on the name opens the line */
+  cells?: boolean;
+  /** the fields the agency added itself stand as columns */
+  fields?: OwnFields<R>;
+  /** words of this list the search reads as filters */
+  phrases?: Phrase[];
+  /** the actions of this list on a right click */
+  menu?(rows: R[]): { label: string; icon?: string; on(): void }[];
+  /** a line under the head of the table */
+  note?: string;
+  /** the list shows cards or a table on a wide screen too, with a switch: the one it starts with */
+  layouts?: "cards" | "table";
+  /** says something in passing */
+  say?(words: string): void;
 };
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -119,6 +178,14 @@ type State = {
   foc: Id | null;
   limit: number;
   saved: TSaved[];
+  pin: number;
+  calc: { [colId: string]: string };
+  lab: { [colId: string]: string };
+  den: number;
+  ord: string[];
+  gd: number;
+  tabs: string[];
+  vs: { [viewId: string]: TView };
 };
 
 export function tableModel<R>(spec: Spec<R>) {
@@ -136,44 +203,119 @@ export function tableModel<R>(spec: Spec<R>) {
     menu: null,
     foc: null,
     limit: BATCH,
-    saved: clone<TSaved[]>(spec.views)
+    saved: clone<TSaved[]>(spec.views),
+    pin: 0,
+    calc: {},
+    lab: {},
+    den: 0,
+    ord: [],
+    gd: 1,
+    tabs: [],
+    vs: {}
   };
 
-  const snap = (): TView => ({ f: clone(S.f), sort: clone(S.sort), group: S.group, hide: [...S.hide] });
+  const { cells } = spec;
+  const snap = (): TView => ({
+    f: clone(S.f),
+    sort: clone(S.sort),
+    group: S.group,
+    hide: [...S.hide],
+    ...(cells
+      ? {
+          order: [...S.order],
+          wd: { ...S.wd },
+          pin: S.pin,
+          calc: { ...S.calc },
+          lab: { ...S.lab },
+          den: S.den,
+          ord: [...S.ord],
+          gd: S.gd
+        }
+      : {})
+  });
   const viewOf = (id: string) => S.saved.find(v => v.id === id) ?? S.saved[0];
+  /** the arrangement of a view as it was left, or as it starts */
+  function arrange(st: TView) {
+    S.f = clone(st.f || []);
+    S.sort = clone(st.sort || []);
+    S.group = st.group || null;
+    S.hide = new Set(st.hide || []);
+    if (!cells) return;
+    S.order = [...(st.order || [])];
+    S.wd = { ...(st.wd || {}) };
+    S.pin = st.pin || 0;
+    S.calc = { ...(st.calc || {}) };
+    S.lab = { ...(st.lab || {}) };
+    S.den = st.den || 0;
+    S.ord = [...(st.ord || [])];
+    S.gd = st.gd || 1;
+  }
   function apply(v: TSaved) {
     S.view = v.id;
-    S.f = clone(v.st.f || []);
-    S.sort = clone(v.st.sort || []);
-    S.group = v.st.group || null;
-    S.hide = new Set(v.st.hide || []);
+    arrange((cells && S.vs[v.id]) || v.st);
     S.coll = new Set();
     S.limit = BATCH;
   }
   apply(S.saved[0]);
 
-  /* the filters, columns, widths and views of a table are kept in the database, one entry per table in "ui.table"; not in the sample */
-  const kept = (): { [tableId: string]: TStored } | null =>
-    AppStore && !AppStore.off ? AppStore.get("ui.table", {}, 1) : null;
+  /* the filters, columns, widths and views of a table are kept per person (views/store.ts). A table with cells of one of the
+     lists keeps them as views of "ui.views"; any other table as before */
+  const list = cells ? listOf(spec.id) : undefined;
+  const own = () => (spec.fields ? fieldColumns(spec.fields) : []);
+  const colIds = () => cols().map(c => c.id);
   function persist() {
-    const db = kept();
-    if (!db) return;
-    db[spec.id] = {
+    if (cells) S.vs[S.view] = snap();
+    if (list) {
+      const ids = colIds(),
+        /* the order of the tabs is the order of the list; a view as it started is not written, unless its place changed */
+        order = [...new Set([...S.tabs, ...S.saved.map(v => v.id)])],
+        views = order.flatMap(id => {
+          const v = S.saved.find(x => x.id === id),
+            st = v && (S.vs[id] ?? (v.mine || S.tabs.length ? v.st : null));
+          return v && st ? [toView(id, v.name, st, ids, id === S.view ? [...S.coll] : [])] : [];
+        });
+      return writeList(list, { current: S.view, views });
+    }
+    const gone = readTable(spec.id)?.gone ?? [];
+    writeTable(spec.id, {
       ...snap(),
       order: [...S.order],
       wd: { ...S.wd },
       view: S.view,
       coll: [...S.coll],
       /* the people an older version took out by their place: kept as they were, read by nothing here */
-      gone: db[spec.id]?.gone ?? [],
-      mine: clone(S.saved.filter(v => v.mine))
-    };
-    AppStore.save("ui.table");
+      gone,
+      mine: clone(S.saved.filter(v => v.mine)),
+      ...(cells ? { vs: clone(S.vs), tabs: [...S.tabs] } : {})
+    });
+  }
+  function restoreList(name: NonNullable<typeof list>) {
+    const ids = colIds(),
+      r = readList(name) ?? handOver(name, ids);
+    if (!r) return;
+    S.saved = clone<TSaved[]>(spec.views);
+    S.vs = {};
+    for (const v of r.views) {
+      const st = fromView(v, ids);
+      if (S.saved.some(x => x.id === v.id)) S.vs[v.id] = st;
+      else S.saved.push({ id: v.id, name: v.n, ic: "bookmark", mine: true, st });
+    }
+    /* views of mine alone say nothing of an order: the order is read only when a built-in one was moved or changed */
+    /* an order of the tabs is read only when the person made one: views kept in the order they start say nothing of it, or
+       the one view that was opened would stand first at every later load */
+    const kept = r.views.map(v => v.id),
+      start = S.saved.map(v => v.id);
+    S.tabs = kept.some((id, i) => i > 0 && start.indexOf(id) < start.indexOf(kept[i - 1] ?? "")) ? kept : [];
+    apply(viewOf(r.current ?? spec.views[0].id));
+    S.coll = new Set(r.views.find(v => v.id === S.view)?.folded ?? []);
   }
   function restore() {
-    const r = kept()?.[spec.id];
+    if (list) return restoreList(list);
+    const r = readTable(spec.id);
     if (!r) return;
     S.saved = [...clone<TSaved[]>(spec.views), ...clone(r.mine || [])];
+    S.vs = clone(r.vs || {});
+    S.tabs = [...(r.tabs || [])];
     apply(viewOf(r.view));
     S.f = clone(r.f || []);
     S.sort = clone(r.sort || []);
@@ -185,6 +327,12 @@ export function tableModel<R>(spec: Spec<R>) {
   }
   restore();
 
+  let picked: "cards" | "table" | undefined;
+  /** the filters a built-in view is made of; a view the person saved shows its filters as their own */
+  const viewFilters = () => {
+    const v = viewOf(S.view);
+    return cells && !v.mine ? (v.st.f ?? []) : [];
+  };
   const { remote } = spec;
   let asked = "";
   /** asks the server when the question changed, or again when what it goes by did */
@@ -209,13 +357,14 @@ export function tableModel<R>(spec: Spec<R>) {
     done();
   };
 
-  /** the columns in the person's order; a column moves inside its category only */
+  /** the columns in the person's order; with cells a column stands anywhere, without it inside its category only */
   function cols(): Col<R>[] {
-    const all = spec.cols(),
+    const all = [...spec.cols(), ...own()].map(c => (S.lab[c.id] ? { ...c, l: S.lab[c.id] } : c)),
       place = (c: Col<R>) => {
         const i = S.order.indexOf(c.id);
         return i < 0 ? 1000 + all.indexOf(c) : i;
       };
+    if (cells) return [...all].sort((a, b) => place(a) - place(b));
     return [...new Set(all.map(c => c.g))].flatMap(g => all.filter(c => c.g === g).sort((a, b) => place(a) - place(b)));
   }
   const nameCol: Values<R> = { id: "name", l: spec.name.l, t: "text", v: r => spec.name.v(r) };
@@ -231,21 +380,32 @@ export function tableModel<R>(spec: Spec<R>) {
         return c ? [{ c, d: s.d }] : [];
       }),
       words = C.filter(c => c.t && c.t !== "num"),
-      last = spec.last && view.sort[0]?.k === spec.last.col ? spec.last : null;
+      last = spec.last && view.sort[0]?.k === spec.last.col ? spec.last : null,
+      /* the own order, by id: looked up, not searched, however long the list */
+      owned = cells && !sorts.length && S.ord.length ? new Map(S.ord.map((id, i) => [id, i])) : null,
+      /* with cells every word typed has to be somewhere in the line, in any order */
+      asked = cells ? q.split(/[\s,]+/).filter(Boolean) : [q],
+      found = (r: R) => asked.every(w => has((spec.name.q ?? spec.name.v)(r), w) || words.some(c => has(c.v(r), w)));
     return all
-      .filter(
-        r =>
-          filters.every(({ c, f }) => test(c, f, r)) &&
-          (!q || has((spec.name.q ?? spec.name.v)(r), q) || words.some(c => has(c.v(r), q))) &&
-          !spec.hidden?.(r, view.f)
-      )
+      .filter(r => filters.every(({ c, f }) => test(c, f, r)) && (!q || found(r)) && !spec.hidden?.(r, view.f))
       .sort((a, b) => {
         const end =
           Number(spec.always?.(a) ?? 0) - Number(spec.always?.(b) ?? 0) || (last ? last.is(a) - last.is(b) : 0);
         if (end) return end;
         for (const { c, d } of sorts) {
+          /* an empty value goes to the end, whichever way the column is sorted */
+          if (cells) {
+            const gap = Number(isEmpty(c.v(a))) - Number(isEmpty(c.v(b)));
+            if (gap) return gap;
+          }
           const x = compare(c, a, b);
           if (x) return x * d;
+        }
+        if (owned) {
+          /* a line that joined after the order was made goes to the end */
+          const at = (r: R) => owned.get(String(spec.key(r))) ?? owned.size,
+            x = at(a) - at(b);
+          if (x) return x;
         }
         return spec.tie?.(a, b) ?? 0;
       });
@@ -273,12 +433,13 @@ export function tableModel<R>(spec: Spec<R>) {
         place = (k: string) => (order.includes(k) ? order.indexOf(k) : 999);
       const by = new Map<string, R[]>();
       for (const r of rows) {
-        const k = String(groupCol.v(r));
+        const k = cells ? String([groupCol.v(r)].flat()[0] ?? "") : String(groupCol.v(r));
         const rs = by.get(k);
         if (rs) rs.push(r);
         else by.set(k, [r]);
       }
-      for (const k of [...by.keys()].sort((a, b) => place(a) - place(b))) groups.set(k, by.get(k) ?? []);
+      for (const k of [...by.keys()].sort((a, b) => (place(a) - place(b) || a.localeCompare(b)) * (cells ? S.gd : 1)))
+        groups.set(k, by.get(k) ?? []);
     }
     for (const c of C) {
       if (!c.full || had.has(c.id)) continue;
@@ -314,7 +475,9 @@ export function tableModel<R>(spec: Spec<R>) {
   let shown: R[] = [];
 
   const countOf = (v: TSaved, C: Col<R>[], all: R[]) =>
-    remote ? remote.viewCount(v.id) : lines(C, all, { f: v.st.f || [], sort: [] }, "").length;
+    remote
+      ? remote.viewCount(v.id)
+      : lines(C, all, { f: (cells && S.vs[v.id]?.f) || v.st.f || [], sort: [] }, "").length;
   /** the rules a filter on a column can have; the server knows "is", and a number's two bounds */
   const opsOf = (t = "text") =>
     !remote ? OPS[t] : t === "num" ? OPS.num.filter(([op]) => op !== "eq") : [["in", "is"]];
@@ -367,7 +530,45 @@ export function tableModel<R>(spec: Spec<R>) {
   }
 
   /** how many sorts can follow each other */
-  const most = remote ? 1 : 3;
+  const most = remote ? 1 : cells ? 5 : 3;
+
+  /* ---------- cells: values written, and what can be taken back ---------- */
+  const rowsNow = () => (remote ? remote.rows() : spec.rows());
+  const changes = writer<R>({
+    line: id => rowsNow().find(r => spec.key(r) === id) ?? remote?.line(id),
+    column: id => cols().find(c => c.id === id),
+    changed: () => spec.redraw(),
+    refused: why => spec.say?.(why)
+  });
+  /** a change of the arrangement, which can be taken back */
+  function lay(what: () => void) {
+    const before = snap(),
+      view = S.view;
+    what();
+    const after = snap();
+    if (JSON.stringify(before) === JSON.stringify(after)) return spec.redraw();
+    const to = (st: TView) => () => {
+      S.view = view;
+      arrange(st);
+      done();
+    };
+    changes.step({ undo: to(before), redo: to(after) });
+    done();
+  }
+  /** the columns shown, in order: what a column is moved and hidden among */
+  const shownIds = () =>
+    cols()
+      .filter(c => !S.hide.has(c.id))
+      .map(c => c.id);
+  /** the order with `ids` as the shown ones; the hidden keep their places after them */
+  const reorder = (ids: string[]) => {
+    S.order = [
+      ...ids,
+      ...cols()
+        .map(c => c.id)
+        .filter(id => !ids.includes(id))
+    ];
+  };
   const lineOf = (r: R, vis: Col<R>[]): TCell[] => [spec.name.v(r), ...vis.map(c => c.v(r))];
   /** the lines and columns of a file: those of the view, or the ticked ones */
   async function sheet(which: "view" | "ticked") {
@@ -384,14 +585,114 @@ export function tableModel<R>(spec: Spec<R>) {
     spec,
     many,
     state: S,
+    /** whether a filter is one the open view is made of: it shows no tag, and clearing keeps it */
+    ofView: (f: TFilter) =>
+      /* by its parts: a stored copy comes back with its keys in another order */
+      viewFilters().some(x => x.c === f.c && x.op === f.op && JSON.stringify(x.v) === JSON.stringify(f.v)),
+    /** cards or table, as the person left it */
+    layout: (): "cards" | "table" => (spec.layouts ? (picked ?? readLayout(spec.id) ?? spec.layouts) : "table"),
+    setLayout(to: "cards" | "table") {
+      picked = to;
+      writeLayout(spec.id, to);
+      spec.redraw();
+    },
     look,
+    cols,
+    lay,
+    write: changes.write,
+    undo: changes.undo,
+    redo: changes.redo,
+    step: changes.step,
+    changed: () => viewKey(snap()) !== viewKey(viewOf(S.view).st),
+    /** a column shown goes to this place among the shown ones */
+    place(id: string, at: number) {
+      lay(() => {
+        const ids = shownIds(),
+          from = ids.indexOf(id);
+        if (from >= 0) ids.splice(from, 1);
+        const to = Math.max(0, Math.min(ids.length, at));
+        ids.splice(to, 0, id);
+        if (from >= 0 && from < S.pin && to >= S.pin) S.pin--;
+        else if ((from < 0 || from >= S.pin) && to < S.pin) S.pin++;
+        S.hide.delete(id);
+        reorder(ids);
+      });
+    },
+    hideColumn(id: string) {
+      lay(() => {
+        if (shownIds().indexOf(id) < S.pin) S.pin--;
+        S.hide.add(id);
+      });
+    },
+    width: (id: string, w: number) => lay(() => (S.wd = { ...S.wd, [id]: Math.round(w) })),
+    pinTo: (n: number) => lay(() => (S.pin = n)),
+    rename: (id: string, name: string) =>
+      lay(() => {
+        if (name.trim()) S.lab = { ...S.lab, [id]: name.trim() };
+        else delete S.lab[id];
+      }),
+    total: (id: string, kind: string) =>
+      lay(() => {
+        if (kind) S.calc = { ...S.calc, [id]: kind };
+        else delete S.calc[id];
+      }),
+    density: (den: number) => lay(() => (S.den = den)),
+    groupTurn: () => lay(() => (S.gd = -S.gd)),
+    /** the lines in an order of the person's own: the sorts go */
+    ownOrder: (ids: Id[]) =>
+      lay(() => {
+        S.sort = [];
+        S.ord = ids.map(String);
+      }),
+    backToStart() {
+      lay(() => {
+        delete S.vs[S.view];
+        arrange(viewOf(S.view).st);
+        S.order = [...(viewOf(S.view).st.order ?? [])];
+        S.wd = {};
+        S.pin = 0;
+        S.lab = {};
+        S.den = 0;
+      });
+    },
+    copyView(name: string) {
+      let k = S.saved.length + 1;
+      while (S.saved.some(v => v.id === `v${k}`)) k++;
+      S.saved.push({ id: `v${k}`, name, ic: "bookmark", mine: true, st: snap() });
+      S.view = `v${k}`;
+      done();
+      return `v${k}`;
+    },
+    renameView(id: string, name: string) {
+      const v = S.saved.find(x => x.id === id);
+      if (v?.mine && name.trim()) v.name = name.trim();
+      done();
+    },
+    /** the order of the tabs */
+    orderViews(ids: string[]) {
+      S.tabs = ids;
+      done();
+    },
+    /** a view as it starts */
+    resetView(id: string) {
+      delete S.vs[id];
+      change(() => apply(viewOf(id)));
+    },
     /** the views with how many lines each holds (null: not known yet). An empty one is offered in the Filter menu instead
        of as a tab, but for the first view and the one that is open. */
     views: (C: Col<R>[], all: R[]) =>
-      S.saved.map((v, i) => {
-        const n = countOf(v, C, all);
-        return { id: v.id, name: v.name, n, away: !spec.steps && n === 0 && i > 0 && v.id !== S.view };
-      }),
+      [...S.saved]
+        .sort((a, b) => (S.tabs.indexOf(a.id) + 1 || 99) - (S.tabs.indexOf(b.id) + 1 || 99))
+        .map((v, i) => {
+          const n = countOf(v, C, all);
+          return {
+            id: v.id,
+            name: v.name,
+            n,
+            menu: !!v.menu && v.id !== S.view,
+            away: !spec.steps && n === 0 && i > 0 && v.id !== S.view
+          };
+        }),
     quick,
     suggest,
     setFilter,
@@ -401,6 +702,12 @@ export function tableModel<R>(spec: Spec<R>) {
     restore,
     ask,
     opsOf,
+    /** the columns the lines can be grouped by: any that says so, and of a server list those its server names */
+    groupable: (C: Col<R>[]) => {
+      if (!remote) return C.filter(c => c.group);
+      const can = remote.grouped?.() ?? [];
+      return C.filter(c => can.includes(c.id));
+    },
     /** the columns a filter or a sort can go by */
     filterable: (C: Col<R>[]) => C.filter(c => c.t && (!remote || remote.filter.includes(c.id))),
     sortable: (C: Col<R>[]) => C.filter(c => (remote ? remote.sort.includes(c.id) : c.t && c.t !== "list")),
@@ -428,10 +735,28 @@ export function tableModel<R>(spec: Spec<R>) {
         S.q = "";
       }),
     dropFilter: (i: number) => change(() => S.f.splice(i, 1)),
+    /** filters a phrase was read into, and the words that are left */
+    tags: (found: TFilter[], rest: string) =>
+      change(() => {
+        S.f = [...S.f.filter(f => !found.some(n => n.c === f.c)), ...clone(found)];
+        S.q = rest;
+      }),
+    setTag: (i: number, f: TFilter) => change(() => S.f.splice(i, 1, f)),
+    /** with cells: a tag on this column, made when there is none, with its values open */
+    filterOn(id: string) {
+      const c = cols().find(x => x.id === id);
+      if (!c) return;
+      if (!S.f.some(f => f.c === id)) {
+        const op = remote ? opsOf(c.t)[0][0] : c.t === "num" ? "gte" : c.t === "text" && !c.options ? "has" : "in";
+        S.f.push({ c: id, op, v: op === "in" ? [] : "" });
+      }
+      S.menu = `tag:${id}`;
+      done();
+    },
     clear: () =>
       change(() => {
         S.q = "";
-        S.f = [];
+        S.f = clone(viewFilters());
       }),
     sort: (sort: TSort[]) => change(() => (S.sort = sort.slice(0, most))),
     most,

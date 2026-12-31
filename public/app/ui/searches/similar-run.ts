@@ -1,15 +1,15 @@
-import type { SimWindow } from "./types.ts";
 import type { App, Person, RunAnswer, SearchRec } from "../../../../src/screen-types.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { pressKey, tellStop } from "../screen-search-read.ts";
 import { APPSERVICE } from "../words.ts";
-import { R, again, data, itemOf, shown, str, svcId } from "./base.ts";
+import { again, data, itemOf, R, shown, str, svcId } from "./base.ts";
 import { put } from "./keep.ts";
-import { model } from "./model.ts";
+import { model, place } from "./model.ts";
 import { needOfS } from "./need-add.ts";
-import { addRunPeople } from "./run-more.ts";
 import { endState } from "./run.ts";
+import { addRunPeople } from "./run-more.ts";
 import { stopTimer } from "./timer.ts";
+import type { SimWindow } from "./types.ts";
 
 /* The run is kept on the search (run.kind "similar"): a page opened again reads the same run.
  available false: the route's own reason in the usual error line, and nothing else runs. */
@@ -88,6 +88,9 @@ const simNeed = (K: App, S: SearchRec) => {
 };
 function simEnd(K: App, i: number, msg: string | null, st?: string) {
   const S = model(K).L[i];
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!S) return;
   S.o01skGo = false;
   if (msg) S.pdlMiss = { t: "run", msg };
@@ -95,7 +98,7 @@ function simEnd(K: App, i: number, msg: string | null, st?: string) {
   if (S.runP) S.runP.done = true;
   endState(S, st || (msg ? "failed" : "done"));
   put(K, S, ["pdlMiss", "state", "runKey"]);
-  if (R.run && R.run.s === i) {
+  if (R.run && R.run.s === at()) {
     stopTimer();
     R.run = null;
   }
@@ -104,12 +107,15 @@ function simEnd(K: App, i: number, msg: string | null, st?: string) {
 export function askSim(K: App, i: number) {
   const S = model(K).L[i],
     sim = simOf(K, S);
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!sim) throw new Error("This search has no settings for a similar search");
   const seeds = simSeeds(K, sim);
   if (!seeds.length)
     return simEnd(
       K,
-      i,
+      at(),
       `No profile of this search can start the similar search: it needs a ${APPSERVICE.networkName} address`
     );
   S.o01skGo = true;
@@ -149,31 +155,34 @@ export function askSim(K: App, i: number) {
       if (!ok || !j)
         return simEnd(
           K,
-          i,
+          at(),
           `The similar search did not run: ${String((j?.error && typeof j.error === "object" && j.error.message) || `the server answered ${st}`).replace(/[.\s]+$/, "")}`
         );
       if (j.available === false)
         return simEnd(
           K,
-          i,
+          at(),
           `The similar search did not run: ${String(j.reason || "it is not available on this server").replace(/[.\s]+$/, "")}`
         ); /* never the people search */
       S.runId = j.runId;
-      simRead(K, i, j.runId, 0);
+      simRead(K, at(), j.runId, 0);
     })
-    .catch(() => simEnd(K, i, "The similar search did not run: the server could not be reached"));
+    .catch(() => simEnd(K, at(), "The similar search did not run: the server could not be reached"));
 }
 /* read the run by its id, from place `from`, again while it runs; a run the server no longer knows says so */
 export function simRead(K: App, i: number, id: string | undefined, from: number) {
   const S = model(K).L[i];
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!S || S.o01skStop) return;
   fetch(`/api/v3/similar/run/${encodeURIComponent(String(id))}?from=${from}&count=1000`)
     .then(r => (r.status === 404 ? { gone: true } : r.ok ? r.json() : null))
     .catch(() => null)
     .then((j: RunAnswer | null) => {
-      if (!j) return simEnd(K, i, "The similar search could not be read: the server did not answer");
+      if (!j) return simEnd(K, at(), "The similar search could not be read: the server did not answer");
       if (j.gone)
-        return simEnd(K, i, "This similar search is no longer known on the server: Run now to start it again");
+        return simEnd(K, at(), "This similar search is no longer known on the server: Run now to start it again");
       const ps = Array.isArray(j.people) ? j.people : [],
         kept = Number.isFinite(Number(j.progress?.kept)) ? Number(j.progress?.kept) : from + ps.length;
       S.runId = id;
@@ -186,21 +195,21 @@ export function simRead(K: App, i: number, id: string | undefined, from: number)
         status: j.status,
         src: "similar"
       };
-      addRunPeople(K, i, ps, false, id);
+      addRunPeople(K, at(), ps, false, id);
       if (S.run) S.run.kind = "similar";
       put(K, S, ["run", "runKey"]);
-      if (R.run && R.run.s === i) {
+      if (R.run && R.run.s === at()) {
         stopTimer();
         R.run = null;
       }
       if (shown()) again(K);
-      if (j.status === "running") return setTimeout(() => simRead(K, i, id, from + ps.length), SIM_POLL);
+      if (j.status === "running") return setTimeout(() => simRead(K, at(), id, from + ps.length), SIM_POLL);
       if (j.status === "failed")
         return simEnd(
           K,
-          i,
+          at(),
           `The similar search stopped: ${String(j.error || "the server gave no reason").replace(/[.\s]+$/, "")}`
         );
-      simEnd(K, i, null, j.status);
+      simEnd(K, at(), null, j.status);
     });
 }

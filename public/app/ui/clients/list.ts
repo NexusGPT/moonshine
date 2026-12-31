@@ -1,10 +1,11 @@
-/* The Clients page: the lines of the CRM copy, what is worked out from them, its table and the client beside it. clients.tsx draws it. */
+/* The Clients page: the lines of the CRM copy, what is worked out from them and its table. clients.tsx draws it. */
+
+import type { App, Need } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { TEAM } from "../../_kit/team.ts";
-import type { App, Need } from "../../../../src/screen-types.ts";
 import { daysTo } from "../client/days.ts";
 import { LEVELS } from "../client/levels.ts";
-import { data, flat } from "../client/record.ts";
+import { aboutOf, data, flat } from "../client/record.ts";
 import { copy, read } from "../client/sync.ts";
 import type { ClientAnswer, ClientFound } from "../client/types.ts";
 import { O01COPY } from "../copy.ts";
@@ -12,12 +13,12 @@ import { O01ME } from "../data.ts";
 import { one } from "../dom.ts";
 import { listCopy } from "../list-empty.ts";
 import { notReady } from "../not-connected.ts";
-import { O01NEED } from "../screen-need.ts";
+import { O01NEEDLIST } from "../screen-need.ts";
 import { shared } from "../shared.ts";
-import { tableModel, type Col, type Id, type Model } from "../table/model.ts";
-import type { TSaved, TView } from "../table/rules.ts";
+import { type Col, type Id, type Model, tableModel } from "../table/model.ts";
+import type { TFilter, TSaved, TView } from "../table/rules.ts";
 import { APPBRAND } from "../words.ts";
-import { OWN, ownClients, ownTable } from "./own.ts";
+import { OWN, type OwnClient, openOf, ownClients } from "./own.ts";
 
 type Relationship = NonNullable<ClientFound["client"]["relationship"]>;
 /** one line as the copy answers it; a value it does not know is left out */
@@ -38,6 +39,9 @@ export type ClientLine = {
   relationship?: Relationship | null;
   logo?: boolean | null;
   domain?: string | null;
+  /** a client no CRM holds: how many people its needs hold */
+  people?: number;
+  crmNumber?: string | null;
 };
 type Lines = { available?: boolean; stale?: boolean; empty?: boolean; reason?: string } & {
   clients?: ClientLine[];
@@ -54,9 +58,10 @@ export const S: {
   reason: string;
   /** a page of lines did not come */
   short: boolean;
+  asks: number;
+  /** the client beside the list, and what was read of each */
   open: string | null;
   records: Map<string, ClientAnswer | null>;
-  asks: number;
 } = {
   state: "",
   rows: [],
@@ -64,9 +69,9 @@ export const S: {
   phase: "",
   reason: "",
   short: false,
+  asks: 0,
   open: null,
-  records: new Map(),
-  asks: 0
+  records: new Map()
 };
 export const shown = () => document.body.dataset.cur === "o01-clients";
 export const again = () => {
@@ -87,13 +92,16 @@ function joinNeeds(K: App) {
   }
 }
 export const needsHere = (r: ClientLine) => byClient.get(flat(r.name)) ?? [];
+/** the people of the open needs who are at interview or with the client */
+export const withClient = (r: ClientLine) => needsHere(r).reduce((a, n) => a + (O01NEEDLIST.counts(n)[4] ?? 0), 0);
+export const openCount = (r: ClientLine) => Math.max(r.openNeeds ?? 0, needsHere(r).length);
 /** the open requests of the CRM that no need of the app was made from */
 export const crmOnly = (r: ClientLine) => Math.max(0, (r.openNeeds ?? 0) - needsHere(r).length);
+/** the needs of a client by name, for the filter and the groups */
 const needNames = (r: ClientLine) => {
   const names = needsHere(r).map(n => n.need);
   return names.length ? names : [r.openNeeds ? "CRM only" : "No open need"];
 };
-
 /* ---- what a line says ---- */
 
 export const levelOf = (r: ClientLine) => r.relationship?.level ?? "";
@@ -111,116 +119,141 @@ const mineNames = () => {
   const me = TEAM.members.find(m => m.me);
   return [O01ME?.name, APP.H?.member, me?.n].filter(Boolean).map(flat);
 };
-const isMine = (r: ClientLine) => !!r.owner?.name && mineNames().includes(flat(r.owner.name));
+/** the owner of a client: the one a person wrote, else the CRM's; "" when there is none */
+export const ownerName = (r: ClientLine) => aboutOf(r.id).owner || r.owner?.name || "";
+const isMine = (r: ClientLine) => !!ownerName(r) && mineNames().includes(flat(ownerName(r)));
 
 /* ---- the table ---- */
 
-const values = (of: (r: ClientLine) => string | null | undefined) =>
-  [...new Set(S.rows.map(of).filter(v => v != null && v !== ""))].map(String).sort((a, b) => a.localeCompare(b));
 function columns(): Col<ClientLine>[] {
   const num = (
     id: string,
     g: string,
     l: string,
     w: number,
+    icon: string,
     v: (r: ClientLine) => number | string | null | undefined,
     more: Partial<Col<ClientLine>> = {}
-  ): Col<ClientLine> => ({ id, g, l, w, t: "num", v: r => v(r) ?? "", ...more });
+  ): Col<ClientLine> => ({
+    id,
+    g,
+    l,
+    w,
+    icon,
+    t: "num",
+    v: r => v(r) ?? "",
+    from: "This comes from the CRM and your needs.",
+    ...more
+  });
+  const enumOf = (
+    id: string,
+    g: string,
+    l: string,
+    w: number,
+    icon: string,
+    v: (r: ClientLine) => string,
+    more: Partial<Col<ClientLine>> = {}
+  ): Col<ClientLine> => ({
+    id,
+    g,
+    l,
+    w,
+    icon,
+    t: "enum",
+    kind: "one",
+    group: true,
+    v,
+    from: "This comes from the CRM.",
+    ...more
+  });
   return [
-    {
-      id: "sector",
-      g: "Client",
-      l: "Sector",
-      w: 150,
-      t: "enum",
-      quick: true,
-      group: true,
-      opts: values(r => r.sector),
-      v: r => r.sector ?? ""
-    },
-    {
-      id: "town",
-      g: "Client",
-      l: "Town",
-      w: 130,
-      t: "enum",
-      quick: true,
-      group: true,
-      opts: values(r => r.town),
-      v: r => r.town ?? ""
-    },
-    num("contacts", "Client", "Contacts", 92, r => r.contacts),
-    num("proposals", "Client", "Proposals", 100, r => r.proposals),
-    {
-      id: "rel",
-      g: "Relationship",
-      l: "Relationship",
-      w: 208,
-      t: "enum",
-      quick: true,
-      group: true,
+    enumOf("rel", "Relationship", "Relation", 132, "signal", r => LEVELS[levelOf(r)]?.word ?? "", {
       /* the weakest first, so that the strongest leads when the column is sorted down, as the largest number does */
       opts: Object.values(LEVELS)
         .map(l => l.word)
         .reverse(),
-      dir: ["Strongest first", "Weakest first"],
-      v: r => LEVELS[levelOf(r)]?.word ?? ""
-    },
-    num("req12", "Relationship", "Requests in 12 months", 150, r => r.relationship?.requests12),
-    num("fil12", "Relationship", "Filled in 12 months", 144, r => r.relationship?.filled12),
-    num("openreq", "Work", "Open needs", 220, r => r.openNeeds, {
-      dir: ["Most open needs first", "Fewest first"],
-      grow: true
+      dir: ["Strongest first", "Weakest first"]
     }),
+    {
+      id: "openreq",
+      g: "Work",
+      l: "Open needs",
+      w: 220,
+      icon: "briefcase",
+      t: "num",
+      grow: true,
+      dir: ["Most first", "Fewest first"],
+      from: "The needs of the client.",
+      v: r => openCount(r)
+    },
     {
       id: "needs",
       g: "Work",
       l: "Needs",
-      w: 200,
+      w: 220,
+      icon: "briefcase",
       t: "list",
-      quick: true,
+      group: true,
+      from: "The needs of the client.",
       opts: [...new Set([...byClient.values()].flat().map(n => n.need)), "CRM only", "No open need"],
       v: needNames
     },
-    num("placed", "Work", "Placed now", 96, r => r.placedNow, { full: r => !!r.placedNow }),
-    num("acc", "Work", "Accepted", 120, r => (r.sent == null ? null : (share(r) ?? 0)), {
+    num("with", "Work", "With the client", 140, "send", withClient),
+    num("placed", "Work", "Placed", 90, "user-check", r => r.placedNow ?? 0),
+    num("contacts", "Client", "Contacts", 100, "contact-round", r => r.contacts ?? 0),
+    num("last", "Contact", "Last contact", 150, "clock", r => r.lastContact, {
+      dir: ["Recent first", "Longest ago first"]
+    }),
+    enumOf("owner", "Owner", "Owner", 140, "user-check", r => ownerName(r) || "Not assigned", {
+      full: r => !!ownerName(r),
+      from: "This comes from the CRM, or from the page of the client."
+    }),
+    /* the list's answer of the CRM holds no size and no year: these show what was written on the page */
+    enumOf("size", "Client", "Size", 140, "users-round", r => aboutOf(r.id).size ?? "", {
+      full: r => !!aboutOf(r.id).size,
+      from: "Written on the page of the client."
+    }),
+    enumOf("since", "Client", "Client since", 120, "calendar", r => aboutOf(r.id).since ?? "", {
+      full: r => !!aboutOf(r.id).since,
+      from: "Written on the page of the client."
+    }),
+    {
+      id: "crm",
+      g: "Client",
+      l: "CRM number",
+      w: 150,
+      icon: "database",
+      t: "text",
+      from: "This comes from the CRM.",
+      v: r => r.crmNumber ?? ""
+    },
+    enumOf("sector", "Client", "Sector", 150, "factory", r => r.sector ?? ""),
+    enumOf("town", "Client", "Town", 130, "map-pin", r => r.town ?? ""),
+    num("proposals", "Client", "Proposals", 100, "users", r => r.proposals),
+    num("req12", "Relationship", "Requests in 12 months", 150, "inbox", r => r.relationship?.requests12),
+    num("fil12", "Relationship", "Filled in 12 months", 144, "badge-check", r => r.relationship?.filled12),
+    num("acc", "Work", "Accepted", 120, "check", r => (r.sent == null ? null : (share(r) ?? 0)), {
       u: "%",
       full: r => !!r.sent
     }),
-    num("last", "Contact", "Last contact", 164, r => r.lastContact, {
-      dir: ["Most recent first", "Longest ago first"],
-      full: r => !!r.lastContact
-    }),
-    num("lastdays", "Contact", "Days since last contact", 168, since, { u: "days" }),
-    {
-      id: "owner",
-      g: "Owner",
-      l: "Owner",
-      w: 160,
-      t: "enum",
-      quick: true,
-      group: true,
-      opts: [...values(r => r.owner?.name), "Not assigned"],
-      v: r => r.owner?.name || "Not assigned",
-      full: r => !!r.owner?.name
-    },
-    {
-      id: "mine",
-      g: "Owner",
-      l: "Mine",
-      w: 96,
-      t: "enum",
-      opts: ["Mine", "Not mine"],
-      v: r => (isMine(r) ? "Mine" : "Not mine")
-    }
+    num("lastdays", "Contact", "Days since last contact", 168, "calendar-clock", r => since(r) ?? 99999, { u: "days" }),
+    enumOf("mine", "Owner", "Mine", 96, "user-round", r => (isMine(r) ? "Mine" : "Not mine"), {
+      opts: ["Mine", "Not mine"]
+    })
   ];
 }
-const HIDE = ["sector", "town", "contacts", "lastdays", "proposals", "req12", "fil12", "needs", "mine"];
-const view = (id: string, name: string, ic: string, st: Partial<TView>): TSaved => ({
+const HIDE = ["needs", "sector", "town", "lastdays", "proposals", "req12", "fil12", "acc", "mine"];
+const view = (
+  id: string,
+  name: string,
+  ic: string,
+  f: TFilter[],
+  sort: TView["sort"] = [{ k: "last", d: -1 }]
+): TSaved => ({
   id,
   name,
   ic,
-  st: { f: [], sort: [{ k: "rel", d: -1 }], group: null, hide: HIDE, ...st }
+  st: { f, sort, group: null, hide: HIDE, calc: { openreq: "sum", with: "sum", placed: "sum" } }
 });
 const make = () =>
   tableModel<ClientLine>({
@@ -228,70 +261,101 @@ const make = () =>
     title: "Clients",
     file: "app-clients",
     noun: ["client", "clients"],
-    findIn: "Find a client, a sector, a town",
+    findIn: "Search, or describe the clients you look for",
+    cells: true,
+    steps: true,
+    layouts: "table",
     name: {
-      l: "Name",
+      l: "Client",
       g: "Client",
-      w: 240,
+      w: 244,
       v: r => r.name,
-      q: r => [r.name, r.sector, r.town].filter(Boolean).join(" ")
+      q: r => [r.name, r.sector, r.town, ...needsHere(r).map(n => n.need)].filter(Boolean).join(" ")
     },
     cols: columns,
-    rows: () => S.rows,
+    rows: () => (ownOnly() ? OWN.rows.map(ownLine) : S.rows),
     key: r => r.id,
     tie: (a, b) =>
       (b.relationship?.points ?? 0) - (a.relationship?.points ?? 0) ||
       (since(a) ?? 1e9) - (since(b) ?? 1e9) ||
       flat(a.name).localeCompare(flat(b.name)),
     last: { col: "last", is: r => Number(since(r) == null) },
-    views: [
-      view("all", "All clients", "building-2", {}),
-      view("open", "With an open need", "briefcase-business", { f: [{ c: "openreq", op: "gte", v: "1" }] }),
-      view("mine", "Mine", "user-round", { f: [{ c: "mine", op: "in", v: ["Mine"] }] }),
-      view("cold", "No contact for 60 days", "clock-alert", {
-        f: [{ c: "lastdays", op: "gte", v: "61" }],
-        sort: [{ k: "last", d: 1 }]
-      }),
-      view("placed", "With people placed", "user-check", {
-        f: [{ c: "placed", op: "gte", v: "1" }],
-        sort: [{ k: "placed", d: -1 }]
-      })
+    fields: { of: "client", key: r => r.id },
+    phrases: [
+      { say: "mine", f: { c: "mine", op: "in", v: ["Mine"] } },
+      { say: "my clients", f: { c: "mine", op: "in", v: ["Mine"] } },
+      { say: /(?<= )(?:no|without)(?: an?)? (?:open )?needs?(?= )/, f: { c: "openreq", op: "lte", v: "0" } },
+      { say: /(?<= )this week(?= )/, f: { c: "lastdays", op: "lte", v: "7" } }
     ],
-    open,
+    views: [
+      view("all", "Clients", "building-2", []),
+      view("mine", "Mine", "user-round", [{ c: "mine", op: "in", v: ["Mine"] }]),
+      view("open", "With an open need", "briefcase-business", [{ c: "openreq", op: "gte", v: "1" }]),
+      view("none", "No open need", "circle-slash", [{ c: "openreq", op: "lte", v: "0" }]),
+      view(
+        "cold",
+        "No contact for 60 days",
+        "clock-alert",
+        [{ c: "lastdays", op: "gte", v: "61" }],
+        [{ k: "last", d: 1 }]
+      ),
+      view("placed", "With people placed", "user-check", [{ c: "placed", op: "gte", v: "1" }], [{ k: "placed", d: -1 }])
+    ],
+    menu: rows =>
+      rows.length === 1
+        ? [
+            { label: "Open", icon: "arrow-up-right", on: () => open(rows[0]) },
+            { label: "New need for this client", icon: "briefcase", on: () => newNeed(rows[0].name) }
+          ]
+        : [],
+    open: id => {
+      const r = lineAt(id);
+      if (r) open(r);
+    },
+    say: words => APP.toast(words),
     redraw: again
   });
 let made: Model<ClientLine> | undefined;
 /** made at the first drawing, when what the person kept of it can be read */
-export const crmTable = () => (made ??= make());
+export const table = () => {
+  if (!made) made = make();
+  return made;
+};
 /** no CRM and no copy of one: the clients are the ones the needs name (own.ts) */
 export const ownOnly = () => OWN.rows.length > 0 && S.phase === "empty";
-/** the table on screen */
-export const table = () => (ownOnly() ? ownTable() : crmTable());
-/** the view "Mine" of someone who manages no client */
-export const noneMine = () =>
-  crmTable().state.view === "mine" && !crmTable().state.q && crmTable().state.f.length === 1 && !S.rows.some(isMine);
-
-/* ---- the figures over the table ---- */
-
-export function figures() {
-  const sum = (of: (r: ClientLine) => number) => S.rows.reduce((a, r) => a + of(r), 0);
-  return {
-    levels: Object.entries(LEVELS).map(([id, l]) => ({
-      id,
-      word: l.word,
-      n: S.rows.filter(r => levelOf(r) === id).length
-    })),
-    open: sum(r => r.openNeeds ?? 0),
-    openIn: S.rows.filter(r => r.openNeeds).length,
-    only: sum(crmOnly),
-    placed: sum(r => r.placedNow ?? 0),
-    placedAt: S.rows.filter(r => r.placedNow).length,
-    /* the needs of the app that close within a week */
-    due: [...byClient.values()].flat().filter(n => {
-      const d = O01NEED.days(n.closes);
-      return d != null && d >= 0 && d <= 7;
-    }).length
-  };
+const ownLine = (c: OwnClient): ClientLine => ({
+  id: c.name,
+  name: c.name,
+  openNeeds: openOf(c).length,
+  lastContact: c.last,
+  people: c.people
+});
+const lineAt = (id: Id) => (ownOnly() ? OWN.rows.map(ownLine) : S.rows).find(r => r.id === String(id));
+/** the page of a client; a client no CRM holds is found by its name */
+export const openPage = (r: ClientLine) =>
+  APP.go("o01-client", `client=${encodeURIComponent(ownOnly() ? r.name : r.id)}`);
+export async function readRecord(id: string, afresh = false) {
+  if (S.records.has(id) && !afresh) return;
+  S.records.set(id, null);
+  const a: ClientAnswer | null = await O01COPY.client({ id });
+  S.records.set(id, a ?? { available: false, reason: "The copy gave no answer" });
+  if (S.open === id) again();
+}
+/** the line of the client beside the list */
+export const beside = () => (S.open == null ? undefined : S.rows.find(r => r.id === S.open));
+/** opens a client beside the list; null closes it. A client no CRM holds has its page only */
+export function open(r: ClientLine | null) {
+  if (r && ownOnly()) return openPage(r);
+  S.open = r?.id ?? null;
+  if (r) readRecord(r.id);
+  again();
+}
+export function walk(by: number) {
+  const ids = order(),
+    next = S.rows.find(r => r.id === ids[ids.indexOf(S.open ?? "") + by]);
+  if (!next) return;
+  table().state.foc = next.id;
+  open(next);
 }
 
 /* ---- reading the lines ---- */
@@ -380,32 +444,10 @@ const watchLogos = (last: number, still: number) =>
     reload();
   }, 4000);
 
-/* ---- the client beside the list ---- */
-
-export async function readRecord(id: string, afresh = false) {
-  if (S.records.has(id) && !afresh) return;
-  S.records.set(id, null);
-  const a: ClientAnswer | null = await O01COPY.client({ id });
-  S.records.set(id, a ?? { available: false, reason: "The copy gave no answer" });
-  if (S.open === id) again();
-}
-/** opens a client beside the list; the same line again closes it */
-export function open(id: Id | null) {
-  S.open = id == null || S.open === id ? null : String(id);
-  if (S.open) readRecord(S.open);
-  again();
-}
 export const order = () =>
-  crmTable()
+  table()
     .look()
     .shown.map(r => r.id);
-export function walk(by: number) {
-  const ids = order(),
-    next = ids[ids.indexOf(S.open ?? "") + by];
-  if (next == null) return;
-  crmTable().state.foc = next;
-  open(next);
-}
 
 /* ---- the page ---- */
 
@@ -419,9 +461,9 @@ export function enter(K: App, state: string) {
   OWN.rows = notReady("crm") ? ownClients(K) : [];
   if (state === S.state) return;
   Object.assign(S, { state, open: null });
-  crmTable().set(state === "find" ? { q: "grid" } : {});
+  table().set(state === "find" ? { q: "grid" } : {});
   if (state === "empty") Object.assign(S, { asks: S.asks + 1, phase: "empty", rows: [], total: 0 });
-  else load().then(() => state === "panel" && S.rows[0] && open(order()[0]));
+  else load().then(() => state === "panel" && S.rows[0] && open(S.rows.find(r => r.id === order()[0]) ?? null));
 }
 /** the page comes on screen: how old the copy is is read again */
 export function arrive() {
@@ -430,8 +472,7 @@ export function arrive() {
   if (S.phase !== "reading" && S.state !== "empty") readStatus();
 }
 export function esc() {
-  if (table().state.menu) return table().esc();
-  if (S.open == null) return table().esc();
+  if (S.open == null || table().state.menu) return table().esc();
   open(null);
   return true;
 }

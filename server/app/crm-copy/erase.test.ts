@@ -581,3 +581,40 @@ test("450 people go in batches of 200", async () => {
   for (let i = 0; i < 4; i++) gone.push((await eraseGone(db(), NOW)).people);
   assert.deepEqual(gone, [200, 200, 50, 0]);
 });
+
+test("the values a team added to a person go with the person; another person's stay", async () => {
+  await person("candidate:1");
+  await person("candidate:2", { removed: null });
+  await putDoc(db(), "x.field-values.person", {
+    v: 1,
+    d: { "candidate:1": { f1: "a word about them" }, "candidate:2": { f1: "stays" } }
+  });
+  assert.deepEqual(await eraseGone(db(), NOW), { people: 1, clients: 0 });
+  assert.deepEqual((await getDoc(db(), "x.field-values.person")).value.d, { "candidate:2": { f1: "stays" } });
+});
+
+test("the content of a file kept in a field goes with the person, and a content another person still names stays", async () => {
+  await person("candidate:1");
+  await person("candidate:2", { removed: null });
+  const file = (key: string) => ({
+    id: key,
+    name: "cv.pdf",
+    mime: "application/pdf",
+    size: 1,
+    at: NOW.toISOString(),
+    key
+  });
+  const own = "needdoc-f.field-f-own",
+    shared = "needdoc-f.field-f-shared",
+    other = "needdoc-f.field-f-other";
+  for (const k of [own, shared, other]) await putDoc(db(), k, { v: 1, d: { data: "data:invented" } });
+  await putDoc(db(), "x.needs", { v: 1, d: [] });
+  await putDoc(db(), "x.field-values.person", {
+    v: 1,
+    d: { "candidate:1": { a: file(own), b: file(shared), c: file("x.needs") }, "candidate:2": { a: file(other) } }
+  });
+  await putDoc(db(), "x.field-values.need", { v: 1, d: { "need-1": { a: file(shared) } } });
+  assert.deepEqual(await eraseGone(db(), NOW), { people: 1, clients: 0 });
+  const left = (await keys()).filter(k => k.startsWith("needdoc-f.") || k === "x.needs");
+  assert.deepEqual(left, [other, shared, "x.needs"]);
+});

@@ -2,13 +2,14 @@
    letters and drops it when it does not load (the letters stay); the screen's person carries the server person's picture and fit;
    the search's own number, reason and checks are read for the page (searches/judged.ts), never as the app's score. Invented people and placeholder addresses only.
    Run: node --test public/app/ui/found-fit.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
 import path from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { el } from "../../../server/page-of.ts";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
+import { el } from "../../../server/page-of.ts";
 import { fitOf, fitSays } from "./searches/judged.ts";
 import { pdlPerson, spanOf } from "./searches/person.ts";
 import { start as startWords } from "./words.ts";
@@ -25,6 +26,8 @@ function page() {
   });
   const w = dom.window;
   w.lucide = { icons: {} };
+  w.moved = () => null; /* the page opened here is no old address (old-pages.ts) */
+  w.markKeys = () => undefined;
   for (const f of [
     "public/app/ui/need-dates.ts",
     "public/app/_data/data.ts",

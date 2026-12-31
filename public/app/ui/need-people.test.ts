@@ -1,7 +1,7 @@
 /* Who is in a need (need-people.ts). Invented data only. Run: node --test public/app/ui/need-people.test.ts */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedOf, memberPlaces, whoOf } from "./need-people.ts";
+import { addedOf, memberPlaces, namedOwners, nextToJudge, whoOf } from "./need-people.ts";
 
 const ada = { id: "app-1" },
   linked = { id: "app-1", bo: { id: "77" } },
@@ -64,4 +64,24 @@ test("somebody who joins the list, or takes the place of another, is found at on
   assert.deepEqual(memberPlaces(all, n, true), [1]);
   all.push({ id: "app-9" });
   assert.deepEqual(memberPlaces(all, n, true), [1, 2]);
+});
+
+test("the recruiters shown are the entries with a name; a bare name is read as one, a nameless entry is left out", () => {
+  const own = [{ n: "Ada Invented", i: "AI" }, "Ben Invented", {}, null, { me: true }, ""];
+  assert.deepEqual(namedOwners(own), [
+    { n: "Ada Invented", i: "AI" },
+    { n: "Ben Invented", i: "BI" }
+  ]);
+  assert.deepEqual(namedOwners(undefined), []);
+});
+
+test("after a verdict comes the next person of the list as it was opened who has none; nobody judged comes back", () => {
+  const walk = [10, 11, 12, 13, 14];
+  const judged =
+    (...ids: number[]) =>
+    (i: number) =>
+      ids.includes(i);
+  assert.equal(nextToJudge(walk, 10, judged(10, 11)), 12, "the one already judged is passed over");
+  assert.equal(nextToJudge(walk, 14, judged(14)), undefined, "after the last one there is nobody: no way back");
+  assert.equal(nextToJudge(walk, 12, judged(10, 11, 12, 13, 14)), undefined);
 });

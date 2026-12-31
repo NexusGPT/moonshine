@@ -1,28 +1,25 @@
-/* The box of a new search: the sentence with what is read in it, the small menu of one piece, a file in the place of the sentence, the
-   sources and Run search. */
-import { useEffect, useLayoutEffect, useRef } from "react";
+/* The parts around the sentence of a search (say.tsx): the words under it, the small menu of one piece, a file in the place of the sentence,
+   the sources and who of the CRM is asked. */
+
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { Popover } from "@astryxdesign/core/Popover";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { App, Needs } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { inDemo } from "../demo.ts";
+import { SaidLine } from "../missing.tsx";
+import { unread } from "../search-asked.ts";
 import { AppStore } from "../store.ts";
 import { Pill } from "../table/cells.tsx";
-import { SaidLine } from "../missing.tsx";
-import { askable, unread } from "../search-asked.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
-import { Marked } from "./marked.tsx";
-import { ADD, SIX, piecesOf, wordOf } from "./marks.ts";
-import { type Row, boxKey, closeMenu, menuOf, openAdd, openPiece, pick, pressWord, typed, undo } from "./pieces.ts";
-import { canRun, run } from "./run.ts";
-import { onAnswer } from "./service.ts";
-import { AV, B, FILE, M, avLabel, data, forNeed, picked } from "./state.ts";
-import { TEXT_FILES, fileFinds, takeFile, takePaste } from "./visit.ts";
+import { ADD, piecesOf, SIX, wordOf } from "./marks.ts";
+import { closeMenu, menuOf, openAdd, pick, pressWord, type Row, undo } from "./pieces.ts";
+import { AV, avLabel, B, M } from "./state.ts";
+import { fileFinds } from "./visit.ts";
 
 export const SOURCES = [
   { id: "LinkedIn", icon: "linkedin", label: () => APPSERVICE.searchHead },
@@ -48,7 +45,7 @@ export function Found({ text, typed: q = "" }: { text: string; typed?: string })
   );
 }
 
-function Menu({ K, X }: { K: App; X: Needs }) {
+export function BoxMenu({ K, X }: { K: App; X: Needs }) {
   const el = useRef<HTMLDivElement>(null),
     m = menuOf(X),
     mo = B.menu;
@@ -131,7 +128,7 @@ function Menu({ K, X }: { K: App; X: Needs }) {
 }
 
 /** the words under the text: what a search can say, with a check once it is said, and one quiet line on what just happened */
-function Words({ K }: { K: App }) {
+export function Words({ K }: { K: App }) {
   if (!M.q.trim()) return null;
   const said = new Set(
       piecesOf(M.q)
@@ -191,7 +188,7 @@ function Words({ K }: { K: App }) {
 }
 
 /** the file in the box and which of the six fields it holds */
-function FileInBox({ K, narrow }: { K: App; narrow: (v: string) => void }) {
+export function FileInBox({ K, narrow }: { K: App; narrow: (v: string) => void }) {
   const f = M.file,
     finds = fileFinds(K),
     miss = finds.find(x => !x.found);
@@ -264,7 +261,7 @@ export const Finds = ({ list }: { list: { label: string; icon: string; found: bo
 );
 
 /** which candidates of the CRM: free now, free soon, or every one of them */
-function Availability({ K }: { K: App }) {
+export function Availability({ K }: { K: App }) {
   const a = AV(),
     set = (to: Partial<typeof a>) => {
       Object.assign(a, to);
@@ -314,126 +311,5 @@ function Availability({ K }: { K: App }) {
         data-s-av=""
       />
     </Popover>
-  );
-}
-
-export function Box({ K, state }: { K: App; state: string }) {
-  const X = data(K),
-    file = state === "file",
-    chosen = useRef<HTMLInputElement>(null),
-    field = useRef<HTMLTextAreaElement>(null),
-    narrow = (v: string) => {
-      M.fq = v;
-      K.redraw();
-    };
-  useEffect(() => {
-    onAnswer(() => K.redraw());
-    return () => onAnswer(() => {});
-  }, [K]);
-  return (
-    <div
-      className="sch-box"
-      onKeyDownCapture={e => {
-        const t = e.target;
-        if (file || !(t instanceof Element) || !t.matches("textarea, [data-s-mq], [data-s-mq] input")) return;
-        const inText = t === field.current,
-          used = boxKey(X, {
-            key: e.key,
-            mod: e.metaKey || e.ctrlKey || e.altKey,
-            shift: e.shiftKey,
-            inText
-          });
-        if (!used) return;
-        e.preventDefault();
-        e.stopPropagation();
-        K.redraw();
-        if (e.key === "Escape") field.current?.focus({ preventScroll: true });
-      }}
-    >
-      <Marked
-        field={field}
-        value={file ? M.fq : M.q}
-        pieces={file ? [] : piecesOf(M.q)}
-        look={(p, i) =>
-          `${B.menu?.a === p.a ? "open" : ""} ${B.ring?.includes(p.t.toLowerCase()) ? "hit" : ""} ${B.kf === i ? "kf" : ""}`
-        }
-        label="Who do you look for"
-        hint={file ? "Add a sentence to narrow it" : "Describe who you are looking for: a job title, a place, years…"}
-        hook={{ "data-s-q": "" }}
-        onChange={v => {
-          if (file) return narrow(v);
-          typed(v);
-          K.redraw();
-        }}
-        onPiece={p => {
-          openPiece(p.a);
-          K.redraw();
-        }}
-        onLongPaste={text => takePaste(K, text)}
-      />
-      {file ? (
-        <FileInBox K={K} narrow={v => narrow([M.fq.replace(/[\s,]+$/, ""), v].filter(Boolean).join(", "))} />
-      ) : (
-        <Words K={K} />
-      )}
-      <div className="sch-bar">
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label="Add a file"
-          data-tip="Add a text file: a need, a job description or a profile"
-          icon={<Icon name="paperclip" size={16} />}
-          data-s-file=""
-          onClick={() => {
-            if (X.real) return chosen.current?.click();
-            M.file = M.file || FILE;
-            K.setState("file");
-          }}
-        />
-        <input
-          ref={chosen}
-          type="file"
-          hidden
-          accept={TEXT_FILES}
-          data-s-fpick=""
-          onChange={e => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) takeFile(K, f);
-          }}
-        />
-        <small>Search in</small>
-        {SOURCES.filter(s => askable([s.id]).length).map(s => (
-          <ToggleButton
-            key={s.id}
-            size="sm"
-            label={s.label()}
-            icon={<Icon name={s.icon} />}
-            isPressed={M.src.has(s.id)}
-            data-s-src={s.id}
-            onPressedChange={() => pressSource(K, s.id)}
-          >
-            {s.label()}
-          </ToggleButton>
-        ))}
-        {picked().includes("CRM") && X.crm.available ? <Availability K={K} /> : null}
-        <Button
-          className="ms-end"
-          variant="primary"
-          label="Run search"
-          icon={<Icon name="play" />}
-          isDisabled={!canRun(K, state)}
-          data-tip="Run search  ⌘↵"
-          data-s-run=""
-          onClick={() => run(K)}
-        />
-      </div>
-      {forNeed(X) ? (
-        <small data-tip="Found by an earlier search, or in the CRM when it is searched too: the best 25 join the need">
-          <Icon name="history" size={12} /> People you already know join the need first
-        </small>
-      ) : null}
-      {!file && B.menu ? <Menu K={K} X={X} /> : null}
-    </div>
   );
 }

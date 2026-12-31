@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { start as startKit } from "../../_kit/app.ts";
 import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
+import { start as startKit } from "../../_kit/app.ts";
 import { O01COPY, O01COPYMAKE, start as startCopy } from "../copy.ts";
 import { shared } from "../shared.ts";
 import { start as startStore } from "../store.ts";
@@ -81,7 +81,11 @@ test("someone of a file is not in the CRM, and their source says so", () => {
 test("the head counts the CRM's people and the file's apart, and everybody together", () => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(createElement(Totals, { K }));
-  assert.equal(page.textContent, "183 peopleSources: CRM 180 · File 2 · People search 1");
+  assert.equal(page.textContent, "People 183");
+  assert.equal(
+    page.querySelector("[data-pp-sources]")?.getAttribute("data-say-line"),
+    "Sources: CRM 180 · File 2 · People search 1"
+  );
 });
 
 test("the filter asks the copy for that source, and the part of the table is named after it", async () => {
@@ -118,4 +122,46 @@ test("the line of a file says that somebody is not in the CRM until they are sav
   linkNow(part(P[0]), "candidate:900");
   assert.doesNotMatch(state(), /Not in the CRM/);
   LINKS.of = new Map();
+});
+
+test("a CRM view that cannot be read says so, asks again by itself and shows no half list", async t => {
+  const { viewFailed } = await import("./copy.ts"),
+    was = globalThis.fetch;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return calls === 1
+      ? Response.json({ people: [{ id: "candidate:7" }], next: "2" })
+      : new Response("", { status: 503 });
+  };
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  };
+  CP.views = part({});
+  remote.viewCount("crm:mine");
+  await flush();
+  assert.equal(viewFailed("crm:mine"), true);
+  assert.equal(remote.viewCount("crm:mine"), 0, "one page of two is not the view");
+  globalThis.fetch = async () => {
+    calls++;
+    return Response.json({ people: [{ id: "candidate:7" }, { id: "candidate:8" }] });
+  };
+  t.mock.timers.tick(60_000);
+  await flush();
+  assert.equal(viewFailed("crm:mine"), false);
+  assert.equal(remote.viewCount("crm:mine"), 2);
+  globalThis.fetch = was;
+});
+
+test("a view a person saved shows no number until its list is read, then the list's own total", async () => {
+  CP.views = part({ all: 182 });
+  assert.equal(remote.viewCount("v12"), null, "never 0 for a view nobody counted");
+  remote.ask({ q: "", f: [], sort: [], view: "v12" });
+  await settled();
+  assert.equal(remote.viewCount("v12"), remote.found());
+  assert.ok(Number(remote.viewCount("v12")) > 0);
+  remote.ask({ q: "zzz", f: [], sort: [], view: "v12" });
+  await settled();
+  assert.ok(Number(remote.viewCount("v12")) > 0, "a search inside the view leaves its count");
 });

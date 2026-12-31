@@ -128,7 +128,7 @@ const HELP = (): [string, [string, string][]][] => [
     [
       ["mod K", "Search and commands"],
       ...PAGES.flatMap(([v, l]): [string, string][] => {
-        const title = shared.SCREENS?.[v]?.title;
+        const title = v === "o01-dash" ? "" : shared.SCREENS?.[v]?.title;
         return title ? [[`G ${l.toUpperCase()}`, `Go to ${title}`]] : [];
       }),
       ["N", "New need"],
@@ -139,13 +139,30 @@ const HELP = (): [string, [string, string][]][] => [
     ]
   ],
   [
+    "On a need",
+    [
+      ["1 2 3 4 5", "Its tabs"],
+      ["F", "Fold the funnel"],
+      ["Shift N", "Write a note"]
+    ]
+  ],
+  [
     "On a person of a need",
     [
       ["J K", "Next and previous person"],
+      ["Y M N", "Yes, maybe, no"],
       ["S", "Select"],
       ["X", "Skip"]
     ]
   ],
+  [
+    "On a sequence",
+    [
+      ["↑ ↓", "Next and previous step"],
+      ["← →  J K", "In the preview, next and previous person"]
+    ]
+  ],
+  ["On a client", [["J K", "Next and previous client, or person when one is open"]]],
   [
     "In the Inbox",
     [

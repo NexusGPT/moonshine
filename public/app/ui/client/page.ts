@@ -1,5 +1,6 @@
 /* The state of the page of one client: the client the address names, its record in the CRM copy, the tab and the person beside the page.
    client.tsx draws it. A tab makes no call: everything is read from the one answer of the client. */
+import { order } from "../clients/list.ts";
 import { useState } from "react";
 import { APP } from "../../_kit/app.ts";
 import { keepInAddress } from "../page-address.ts";
@@ -150,6 +151,13 @@ export function key(k: string, e: KeyboardEvent, _K: App) {
   if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("#view dialog[open]")) return false;
   if (Q.person && (k === "j" || k === "k")) {
     walk(k === "j" ? 1 : -1);
+    return true;
+  }
+  /* with nobody open, J and K go to the next and the previous client of the list, as its two buttons do */
+  if (k === "j" || k === "k") {
+    const ids = order(),
+      next = ids[ids.indexOf(Q.rec?.client.id ?? "") + (k === "j" ? 1 : -1)];
+    if (next && ids.includes(Q.rec?.client.id ?? "")) APP.go("o01-client", `client=${encodeURIComponent(next)}`);
     return true;
   }
   const tab = /^[1-9]$/.test(k) && TABS[+k - 1];

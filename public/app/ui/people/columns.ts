@@ -1,12 +1,14 @@
 /* The columns of the People table, over the copy of the CRM and over the app's own people. cells.tsx draws them. */
-import { refusedNow } from "../do-not-write.ts";
+
+import { yearsSaid } from "../years-said.ts";
 import type { App, Person } from "../../../../src/screen-types.ts";
+import { refusedNow } from "../do-not-write.ts";
+import { isMaybe } from "../person/view/maybe.ts";
 import type { Col, Spec } from "../table/model.ts";
 import type { TSaved } from "../table/rules.ts";
-import { APPBRAND } from "../words.ts";
-import { GENERAL, crmViews, remote } from "./copy.ts";
+import { APPBRAND, APPSERVICE } from "../words.ts";
+import { CP, crmViews, GENERAL, IN_MENU, remote } from "./copy.ts";
 import {
-  Q,
   best,
   data,
   furthest,
@@ -20,6 +22,8 @@ import {
   noContact,
   openNeeds,
   ownerOf,
+  page,
+  Q,
   recordNo,
   recordOf,
   sourceOfRow,
@@ -40,7 +44,7 @@ export const about = {
   city: (K: App, r: Row) => (r.line ? r.line.city : r.p && K.city(r.p)) || "",
   /** the CRM keeps a band ("6 to 10 years"), the app a number; "No experience" is an empty box there */
   years(r: Row) {
-    if (!r.line) return r.p?.years_total == null ? "" : `${r.p.years_total} years`;
+    if (!r.line) return yearsSaid(r.p?.years_total);
     const x = r.line.experience,
       label = x?.label?.trim() ?? "";
     return x?.code === -1 || /^no experience$/i.test(label) ? "" : label;
@@ -77,6 +81,7 @@ const shared = (K: App): { [id: string]: C } => ({
     w: 220,
     t: "list",
     quick: true,
+    group: true,
     v: r => needsOf(K, r).map(n => n.need)
   },
   best: { id: "best", g: "Needs", l: "Best score", w: 112, t: "num", v: r => about.best(K, r).sc },
@@ -105,7 +110,12 @@ const copyColumns = (K: App): C[] => {
   const S = shared(K),
     line = (get: (l: NonNullable<Row["line"]>) => string | null | undefined) => (r: Row) =>
       (r.line && get(r.line)) || "";
+  const drawn: C[] = ownColumns(K)
+      .filter(c => ["needs", "status", "best", "decision", "reach", "last"].includes(c.id))
+      .map(c => (c.id === "needs" ? { ...c, full: undefined } : c)),
+    first = [{ ...S.title, l: "Job", icon: "id-card" }, ...drawn, S.owner];
   return [
+    ...first,
     {
       id: "state",
       g: "CRM",
@@ -128,30 +138,78 @@ const copyColumns = (K: App): C[] => {
       v: line(l => l.updatedAt && String(l.updatedAt))
     },
     { id: "avail", g: "CRM", l: "Availability", w: 150, t: "text", v: line(l => l.availability) },
-    S.title,
     { ...S.skills, quick: true, grow: true },
     { ...S.exp, full: r => !!about.years(r) },
     { ...S.loc, quick: true, full: r => !!about.city(K, r) },
     { id: "country", g: "Profile", l: "Country", w: 110, v: line(l => l.country) },
     S.lang,
     { ...S.source, id: "src", g: "Profile" },
-    { ...S.owner, full: r => !!about.owner(K, r) },
-    { ...S.needs, full: r => !!about.places(K, r).length },
-    S.count,
-    S.best,
-    S.status
+    S.count
   ];
 };
+/** the columns shown first: who they are is the name; then their job, need, step, fit, how to reach them, what happened last, owner */
 const ownColumns = (K: App): C[] => {
   const S = shared(K),
     needs = openNeeds(K),
-    clients = (r: Row) => (r.client ? [r.client] : uniq(needsOf(K, r).map(n => n.client)));
+    clients = (r: Row) => (r.client ? [r.client] : uniq(needsOf(K, r).map(n => n.client))),
+    seeNeed = { label: "Open the person", open: (r: Row) => page.T?.spec.open(r.id) };
   return [
-    { ...S.needs, w: 256, group: true, opts: needs.map(n => n.need) },
-    S.best,
-    { ...S.status, quick: true, group: true, dir: ["Furthest step first", "Earliest step first"] },
+    { ...S.title, l: "Job", w: 196, icon: "id-card" },
+    {
+      ...S.needs,
+      l: "Need",
+      w: 196,
+      group: true,
+      opts: needs.map(n => n.need),
+      icon: "briefcase",
+      from: "Needs are added from the person, or with the ticked lines.",
+      see: seeNeed
+    },
+    {
+      ...S.status,
+      l: "Step",
+      w: 108,
+      group: true,
+      icon: "circle-dot",
+      dir: ["Furthest step first", "Earliest step first"],
+      from: "A step changes with a reason, on the person.",
+      see: seeNeed
+    },
+    { ...S.best, l: "Fit", w: 68, icon: "gauge", from: "The fit comes from the criteria of the need." },
+    {
+      id: "decision",
+      g: "Needs",
+      l: "Decision",
+      w: 100,
+      t: "enum",
+      icon: "circle-help",
+      opts: ["Maybe"],
+      v: r => {
+        const p = r.p;
+        return p && about.places(K, r).some(m => isMaybe(p, m.n)) ? "Maybe" : "";
+      }
+    },
+    {
+      id: "reach",
+      g: "Contact",
+      l: "Reach",
+      w: 92,
+      t: "list",
+      icon: "at-sign",
+      v: r => (r.p ? reachOf(r.p) : [])
+    },
+    {
+      id: "last",
+      g: "Contact",
+      l: "Last activity",
+      w: 172,
+      t: "text",
+      icon: "clock",
+      v: r => (r.p ? lastOf(K, r.p, r.m?.s ?? furthestEver(K, r.p)).said : "")
+    },
+    { ...S.owner, t: "enum", w: 110, group: true, icon: "user-check" },
     S.count,
-    { id: "client", g: "Client", l: "Client", w: 160, t: "list", quick: true, group: true, v: clients },
+    { id: "client", g: "Client", l: "Client", w: 160, t: "list", group: true, v: clients },
     {
       id: "cteam",
       g: "Client",
@@ -160,22 +218,12 @@ const ownColumns = (K: App): C[] => {
       t: "list",
       v: r => uniq(needsOf(K, r).map(n => n.clientTeam))
     },
-    S.title,
     { id: "company", g: "Profile", l: "Company", w: 170, t: "enum", group: true, v: about.company },
     S.loc,
     { ...S.exp, u: "years", v: r => r.p?.years_total },
     S.lang,
     S.skills,
-    { ...S.source, quick: true, group: true },
-    { ...S.owner, t: "enum", group: true },
-    {
-      id: "last",
-      g: "Contact",
-      l: "Last message",
-      w: 180,
-      t: "text",
-      v: r => (r.p ? lastOf(K, r.p, r.m?.s ?? furthestEver(K, r.p)).said : "")
-    },
+    { ...S.source, group: true },
     {
       id: "seq",
       g: "Contact",
@@ -198,6 +246,17 @@ const ownColumns = (K: App): C[] => {
     }
   ];
 };
+/** what the profile of the messaging network is called */
+export const network = () => APPSERVICE.networkHead || "Profile";
+/** the ways to write to or call a person that the app holds */
+export const reachOf = (p: Person) => {
+  const c = p.contact ?? {};
+  return [
+    c.workEmail || c.personalEmails?.length || c.emails?.length ? "Email" : "",
+    c.mobilePhone || c.phones?.length ? "Phone" : "",
+    p.linkedin ? network() : ""
+  ].filter(Boolean);
+};
 
 /** a person in two needs stands in each of the two groups: a group hides nobody */
 function rows(K: App, group: string | null): Row[] {
@@ -210,37 +269,74 @@ function rows(K: App, group: string | null): Row[] {
   return people;
 }
 
+/** the totals under the list: how good the fits are, and how many can be reached */
+const CALC = { best: "avg", reach: "pc" };
 const view = (id: string, name: string, ic: string, st: Partial<TSaved["st"]>): TSaved => ({
   id,
   name,
   ic,
-  st: { f: [], sort: [], group: null, hide: [], ...st }
+  ...(IN_MENU.includes(id) || id.startsWith("crm:") || ["consultants", "bench", "free60"].includes(id)
+    ? { menu: true }
+    : {}),
+  st: { f: [], sort: [], group: null, hide: [], calc: CALC, ...st }
 });
 /** columns a person can turn on; the views of free people show when they are free in place of their needs */
-const QUIET = ["kind", "bnum", "since", "upd", "title", "country", "lang", "src", "count", "best", "status"];
+const QUIET = [
+  "decision",
+  "kind",
+  "bnum",
+  "since",
+  "upd",
+  "country",
+  "lang",
+  "src",
+  "count",
+  "skills",
+  "exp",
+  "loc",
+  "state"
+];
 const copyViews = (): [TSaved, ...TSaved[]] => {
   const [everyone, ...rest] = GENERAL,
     one = ([id, name, ic]: [string, string, string]) =>
       view(id, name, ic, {
         hide: ["consultants", "bench", "free60"].includes(id) ? [...QUIET, "needs"] : [...QUIET, "avail"]
       });
-  return [one(everyone), ...crmViews().map(one), ...rest.map(one)];
+  return [one(everyone), ...rest.map(one), ...crmViews().map(one)];
 };
 const ownViews = (): [TSaved, ...TSaved[]] => {
   const sort = [{ k: "best", d: -1 }],
-    [first, second] = steps();
+    [first, second, , replied] = steps(),
+    quiet = ["decision", "count", "client", "cteam", "company", "loc", "exp", "lang", "skills", "source", "seq", "crm"],
+    one = (id: string, name: string, f: TSaved["st"]["f"]) => view(id, name, "users", { sort, f, hide: quiet });
   return [
-    view("all", "All people", "users", { sort }),
-    view("multi", "In two needs or more", "layers", { sort, f: [{ c: "count", op: "gte", v: "2" }] }),
-    view("todo", "Not contacted", "send", { sort, f: [{ c: "status", op: "in", v: [first, second] }], hide: ["last"] }),
-    view("nocrm", "Not in the CRM", "database", { sort, f: [{ c: "crm", op: "in", v: ["Not in the CRM"] }] }),
-    view("byneed", "By need", "rows-3", { sort, group: "needs" })
+    one("all", "All", []),
+    one("inneed", "In a need", [{ c: "count", op: "gte", v: "1" }]),
+    one("answer", "To answer", [{ c: "status", op: "in", v: [replied] }]),
+    one("todo", "Not contacted", [{ c: "status", op: "in", v: [first, second] }]),
+    one("best", "Best fits", [{ c: "best", op: "gte", v: "70" }]),
+    one("free", "In no need", [{ c: "count", op: "eq", v: "0" }]),
+    one("two", "In two needs or more", [{ c: "count", op: "gte", v: "2" }]),
+    one("nocrm", "Not in the CRM", [{ c: "crm", op: "in", v: ["Not in the CRM"] }])
   ];
 };
 
 type Shape = Pick<
   Spec<Row>,
-  "id" | "title" | "file" | "noun" | "findIn" | "cols" | "name" | "rows" | "key" | "tie" | "views" | "remote"
+  | "id"
+  | "title"
+  | "file"
+  | "noun"
+  | "findIn"
+  | "cols"
+  | "name"
+  | "rows"
+  | "key"
+  | "tie"
+  | "views"
+  | "remote"
+  | "cells"
+  | "fields"
 >;
 export const shape = (K: App, copy: boolean, group: () => string | null): Shape => ({
   id: "people",
@@ -254,12 +350,15 @@ export const shape = (K: App, copy: boolean, group: () => string | null): Shape 
     g: "Name",
     w: copy ? 236 : 280,
     v: about.short,
-    q: r => `${about.name(r)} ${about.short(r)} ${about.city(K, r)}`
+    /* the letters found are marked in the name, so a new word draws the line again */
+    q: r => `${about.name(r)} ${about.short(r)} ${about.city(K, r)} ${CP.words.join(" ")}${r.p ? "\u00a0" : ""}`
   },
   rows: () => rows(K, group()),
   key: r => r.id,
   tie: copy ? undefined : (a, b) => (about.best(K, b).sc ?? -1) - (about.best(K, a).sc ?? -1),
   views: copy ? copyViews() : ownViews(),
+  cells: true,
+  fields: { of: "person", key: r => String(r.p?.id ?? r.id) },
   remote: copy ? remote : undefined
 });
 

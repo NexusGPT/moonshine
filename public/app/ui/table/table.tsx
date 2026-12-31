@@ -1,24 +1,29 @@
 /* The big table of the app: Astryx's Table with what model.ts holds. A page gives its columns and its own parts (the bar of the
    ticked lines, the line over a group, the card of a line on a phone); find, filter, sort, group, columns and files are here. */
-import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import {
-  Table,
   pixel,
+  Table,
+  type TableColumn,
+  type TablePlugin,
   useTableColumnResize,
   useTableGroupedRows,
   useTableSelection,
   useTableSortable,
-  useTableStickyColumns,
-  type TableColumn,
-  type TablePlugin
+  useTableStickyColumns
 } from "@astryxdesign/core/Table";
+import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { Tools, Top } from "./bar.tsx";
+import { BulkBar } from "./bulk.tsx";
+import { optionsOfCol } from "./change.ts";
+import { drawValue } from "./draw.tsx";
+import { Grid } from "./grid.tsx";
 import type { Col, Id, Model } from "./model.ts";
 import "./table.css";
 
@@ -26,7 +31,8 @@ type Line<R> = { id: Id; r: R };
 /** how the page draws what the model holds */
 export type Draw<R> = {
   name: (r: R, rank: number) => ReactNode;
-  cell: (c: Col<R>, r: R) => ReactNode;
+  /** what stands in a cell; nothing (or left out) draws it from the type of the column */
+  cell?: (c: Col<R>, r: R) => ReactNode;
   /** a header that says more than the name of its column */
   head?: (c: Col<R>) => ReactNode;
   /** a value in a menu and over a group */
@@ -44,8 +50,17 @@ type Props<R> = {
   bulk: ReactNode;
   /** what a group says after its name and its count */
   roll?: (rows: R[]) => ReactNode;
-  /** a line on a phone */
+  /** a line as a card: on a phone, and on a wide screen for a list with `layouts` */
   card: (r: R, rank: number) => ReactNode;
+  /** what stands after the last card, such as a tile that adds one */
+  after?: ReactNode;
+  /** with cells: the place in the page's head where the controls stand, and the page's filter pills there */
+  bar?: HTMLElement | null;
+  pills?: ReactNode;
+  pilled?: string[];
+  /** with cells: between the views and the search (a strip, limit cards), and at the end of the tools */
+  between?: ReactNode;
+  tools?: ReactNode;
   lineClass?: (r: R) => string;
   /** what stands in place of the lines when there are none, for a reason of the page's own */
   none?: ReactNode;
@@ -76,34 +91,69 @@ export function BigTable<R>(p: Props<R>) {
     if (foc != null)
       box.current?.querySelector(`[data-t-row="${CSS.escape(String(foc))}"]`)?.scrollIntoView({ block: "nearest" });
   }, [foc]);
+  const acted = tick.size ? (
+    <>
+      <b data-t-nticked={tick.size} data-mt-own="">
+        {tick.size} ticked
+      </b>
+      {p.bulk}
+      <span data-mt-own="" />
+      {tick.size < now.rows.length ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label={`Tick all ${now.rows.length}`}
+          onClick={T.tickShown}
+          data-mt-own=""
+        />
+      ) : null}
+    </>
+  ) : null;
+  /* the cross comes last in the bar, after "..." */
+  const cross = (
+    <Button
+      size="sm"
+      variant="secondary"
+      isIconOnly
+      label="Clear the ticks"
+      icon={<Icon name="x" />}
+      data-tip="Clear the ticks"
+      onClick={T.untick}
+      data-t-untick=""
+      data-mt-own=""
+    />
+  );
   return (
     <section ref={box} className="ms-tbox" aria-label={T.spec.title}>
-      <Top K={K} T={T} now={now}>
-        {p.top}
-      </Top>
+      {T.spec.cells ? null : (
+        <Top K={K} T={T} now={now}>
+          {p.top}
+        </Top>
+      )}
       {tick.size ? (
-        <div className="ms-bulk" role="toolbar" aria-label={`Ticked ${T.spec.noun[1]}`} data-t-bulk="">
-          <b data-t-nticked={tick.size}>{tick.size} ticked</b>
-          {p.bulk}
-          <span />
-          {tick.size < now.rows.length ? (
-            <Button size="sm" variant="secondary" label={`Tick all ${now.rows.length}`} onClick={T.tickShown} />
-          ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            isIconOnly
-            label="Clear the ticks"
-            icon={<Icon name="x" />}
-            data-tip="Clear the ticks"
-            onClick={T.untick}
-            data-t-untick=""
-          />
-        </div>
-      ) : (
+        T.spec.cells ? (
+          <BulkBar noun={T.spec.noun[1]} list={() => box.current} last={cross}>
+            {acted}
+          </BulkBar>
+        ) : (
+          <div className="ms-bulk" role="toolbar" aria-label={`Ticked ${T.spec.noun[1]}`} data-t-bulk="">
+            {acted}
+            {cross}
+          </div>
+        )
+      ) : T.spec.cells ? null : (
         <Tools K={K} T={T} now={now} value={p.draw.value} />
       )}
-      {now.wait || p.wait ? (
+      {T.spec.cells ? (
+        /* the grid keeps its search and its views over an empty list, and says why it is empty */
+        <Grid
+          {...p}
+          now={now}
+          phone={phone}
+          cards={<Cards {...p} now={now} wide={!phone} />}
+          waiting={now.wait || !!p.wait}
+        />
+      ) : now.wait || p.wait ? (
         <Waiting />
       ) : !now.rows.length ? (
         (p.none ?? (
@@ -153,7 +203,7 @@ function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: Ret
       header: draw.head?.(c) ?? c.l,
       width: pixel(S.wd[c.id] ?? c.w),
       sortable: can.has(c.id) ? { sortKey: c.id, buttonDataAttributes: { "data-t-sort": c.id } } : undefined,
-      renderCell: (l: Line<R>) => draw.cell(c, l.r)
+      renderCell: (l: Line<R>) => draw.cell?.(c, l.r) ?? drawValue(c.kind, c.v(l.r), optionsOfCol(c), [])
     }))
   ];
 
@@ -264,7 +314,16 @@ function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: Ret
 }
 
 /** the same lines on a phone: one card each, in the same order and groups */
-function Cards<R>({ T, now, draw, card, roll, lineClass }: Props<R> & { now: ReturnType<Model<R>["look"]> }) {
+function Cards<R>({
+  T,
+  now,
+  draw,
+  card,
+  roll,
+  lineClass,
+  after,
+  wide
+}: Props<R> & { now: ReturnType<Model<R>["look"]>; wide?: boolean }) {
   const S = T.state,
     end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -286,13 +345,15 @@ function Cards<R>({ T, now, draw, card, roll, lineClass }: Props<R> & { now: Ret
           if (e.target instanceof Element && !e.target.closest("button,a,input,label")) T.spec.open(id);
         }}
       >
-        <CheckboxInput
-          size="sm"
-          isLabelHidden
-          label={`Select ${T.spec.name.v(r)}`}
-          value={S.tick.has(id)}
-          onChange={on => T.tick([id], on)}
-        />
+        {wide ? null : (
+          <CheckboxInput
+            size="sm"
+            isLabelHidden
+            label={`Select ${T.spec.name.v(r)}`}
+            value={S.tick.has(id)}
+            onChange={on => T.tick([id], on)}
+          />
+        )}
         {card(r, now.rank.get(id) ?? 0)}
       </li>
     );
@@ -314,11 +375,14 @@ function Cards<R>({ T, now, draw, card, roll, lineClass }: Props<R> & { now: Ret
               <small>{T.many(now.sizeOf(k))}</small>
               {roll?.(rs)}
             </Press>
-            {S.coll.has(k) ? null : <ul className="ms-tcards">{rs.slice(0, S.limit).map(one)}</ul>}
+            {S.coll.has(k) ? null : <ul className={wide ? "mt-grid" : "ms-tcards"}>{rs.slice(0, S.limit).map(one)}</ul>}
           </div>
         ))
       ) : (
-        <ul className="ms-tcards">{now.rows.slice(0, S.limit).map(one)}</ul>
+        <ul className={wide ? "mt-grid" : "ms-tcards"}>
+          {now.rows.slice(0, S.limit).map(one)}
+          {after ? <li className="mt-after">{after}</li> : null}
+        </ul>
       )}
       <div ref={end} />
     </>

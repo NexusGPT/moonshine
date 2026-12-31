@@ -1,14 +1,16 @@
 /* The searches of a need: how a schedule is written and read back, and what a change of the criteria keeps.
    Run: node --test public/app/ui/searches/searches.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { searchOK } from "../data.ts";
+import { dayAhead } from "../need-dates.ts";
 import { shared } from "../shared.ts";
 import { start } from "../words.ts";
-import { dayAhead } from "../need-dates.ts";
-import { searchOK } from "../data.ts";
 import { priceOf } from "./cost.ts";
 import { editCrit } from "./edit.ts";
 import { matchApp } from "./in-app.ts";
+import { freshCopy } from "./keep.ts";
 import { addMsg } from "./need-add.ts";
 import { clockSaid, nextOfNeed, nextRuns, readSched, schedSaid, schedText, timeWords, withRep } from "./schedule.ts";
 
@@ -128,4 +130,21 @@ test("the people already here are found when they speak every language asked for
     found = (when: { lang: string } | null) =>
       matchApp(part({ P: people }), part({ scoreOf: () => 0 }), { crit, when }).length;
   assert.deepEqual([found({ lang: "all" }), found({ lang: "any" }), found(null)], [1, 2, 2]);
+});
+
+test("a copy of a search starts with nothing of the original's runs, so its run writes its own people", () => {
+  const original = part({
+    name: "Planners",
+    pdlRawKey: "raw-original",
+    pdlPeople: [{ id: "p1" }],
+    pdlMiss: { t: "none" },
+    run: { id: "run-1", status: "done" },
+    runKey: "asked-1",
+    readAt: 5,
+    fields: { titles: { inc: ["Planner"] } }
+  });
+  const copy = freshCopy(original);
+  for (const k of ["pdlRawKey", "pdlPeople", "pdlMiss", "run", "runKey", "readAt"]) assert.equal(k in copy, false, k);
+  assert.deepEqual(copy.fields, original.fields, "what it asks stays");
+  assert.equal(original.pdlRawKey, "raw-original", "the original is not touched");
 });

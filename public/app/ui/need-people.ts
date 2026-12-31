@@ -1,8 +1,31 @@
 /* Who is in a need, by the identities it stores: "bo:" + the CRM's id of a person, else "id:" + their own id. A place in the list of people counts in the sample only, where that list never changes. */
-import type { Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
+
+import type { Member, Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
 import { dayWords, storedRun } from "./need-dates.ts";
 import type { Col } from "./table/model.ts";
 import { APPSERVICE } from "./words.ts";
+
+/** The recruiters of a need that can be shown: a stored entry may be a bare name, or hold no name at all (then there is no face). */
+export function namedOwners(own: unknown[] | undefined): Member[] {
+  return (own ?? []).flatMap(o => {
+    if (typeof o === "string")
+      return o.trim()
+        ? [
+            {
+              n: o.trim(),
+              i: o
+                .split(/\s+/)
+                .map(w => w.charAt(0))
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()
+            }
+          ]
+        : [];
+    return isMember(o) ? [o] : [];
+  });
+}
+const isMember = (o: unknown): o is Member => typeof o === "object" && o !== null && "n" in o && !!o.n;
 
 type Known = Pick<Person, "id" | "bo">;
 type Stored = string | number;
@@ -116,4 +139,10 @@ export function memberPlaces(
       const p = all[i];
       return !!p && !Object.hasOwn(removed, String(p.id)) && !goneAt.has(i) && !storedAs(p).some(v => goneWho.has(v));
     });
+}
+/** who a verdict in the panel moves on to: the next one of the list as it stood when the panel opened who has no verdict yet. Never an
+    earlier one; nobody when the list is done */
+export function nextToJudge(walk: number[], me: number, judged: (i: number) => boolean): number | undefined {
+  const at = walk.indexOf(me);
+  return at < 0 ? undefined : walk.slice(at + 1).find(i => !judged(i));
 }

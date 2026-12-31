@@ -1,17 +1,28 @@
 /* Select manually: every field of the search, one by one. The list under a field's search box is worked out here, so a click and the keyboard
    walk the same lines; each change is kept with the need's fields at once. */
-import type { ListValue } from "../../../../src/screen-types-search.ts";
+
 import type { App, Needs, SearchField } from "../../../../src/screen-types.ts";
+import type { ListValue } from "../../../../src/screen-types-search.ts";
 import { AppStore } from "../store.ts";
 import { APPSERVICE } from "../words.ts";
 import { groupsOf, nrm, rank } from "./lists.ts";
-import { M, SR, data, fmt } from "./state.ts";
+import { data, fmt, M, SR } from "./state.ts";
 
 /** the search box of the field that is open: what is typed, the group that is open and the line the keyboard is on */
-export const T: { q: string; open: boolean; i: number; grp: string | null } = { q: "", open: false, i: 0, grp: null };
-export const resetList = (q = "", open = false) => Object.assign(T, { q, open, i: 0, grp: null });
+/** `out`: what is picked is left out of the search */
+export const T: { q: string; open: boolean; i: number; grp: string | null; out: boolean } = {
+  q: "",
+  open: false,
+  i: 0,
+  grp: null,
+  out: false
+};
+export const resetList = (q = "", open = false) => Object.assign(T, { q, open, i: 0, grp: null, out: false });
 
-export const fieldOf = (X: Needs) => X.groups.find(x => x.id === M.grp) || X.groups[0];
+/** a window that works on a copy (window.tsx) gives its own fields: what is changed there is kept only when that window is saved */
+export const own: { groups: SearchField[] | null; changed: (() => void) | null } = { groups: null, changed: null };
+export const groupsNow = (X: Needs) => own.groups ?? X.groups;
+export const fieldOf = (X: Needs) => groupsNow(X).find(x => x.id === M.grp) || groupsNow(X)[0];
 export const nOf = (g: SearchField) => g.inc.length + g.exc.length;
 /** SAMPLE: how many people match, fewer with each value left out */
 export const manualCount = (X: Needs) =>
@@ -26,7 +37,8 @@ export const manualCount = (X: Needs) =>
 export const change = (K: App, act: (g: SearchField) => void) => {
   const X = data(K);
   act(fieldOf(X));
-  X.save("groups");
+  if (own.groups) own.changed?.();
+  else X.save("groups");
   K.redraw();
 };
 const without = (L: string[], v: string) => L.filter(x => x !== v);

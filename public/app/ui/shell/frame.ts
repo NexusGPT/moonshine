@@ -11,6 +11,8 @@ type Frame = {
   /** on a phone: the side bar ("more") or the other actions of the top bar ("acts"), as a sheet from the bottom */
   sheet: "" | "more" | "acts";
   collapsed: boolean;
+  /** the entry of the menu a pointer is down on */
+  pressed: string;
   /** draws the frame again; main.ts sets it once React is on the page */
   draw(): void;
 };
@@ -19,10 +21,11 @@ export const FRAME: Frame = {
   help: false,
   sheet: "",
   collapsed: false,
+  pressed: "",
   draw() {}
 };
 
-export function show(part: Partial<Pick<Frame, "search" | "help" | "sheet">>) {
+export function show(part: Partial<Pick<Frame, "search" | "help" | "sheet" | "pressed">>) {
   Object.assign(FRAME, part);
   FRAME.draw();
 }

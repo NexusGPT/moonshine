@@ -4,8 +4,8 @@
    Invented data only: the agency Harbour team and the four people of its file. No service is asked. */
 
 import path from "node:path";
-import { expect, step, test } from "../lib/journey.ts";
 import type { JourneyFixtures } from "../lib/journey.ts";
+import { expect, step, test } from "../lib/journey.ts";
 import { plantFor } from "../lib/plant.ts";
 
 type Page = import("@playwright/test").Page;
@@ -102,8 +102,8 @@ test("J41: people from a file", async ({ page, app, ids, repoCopy }: JourneyFixt
     await expect(win, msg).toContainText("4 people added");
     await press("See them");
     await expect(page.locator("[data-pp-total]"), msg).toHaveText("4");
-    await expect(page.locator("[data-pp-sources]"), msg).toHaveText("Sources: File 4");
-    await expect(people, msg).toContainText("Source is File");
+    await expect(page.locator("[data-pp-sources]"), msg).toHaveAttribute("data-say-line", "Sources: File 4");
+    await expect(people, msg).toContainText(/Source\s*(is\s*)?File/);
     const mark = "J41: expected: who opted out in the file is marked, and only them";
     await expect(people.getByRole("img", { name: "No e-mail" }), mark).toHaveCount(1);
     await page.goto(at("o01-home"));
@@ -115,7 +115,7 @@ test("J41: people from a file", async ({ page, app, ids, repoCopy }: JourneyFixt
 
   await step("J41#5", async () => {
     const msg = "J41: expected: their page says they are not in the CRM, and the need takes one of them";
-    await page.getByRole("checkbox", { name: /Corvan/ }).check({ force: true });
+    await page.locator("tr", { hasText: "Corvan" }).locator("[data-mt-tick]").click({ force: true });
     await page.locator('[data-pp-bulk="need"]').click();
     await page.locator("[data-pp-addok]").click();
     const save = page.locator("[data-rs-pop] [data-rs-ok]");
@@ -129,7 +129,7 @@ test("J41: people from a file", async ({ page, app, ids, repoCopy }: JourneyFixt
     const side = page.locator(".pp-side");
     await expect(side, msg).toContainText("Orvane");
     await expect(side, msg).toContainText("Not in the CRM. This person came from a file.");
-    await side.getByRole("button", { name: "Open the full profile" }).click();
+    await side.locator("[data-pp-full]").first().click();
     await expect(people, msg).toContainText("Not in a need yet");
     const none = "J41: expected: with no CRM connected, nothing offers to write to one";
     await expect(people.getByRole("button", { name: "Add to the CRM" }), none).toHaveCount(0);

@@ -1,0 +1,677 @@
+/* The shared parts of _kit/react. In no layer, so they win over the app's older CSS and Astryx. */
+@import "./touch.css";
+
+/* buttons */
+.ms-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--ctl);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 99px;
+  font: 510 12.5px / 1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    color 0.15s;
+}
+.ms-btn.sm {
+  height: 28px;
+  padding: 0 10px;
+}
+.ms-btn.white {
+  color: var(--ink);
+  background: linear-gradient(#fff, #fafbfc);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sh-xs);
+}
+.ms-btn.white:hover:not(:disabled) {
+  background: var(--soft);
+}
+.ms-btn.dark {
+  color: #fff;
+  background: linear-gradient(#41454f, #16181d 85%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 0 0 1px #0e1014,
+    0 2px 5px rgb(20 22 27 / 0.22);
+}
+.ms-btn.dark:hover:not(:disabled) {
+  background: linear-gradient(#4b505b, #1e2127 85%);
+}
+.ms-btn.quiet {
+  color: #4c5667;
+  background: none;
+  font-weight: 490;
+}
+.ms-btn.icon {
+  width: var(--ctl);
+  padding: 0;
+  color: var(--g2);
+  background: none;
+}
+.ms-btn.icon.sm {
+  width: 28px;
+}
+.ms-btn:is(.quiet, .icon):hover:not(:disabled) {
+  color: var(--ink);
+  background: #eff2f7;
+}
+.ms-btn.dark .ic {
+  color: inherit;
+}
+.ms-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* a row that goes on past an end fades there, so a cut word reads as more to come */
+[data-cut-l],
+[data-cut-r] {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--cut-l, 0px),
+    #000 calc(100% - var(--cut-r, 0px)),
+    transparent
+  );
+}
+[data-cut-l] {
+  --cut-l: 32px;
+}
+[data-cut-r] {
+  --cut-r: 32px;
+}
+
+/* tabs: a line slides under the chosen one */
+.ms-tabs {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+.ms-tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 39px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font: 500 12.5px / 1 var(--font);
+  color: var(--g1);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ms-tabs button:hover,
+.ms-tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.ms-tabs button[aria-selected="true"] {
+  font-weight: 570;
+}
+/* the mark of the keyboard stands close round the words, inside the tab, so the row of tabs never cuts it */
+.ms-tabs button:focus-visible {
+  border-radius: 14px;
+}
+.ms-tabs b,
+.ms-seg b {
+  font-weight: 430;
+  color: var(--faint);
+}
+.ms-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--blue);
+}
+
+/* the segmented choice: a white pill slides behind the chosen one */
+.ms-seg {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--soft);
+}
+.ms-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font: 500 12.5px / 1 var(--font);
+  color: var(--g1);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.ms-seg button[aria-checked="true"] {
+  color: var(--ink);
+}
+.ms-pill {
+  position: absolute;
+  z-index: -1;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px #dfe2e9,
+    0 1px 3px #14204021;
+}
+.ms-line.ready,
+.ms-pill.ready {
+  transition:
+    transform 0.28s var(--ease),
+    width 0.28s var(--ease);
+}
+
+/* chips, tags, channel signs, client marks */
+.ms-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 99px;
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+  font-weight: 520;
+  white-space: nowrap;
+}
+.ms-chip:has(.ms-x) {
+  padding-right: 3px;
+}
+.ms-chip .ms-x {
+  min-height: 0;
+  padding: 0;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.ms-chip .ms-x:hover {
+  background: rgb(35 71 207 / 0.12);
+}
+.ms-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-weight: 510;
+  white-space: nowrap;
+}
+.ms-tag.grey {
+  color: var(--g1);
+  background: var(--soft);
+}
+.ms-tag.blue {
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.ms-tag.orange {
+  color: var(--or-ink);
+  background: var(--or-soft);
+}
+.ms-tag.good {
+  color: var(--good);
+  background: var(--good-soft);
+}
+.ms-tag.bad {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+.ms-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-style: normal;
+  color: #fff;
+  box-shadow: inset 0 1px 0 #ffffff40;
+}
+.ms-sign.sm {
+  --in: 11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+.ms-sign b {
+  font-size: var(--in, 14px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.ms-sign:is(.li, .msg) {
+  background: linear-gradient(#1a7ad0, #0a66c2);
+}
+.ms-sign.inm {
+  background: linear-gradient(#8a6cf0, #6a46d8);
+}
+.ms-sign.out {
+  background: linear-gradient(#f29a2e, #dd7f16);
+}
+.ms-sign.web {
+  background: linear-gradient(#22a06b, #0f7a4a);
+}
+.ms-sign.job {
+  background: linear-gradient(#8b93a3, #6a7180);
+}
+.ms-cl {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  overflow: hidden;
+  border-radius: calc(var(--s) * 0.3);
+  background: var(--hue);
+  color: #fff;
+  font-size: calc(var(--s) * 0.45);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff40;
+}
+.ms-cl img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* cards: one layer, or a frame with a white sheet inside */
+.ms-card {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh);
+}
+.ms-card > h2 {
+  font-size: 13px;
+  font-weight: 560;
+  margin-bottom: 8px;
+}
+.ms-card.two {
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--frame);
+  box-shadow: none;
+}
+.ms-card.two > h2 {
+  margin: 0;
+  padding: 7px 10px 8px;
+}
+.ms-sheet-in {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--sh-xs);
+}
+.ms-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 16px;
+  text-align: center;
+}
+.ms-empty b {
+  font-weight: 560;
+}
+.ms-empty > span {
+  max-width: 46ch;
+  color: var(--g2);
+}
+.ms-empty > button {
+  margin-top: 6px;
+}
+
+/* popups */
+.ms-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 210px;
+  max-width: 330px;
+  overflow: auto;
+  padding: 6px;
+  border: 0;
+  border-radius: 15px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: var(--sh-pop);
+  opacity: 0;
+}
+.ms-pop:popover-open {
+  opacity: 1;
+  transition:
+    opacity 0.16s,
+    translate 0.16s var(--ease);
+}
+@starting-style {
+  .ms-pop:popover-open {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  .ms-pop.up:popover-open {
+    translate: 0 4px;
+  }
+}
+.ms-mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: 430 12.5px / 1.35 var(--font);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ms-mi .ms-mt {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ms-mi small {
+  color: var(--g2);
+  font-size: 11.5px;
+}
+.ms-mi em {
+  font-style: normal;
+  color: var(--g2);
+}
+.ms-pop .ms-mi > .ic {
+  color: var(--g1);
+}
+.ms-mi:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--soft);
+  outline: none;
+}
+.ms-mi:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ms-mi.bad,
+.ms-mi.bad > .ic {
+  color: var(--bad);
+}
+.ms-mi.apart {
+  position: relative;
+  margin-top: 9px;
+}
+.ms-mi.apart::before {
+  content: "";
+  position: absolute;
+  inset: -5px 6px auto;
+  border-top: 1px solid var(--line);
+}
+.ms-choose {
+  width: 264px;
+}
+.ms-choose input {
+  width: 100%;
+  height: var(--ctl);
+  margin-bottom: 4px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  background: var(--soft);
+  font: inherit;
+}
+.ms-choose input:focus {
+  background: var(--field-on);
+}
+.ms-choose [role="listbox"] {
+  max-height: 290px;
+  overflow: auto;
+}
+.ms-choose p {
+  padding: 8px 10px;
+  color: var(--g2);
+}
+.ms-date {
+  width: 250px;
+}
+.ms-date header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+.ms-date header > b {
+  font-weight: 560;
+}
+.ms-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 2px;
+}
+.ms-days small {
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 20px;
+}
+.ms-days button {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ms-days button:hover {
+  background: var(--soft);
+}
+.ms-days button.today {
+  color: var(--blue);
+  font-weight: 600;
+}
+.ms-days button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--blue);
+}
+.ms-date footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ms-date .ms-time {
+  width: 62px;
+  height: 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  background: var(--soft);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ms-date .ms-time:focus {
+  background: var(--field-on);
+}
+
+/* the side panel */
+.ms-over {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.ms-over-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.22s;
+}
+.ms-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(424px, 100% - 20px);
+  overflow: hidden;
+  outline: 0;
+  border-radius: var(--r-lg);
+  background: #fff;
+  box-shadow: var(--sh-lg);
+  transition:
+    translate 0.26s var(--ease),
+    opacity 0.22s;
+}
+@starting-style {
+  .ms-over:popover-open .ms-panel {
+    translate: 40px 0;
+    opacity: 0;
+  }
+  .ms-over:popover-open .ms-over-veil {
+    opacity: 0;
+  }
+}
+.ms-over.out .ms-panel {
+  translate: 40px 0;
+  opacity: 0;
+}
+.ms-over.out .ms-over-veil {
+  opacity: 0;
+}
+.ms-panel > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 14px 12px 20px;
+}
+.ms-panel-t {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ms-panel-t > :is(b, strong) {
+  font-size: 18px;
+  font-weight: 610;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+.ms-panel-t small {
+  font-size: 12.5px;
+  color: var(--g2);
+}
+.ms-panel-b {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 20px 20px;
+}
+.ms-panel > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--line);
+}
+.ms-panel > footer > button {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 760px) {
+  .ms-panel {
+    inset: 0;
+    width: auto;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ms-mi {
+    min-height: 44px;
+  }
+  .ms-choose input {
+    height: 40px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-pop:popover-open,
+  .ms-over .ms-panel,
+  .ms-over .ms-over-veil,
+  .ms-line.ready,
+  .ms-pill.ready {
+    transition: none;
+  }
+}
+
+/* Astryx wraps what a button holds in two spans: both lay their content out as the button does. Not display: contents, since
+   Astryx takes a span with no box for a cut label and lays a hint of its own over the page */
+.ms-flat > span:first-of-type,
+.ms-flat > span:first-of-type > span:first-of-type {
+  display: flex;
+  flex: 1;
+  flex-direction: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+  text-align: inherit;
+}

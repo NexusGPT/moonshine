@@ -8,7 +8,7 @@ import type {
   SearchRec
 } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
-import { R, again, shown, str } from "./base.ts";
+import { again, R, shown, str } from "./base.ts";
 import { everyLang, pdlBody } from "./body.ts";
 import { groups } from "./facts.ts";
 import { fieldsOf, put } from "./keep.ts";
@@ -139,15 +139,19 @@ export function lzStart(K: App, X: Needs, S: SearchRec) {
   });
   return z;
 }
+const ASKS = new WeakMap<object, number>();
 export function lzTotal(K: App, S: SearchRec) {
   const z = S.lz;
   if (!z) return;
-  const chs = z.list.filter((_, k) => z.tick.has(k));
+  const chs = z.list.filter((_, k) => z.tick.has(k)),
+    /* two quick ticks ask twice: only the answer of the last ask is said */
+    turn = (ASKS.get(z) ?? 0) + 1;
+  ASKS.set(z, turn);
   z.tot = null;
   z.busy = true;
   lzRedraw(K);
   lzCount(S, chs).then(n => {
-    if (S.lz !== z) return;
+    if (S.lz !== z || ASKS.get(z) !== turn) return;
     z.tot = n;
     z.busy = false;
     lzRedraw(K);

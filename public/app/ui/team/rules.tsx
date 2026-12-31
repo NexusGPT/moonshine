@@ -1,27 +1,28 @@
 /* The team's rules of contact: four sections, each changed in place with what the change will stop, and the panel of a person
    who is ruled out. */
-import { useEffect, useRef, type ReactNode } from "react";
+
+import "../say/index.ts";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
-import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
 import { Typeahead } from "@astryxdesign/core/Typeahead";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Score } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
-import { Side } from "../../_kit/react/side.tsx";
+import { Panel } from "../../_kit/react/panel.tsx";
 import { O01CLOCK } from "../data.ts";
 import { Logo } from "../need-parts.tsx";
 import { addressOf } from "../person/address.ts";
 import { CREW, type MemberRow } from "../screen-team.ts";
-import { APPBRAND, APPWORDS } from "../words.ts";
+import { APPBRAND, APPSENDING, APPWORDS } from "../words.ts";
 import { companiesFor } from "./companies.ts";
 import { Refusals } from "./refusals.tsx";
 
@@ -41,7 +42,7 @@ const ClientLogo = ({ K, name, size }: { K: App; name: string; size: string }) =
 );
 
 /** One rule: its name and what it does, and in place of "Change", while it is being changed, what that will stop. */
-function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string; said: string; children: ReactNode }) {
+function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; word: string; title: string; children: ReactNode }) {
   const { K, ms, id } = props,
     on = ui.edit === id,
     el = useRef<HTMLElement>(null);
@@ -52,22 +53,21 @@ function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string
   return (
     <section className={`o01cw-rule ${on ? "on" : ""}`} data-rule={id} data-editing={on ? "" : undefined} ref={el}>
       <Title
-        said={props.said}
         end={
           on || !mayChange() ? null : (
             <Button
               size="sm"
               variant="secondary"
-              label={`Change: ${props.title}`}
+              label={`Edit: ${props.title}`}
               onClick={() => startEdit(K, id)}
               data-s-edit={id}
             >
-              Change
+              Edit
             </Button>
           )
         }
       >
-        {props.title}
+        <span data-say={`team:${props.word}`}>{props.title}</span>
       </Title>
       {props.children}
       {next ? (
@@ -97,120 +97,136 @@ function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string
   );
 }
 
-/** the sends of each member today, as a column under the line of the limit */
-const Columns = ({ of }: { of: ReturnType<typeof CREW.limits>[number] }) => (
-  <span className="o01cw-cols" data-tip="Sends of each member today against the limit">
-    {of.who.map(m => (
-      <span key={m.id} className={m.over ? "w" : ""} data-tip={`${m.name}: ${m.n} of ${of.max} today`}>
-        <i style={{ "--v": Math.min(1, m.n / of.max) }} />
-        <small>{m.i}</small>
-      </span>
-    ))}
-  </span>
-);
+/** the hours sequences send in, as the settings file gives them: read here, not changed */
+function Hours() {
+  const { start, end, place } = APPSENDING,
+    at = (t: string) => {
+      const [h, m] = t.split(":").map(Number);
+      return Math.max(0, Math.min(100, ((h + m / 60 - 6) / 16) * 100));
+    };
+  return (
+    <section className="st-bx st-wk" data-tm-hours="">
+      <h2 data-say="team:hours">
+        When messages leave
+        <span>
+          <b>{start}</b> to <b>{end}</b>, {place} time
+        </span>
+      </h2>
+      <div className="st-ax">
+        {[6, 8, 10, 12, 14, 16, 18, 20, 22].map(h => (
+          <i key={h} style={{ left: `${((h - 6) / 16) * 100}%` }}>
+            {h}
+          </i>
+        ))}
+      </div>
+      <div className="st-bar" role="img" aria-label={`Messages leave from ${start} to ${end}`}>
+        <u style={{ left: `${at(start)}%`, right: `${100 - at(end)}%` }} />
+      </div>
+      <small>Set in the settings file. A sequence can also skip weekends.</small>
+    </section>
+  );
+}
 
 function Limits({ K, ms }: Props) {
   const on = ui.edit === "lim",
     { lim } = ui.draft;
   return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="lim"
-      title="Daily limits per account"
-      said="An account stops at its limit; the rest leaves the next working day."
-    >
-      <table className="ms-table o01cw-lims">
-        <thead>
-          <tr>
-            <th>Sends</th>
-            <th>Each member today</th>
-            <th className="r">Most today</th>
-            <th className="r">Limit a day</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CREW.limits(K, ms).map(l => (
-            <tr key={l.key} data-tm-limit={l.key}>
-              <td>
-                <span className="ms-who">
-                  <Icon name={l.icon} size={16} />
-                  <span>
-                    <b>{l.name}</b>
-                    {l.on ? <small>{l.on}</small> : null}
-                  </span>
-                </span>
-              </td>
-              <td>
-                <Columns of={l} />
-              </td>
-              <td className={`r num ${l.most ? "" : "z"}`} data-of="most today">
-                {l.most}
-              </td>
-              <td className="r" data-of="a day">
-                {on ? (
-                  <NumberInput
-                    label={`${l.name} a day`}
-                    isLabelHidden
-                    size="sm"
-                    width={92}
-                    value={l.max}
-                    min={5}
-                    max={100}
-                    step={5}
-                    isIntegerOnly
-                    hasNumberSteppers
-                    onChange={n => startEdit(K, "lim", { lim: { ...lim, [l.key]: n } })}
-                  />
-                ) : (
-                  <b className="num">{l.max}</b>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {on ? null : <small>Team default. A member can go lower.</small>}
+    <Rule K={K} ms={ms} id="lim" word="limit-inv" title="Limits a day, for each member">
+      {CREW.limits(K, ms).map(l => (
+        <div key={l.key} className={`st-lm ${l.key}`} data-tm-limit={l.key}>
+          <span>
+            <Icon name={l.icon} size={14} />
+            <b data-say={`team:limit-${l.key}`}>{l.on ? `${l.on} ${l.name.toLowerCase()}` : l.name}</b>
+            <output>{l.max}</output>
+          </span>
+          {on ? (
+            <input
+              type="range"
+              aria-label={`${l.name} a day`}
+              min={5}
+              max={100}
+              step={5}
+              value={l.max}
+              onChange={e => startEdit(K, "lim", { lim: { ...lim, [l.key]: +e.target.value } })}
+              style={{ "--v": `${l.max}%` }}
+            />
+          ) : (
+            <i className="st-trk" style={{ "--v": `${Math.min(100, l.max)}%` }} />
+          )}
+          <small>{l.most} sent today by the busiest member</small>
+        </div>
+      ))}
     </Rule>
   );
 }
 
 function Wait({ K, ms }: Props) {
   const on = ui.edit === "wait",
-    days = CREW.now(K, "wait").wait;
+    days = CREW.now(K, "wait").wait,
+    steps = CREW.waits(),
+    at = steps.indexOf(days),
+    to = (by: number) => {
+      const next = steps[at + by];
+      if (next !== undefined) startEdit(K, "wait", { wait: next });
+    };
   return (
-    <Rule K={K} ms={ms} id="wait" title="Wait before a second contact" said="Same person, any channel, any member.">
-      <div className="o01cw-line">
-        <span>
-          <Icon name="send" size={16} />
-          <small>First message</small>
-        </span>{" "}
-        <span>
-          <b data-tm-wait="">{days} days</b>
-          <i />
-          <small>a reply stops it</small>
-        </span>
-        <span>
-          <Icon name="repeat-2" size={16} />
-          <small>Second message</small>
-        </span>
+    <Rule K={K} ms={ms} id="wait" word="wait" title="Quiet time before a new message">
+      <div className="st-stp">
+        <small>By anyone of the team</small>{" "}
+        <IconButton
+          variant="ghost"
+          size="sm"
+          label="Fewer days"
+          icon={<Icon name="minus" />}
+          isDisabled={!on || at <= 0}
+          onClick={() => to(-1)}
+          data-s-fewer=""
+        />
+        <b data-tm-wait="">{days} days</b>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          label="More days"
+          icon={<Icon name="plus" />}
+          isDisabled={!on || at >= steps.length - 1}
+          onClick={() => to(1)}
+          data-s-more=""
+        />
       </div>
-      {on ? (
-        <div className="o01cw-pick">
-          <span>Days to wait</span>
-          <SegmentedControl
-            label="Days to wait"
-            value={String(days)}
-            onChange={v => startEdit(K, "wait", { wait: +v })}
-          >
-            {CREW.waits().map(v => (
-              <SegmentedControlItem key={v} value={String(v)} label={String(v)} data-s-wait={v} />
-            ))}
-          </SegmentedControl>
-        </div>
-      ) : (
-        <small>Team default. A member can wait longer.</small>
-      )}
+    </Rule>
+  );
+}
+
+function Who({ K, ms }: Props) {
+  const { who, free } = CREW.now(K, "who");
+  return (
+    <Rule K={K} ms={ms} id="who" word="who" title="Who may write next">
+      <RadioList
+        label="Who may write next"
+        isLabelHidden
+        size="sm"
+        value={String(who)}
+        isDisabled={!mayChange()}
+        onChange={v => startEdit(K, "who", { who: +v })}
+      >
+        {CREW.WHO.map(([name, says], i) => (
+          <RadioListItem key={name} value={String(i)} label={name} description={says} data-s-who={i} />
+        ))}
+      </RadioList>
+      <div className="o01cw-pick o01cw-free">
+        <span data-say="team:free">The quiet time, in months</span>
+        <SegmentedControl
+          size="sm"
+          label="The quiet time, in months"
+          value={String(free)}
+          isDisabled={!mayChange()}
+          onChange={v => startEdit(K, "who", { who: 2, free: +v })}
+        >
+          {["1", "2", "3"].map(v => (
+            <SegmentedControlItem key={v} value={v} label={v} />
+          ))}
+        </SegmentedControl>
+      </div>
     </Rule>
   );
 }
@@ -224,13 +240,7 @@ function Clients({ K, ms }: Props) {
     out = hit.filter(x => !CREW.isBack(K, x.i)).length,
     change = (clients: string[]) => startEdit(K, "cli", { clients });
   return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="cli"
-      title="Companies you do not recruit from"
-      said="Nobody who works there now joins a need or is written to. For its own need, the client is always one of them."
-    >
+    <Rule K={K} ms={ms} id="cli" word="clients" title="Never write to people at">
       <div className="o01cw-tokens">
         {shown.map(n => (
           <Token
@@ -283,7 +293,7 @@ function Clients({ K, ms }: Props) {
         </div>
       ) : (
         <div>
-          <b className="o01cw-sub">
+          <b className="o01cw-sub" data-say="team:ruledout">
             Ruled out now <span className="num">{out}</span>
           </b>
           <List density="compact" hasDividers>
@@ -325,63 +335,27 @@ function Clients({ K, ms }: Props) {
   );
 }
 
-function Who({ K, ms }: Props) {
-  const { who, free } = CREW.now(K, "who");
-  return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="who"
-      title="A person a colleague already contacted"
-      said="Whose sequence may write to the person next."
-    >
-      <RadioList
-        label="Who may write next"
-        isLabelHidden
-        size="sm"
-        value={String(who)}
-        isDisabled={!mayChange()}
-        onChange={v => startEdit(K, "who", { who: +v })}
-      >
-        {CREW.WHO.map(([name, says], i) => (
-          <RadioListItem key={name} value={String(i)} label={name} description={says} data-s-who={i} />
-        ))}
-      </RadioList>
-      <div className="o01cw-pick o01cw-free">
-        <span>The quiet time, in months</span>
-        <SegmentedControl
-          size="sm"
-          label="The quiet time, in months"
-          value={String(free)}
-          isDisabled={!mayChange()}
-          onChange={v => startEdit(K, "who", { who: 2, free: +v })}
-        >
-          {["1", "2", "3"].map(v => (
-            <SegmentedControlItem key={v} value={v} label={v} />
-          ))}
-        </SegmentedControl>
-      </div>
-    </Rule>
-  );
-}
-
 export const Rules = (p: Props) => (
-  <>
+  <div className="st-stack">
     {mayChange() ? null : (
       <p data-tm-lead-only="">Only a {APPWORDS.role("lead").toLowerCase()} changes the daily limits and the rules.</p>
     )}
-    <div className="o01cw-two" data-tm-rules="">
+    <Hours />
+    <div className="st-two st-even" data-tm-rules="">
       <div>
         <Limits {...p} />
-        <Wait {...p} />
-      </div>
-      <div>
-        <Clients {...p} />
-        <Who {...p} />
         <Refusals K={p.K} />
       </div>
+      <div>
+        <section className="st-bx st-voice">
+          <h2>One person, one voice</h2>
+          <Wait {...p} />
+          <Who {...p} />
+        </section>
+        <Clients {...p} />
+      </div>
     </div>
-  </>
+  </div>
 );
 
 /** A person who works at a client: why they are ruled out, where they were found and the way back. */
@@ -392,7 +366,7 @@ export function RuledOut({ K, ms }: Props) {
     X = CREW.data(K),
     since = p.positions?.[0]?.from;
   return (
-    <Side
+    <Panel
       key={i}
       className="tm-ruled"
       label={p.short || p.name || ""}
@@ -483,7 +457,15 @@ export function RuledOut({ K, ms }: Props) {
         </List>
       </section>
       {back ? null : (
-        <section className="o01cw-edit">
+        /* biome-ignore lint/a11y/noStaticElementInteractions: Escape in the reason leaves the field, not the panel */
+        <section
+          className="o01cw-edit"
+          onKeyDown={e => {
+            if (e.key !== "Escape" || !(e.target instanceof HTMLTextAreaElement)) return;
+            e.preventDefault();
+            e.target.blur();
+          }}
+        >
           <div className="o01cw-field">
             <span>Bring back for</span>
             <SegmentedControl
@@ -506,6 +488,6 @@ export function RuledOut({ K, ms }: Props) {
           <small>The rule stays for every other person at {c}. Any message still checks the other rules.</small>
         </section>
       )}
-    </Side>
+    </Panel>
   );
 }

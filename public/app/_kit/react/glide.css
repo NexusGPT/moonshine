@@ -1,0 +1,32 @@
+/* the two markers of a list whose chosen entry glides (glide.ts) */
+.gl-mark,
+.gl-under {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+}
+.gl-mark {
+  background: var(--blue-soft);
+}
+.gl-under {
+  background: var(--soft);
+  transition:
+    translate 0.12s ease-out,
+    width 0.12s ease-out,
+    height 0.12s ease-out,
+    opacity 0.12s ease-out;
+}
+/* the entries stand above their markers, and take their new ink while the marker arrives */
+.gl-mark ~ * {
+  position: relative;
+  transition:
+    color 0.2s ease-out,
+    opacity 0.2s;
+}
+.gl-mark ~ * :is(.ic, .cnt) {
+  transition: color 0.2s ease-out;
+}

@@ -1,33 +1,37 @@
 import type { App, RunAnswer, SearchRec, ServicePerson } from "../../../../src/screen-types.ts";
-import { closed } from "../search-asked.ts";
 import { tellStop } from "../screen-search-read.ts";
-import { PDL, R, again, clock, noPDL, shown, str, svcId } from "./base.ts";
+import { closed } from "../search-asked.ts";
+import { again, clock, noPDL, PDL, R, shown, str, svcId } from "./base.ts";
 import { decideAll, put } from "./keep.ts";
-import { model } from "./model.ts";
+import { model, place } from "./model.ts";
 import { countNew, runToNeed } from "./need-add.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
-import { RUN_FOLLOW_MS, RUN_POLL_MS, endState, waitOf } from "./run.ts";
+import { endState, RUN_FOLLOW_MS, RUN_POLL_MS, waitOf } from "./run.ts";
+import { timeWords } from "./schedule.ts";
 import { simRead } from "./similar-run.ts";
 import { stopTimer } from "./timer.ts";
-import { rnRun, saidOf, zeroOf } from "./why.ts";
-import { timeWords } from "./schedule.ts";
+import { rnRun, runRecord, zeroOf } from "./why.ts";
 
 /** the body of an answer; undefined when the server may answer later, null when it refuses */
 const bodyOf = async (r: Response): Promise<RunAnswer | null | undefined> =>
   r.ok ? await r.json() : r.status === 409 || r.status >= 500 ? undefined : null;
-const later = (f: () => void, ms: number) =>
+/* Stop is of one search: the reading of another one goes on */
+const later = (S: SearchRec, f: () => void, ms: number) =>
   setTimeout(() => {
-    if (R.runGo !== false) f();
+    if (!S.o01skStop) f();
   }, ms);
 /* go on with a run kept on the server (after a reload): the same loop as a first run, from its id. A connection lost, or a run another
  request reads, is read again from the people this page has, until RUN_FOLLOW_MS after its last news (since) */
 function askMore(K: App, i: number, runId: string | undefined, since = Date.now()) {
   const M = model(K),
     S = M.L[i];
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!S || closed(S)) return;
   const again3s = () => {
     if (Date.now() - since < RUN_FOLLOW_MS)
-      later(() => readOn(K, i, runId, Number(S.runP?.taken) || 0, since), RUN_POLL_MS);
+      later(S, () => readOn(K, at(), runId, Number(S.runP?.taken) || 0, since), RUN_POLL_MS);
   };
   fetch("/api/v3/people-search/run", {
     method: "POST",
@@ -39,15 +43,15 @@ function askMore(K: App, i: number, runId: string | undefined, since = Date.now(
       if (j === null) return;
       if (!j || (j.status === "running" && !j.waiting && j.at === S.runAt)) return again3s();
       const have = Number(S.runP?.taken) || 0;
-      if ((j.from ?? 0) > have) return readOn(K, i, runId, have); /* a page this one never got */
+      if ((j.from ?? 0) > have) return readOn(K, at(), runId, have); /* a page this one never got */
       S.runAt = j.at;
       S.runP = { ...j.progress, status: j.status, ...rnRun(j) };
-      addRunPeople(K, i, j.people || [], false, j.runId || runId);
+      addRunPeople(K, at(), j.people || [], false, j.runId || runId);
       if (j.status !== "running" || j.progress?.done) endState(S, j.status === "running" ? "done" : j.status);
       put(K, S, ["run", "state", "found", "last"]);
       if (shown()) again(K);
-      if (j.progress && !j.progress.done && j.status === "running" && R.runGo !== false)
-        return j.waiting ? later(() => askMore(K, i, runId), waitOf(j)) : askMore(K, i, runId);
+      if (j.progress && !j.progress.done && j.status === "running" && !S.o01skStop)
+        return j.waiting ? later(S, () => askMore(K, at(), runId), waitOf(j)) : askMore(K, at(), runId);
     })
     .catch(again3s);
 }
@@ -55,9 +59,12 @@ function askMore(K: App, i: number, runId: string | undefined, since = Date.now(
 function readOn(K: App, i: number, runId: string | undefined, from: number, since = Date.now(), first = false) {
   const M = model(K),
     S = M.L[i];
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!S || !runId) return;
   const again3s = () => {
-    if (Date.now() - since < RUN_FOLLOW_MS) later(() => readOn(K, i, runId, from, since, first), RUN_POLL_MS);
+    if (Date.now() - since < RUN_FOLLOW_MS) later(S, () => readOn(K, at(), runId, from, since, first), RUN_POLL_MS);
   };
   fetch(`/api/v3/people-search/run/${encodeURIComponent(runId)}?from=${from}&count=1000`)
     .then(bodyOf)
@@ -71,14 +78,14 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
       if (j.line) S.runLine = j.line;
       addRunPeople(
         K,
-        i,
+        at(),
         j.people,
         from === 0 && !S.people.length,
         j.runId
       ); /* the saved lines stay; the run's people not listed join them */
       if (shown()) again(K);
       const next = from + j.people.length;
-      if (j.people.length && next < (j.progress?.taken || 0)) return readOn(K, i, runId, next, news, first);
+      if (j.people.length && next < (j.progress?.taken || 0)) return readOn(K, at(), runId, next, news, first);
       if (j.status !== "running") {
         const z = zeroOf(S.runP, S.pdlMiss?.held ?? S.people.length);
         if (z && (!S.pdlMiss || S.pdlMiss.t === "none" || S.pdlMiss.t === "zero")) {
@@ -91,16 +98,15 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
           if (shown()) again(K);
         }
       }
-      if (first) earlier(K, i, j.runId, !(Number(j.progress?.taken) > 0));
+      if (first) earlier(K, at(), j.runId, !(Number(j.progress?.taken) > 0));
       /* a run asked by this page itself (o01skGo) goes on there; the read-out of the rows (R.run) asks for nothing */
-      if (j.status === "running" && R.runGo !== false && !S.o01skGo) askMore(K, i, j.runId, news);
+      if (j.status === "running" && !S.o01skStop && !S.o01skGo) askMore(K, at(), j.runId, news);
     })
     .catch(again3s);
 }
 /* Stop: the run's next ask is never made (its retry dropped, its answers no longer read, its press's key let go: no draw or reload asks
  it again), the server is told, the people that arrived stay */
 export function runStop(K: App, S: SearchRec) {
-  R.runGo = false;
   S.o01skStop = true;
   if (S.o01skCancel) S.o01skCancel();
   tellStop(S.runId, S.runKey);
@@ -130,6 +136,11 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
     add.forEach(p => {
       if (p && p.vendor === "renidly" && !p.runId) p.runId = rid;
     });
+  /* the day a person was found is theirs: a later run of the search does not move it */
+  const now = clock();
+  add.forEach(p => {
+    p.foundAt ||= now;
+  });
   decideAll(K, add);
   PDL.push(...add);
   S.people = first ? add : [...S.people, ...add];
@@ -138,21 +149,7 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
   if (!rp) throw new Error("The run has no progress yet");
   S.pool = rp.total || S.found;
   S.pdl = { n: S.found, total: rp.total || S.found };
-  S.run = {
-    id: S.runId,
-    status: rp.status,
-    taken: rp.taken,
-    total: rp.total,
-    found: rp.found,
-    max: rp.max,
-    running: rp.status === "running",
-    line: S.runLine || "",
-    ...(rp.src
-      ? { src: rp.src, filtered: Number(rp.filtered) || 0, ns: rp.ns || [], lb: rp.lb || [], ...saidOf(rp) }
-      : {}),
-    ...(rp.ruledOut ? { ruledOut: rp.ruledOut } : {}),
-    ...(S.runPrev?.length ? { prev: S.runPrev.slice() } : {})
-  };
+  S.run = runRecord(S.runId, rp, S.runLine, S.runPrev);
   countNew(K, S);
   S.foundAt = () => timeWords(S.last);
   S.last = clock();
@@ -179,6 +176,9 @@ export function earlier(K: App, i: number, runId: string | null | undefined, ask
   /* ask: the server is asked only when the latest run kept nobody (the case of K10); otherwise run.prev alone */
   const M = model(K),
     S = M.L[i];
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   if (!S || !runId) return;
   const read = (ids: string[]) => {
     const newest = [...new Set(ids)].filter(x => typeof x === "string" && x && x !== runId).slice(-20);
@@ -187,7 +187,7 @@ export function earlier(K: App, i: number, runId: string | null | undefined, ask
         .then(r => (r.ok ? r.json() : null))
         .then(q => {
           if (!q || !Array.isArray(q.people) || !q.people.length) return;
-          addRunPeople(K, i, q.people, false, q.runId || x);
+          addRunPeople(K, at(), q.people, false, q.runId || x);
           if (shown()) again(K);
         })
         .catch(() => {});

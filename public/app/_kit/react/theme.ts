@@ -10,12 +10,12 @@ export const theme = defineTheme({
     "--font-family-heading": "var(--font)",
     "--font-size-xs": "11.5px",
     "--font-size-sm": "12px",
-    "--font-size-base": "13px",
-    "--text-body-size": "13px",
+    "--font-size-base": "12.5px",
+    "--text-body-size": "12.5px",
     "--text-label-size": "12.5px",
     "--text-supporting-size": "11.5px",
-    "--text-heading-1-size": "21px",
-    "--text-heading-1-weight": "650",
+    "--text-heading-1-size": "19px",
+    "--text-heading-1-weight": "610",
     "--text-heading-3-size": "13.5px",
     "--text-heading-3-weight": "600",
     "--color-accent": "var(--blue)",
@@ -33,8 +33,8 @@ export const theme = defineTheme({
     "--color-background-popover": "#fff",
     "--color-background-muted": "var(--inset)",
     "--color-border": "var(--line)",
-    "--color-border-emphasized": "#cfd5dc",
-    "--color-border-control": "var(--line)",
+    "--color-border-emphasized": "#cfd4de",
+    "--color-border-control": "var(--edge)",
     "--color-success": "var(--good)",
     "--color-success-muted": "var(--good-soft)",
     "--color-warning": "var(--warn)",
@@ -42,9 +42,9 @@ export const theme = defineTheme({
     "--color-error": "var(--bad)",
     "--color-error-muted": "var(--bad-soft)",
     "--size-element-sm": "28px",
-    "--size-element-md": "32px",
+    "--size-element-md": "31px",
     "--radius-inner": "4px",
-    "--radius-element": "9px",
+    "--radius-element": "10px",
     "--radius-container": "var(--r)",
     "--shadow-low": "var(--sh-xs)",
     "--shadow-med": "var(--sh)",
@@ -52,12 +52,19 @@ export const theme = defineTheme({
   },
   components: {
     button: {
-      base: { fontWeight: "500", letterSpacing: "0" },
+      base: { fontWeight: "510", borderRadius: "99px" },
+      /* the one main action of a view is dark, never the accent */
+      "variant:primary": {
+        backgroundColor: "var(--ink)",
+        backgroundImage: "linear-gradient(#41454f, #16181d 85%)",
+        color: "#fff",
+        boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px #0e1014, 0 2px 5px rgb(20 22 27 / 0.22)"
+      },
       "variant:secondary": {
         backgroundColor: "#fff",
         borderWidth: "1px",
         borderStyle: "solid",
-        borderColor: "var(--line)",
+        borderColor: "var(--edge)",
         boxShadow: "var(--sh-xs)"
       }
     },
@@ -87,7 +94,7 @@ export const theme = defineTheme({
         boxShadow: "var(--sh-xs)"
       }
     },
-    "segmented-control": { base: { backgroundColor: "var(--inset)" } }
+    "segmented-control": { base: { backgroundColor: "var(--soft)", borderRadius: "99px" } }
   },
   /* a finger needs a taller control: the app's own phone layout starts at the same width */
   adaptations: {

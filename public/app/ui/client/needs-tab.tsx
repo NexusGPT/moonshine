@@ -1,75 +1,52 @@
-/* The Needs tab: the open needs of the client and the past ones, each with how far its proposals came. */
-import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
-import { O01NEED } from "../screen-need.ts";
-import { APPBRAND } from "../words.ts";
-import { STEPS, needLines, pastSaid, reached, type NeedLine } from "./needs.ts";
+/* The Needs tab: the needs made of this client as cards, the requests of the CRM that are none yet, and what was asked before. */
+import { Button } from "../../_kit/react/button.tsx";
+import { NewTile } from "../needs/cover.tsx";
+import { use } from "../needs/model.ts";
+import { NeedCard } from "../needs/needs.tsx";
+import { daysTo, month, short } from "./days.ts";
+import { type NeedLine, needLines } from "./needs.ts";
 import { newNeed, openNeed, startFrom } from "./page.ts";
-import { LineState } from "./parts.tsx";
+import { LineState, Nothing, Small } from "./parts.tsx";
 import type { Visit } from "./types.ts";
 
-function Act({ v, l }: { v: Visit; l: NeedLine }) {
-  const { need, request } = l,
-    review = need && l.open ? O01NEED.review(need) : 0;
-  if (need)
-    return (
-      <>
-        {review ? <small className="cl-new">{review} to review</small> : null}
-        <Button size="sm" variant="secondary" label="Open" data-cl-open="" onClick={() => openNeed(v, need)} />
-      </>
-    );
-  if (request && l.open)
-    return (
-      <Button
-        size="sm"
-        variant="secondary"
-        label="Create the need"
-        data-cl2-create={request.id}
-        onClick={() => startFrom(v, request)}
-      />
-    );
-  return null;
-}
+/** the day a past need ended, from the CRM's request or the need of the app */
+const ended = (l: NeedLine) => l.request?.closed || l.request?.end || l.need?.closed?.day || "";
+/** how long it took from the request to its end, when both days are known */
+const took = (l: NeedLine) => {
+  const from = daysTo(l.request?.received),
+    to = daysTo(ended(l));
+  return from == null || to == null || to < from ? "" : `${to - from} days`;
+};
 
-function Table({ v, lines, label }: { v: Visit; lines: NeedLine[]; label: string }) {
+function Past({ v, lines }: { v: Visit; lines: NeedLine[] }) {
   return (
-    <table className="ms-table cl-table" aria-label={label}>
+    <table className="ms-table cl-table cl-past-t" aria-label="Past needs">
       <thead>
         <tr>
-          <th>Need</th>
-          {STEPS.map(s => (
-            <th key={s} className="r">
-              {s}
-            </th>
-          ))}
-          <th>State</th>
-          <th aria-label="What to do" />
+          <th>Asked before</th>
+          <th>Team</th>
+          <th>When</th>
+          <th>Result</th>
+          <th className="r">Time</th>
         </tr>
       </thead>
       <tbody>
         {lines.map(l => (
-          <tr key={l.key} data-cl-need={l.title}>
+          <tr
+            key={l.key}
+            data-cl-need={l.title}
+            data-open={l.need ? "" : undefined}
+            onClick={() => openNeed(v, l.need)}
+          >
             <td>
-              <span className="ms-who">
-                <span>
-                  <b>{l.title}</b>
-                  <small>{[l.team, l.said].filter(Boolean).join(" · ")}</small>
-                </span>
-              </span>
+              <b>{l.title}</b>
             </td>
-            {reached(l.request?.byOutcome).map((n, i) => (
-              <td key={STEPS[i]} className={`r num ${n ? "" : "z"}`} data-l={STEPS[i]}>
-                {n}
-              </td>
-            ))}
+            <td>{l.team || "–"}</td>
+            <td data-tip={ended(l) ? short(ended(l)) : undefined}>{ended(l) ? month(ended(l).slice(0, 7)) : "–"}</td>
             <td className="cl-state">
               <LineState l={l} />
             </td>
-            <td className="r cl-act">
-              <Act v={v} l={l} />
-            </td>
+            <td className="r num">{took(l) || "–"}</td>
           </tr>
         ))}
       </tbody>
@@ -80,35 +57,59 @@ function Table({ v, lines, label }: { v: Visit; lines: NeedLine[]; label: string
 export function Needs({ v }: { v: Visit }) {
   const lines = needLines(v),
     open = lines.filter(l => l.open),
+    made = open.filter(l => l.need),
+    requests = open.filter(l => !l.need && l.request),
     past = lines.filter(l => !l.open);
-  if (!lines.length)
-    return (
-      <EmptyState
-        icon={<Icon name="briefcase" size={22} />}
-        title="No need yet"
-        description={`Neither the CRM nor ${APPBRAND.name} holds a need for ${v.name}.`}
-        actions={
-          <Button
-            size="sm"
-            variant="secondary"
-            label="New need"
-            icon={<Icon name="plus" />}
-            data-cl2-newneed=""
-            onClick={() => newNeed(v.name)}
-          />
-        }
-      />
-    );
+  use(v.K, v.X);
   return (
     <div className="cl-stack">
       <section data-cl-needs="open">
-        <Title said={open.length}>Open needs</Title>
-        {open.length ? <Table v={v} lines={open} label="Open needs" /> : <p className="z">No open need.</p>}
+        {made.length ? (
+          <div className="o01nl-grid">
+            {made.map(l =>
+              l.need ? (
+                <div key={l.key} data-cl-need={l.title}>
+                  <NeedCard K={v.K} X={v.X} n={l.need} team />
+                </div>
+              ) : null
+            )}
+            <NewTile label="New need" onClick={() => newNeed(v.name)} hooks={{ "data-cl2-newneed": "" }} />
+          </div>
+        ) : (
+          <Nothing
+            act={<Button small label="New need" icon="plus" data-cl2-newneed="" onClick={() => newNeed(v.name)} />}
+          >
+            No open need
+          </Nothing>
+        )}
       </section>
+      {requests.length ? (
+        <section data-cl-needs="requests">
+          <Small title="Requests in the CRM" said={requests.length} />
+          <ul className="cl-list">
+            {requests.map(l => (
+              <li key={l.key} data-cl-need={l.title}>
+                <span className="cl-grow">
+                  <b title={l.title}>{l.title}</b>
+                  <small>{[l.team, l.said].filter(Boolean).join(", ")}</small>
+                </span>
+                {l.request ? (
+                  <Button
+                    small
+                    icon="plus"
+                    label="Create the need"
+                    data-cl2-create={l.request.id}
+                    onClick={() => l.request && startFrom(v, l.request)}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {past.length ? (
         <section data-cl-needs="past">
-          <Title said={pastSaid(lines)}>Past needs</Title>
-          <Table v={v} lines={past} label="Past needs" />
+          <Past v={v} lines={past} />
         </section>
       ) : null}
     </div>

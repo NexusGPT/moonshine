@@ -1,26 +1,29 @@
 /* What a person's line says on the Sequences screen from their run in x.sequences: why the next step waits (held, the sequences job's
    own words, escaped) and who stopped them. Invented data only.
    Run: node --test public/app/ui/screen-sequences.test.ts */
-import type { PersonRun } from "../../../server/app/schedule/stored-docs.ts";
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
-import { answered, dayAfter, figuresOf, LIMITS, nextStep, sentByWeek } from "./sequence-figures.ts";
-import { APPSERVICE } from "./words.ts";
+import type { PersonRun } from "../../../server/app/schedule/stored-docs.ts";
+import { settingsSchema } from "../../../server/settings/schema.ts";
+import { keptUpTo } from "../../../src/contracts/sequence-places.ts";
+import { spread, weekdays } from "./needs/angles.ts";
+import { answered, dayAfter, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
+import * as joining from "./sequences/joining.ts";
+import { whyKept } from "./sequences/places.ts";
 import { readySequences } from "./sequences/ready.ts";
 import * as recorded from "./sequences/records.ts";
 import * as said from "./sequences/said.ts";
-import * as joining from "./sequences/joining.ts";
-import { sampleOf } from "./sequences/sample.ts";
+import { firstDoc, holdPeople, sampleOf } from "./sequences/sample.ts";
 import { sendingTimes } from "./sequences/times.ts";
 import { FRESH } from "./sequences/types.ts";
-import { spread, weekdays } from "./needs/angles.ts";
-import { settingsSchema } from "../../../server/settings/schema.ts";
+import { APPSERVICE } from "./words.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* the page file is a plain browser script: it runs in a context whose window holds the few parts it reads at a load */
@@ -34,9 +37,8 @@ type Seq = {
   guide: Fn<{ at: number; start: string; check: string; add: string }>;
   fitNote: Fn<string>;
   hours: Fn<string>;
-  overview: Fn<{ due: number }>;
   where: Fn<{ next: string; at: number; done: number }>;
-  Q: { over: string; D: { enrolled: { [sequence: string]: string[] } } };
+  Q: { over: string; add: Set<number>; D: { enrolled: { [sequence: string]: string[] } } };
 } & { [method: string]: Fn };
 type Shared = {
   all(): { id: string }[];
@@ -67,14 +69,20 @@ function sequences(
     APPBRAND: { name: "Moonshine" },
     APPSENDING: sending,
     answered,
+    sentSteps,
+    keptUpTo,
+    whyKept,
     campaignRules,
     readySequences,
     ...said,
     ...recorded,
     sampleOf,
+    holdPeople,
+    firstDoc,
     ...joining,
     sendingTimes,
     FRESH,
+    O01TEAM: { keptOut: () => null, ofUser: () => undefined },
     addEventListener() {},
     ...more
   };
@@ -82,7 +90,8 @@ function sequences(
     scriptOf(path.join(HERE, "screen-sequences.ts")),
     vm.createContext({
       window: win,
-      document: { addEventListener() {} },
+      document: { addEventListener() {}, body: { dataset: {} } },
+      structuredClone,
       URL,
       location: { href: "http://moonshine.test/app" },
       history: { replaceState() {} },
@@ -131,7 +140,7 @@ test("once people are added, step 1 is said to go in dry run only when the messa
   }
 });
 
-test("a person's steps done say dry run only when every one of them was a dry run", () => {
+test("a person's steps done say practice only when every one of them was a practice run", () => {
   const s = {
       steps: [
         { ch: "out", d: 0 },
@@ -139,7 +148,7 @@ test("a person's steps done say dry run only when every one of them was a dry ru
       ]
     },
     Q = sequences(true);
-  assert.equal(Q.doneLine({ steps: { 0: { dry: true } } }, s, 1).st, "Step 1 done, dry run");
+  assert.equal(Q.doneLine({ steps: { 0: { dry: true } } }, s, 1).st, "Step 1 done, practice");
   assert.equal(Q.doneLine({ steps: { 0: { dry: false } } }, s, 1).st, "Step 1 done");
   assert.equal(Q.doneLine({ steps: { 0: { dry: false }, 1: { dry: false } } }, s, 2).st, "Every step done");
 });
@@ -149,7 +158,7 @@ test("the line of a person whose e-mail was skipped says so, and the one after a
     skipped = { ch: "out", dry: false, skipped: "opted out of e-mail in the CRM" },
     Q = sequences(false);
   assert.equal(Q.doneLine({ steps: { 0: skipped } }, s, 1).st, "Skipped: opted out of e-mail in the CRM");
-  assert.equal(Q.doneLine({ steps: { 0: skipped, 1: { dry: true } } }, s, 2).st, "Step 2 done, dry run");
+  assert.equal(Q.doneLine({ steps: { 0: skipped, 1: { dry: true } } }, s, 2).st, "Step 2 done, practice");
   assert.equal(Q.doneLine({ steps: { 0: skipped, 1: { dry: false } } }, s, 2).st, "Step 2 done");
 });
 
@@ -571,12 +580,13 @@ function shared(live: boolean, list: object[], enrolled: { [id: string]: string[
   return { doc, api: Q.others };
 }
 /** the page itself over a document of its own: what its controls do, and what the address says then */
-function pageOf(doc: object, needState = "running") {
+function pageOf(doc: object, needState = "running", more: object = {}) {
   const X = {
       needs: [{ need: "Invented planner", i: 0, state: needState }],
       real: true,
       needClosed: () => null,
-      openNeeds: () => []
+      openNeeds: () => [],
+      canContact: () => true
     },
     at = { state: "new", address: "o01-sequences&state=new" },
     K = {
@@ -605,7 +615,8 @@ function pageOf(doc: object, needState = "running") {
       sentByWeek,
       spread,
       weekdays,
-      LIMITS
+      LIMITS,
+      ...more
     });
   return Object.assign(Q, { K, at });
 }
@@ -686,13 +697,12 @@ test("Add people offers the need's own first, ticks only the selected ones, and 
   );
 });
 
-test("a sequence that waits has nobody due, in its figures and on each person's line", () => {
+test("a sequence that waits has nobody due on a person's line", () => {
   const list = [{ ...seqOf("s1", "active", 0), steps: [{ ch: "msg", d: 0 }] }],
     Q = pageOf({ list, enrolled: { s1: ["1", "2"] }, runs: {}, tests: [] }, "paused"),
     s = { ...seqOf("s1", "active", 0), steps: [{ ch: "msg", d: 0 }] };
   Q.open(Q.K, "loaded");
   assert.equal(Q.stateOf(s).st, "Waiting");
-  assert.equal(Q.overview(Q.K).due, 0);
   assert.equal(Q.where(Q.K, s, { id: "1" }).next, "");
 });
 
@@ -750,4 +760,95 @@ test("the next send is said with its own day: with nothing left today, tomorrow'
   assert.equal(nextAt({ days, due: due(0, 5) }), "next at 09:00 tomorrow");
   assert.equal(nextAt({ days, due: due(2, 5) }), "next at 15:09");
   assert.equal(nextAt({ days, due: due(0, 0) }), "");
+});
+
+test("a step that left keeps its place: no insert before it, no drag of or across it, no removal", () => {
+  const steps = () => ["first", "second", "third"].map(b => ({ ch: "msg", d: 3, b })),
+    went = { ch: "msg", on: "2026-12-08", dry: false },
+    at = () => {
+      const list = [{ ...seqOf("s1", "active"), steps: steps() }],
+        Q = pageOf({ list, enrolled: { s1: ["1"] }, runs: { s1: { 1: { steps: { 0: went, 1: went } } } }, tests: [] });
+      Q.at.state = "loaded";
+      Q.open(Q.K, "loaded");
+      Q.openOne(Q.K, "s1");
+      return { Q, words: () => list[0].steps.map(x => x.b) };
+    };
+  for (const [what, act] of [
+    ["insert before", (Q: ReturnType<typeof at>["Q"]) => Q.insertStep(Q.K, 0)],
+    ["insert between", Q => Q.insertStep(Q.K, 1)],
+    ["drag a sent step", Q => Q.moveStep(Q.K, 1, 2)],
+    ["drag across", Q => Q.moveStep(Q.K, 2, 0)],
+    [
+      "remove",
+      Q => {
+        Q.selectStep(Q.K, 1);
+        Q.removeStep(Q.K);
+      }
+    ]
+  ] as const) {
+    const { Q, words } = at();
+    act(Q);
+    assert.deepEqual(words(), ["first", "second", "third"], what);
+  }
+  const { Q, words } = at();
+  Q.insertStep(Q.K, 2);
+  assert.equal(words().length, 4, "after the last one that left, all is free");
+});
+
+test("Undo of the list's switch gives the sequence back with its state and its owner, and says so to the server", () => {
+  const list = [{ ...seqOf("s1", "active"), owner: "user-a", undo: false }],
+    Q = pageOf({ list, enrolled: { s1: ["1"] }, runs: {}, tests: [] });
+  Q.at.state = "loaded";
+  Q.open(Q.K, "loaded");
+  Q.turn(Q.K, "s1", "paused");
+  Q.turn(Q.K, "s1", "active", { owner: "user-a" });
+  assert.equal(list[0].state, "active");
+  assert.equal(list[0].owner, "user-a");
+  assert.equal(list[0].undo, true);
+  Q.turn(Q.K, "s1", "paused");
+  assert.equal(list[0].undo, false, "a later switch is no undo");
+});
+
+test("an archived sequence takes nobody and starts nothing until it is restored", async () => {
+  const list = [seqOf("s1", "archived")],
+    enrolled: { [id: string]: string[] } = { s1: ["1"] },
+    Q = pageOf({ list, enrolled, runs: {}, tests: [] }, "running", {
+      O01REASON: { askSequence: async () => true }
+    });
+  Q.at.state = "loaded";
+  Q.open(Q.K, "loaded");
+  Q.openOne(Q.K, "s1");
+  Q.askPeople(Q.K);
+  assert.equal(Q.Q.over, "");
+  Q.Q.over = "add";
+  await Q.addPeople(Q.K);
+  assert.equal(list[0].state, "archived");
+  assert.deepEqual(enrolled.s1, ["1"]);
+});
+
+test("a person the rules of contact keep out is neither ticked nor added, and adding to a sequence says how many were left out", async () => {
+  const O01TEAM = {
+      keptOut: (_: unknown, i: number) => (i === 1 ? "Brivane" : null),
+      ofUser: () => undefined
+    },
+    list = [seqOf("s1", "active")],
+    enrolled: { [id: string]: string[] } = { s1: [] },
+    Q = pageOf({ list, enrolled, runs: {}, tests: [] }, "running", {
+      O01TEAM,
+      O01REASON: { askSequence: async () => true },
+      O01NEEDPPL: { of: () => ({ people: [] }) }
+    });
+  Object.assign(Q.K, { P: [{ id: "7" }, { id: "8" }], idx: (p: { id: string }) => Number(p.id) - 7, stage: () => "" });
+  Q.at.state = "loaded";
+  Q.open(Q.K, "loaded");
+  const said = Q.others.join("s1", ["7", "8"]);
+  assert.deepEqual(enrolled.s1, ["7"]);
+  assert.match(said, /1 left out: works at Brivane/);
+  assert.match(Q.others.join("s1", ["8"]), /^Nobody was added\. 1 left out: works at Brivane/);
+  Q.openOne(Q.K, "s1");
+  Q.askPeople(Q.K);
+  assert.equal(Q.Q.add.has(1), false);
+  Q.Q.add = new Set([1]);
+  await Q.addPeople(Q.K);
+  assert.deepEqual(enrolled.s1, ["7"]);
 });

@@ -436,6 +436,8 @@ export interface PersonNeedRecord {
   sent: (string | { t: string; at?: string })[];
   /** [icon, tone, what, detail, at] */
   act: string[][];
+  /** kept to review again: the answer between yes and no */
+  maybe?: boolean;
 }
 
 export interface PersonBo {

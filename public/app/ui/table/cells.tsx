@@ -1,4 +1,6 @@
 /* The small cells the big tables share: a step, a mark, a text, two lines, a few tokens. */
+import "../say/index.ts";
+import { yearsSaid } from "../years-said.ts";
 import { Badge } from "@astryxdesign/core/Badge";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -46,22 +48,26 @@ export const NoContact = ({ p }: { p?: Linked }) => {
   const r = refusedNow(p) ? refusalOf(p) : null;
   return (
     <span
-      data-tip={
-        r
-          ? [r.words && `“${r.words}”`, sourceOf(r)].filter(Boolean).join(" ")
-          : "Marked Do not contact: no message, no sequence"
-      }
+      data-say="people:mark-stop"
+      data-say-line={r ? [r.words && `“${r.words}”`, sourceOf(r)].filter(Boolean).join(" ") : undefined}
     >
       <Pill tone="bad" icon="ban" label={r ? "Asked us to stop" : "Do not contact"} />
     </span>
   );
 };
 const NoEmail = ({ of }: { of: ContactMarks }) => (
-  <span data-tip={`Opted out of e-mail ${optedOutIn(of)}. ${APPSERVICE.networkCap} is still possible.`}>
+  <span
+    data-say="people:mark-noemail"
+    data-say-line={`Opted out ${optedOutIn(of)}. ${APPSERVICE.networkCap} is still possible.`}
+  >
     <Pill tone="warn" icon="mail-x" label="No e-mail" />
   </span>
 );
-const NoCalls = () => <Pill tone="mute" icon="phone-off" label="No calls" />;
+const NoCalls = () => (
+  <span data-say="people:mark-nocalls">
+    <Pill tone="mute" icon="phone-off" label="No calls" />
+  </span>
+);
 /** What is known of reaching a person (p: they may have asked us to stop). "Do not contact" says it all, so it stands alone; nobody
     without a mark has a place for one. In a list (small) the two others are their icons: the words would cut the name. */
 export function Marks({ of, p, small }: { of: ContactMarks; p?: Linked; small?: boolean }) {
@@ -77,7 +83,13 @@ export function Marks({ of, p, small }: { of: ContactMarks; p?: Linked; small?: 
   return (
     <span className="ms-marks">
       {of.noEmail ? (
-        <span className="warn" role="img" aria-label="No e-mail" data-tip={`No e-mail: opted out ${optedOutIn(of)}`}>
+        <span
+          className="warn"
+          role="img"
+          aria-label="No e-mail"
+          data-say="people:mark-noemail"
+          data-say-line={`Opted out ${optedOutIn(of)}`}
+        >
           <Icon name="mail-x" />
         </span>
       ) : null}
@@ -95,7 +107,7 @@ export const PersonMarks = ({ K, p, small }: { K: App; p: Person; small?: boolea
 );
 /** a client or a person the CRM no longer lists, or one of a file who was removed: a plain word, nothing is wrong and nothing is to do */
 export const LeftCrm = ({ id }: { id?: string | number | null }) => (
-  <small className="ms-ic">
+  <small className="ms-ic" data-say="people:mark-gone">
     <Icon name="unplug" size={12} />
     <span>{isFromFile(id) ? "Removed from People" : "No longer in the CRM"}</span>
   </small>
@@ -120,7 +132,7 @@ export const Two = ({ a, b }: { a: string; b?: string }) =>
 export const PlaceYears = ({ place, years }: { place: string; years: number | null | undefined }) => (
   <small className="ms-place" title={place}>
     <span>{place}</span>
-    {years == null ? null : <span>{`${place ? " · " : ""}${years} years`}</span>}
+    {yearsSaid(years) ? <span>{`${place ? " · " : ""}${yearsSaid(years)}`}</span> : null}
   </small>
 );
 /** the person's own page on the network, when the address is one of the web */

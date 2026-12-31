@@ -1,27 +1,22 @@
 /* How a line of the People table reads: the name, each column, a group, and the card of a phone. */
 import type { ReactNode } from "react";
 import type { App } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { O01CO } from "../data.ts";
 import { Logo } from "../need-parts.tsx";
-import { O01NEEDPAGE } from "../screen-need.ts";
 import { CopyPhoto } from "../person/parts.tsx";
-import {
-  LeftCrm,
-  Marks,
-  NoContact,
-  None,
-  PersonMarks,
-  Pill,
-  Profile,
-  StepPill,
-  Text,
-  Tokens,
-  Two
-} from "../table/cells.tsx";
+import { isMaybe } from "../person/view/maybe.ts";
+import { Picture, StepTag } from "../person/view/parts.tsx";
+import { NOTHING_COUNTS, unrated } from "../score-of.ts";
+import { noScore } from "../verdicts.ts";
+import "../person/view.css";
+import "../say/index.ts";
+import { LeftCrm, Marks, NoContact, None, PersonMarks, Pill, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
-import { HERE, about, crmSaid } from "./columns.ts";
+import { openAdd, personOf } from "./actions.ts";
+import { about, crmSaid, HERE, network, reachOf } from "./columns.ts";
 import { CP } from "./copy.ts";
 import {
   best,
@@ -38,7 +33,8 @@ import {
   sequencesOf,
   sourceOfRow,
   sources,
-  steps
+  steps,
+  stepWord
 } from "./members.ts";
 import { cuts, freeOn, initials, stateTone } from "./said.ts";
 import type { Place, Row } from "./types.ts";
@@ -50,9 +46,9 @@ const Found = ({ children }: { children: string }) =>
       cuts(children, CP.words).map(([t, hit], i) => (hit ? <mark key={`${i}${t}`}>{t}</mark> : t))
     : children;
 
-/** the picture of a line: the photo of the CRM copy, asked once the line is in view, or the person's initials */
+/** the picture of a line: the photo of the CRM copy, asked once the line is in view, else the one a search found, else the initials */
 export const Photo = ({ K, r, size, lazy }: { K: App; r: Row; size: number; lazy?: boolean }) =>
-  r.line || !r.p ? (
+  r.line?.photo || !r.p ? (
     <CopyPhoto
       id={String(r.line?.id ?? r.id)}
       photo={r.line?.photo}
@@ -62,17 +58,27 @@ export const Photo = ({ K, r, size, lazy }: { K: App; r: Row; size: number; lazy
       lazy={lazy}
     />
   ) : (
-    <Html html={K.av(r.p, size)} />
+    <Picture K={K} p={r.p} size={size} />
   );
 
-/** a score as a ring; a person without one says why */
+/** a cell with nothing in it stays empty; why stands in its tip */
+const Blank = ({ tip }: { tip: string }) => <span className="pp-blank" role="img" aria-label={tip} data-tip={tip} />;
+
+const unweighed = () => unrated(data(APP).model);
+
+/** a score as a ring; without one the cell is empty and its tip says why */
 export const Points = ({ of: { sc, nc }, size = 28 }: { of: Pick<Place, "sc" | "nc">; size?: number }) =>
-  sc == null ? (
-    <small className="z" data-tip={nc ? "The criteria of the need are not confirmed" : "Not scored yet"}>
-      {nc ? "No criteria" : "No score"}
-    </small>
+  sc == null && !nc && unweighed() ? (
+    <Html html={noScore(size, NOTHING_COUNTS)} />
+  ) : sc == null ? (
+    <Blank tip={nc ? "No score: the criteria of the need are not confirmed" : "Not scored yet"} />
   ) : (
-    <span className="ring" style={{ "--s": `${size}px`, "--v": sc }} data-tip={`Score ${sc} of 100`}>
+    <span
+      className="ring"
+      style={{ "--s": `${size}px`, "--v": sc }}
+      data-say="people:col-best"
+      data-say-line={`This person: ${sc} of 100`}
+    >
       <b>{sc}</b>
     </span>
   );
@@ -84,7 +90,7 @@ export function State({ K, r }: { K: App; r: Row }) {
   if (state) return <Pill tone={stateTone(state)} icon="circle-dot" label={state} />;
   /* the line of a file is in the CRM once its person was saved there */
   const listed = (r.line && !r.line.fromFile) || (r.p && inCrm(K, r.p));
-  return listed ? <None /> : <None said="Not in the CRM" />;
+  return listed ? <None /> : <Blank tip="Not in the CRM" />;
 }
 
 /** the need a line stands in, the newest first, and how many more */
@@ -92,7 +98,21 @@ function InNeeds({ K, r }: { K: App; r: Row }) {
   const places = r.m ? [r.m] : about.places(K, r),
     [m] = places,
     n = m && data(K).needs[m.n];
-  if (!n) return <None said="No need yet" />;
+  if (!n)
+    return (
+      <Press
+        label="Add to a need"
+        className="pp-addneed"
+        data-pp-addneed=""
+        data-tip="Add to a need"
+        onClick={() => {
+          const who = r.p ?? personOf(K, String(r.id));
+          if (who) openAdd(K, [who]);
+        }}
+      >
+        No need yet
+      </Press>
+    );
   const all = places
     .map(x => {
       const y = data(K).needs[x.n];
@@ -100,13 +120,13 @@ function InNeeds({ K, r }: { K: App; r: Row }) {
     })
     .join("\n");
   return (
-    <span className="ms-ic" data-pp-nds={all} title={all}>
-      <Logo K={K} n={n} size="xs" />
-      <span>{n.need}</span>
-      <span className="pp-step">
-        <Icon name={O01NEEDPAGE.SIC[m.s]} size={12} />
+    <span className="pp-nd" data-pp-nds={all} title={all}>
+      <Logo K={K} n={n} size="sm" />
+      <span>
+        <b>{n.need}</b>
+        <small>{n.client}</small>
       </span>
-      {places.length > 1 ? <small className="num">+{places.length - 1}</small> : null}
+      {places.length > 1 ? <em className="num">+{places.length - 1}</em> : null}
     </span>
   );
 }
@@ -115,7 +135,7 @@ function Owner({ K, r }: { K: App; r: Row }) {
   const name = about.owner(K, r),
     who = r.p && !r.line ? ownerOf(K, r.p) : null,
     face = { i: initials(name), ...who, n: name };
-  if (!name) return <None said="No owner" />;
+  if (!name) return <Blank tip="No owner" />;
   return (
     <span className="ms-ic" title={name}>
       <Face who={face} />
@@ -128,7 +148,7 @@ function Owner({ K, r }: { K: App; r: Row }) {
 
 /** the column "CRM record" of a person the app holds */
 function Crm({ K, r }: { K: App; r: Row }) {
-  if (!r.p || !inCrm(K, r.p)) return <None said="Not in the CRM" />;
+  if (!r.p || !inCrm(K, r.p)) return <Blank tip="Not in the CRM" />;
   const { no, since } = crmSaid(K, r.p, isReal(K));
   return <Two a={no} b={since && `since ${since}`} />;
 }
@@ -147,8 +167,11 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
       return <Text>{longDay(r.line?.updatedAt && String(r.line.updatedAt))}</Text>;
     case "title":
       return about.title(r) ? (
-        <span title={about.title(r)}>
-          <Found>{about.title(r)}</Found>
+        <span className="pp-job" title={about.title(r)}>
+          <span>
+            <Found>{about.title(r)}</Found>
+          </span>
+          <small>{about.company(r)}</small>
         </span>
       ) : (
         <None />
@@ -174,10 +197,48 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
     }
     case "needs":
       return <InNeeds K={K} r={r} />;
+    case "reach": {
+      const have = p ? reachOf(p) : [];
+      return (
+        <span
+          className="pp-reach"
+          data-say="people:col-reach"
+          data-say-line={have.length ? `This person: ${have.join(", ")}` : "No way to reach them yet"}
+        >
+          {(
+            [
+              ["Email", "mail"],
+              ["Phone", "phone"],
+              [network(), "linkedin"]
+            ] as const
+          ).map(([name, icon]) => (
+            <span key={name} className={have.includes(name) ? "" : "off"}>
+              <Icon name={icon} />
+            </span>
+          ))}
+        </span>
+      );
+    }
     case "best":
       return <Points of={about.best(K, r)} />;
-    case "status":
-      return about.places(K, r).length ? <StepPill v={steps()[about.step(K, r)]} /> : <None said="No need yet" />;
+    case "status": {
+      const places = r.m ? [r.m] : about.places(K, r),
+        maybe = !!p && places.some(m => isMaybe(p, m.n));
+      if (!places.length) return <Blank tip="In no need" />;
+      /* the need of the line, else the one furthest along: its step as the person's panel words it; "maybe" is a mark beside it */
+      const at = places.find(m => m.s === about.step(K, r)) ?? places[0],
+        word = p && at ? stepWord(K, p, at) : steps()[about.step(K, r)];
+      return (
+        <>
+          <StepTag v={word} />
+          {maybe ? (
+            <span className="pr-step t-orange" data-tip="To review again">
+              Maybe
+            </span>
+          ) : null}
+        </>
+      );
+    }
     case "count":
       return about.places(K, r).length || <span className="z">0</span>;
     case "owner":
@@ -194,13 +255,13 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
     }
     case "last": {
       const l = p && lastOf(K, p, r.m?.s ?? furthestEver(K, p));
-      return l?.when ? <Two a={l.said} b={l.when} /> : <None said={l?.said ?? "No message yet"} />;
+      return l?.when ? <Two a={l.said} b={l.when} /> : <Blank tip={l?.said ?? "No message yet"} />;
     }
     case "seq":
       return p && inSequence(K, p) ? (
         <Pill tone="sky" icon="workflow" label={sequencesOf(p)[0]?.name ?? "In a sequence"} />
       ) : (
-        <None said="Not in a sequence" />
+        <Blank tip="Not in a sequence" />
       );
     case "crm":
       return <Crm K={K} r={r} />;
@@ -215,8 +276,7 @@ function NameMarks({ K, r }: { K: App; r: Row }) {
   return r.p ? <PersonMarks K={K} p={r.p} small /> : null;
 }
 const Name = ({ K, r }: { K: App; r: Row }) => {
-  const name = about.short(r),
-    from = r.line?.linkedinFrom ?? r.p?.linkedinFrom;
+  const name = about.short(r);
   return (
     <span className="ms-twho">
       <Photo K={K} r={r} size={30} lazy />
@@ -228,7 +288,7 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
           <NoContact p={r.p} />
         ) : (
           <small>
-            <Found>{about.title(r) || about.city(K, r)}</Found>
+            <Found>{[about.city(K, r), about.years(r)].filter(Boolean).join(", ")}</Found>
           </small>
         )}
       </span>
@@ -238,11 +298,6 @@ const Name = ({ K, r }: { K: App; r: Row }) => {
         </span>
       ) : null}
       <NameMarks K={K} r={r} />
-      <Profile
-        of={name}
-        href={r.line ? r.line.linkedin : r.p?.linkedin}
-        from={from === "crm" ? ", from the CRM" : from === "file" ? ", from their CV" : ""}
-      />
     </span>
   );
 };

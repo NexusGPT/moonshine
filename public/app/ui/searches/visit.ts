@@ -2,13 +2,13 @@
    page takes up what waits: a run to start or to read back, full records, readings on the criteria (settle, before it is painted). */
 import type { App, Needs, SearchRec } from "../../../../src/screen-types.ts";
 import { O01NEEDLIST } from "../screen-need.ts";
-import { MY, R, ST, again, data, okOf, personOf, pid } from "./base.ts";
+import { again, data, MY, okOf, personOf, pid, R, ST } from "./base.ts";
 import { askCost } from "./cost.ts";
 import { runCrm } from "./crm.ts";
 import { runApp } from "./in-app.ts";
 import { model } from "./model.ts";
 import { needOfS, takeScores } from "./need-add.ts";
-import { peopleTable, fresh, isRunning } from "./people-table.ts";
+import { fresh, isRunning, peopleTable } from "./people-table.ts";
 import { loadFull, rdAuto } from "./reads.ts";
 import { askPDL } from "./run.ts";
 import { loadRun } from "./run-more.ts";
@@ -118,12 +118,12 @@ function start(K: App, S: SearchRec, i: number) {
   }
 }
 /** the people of a run made before: read back from the server (one that still runs goes on, whoever is listed already), or asked for again under the same key when no answer came */
-function takeUp(K: App, S: SearchRec, i: number) {
+function takeUp(K: App, S: SearchRec, i: number, asked: boolean) {
   /* no answer came on this page: asked again when it is pressed or opened again, never by a drawing */
   if (S.runLost) return;
   const idle = !isGoing(S, i);
   if (S.run?.id && (!S.people.length || S.listCut || (S.run.status === "running" && !S.runLoad)) && idle) loadRun(K, i);
-  else if (S.runKey && S.pdlMiss?.t !== "run" && !S.run?.id && !S.people.length && idle && okOf(K, S)) {
+  else if (asked && S.runKey && S.pdlMiss?.t !== "run" && !S.run?.id && !S.people.length && idle && okOf(K, S)) {
     startRun(K, i);
     askPDL(K, i, false, S.runKey);
   } else if (S.readAt) readOn(K, i);
@@ -153,8 +153,9 @@ function address(K: App, S: SearchRec | null) {
   if (want && want !== location.search) history.replaceState(null, "", location.pathname + want);
 }
 
-/** after each drawing, before it is painted; `hosted`: inside a need, whose address stays its own */
-export function settle(K: App, hosted: boolean) {
+/** after each drawing, before it is painted; `hosted`: inside a need, whose address stays its own; `asked`: a person opened this search,
+    and only then is anything that costs asked again or read */
+export function settle(K: App, hosted: boolean, asked = true) {
   const i = R.sel,
     S = openOne(K),
     n = needOfS(K, S),
@@ -169,10 +170,10 @@ export function settle(K: App, hosted: boolean) {
       R.go = null;
       start(K, S, i);
       queueMicrotask(() => again(K));
-    } else takeUp(K, S, i);
+    } else takeUp(K, S, i, asked);
     if (isConfirm(K, S)) askCost(K, S);
     else {
-      rdAuto(K, S, isRunning());
+      if (asked) rdAuto(K, S, isRunning());
       const p = personOf(K);
       if (p) {
         /* another person than the last one drawn: a record that could not be read is asked for once more */

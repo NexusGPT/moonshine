@@ -1,33 +1,15 @@
 /* The assessment criteria of a new need as the person changes them: added, renamed, made a must-have, weighed, removed and brought back. */
 import type { NewNeedCriterion } from "../../../../src/screen-types-answers.ts";
 import { APP } from "../../_kit/app.ts";
-import { W, openList, openOne, type Host } from "../criteria/window.ts";
-import { S, again, draw } from "./state.ts";
+import type { Kind9 } from "../criteria/assess-types.ts";
+import { type Host, openList, W } from "../criteria/window.ts";
+import { again, draw, S } from "./state.ts";
 import { even, weigh } from "./weights.ts";
 
-const START = 15;
 const touched = (c: NewNeedCriterion) => {
   if (c.drafted) S.dtouch = true;
   S.wby = "hand";
 };
-/** must-have or scored; one that was scored before comes back with its weight */
-function kind(c: NewNeedCriterion, must: boolean, weight = c.w0 || START) {
-  delete c.priority;
-  touched(c);
-  if (must) {
-    c.w0 = S.w[c.id];
-    c.must = true;
-    delete S.w[c.id];
-    even();
-  } else {
-    c.must = false;
-    weigh(c.id, weight);
-  }
-}
-export function flip(c: NewNeedCriterion) {
-  kind(c, !c.must);
-  again();
-}
 export function setWeight(c: NewNeedCriterion, to: number) {
   weigh(c.id, to);
   touched(c);
@@ -69,10 +51,12 @@ export const host: Host = {
   many: true,
   add({ name, desc, must, w }, saved) {
     if (S.ac.some(c => same(c.name, name))) return `Already in the list: ${name}.`;
+    if (wanted === "must") must = true;
     let k = 1;
     while (S.ac.some(c => c.id === `w${k}`)) k++;
     const id = `w${k}`;
-    S.ac.push({ id, name, must, def: desc || name, isNew: true });
+    const priority = !must && (wanted === "important" || wanted === "nice") ? wanted : undefined;
+    S.ac.push({ id, name, must, def: desc || name, isNew: true, ...(priority ? { priority } : {}) });
     /* a ready one is added without a weight chosen: it gets an equal share */
     const share = saved ? 100 / S.ac.filter(c => !c.must).length : Math.max(5, Math.min(80, w));
     if (!must) weigh(id, share);
@@ -80,29 +64,15 @@ export const host: Host = {
     again();
     return "";
   },
-  change(d) {
-    const c = S.ac.find(x => x.id === d.id);
-    if (!c) return;
-    Object.assign(c, { name: d.name, def: d.desc });
-    /* the sentence of a drafted one is what the need keeps */
-    if (c.drafted) c.what = d.desc;
-    if (!!c.must !== d.must) kind(c, d.must, d.w);
-    else if (!c.must && d.w !== S.w[c.id]) weigh(c.id, d.w);
-    touched(c);
-    again();
-  },
   remove(id) {
     const c = S.ac.find(x => x.id === id);
     if (c) remove(c);
   }
 };
-export const add = () => openList(host);
-export const change = (c: NewNeedCriterion) =>
-  openOne(host, {
-    id: c.id,
-    name: c.name,
-    desc: c.what || c.def || "",
-    must: !!c.must,
-    w: c.must ? c.w0 || START : S.w[c.id] || 0
-  });
+/* the group whose "+" opened the window: what it adds goes there */
+let wanted: Kind9 | undefined;
+export const add = (kind?: Kind9) => {
+  wanted = kind;
+  openList(host);
+};
 export const adding = () => W.on?.host === host;

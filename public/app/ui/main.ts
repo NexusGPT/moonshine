@@ -16,9 +16,7 @@ import * as copy from "./copy.ts";
 import * as flow from "./flow.ts";
 import * as writerWait from "./writer-wait.ts";
 import * as screenHome from "./screen-home.ts";
-import * as screen from "./screen.ts";
 import * as screenNeed from "./screen-need.ts";
-import * as screenCriteria from "./screen-criteria.ts";
 import * as liPlaces from "./li-places.ts";
 import * as placePick from "./place-pick.ts";
 import * as screenSearchesProf from "./screen-searches-prof.ts";
@@ -47,6 +45,7 @@ import { APPBOOT, AppStore } from "./store.ts";
 import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { readAhead, SETUP_URL } from "./read-ahead.ts";
+import { watchWindows } from "../_kit/back-windows.ts";
 
 /* For the click tests and a developer's console: every module's exports by name, read live, and the shared values
    (window.moonshine.AppStore.flush()). The app itself reads none of it. */
@@ -65,9 +64,7 @@ const modules = [
   flow,
   writerWait,
   screenHome,
-  screen,
   screenNeed,
-  screenCriteria,
   liPlaces,
   placePick,
   screenSearchesProf,
@@ -149,13 +146,10 @@ copy.start();
 flow.start();
 writerWait.start();
 screenHome.start();
-screen.start();
 screenNeed.start();
-screenCriteria.start();
 liPlaces.start();
 placePick.start();
 screenSearchesProf.start();
-screenSearches.start();
 screenNeedSearch.start();
 screenProfile.start();
 screenPerson.start();
@@ -170,6 +164,7 @@ screenPeople.start();
 screenClient.start();
 screenClients.start();
 kitApp.start();
+watchWindows();
 /* what came to the Inbox shows within a minute of a page that is looked at, and as it is looked at again */
 const readInbox = () => {
   if (document.visibilityState === "visible") screenInbox.INBOX.readOn();

@@ -1,4 +1,6 @@
 /* The shapes the start of a search is held in: the box and what was read in it, the settings of Find similar, the writer of a criterion. */
+
+import type { CrmRequestRow } from "../../../../src/screen-types.ts";
 import type {
   AiRead,
   BoxAnswer,
@@ -8,7 +10,6 @@ import type {
   SimilarSettings,
   SimSeed
 } from "../../../../src/screen-types-search.ts";
-import type { CrmRequestRow } from "../../../../src/screen-types.ts";
 import type { Writer } from "../screen-search-read.ts";
 
 export type Det = [label: string, ic: string, re: RegExp, max?: number];
@@ -87,6 +88,8 @@ export type MState = {
       })
     | null;
   jdq?: string | null;
+  /** over a need, Description shows a job description in the place of the sentence */
+  job?: boolean;
   bo?: {
     st: string;
     reason?: string;

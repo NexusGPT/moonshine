@@ -23,7 +23,13 @@ const FACTOR_NAMES: readonly string[] = FACTORS;
 const CHANNEL_NAMES: readonly string[] = CHANNELS;
 const LANGUAGE_NAMES: readonly string[] = LANGUAGES;
 
-export type ScreenCriterion = { name?: string; type?: string; assess?: string; weight?: number | string };
+export type ScreenCriterion = {
+  name?: string;
+  type?: string;
+  assess?: string;
+  weight?: number | string;
+  levels?: { s: number; t: string }[];
+};
 export type ScreenPosition = {
   title?: string;
   company?: string;

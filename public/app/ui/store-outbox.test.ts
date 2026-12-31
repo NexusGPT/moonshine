@@ -3,12 +3,13 @@
    own context, with stand-ins for localStorage, the start read, fetch and a server that gives documents back with the keys in the order
    jsonb uses. Invented people only.
    Run: node --test public/app/ui/store-outbox.test.ts   (STORE_FILE=<path> runs the same tests on another copy of store.ts) */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -661,4 +662,32 @@ test("7: a list of needs left behind another person's: what the database gave is
   await settle();
   assert.equal(S.rows["x.needs"].value.d.items.length, 3);
   assert.equal(q.A.storedItem("x.searches", theirs), false, "once the lists are one, every place is a stored one");
+});
+
+test("the values of own fields go after the fields, and a value refused while its field is on its way is kept", async () => {
+  const S = server(),
+    ls = storage(),
+    p = page(S, ls),
+    fields = p.A.get("x.fields", { items: [] }),
+    values = p.A.get("x.field-values.client", { items: [] });
+  S.hold = true;
+  fields.items = [{ id: "f1", name: "Rate" }];
+  values.items = [{ id: "c1", name: "high" }];
+  p.A.save("x.field-values.client");
+  p.A.save("x.fields");
+  p.A.flush();
+  await settle();
+  assert.deepEqual(
+    S.puts.map(x => x.key),
+    ["x.fields"],
+    "the values wait for the fields"
+  );
+  /* the page leaves before the fields are answered: both leave at once, and the server takes the values first */
+  S.refuse["x.field-values.client"] = 400;
+  p.leave();
+  await settle();
+  const at = S.held.findIndex(h => h.key === "x.field-values.client");
+  if (at >= 0) S.release(at);
+  await settle();
+  assert.ok(box(ls)["x.field-values.client"], "the refused value is still kept");
 });

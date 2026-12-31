@@ -2,6 +2,9 @@
 
    POST /api/v3/ai/read-need     { text }                              -> { title, criteria, fields }
    POST /api/v3/ai/score-person  { person, criteria }                  -> { scores, total }
+        A criterion may carry its written levels, levels: [{ s: 1 to 10, t }] (2 to 11). Then one more step runs for the
+        person, fit-application (_ai-levels.ts), and those criteria's scores gain `level`; the answer gains
+        levelRead: { outcome: ok | partly | late | failed | shape | no-profile, asked, given }.
    POST /api/v3/ai/write-message { person, need, step, tone }          -> { subject, text }
 
    Each route runs ONE AI step through the step runner (_ai-map.ts askStep: server/ai/step.ts runStep, the folder
@@ -35,6 +38,7 @@ import { resolveCaller } from "../../identity/caller.ts";
 import { bodyOf, objectOf } from "../_body.ts";
 import { mapNeedSearch, searchMusts } from "./_ai-need-search.ts";
 import { searchToFields } from "./_ai-search-fields.ts";
+import { shapeSampleFit } from "./ai-inbox.ts";
 import {
   CORE_CHECK_TIMING,
   CORE_CHECK_STEP,
@@ -68,6 +72,16 @@ import {
   mapWriteMessage
 } from "./_ai-map.ts";
 import { productName } from "../../../settings/load.ts";
+import {
+  LEVELS_SAID,
+  levelled,
+  levelsFit,
+  levelsInput,
+  levelsOf,
+  type LevelRead,
+  type Levelled,
+  type Read
+} from "./_ai-levels.ts";
 
 /** The time one step may take. Tests shorten it. */
 export const STEP_TIMING = { timeoutMs: 45000 };
@@ -108,7 +122,7 @@ async function run<T>(ctx: Ctx, step: string, input: RunInput["input"], schema: 
 export const READS = new Map<string, ReturnType<Ask>>();
 const KEEP_MS = 10 * 60_000;
 const askOnce =
-  (input: ReturnType<typeof scorePersonInput>): Ask =>
+  (good: (output: Awaited<ReturnType<Ask>>["output"]) => boolean): Ask =>
   (step, asked, timeoutMs) => {
     const key = createHash("sha256").update(JSON.stringify(asked)).digest("hex");
     const known = READS.get(key);
@@ -117,12 +131,50 @@ const askOnce =
     const drop = () => READS.delete(key);
     READS.set(key, got);
     got.then(({ output, sample }) => {
-      const read = judgeProfileOutputSchema.safeParse(output);
-      if (sample || !read.success || !marksCoverCriteria(input, read.data)) drop();
+      if (sample || !good(output)) drop();
       else setTimeout(drop, KEEP_MS).unref();
     }, drop);
     return got;
   };
+const judged = (input: ReturnType<typeof scorePersonInput>) => (output: object) => {
+  const read = judgeProfileOutputSchema.safeParse(output);
+  return read.success && marksCoverCriteria(input, read.data);
+};
+
+/* ---- the written levels of score-person ---- */
+
+const LEVEL_STEP = "fit-application";
+/** The level of each criterion asked, by the step fit-application on the same profile lines. Never fails the route: the
+    statuses are judge-profile's, and `levelRead` says what became of the levels. */
+async function readLevels(
+  ctx: Ctx,
+  asked: Levelled,
+  input: ReturnType<typeof scorePersonInput>,
+  day: string
+): Promise<{ levelRead: LevelRead; by: Map<string, Read>; sample: boolean }> {
+  const none = (outcome: LevelRead["outcome"], sample = false) => {
+    console.error(`[app:v3-ai] req=${ctx.requestId} levels: ${outcome} asked=${asked.length} given=0`);
+    return { levelRead: { outcome, asked: asked.length, given: 0 }, by: new Map<string, Read>(), sample };
+  };
+  if (!input.profileLines.length) return none("no-profile");
+  try {
+    const sent = levelsInput(asked, input, day),
+      ask = askOnce(output => levelsOf(output, sent, input.profileLines) !== null),
+      got = await ask(LEVEL_STEP, sent, STEP_TIMING.timeoutMs);
+    let by = levelsOf(got.output, sent, input.profileLines);
+    /* a canned sample is of another request: it is shaped to this one, as the inbox does */
+    if (!by && got.sample) by = levelsOf(shapeSampleFit(got.output, sent), sent, input.profileLines);
+    if (!by) return none("shape", got.sample);
+    const given = asked.filter(c => by.has(c.id)).length;
+    return {
+      levelRead: { outcome: given === asked.length ? "ok" : "partly", asked: asked.length, given },
+      by,
+      sample: got.sample
+    };
+  } catch (err) {
+    return none(failureOf(err).timedOut ? "late" : "failed");
+  }
+}
 
 /* ---- the search of read-need ---- */
 
@@ -284,7 +336,10 @@ export type ReadNeedBody = z.infer<typeof readNeedBodySchema>;
 /** The body of score-person: the person and the criteria to score them on. */
 export const scorePersonBodySchema = z.preprocess(
   objectOf,
-  z.looseObject({ person: personFieldSchema, criteria: criteriaFieldSchema })
+  z.looseObject({
+    person: personFieldSchema,
+    criteria: criteriaFieldSchema.refine(all => all.every(c => levelsFit(c?.levels)), { error: LEVELS_SAID })
+  })
 );
 export type ScorePersonBody = z.infer<typeof scorePersonBodySchema>;
 
@@ -342,12 +397,34 @@ export const routes = [
     handler: async (ctx: Ctx) => {
       await caller(ctx);
       const b = await bodyOf(ctx, scorePersonBodySchema);
-      const input = scorePersonInput(b, today());
+      const day = today(),
+        input = scorePersonInput(b, day);
       if (!input.criteria.length) ctx.fail("invalid", "criteria needs at least one criterion with a name", "criteria");
-      const { output, sample } = await run(ctx, "judge-profile", input, judgeProfileOutputSchema, askOnce(input));
+      /* both calls at once: the levels need nothing of the statuses */
+      const asked = levelled(input.criteria, b.criteria),
+        reading = asked.length ? readLevels(ctx, asked, input, day) : null;
+      const { output, sample } = await run(
+        ctx,
+        "judge-profile",
+        input,
+        judgeProfileOutputSchema,
+        askOnce(judged(input))
+      );
       if (!marksCoverCriteria(input, output))
         ctx.fail("unavailable", "the AI step judge-profile did not mark every criterion once");
-      return { ...mapScorePerson(output, input, b.criteria), sample };
+      const answer = mapScorePerson(output, input, b.criteria);
+      if (!reading) return { ...answer, sample };
+      const levels = await reading;
+      return {
+        ...answer,
+        scores: answer.scores.map((s, k) => {
+          const got = levels.by.get(input.criteria[k].id);
+          if (!got) return s;
+          return { ...s, level: got.level, evidence: s.evidence.length || !got.line ? s.evidence : [got.line] };
+        }),
+        levelRead: levels.levelRead,
+        sample: sample || levels.sample
+      };
     }
   },
   {

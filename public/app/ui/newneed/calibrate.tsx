@@ -1,15 +1,16 @@
-/* Step 4 of a new need: the weights, from the person's own reviews of real people (calibrate.ts). */
-import { useEffect } from "react";
+/* The calibration of a new need, in the assessment window: the weights, from the person's own reviews of real people (calibrate.ts). */
+
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { useEffect } from "react";
+import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
+import { plus, Title } from "../../_kit/react/page.tsx";
 import { Calibration } from "../calib/calibration.tsx";
 import { calibration, later } from "./calibrate.ts";
-import { M, finding, findPeople } from "./matches.ts";
-import type { StepOf } from "./newneed.tsx";
+import { finding, findPeople, M } from "./matches.ts";
 import { Again, Loading } from "./parts.tsx";
-import { S, go } from "./state.ts";
+import { S } from "./state.ts";
 import { source, total } from "./weights.ts";
 
 /** the weights as they are, for the times there is nobody to review */
@@ -34,18 +35,18 @@ function Weights() {
   );
 }
 const Later = () => <Button size="sm" variant="ghost" label="Calibrate later" data-cal-later="" onClick={later} />;
-const ByHand = () => (
+const ByHand = ({ onByHand }: { onByHand: () => void }) => (
   <Button
     size="sm"
     variant="secondary"
     label="Set the weights by hand"
     icon={<Icon name="sliders-horizontal" />}
     data-cal-hand=""
-    onClick={() => go("criteria")}
+    onClick={onByHand}
   />
 );
 
-export function Calibrate({ K }: StepOf) {
+export function Calibrate({ K, onByHand }: { K: App; onByHand: () => void }) {
   useEffect(() => {
     if (!S.ac.length) return;
     const t = setTimeout(findPeople);
@@ -91,7 +92,7 @@ export function Calibrate({ K }: StepOf) {
             actions={
               <>
                 {M.err && S.ac.length ? <Again onClick={() => findPeople(true)} /> : null}
-                <ByHand />
+                <ByHand onByHand={onByHand} />
                 <Later />
               </>
             }

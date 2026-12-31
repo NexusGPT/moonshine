@@ -1,16 +1,17 @@
 /* The full profile, in parts under a line of links to each; the passages of the criterion that is picked are marked in it. */
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { data } from "../people/members.ts";
 import { Clip, Jobs, type Marks, Part, Values } from "../person/parts.tsx";
-import { fromCopy, fromPerson } from "../person/profile.tsx";
 import { copyOf } from "../person/record.ts";
+import { fromCopy, fromPerson } from "../person/shown.ts";
 import { decode } from "../person/text.ts";
 import { plural } from "../words.ts";
 import { type Quote, sentences } from "./marks.ts";
-import { S, pick, quoteFor } from "./state.ts";
+import { pick, quoteFor, S } from "./state.ts";
 
 const marksOf = (q: Quote): Marks => ({
   has: q.has,

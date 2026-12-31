@@ -1,0 +1,27 @@
+/* Searches of every need (every.tsx) */
+.sx-ev-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sx-ev-name .ms-open {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sx-ev-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 10px 2px;
+}
+.sx-ev-card small {
+  grid-column: 1;
+}
+.sx-ev-card > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

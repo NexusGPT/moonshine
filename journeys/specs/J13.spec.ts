@@ -25,7 +25,7 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
     "home",
     true
   ],
-  calibrate: ["css", '[data-go="o01-criteria"]', 'screen-need.ts:315|data-go="o01-criteria"', "need", true],
+  calibrate: ["css", "[data-s-round]", 'screen-need.ts:315|data-go="o01-criteria"', "need", true],
   card: ["css", "[data-cal-card]", "calib-dock.ts:163|data-cd-col", "criteria-calib", true],
   name: ["css", "[data-pk-name]", "calib-profile.ts:36|data-pk-name", "criteria-calib", true],
   names: ["css", "[data-cd-blind]", "calib-dock.ts:77|data-cd-blind", "criteria-calib", true],
@@ -44,9 +44,8 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
   end: ["css", "[data-cd-end]", "calib-dock.ts:143|data-cd-end", "criteria-calib-end", true],
   endRow: ["css", "[data-ce-crit]", "calib-dock.ts:137|data-ce-crit", "criteria-calib-end", true],
   apply: ["css", "[data-ce-use]", "calib-dock.ts:149|data-ce-use", "criteria-calib-end", true],
-  back: ["css", "[data-cr-calx]", "screen-criteria.ts:844|data-cr-calx", "criteria-calib", true],
-  rowWeight: ["css", "[data-cr-row] [data-cr-weight]", 'screen-criteria.ts:561|td class="nr"', "criteria-list", true],
-  peopleButton: ["css", '[data-go="o01-need"]', 'screen-criteria.ts:789|data-go="o01-need"', "criteria-list", true],
+  back: ["css", ".cr-calib [data-cd-cancel]", "screen-criteria.ts:844|data-cr-calx", "criteria-calib", true],
+  rowWeight: ["css", "[data-cr-weight]", 'screen-criteria.ts:561|td class="nr"', "criteria-list", true],
   needTabPeople: ["css", '[data-s-tab="people"]', "screen-need.ts:236|data-s-tab", "need", true],
   needRow: ["css", '[data-tp="people"] [data-t-row]', "screen-need.ts:357|data-t-row", "need-people", true],
   ringScore: ["css", '[data-tp="people"] [data-t-row] .ring b', "screen-need.ts:14|ring", "need-people", true],
@@ -129,6 +128,11 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
   /* the two profiles' names (the switch "Names hidden" is off from J13#1 on) */
   const pair = async () =>
     (await L("card").locator(LOC.name[1]).allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
+  /** a choice of the calibration's menu */
+  const menu = async item => {
+    await page.locator("[data-cd-menu]").click();
+    await item.click();
+  };
   const tick = name => L("liked").filter({ hasText: name });
   let before0: ReturnType<typeof needOf> | null = null,
     choices = 0;
@@ -138,11 +142,13 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
 
   await step("J13#1", async () => {
     const m = M("the criteria behind the choice");
-    await expect(L("sbNeed"), m).toBeVisible();
-    await L("sbNeed").click();
+    /* the only need of this journey is the open one: its Criteria screen, then Calibrate */
+    await page.goto("/app/ui/index.html?view=o01-criteria");
     await expect(L("calibrate").first(), m).toBeVisible();
     before0 = needOf(await stored("x.needs"));
     await L("calibrate").first().click();
+    await expect(L("card"), m).toHaveCount(2); // two people side by side is the first view
+    await menu(page.locator("[data-one]")); // one at a time is in the menu
     await expect(L("card"), m).toHaveCount(1);
     await expect(page.locator("[data-review-count]"), m).toHaveText("0 of 10 reviewed");
     await page.locator('[data-review="unsure"]').click();
@@ -158,10 +164,11 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
         head.people.some(p => t.includes(p.name)),
         m
       ).toBe(true); // both are planted profiles
-    await expect(L("values"), m).toHaveCount(0); // the app's values ("Current assessment") are hidden
+    await expect(L("values"), m).toHaveCount(0); // the card shows each criterion; the full profile is closed
+    await page.locator('[data-cd-profile="a"]').click();
     await L("valuesSwitch").first().click();
-    await expect(L("values"), m).toHaveCount(1); // the switch shows them
-    await L("valuesSwitch").first().click();
+    await expect(L("values"), m).toHaveCount(1); // the match and its parts, in the profile
+    await page.locator('[data-cd-profile="a"]').click();
     await expect(L("values"), m).toHaveCount(0);
     await expect(L("why"), m).toHaveCount(0); // absent before the pick
     await page.keyboard.press("a");
@@ -185,7 +192,6 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
       page.locator("#view [data-ai-sample]"),
       m + " (computed with no AI: no sample-answer line)"
     ).toHaveCount(0);
-    await L("next").click();
     await expect(L("round"), m).toContainText("Round 2");
     await expect(L("card"), m).toHaveCount(2);
   });
@@ -197,7 +203,6 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
       const [a, b] = (await pair()).map(t => Math.max(0, mentoringOf(t))); // a person not planted lists no mentoring word: 0
       if (a === b) {
         await page.locator('[data-cd-choose="equal"]').click();
-        await page.locator("[data-cd-noreason]").click();
       } // the same Mentoring: about equal, no particular reason
       else {
         await (a > b ? L("pickA") : L("pickB")).click();
@@ -205,14 +210,12 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
       }
       await L("confirm").click();
       choices += 1;
-      await expect(L("next"), m).toBeVisible();
-      await L("next").click();
     }
     expect(
       choices,
       m + " (the calibration goes pair after pair until every person of the need was shown)"
     ).toBeGreaterThan(1);
-    if ((await L("end").count()) === 0) await L("learned").click(); // "What Moonshine learned": the end card while pairs are left
+    if ((await L("end").count()) === 0) await menu(L("learned")); // "What Moonshine learned": the end card while pairs are left
     await expect(L("end"), m).toBeVisible();
     const rows = await L("endRow").evaluateAll(els =>
       els.map(e => ({
@@ -246,9 +249,7 @@ test("J13: Calibrate the weights with ten choices", async ({ page, app, ids, pla
   await step("J13#4", async () => {
     const m = M("the new order");
     if ((await L("back").count()) > 0) await L("back").first().click(); // back to the criteria list
-    await expect(L("peopleButton").first(), m).toBeVisible(); // Criteria and calibration > "People"
-    await L("peopleButton").first().click();
-    await L("needTabPeople").click();
+    await L("needTabPeople").click(); // Assessment and People are tabs of one page
     await expect(L("ringScore").first(), m).toBeVisible();
     const scores = (await L("ringScore").allInnerTexts()).map(Number);
     for (let i = 1; i < scores.length; i++) expect(scores[i], m).toBeLessThanOrEqual(scores[i - 1]); // each score not above the one before

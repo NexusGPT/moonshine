@@ -21,7 +21,9 @@ import {
 const BULK_MAX = 50;
 /** the people of a tick who can be asked together, and the most it can cost */
 export function bulkOf(people: Person[]) {
-  const all = people.filter(p => isWhole(p) && p.runId),
+  /* where no e-mail and no phone are given, only a profile not read yet is left to ask */
+  const gives = APPSERVICE.searchContact,
+    all = people.filter(p => isWhole(p) && p.runId && (gives || p.lite)),
     now = all.slice(0, BULK_MAX),
     lite = now.filter(p => p.lite).length;
   cost();
@@ -30,7 +32,7 @@ export function bulkOf(people: Person[]) {
   return {
     n: all.length,
     now,
-    price: `Email and phone from ${APPSERVICE.search}${all.length > BULK_MAX ? ", the first 50 now" : ""}: up to ${now.length * each + lite * record} credits (${each} a person${lite ? `, plus ${record} for ${lite === 1 ? "the 1 person" : `each of the ${lite} people`} whose full record is not read yet` : ""}; a person already asked costs nothing)`
+    price: `${gives ? "Email and phone" : "Full profiles"} from ${APPSERVICE.search}${all.length > BULK_MAX ? ", the first 50 now" : ""}: up to ${now.length * each + lite * record} credits (${each} a person${lite ? `, plus ${record} for ${lite === 1 ? "the 1 person" : `each of the ${lite} people`} whose full record is not read yet` : ""}; a person already asked costs nothing)`
   };
 }
 /** one request for all of them; those another request is asking are named busy */

@@ -8,7 +8,7 @@ Keep your agency's copy apart from Moonshine by three things only: its settings 
 
 | Part | What you set |
 |---|---|
-| `product` | `name`; `colour`, `accent` and `chart` (the colour of the charts; unset: `#0078d7`), each `#` and six hex digits; `logo`, a picture file under `brand/` or `public/`, `.svg`, `.png` or `.webp` (unset: the product's own mark) |
+| `product` | `name`; `colour`, `accent` and `chart` (the colour of the charts; unset: `#2f5cf2`), each `#` and six hex digits; `logo`, a picture file under `brand/` or `public/`, `.svg`, `.png` or `.webp` (unset: the product's own mark) |
 | `roles` | the two role names of a team: `recruiter` and `lead` |
 | `stages` | the six stages of a person in a need, in order |
 | `contact_rules` | the first rules of contact of a new team: days between contacts, open needs per person, contact your own clients' people |

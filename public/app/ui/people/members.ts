@@ -1,7 +1,8 @@
 /* The people the app holds: which needs each one is in and how far, where they came from, and what this page keeps about them.
    In the sample, who is in which need, the scores there, the sources and the CRM records are invented values. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App, Member, Need, Needs, Person } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { isFromFile } from "../copy-ids.ts";
 import { recordKey } from "../crm-links.ts";
 import { O01CLOCK } from "../data.ts";
@@ -9,13 +10,14 @@ import { dayTime, lastContact } from "../last-contact.ts";
 import { placesIn } from "../need-people.ts";
 import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
+import { unrated } from "../score-of.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import { tabOf } from "../tab.ts";
-import { APPSERVICE, APPWORDS } from "../words.ts";
 import type { Model } from "../table/model.ts";
+import { APPSERVICE, APPWORDS } from "../words.ts";
 import type { Added, Memory, MyDoc, NewPerson, Place, Removal, Row } from "./types.ts";
 
 let XX: Needs | undefined;
@@ -48,7 +50,16 @@ export function again() {
 
 /* ---- the memory of the page ---- */
 
-const noForm = (): NewPerson => ({ src: "", name: "", title: "", company: "", city: "", link: "" });
+const noForm = (): NewPerson => ({
+  src: "",
+  name: "",
+  title: "",
+  company: "",
+  city: "",
+  link: "",
+  email: "",
+  need: null
+});
 export const Q: Memory = {
   last: "",
   open: null,
@@ -162,7 +173,8 @@ function sampleMembers(K: App) {
   let k = 0;
   return new Map(
     K.P.map((p, i): [number, Place[]] => {
-      if (!needs[0]) return [i, []];
+      /* the sample's needs hold the sample's own people: one who joined from a line of the CRM stands in none */
+      if (!needs[0] || p.src === "crm") return [i, []];
       const title = String(p.positions?.[0]?.title || "").toLowerCase(),
         rank = ranks().pos.get(p) ?? 0,
         m: Place[] = [
@@ -214,12 +226,18 @@ export function msAll(K: App, p: Person): Place[] {
   return [...(members(K).get(idx(K, p)) || [])]
     .sort((a, b) => b.t - a.t)
     .map(m => (m.n === X.open?.i ? { ...m, sc: p.score ?? m.sc } : m))
-    .map(m => (X.critOK(X.needs[m.n]) ? m : { ...m, sc: null, nc: true }));
+    .map(m => (X.critOK(X.needs[m.n]) ? m : { ...m, sc: null, nc: true }))
+    .map(m => (m.n === X.open?.i && unrated(X.model) ? { ...m, sc: null } : m));
 }
 const openPlaces = perDraw(
   () => new Set(data(APP).needs.flatMap((n: Need, i: number) => (data(APP).needOpen(n) ? [i] : [])))
 );
 const byPerson = perDraw(() => new Map<Person, Place[]>());
+/** the step of a person in one need, as every page words it: a skipped person is skipped there, wherever they had got to */
+export const stepWord = (K: App, p: Person, m: Pick<Place, "n" | "s">) =>
+  O01NEEDPPL.out(data(K).needs[m.n], p) ? "Skipped" : steps()[m.s];
+/** whether a line's person stands in an open need: the tabs "In a need" and "In no need", their lines and the cell all ask this */
+export const standsInNeed = (K: App, p: Person | undefined) => !!p && ms(K, p).length > 0;
 /** the open needs of a person: what goes on now */
 export function ms(K: App, p: Person): Place[] {
   const had = byPerson().get(p);

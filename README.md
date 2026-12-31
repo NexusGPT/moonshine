@@ -15,15 +15,15 @@ Moonshine is a recruiting app for staffing agencies. A recruiter turns a job tex
 For the builder who forks it: every outside service sits behind a connector you choose in one settings file, and every AI step is a folder with its prompt, its formats and its test cases.
 
 <p align="center">
-  <img src="docs/assets/readme/plate-home.jpg" width="830" alt="Home, with invented demo data: open needs, people selected per week, the outreach funnel, recent needs and tasks.">
+  <img src="docs/assets/readme/screen-home.jpg" width="830" alt="Home, with invented demo data: open needs, people to review, replies waiting, the funnel per client, and the next reply to answer.">
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/plate-need.jpg" width="830" alt="A need: its funnel, and its people ranked with a score.">
+  <img src="docs/assets/readme/screen-need.jpg" width="830" alt="A need: its funnel, and its people in a table with their stage, their score and each criterion.">
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/plate-calibrate.jpg" width="830" alt="The criteria of a need: the must-haves, the weighted criteria, and how the score of one person is computed.">
+  <img src="docs/assets/readme/screen-assessment.jpg" width="830" alt="The assessment of a need: the must-haves, the scored criteria with their weights, and the people they rank.">
 </p>
 
 <p align="center"><sub>The screens show invented demo data. A new installation starts empty; "Explore the demo" opens an invented agency in the browser, and saves nothing.<br>The banner and the top of the app's screens show Caspar David Friedrich's Moonrise over the Sea. The sign-in page shows his <a href="https://www.metmuseum.org/art/collection/search/438417">Two Men Contemplating the Moon</a> (The Metropolitan Museum of Art, Open Access). The paintings around the screens are night scenes by James McNeill Whistler. All are in the public domain.</sub></p>

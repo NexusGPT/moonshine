@@ -1,0 +1,219 @@
+/* The small pictures of the explanations: their lettering and the movements they play once. Home's tiles use the same. */
+:is(.o01hm-all .pc9, .say-pic) text {
+  font:
+    480 11px Inter,
+    sans-serif;
+  fill: var(--g1);
+}
+:is(.o01hm-all .pc9, .say-pic) .wl {
+  fill: #fff;
+  font-weight: 600;
+}
+:is(.o01hm-all .pc9, .say-pic) .sl {
+  font-size: 10.5px;
+}
+:is(.o01hm-all .pc9, .say-pic) .nl {
+  font-size: 27px;
+  font-weight: 560;
+  fill: var(--ink);
+}
+:is(.o01hm-all .pc9, .say-pic) .gl9 {
+  fill: var(--ok);
+  font-weight: 600;
+  font-size: 12px;
+}
+:is(.o01hm-all, .say-pic) .q9 {
+  animation: 0.62s both cubic-bezier(0.2, 0.9, 0.2, 1);
+  animation-delay: var(--d, 0ms);
+}
+:is(.o01hm-all, .say-pic) .pop9 {
+  animation-name: pop9;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes pop9 {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .up9 {
+  animation-name: up9;
+}
+@keyframes up9 {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .fade9 {
+  animation-name: fade9;
+}
+@keyframes fade9 {
+  from {
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .fly9,
+:is(.o01hm-all, .say-pic) .slide9,
+:is(.o01hm-all, .say-pic) .drop9 {
+  animation-name: fly9;
+}
+:is(.o01hm-all, .say-pic) .fly9 {
+  animation-duration: 0.8s;
+}
+@keyframes fly9 {
+  from {
+    transform: translate(var(--x), var(--y));
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .lift9 {
+  animation-name: lift9;
+  animation-duration: 1s;
+}
+@keyframes lift9 {
+  from {
+    transform: translate(var(--x), var(--y)) rotate(-5deg) scale(0.9);
+  }
+}
+:is(.o01hm-all, .say-pic) .grow9 {
+  animation-name: grow9;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes grow9 {
+  from {
+    transform: scaleY(0);
+  }
+}
+:is(.o01hm-all, .say-pic) .growx9 {
+  animation-name: growx9;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation-duration: 0.9s;
+}
+@keyframes growx9 {
+  from {
+    transform: scaleX(0);
+  }
+}
+:is(.o01hm-all, .say-pic) .dash9 {
+  stroke-dasharray: 1;
+  animation-name: dash9;
+}
+@keyframes dash9 {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .dash9 {
+  stroke-dashoffset: 0;
+}
+:is(.o01hm-all, .say-pic) .wide9 {
+  animation-name: growx9;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation-duration: 1.1s;
+}
+:is(.o01hm-all, .say-pic) .away9 {
+  animation-name: away9;
+}
+@keyframes away9 {
+  to {
+    transform: translateY(12px) scale(0.7);
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .gone9 {
+  animation: gone9 1s both cubic-bezier(0.3, 0.8, 0.3, 1);
+  animation-delay: var(--d);
+}
+@keyframes gone9 {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  45%,
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+:is(.o01hm-all, .say-pic) .yes9 {
+  animation-name: yes9;
+  animation-duration: 1s;
+}
+@keyframes yes9 {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(-24px) rotate(-7deg);
+  }
+  100% {
+    transform: translateX(34px) rotate(5deg);
+  }
+}
+:is(.o01hm-all, .say-pic) .yes9 {
+  transform: translateX(34px) rotate(5deg);
+}
+:is(.o01hm-all, .say-pic) .sweep9 {
+  animation-name: sweep9;
+  animation-duration: 1.5s;
+  transform: translateX(186px);
+}
+@keyframes sweep9 {
+  from {
+    transform: none;
+  }
+}
+:is(.o01hm-all, .say-pic) .run9 {
+  animation-name: run9;
+  animation-duration: 1.1s;
+  opacity: 0;
+}
+@keyframes run9 {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(215px);
+  }
+}
+:is(.o01hm-all, .say-pic) .turn9 {
+  animation-name: turn9;
+  animation-duration: 1.1s;
+}
+@keyframes turn9 {
+  from {
+    transform: rotate(-300deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.o01hm-all, .say-pic) .q9.q9 {
+    animation-name: none;
+  }
+}
+/* a ring that fills from nothing to its figure */
+.say-pic .fill9 {
+  animation-name: fill9;
+  animation-duration: 1.1s;
+}
+@keyframes fill9 {
+  from {
+    stroke-dasharray: 0 1;
+  }
+}

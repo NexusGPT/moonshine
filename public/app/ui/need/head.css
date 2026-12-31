@@ -1,0 +1,846 @@
+/* The head of a need, its parts and the funnel. In no layer, so it wins over the older CSS and over Astryx; every class starts with nd-. */
+/* biome-ignore-all lint/style/noDescendingSpecificity: each block is read with its own part, not in the order of its weight */
+.scr.v-o01-need {
+  scrollbar-gutter: stable;
+}
+.nd-top {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: #fff;
+}
+.nd .nd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 64px;
+  padding: 8px 24px 0;
+}
+.nd-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11.5px;
+  overflow: hidden;
+  flex: none;
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.nd-mark :is(img, svg, .o01logo, .o01co) {
+  max-width: 38px;
+}
+.nd-mark .o01logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 11.5px;
+  font-size: 17px;
+}
+.nd-said {
+  min-width: 0;
+  flex: 1;
+}
+.nd-said small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  font-size: 12.5px;
+  color: var(--g2);
+  white-space: nowrap;
+}
+.nd-said small svg {
+  opacity: 0.6;
+}
+.nd-crumb {
+  border-radius: 6px;
+  padding: 1px 5px;
+  margin-left: -5px;
+  color: var(--g2);
+}
+.nd-crumb:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.nd-said > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.nd-head h1 {
+  min-width: 0;
+  margin: 0;
+}
+.nd-head .nd-name {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font: 610 19px / 25px var(--font);
+  letter-spacing: -0.031em;
+  color: var(--ink);
+  text-align: left;
+}
+/* a long name stays on one line and ends in dots; the button's own spans give way too */
+.nd-head h1 {
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.nd-head .nd-name {
+  justify-content: flex-start;
+}
+.nd-name > span,
+.nd-name > span > span {
+  min-width: 0;
+}
+.nd-name-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-name svg {
+  color: var(--faint);
+  flex: none;
+}
+.nd-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--g1);
+}
+.nd-state.is-live {
+  color: var(--good);
+}
+.nd-state.is-run {
+  color: var(--blue-ink);
+}
+.nd-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.nd-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nd-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 0 15px;
+  border-bottom: 1px solid var(--line);
+}
+.nd-tabs .ms-tabs {
+  border: 0;
+  min-width: 0;
+}
+.nd-facts-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.nd-ft {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  color: var(--g1);
+}
+.nd-ft svg {
+  width: 13px;
+  height: 13px;
+  color: var(--g2);
+}
+.nd-ft em {
+  font-style: normal;
+  color: var(--g2);
+}
+.nd-ft.late,
+.nd-ft.late :is(em, svg) {
+  color: var(--or-ink);
+}
+
+/* the next part comes in from the side, all of it there from the first frame; the head stays as it is */
+.nd-part {
+  padding: 13px 24px 32px;
+  animation: nd-in 0.18s ease-out backwards;
+}
+.nd-part.nd-enter {
+  animation: nd-enter 0.18s ease-out backwards;
+}
+@keyframes nd-enter {
+  from {
+    transform: translateY(5px);
+  }
+}
+@keyframes nd-in {
+  from {
+    transform: translateX(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-part,
+  .nd-part.nd-enter {
+    animation: none;
+  }
+}
+
+/* the colour key of the ribbon, and the button that folds the funnel: one small line over it */
+.nd-leg {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin: -4px 0 6px;
+  color: var(--mute);
+  font: var(--t-small);
+}
+.nd-leg i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.nd-leg i.s {
+  background: var(--blue);
+}
+.nd-leg i.c {
+  background: #93bff5;
+}
+.nd-leg b {
+  margin-left: 2px;
+}
+.nd-band .nd-crm {
+  fill: #93bff5;
+}
+
+/* the funnel: six cells in one card, the ribbon behind their figures and the faces */
+.nd-fun {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-radius: var(--r);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.nd-fun .nd-st6 {
+  border-radius: 0;
+  display: block;
+  height: 130px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  transition: background 0.18s;
+}
+.nd-fun.fold .nd-st6 {
+  height: 46px;
+}
+.nd-fun.fold .nd-st6 .l {
+  display: inline-block;
+}
+.nd-fun .nd-st6 > span,
+.nd-fun .nd-st6 > span > span {
+  width: 100%;
+}
+.nd-cell {
+  width: 100%;
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  height: 130px;
+  padding: 9px 0 8px 14px;
+}
+.nd-st6 + .nd-st6 {
+  border-left: 1px solid #edf0f5;
+}
+.nd-st6:hover {
+  background: #fafbfd;
+}
+.nd-st6.on {
+  background: var(--pale);
+}
+.nd-st6 .l {
+  font-size: 12px;
+  color: var(--g1);
+}
+.nd-st6 .v {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 1px;
+}
+.nd-st6 .v > :first-child {
+  font: 500 22px / 24px var(--font);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.nd-st6 small {
+  font-size: 12.5px;
+  color: var(--g2);
+}
+.nd-faces {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  min-height: 20px;
+}
+.nd-faces > * + * {
+  margin-left: -6px;
+}
+.nd-faces > * {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.nd-faces > b {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--g2);
+  box-shadow: none;
+}
+.nd-band {
+  /* over the cells: a step under the pointer tints the ground, never the ribbon */
+  z-index: 1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 57px;
+  height: 38px;
+  pointer-events: none;
+}
+.nd-band svg {
+  display: block;
+}
+@media (max-width: 760px) {
+  .nd .nd-head {
+    padding: 12px 14px 4px;
+    row-gap: 12px;
+  }
+  .nd-said {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .nd-acts {
+    width: 100%;
+  }
+  .nd-acts > * {
+    flex: 1;
+    justify-content: center;
+    min-height: 38px;
+  }
+  .nd-tabs {
+    padding: 0 6px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .nd-facts-row {
+    display: none;
+  }
+  .nd-part {
+    padding: 12px 16px 24px;
+  }
+  .nd-fun {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nd-band {
+    display: none;
+  }
+  .nd-fun .nd-st6,
+  .nd-cell {
+    height: 88px;
+  }
+  .nd-st6 {
+    border-bottom: 1px solid #edf0f5;
+  }
+  .nd-st6:nth-child(3n + 1) {
+    border-left: 0;
+  }
+}
+
+.nd-mk {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6.5px;
+  background: #eff1f5;
+  color: #7c8494;
+}
+.nd-mk.y {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.nd-mk.l {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.nd-mk.n {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.nd-who,
+.mt td.mt-nm > span > .nd-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nd-who > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 16px;
+}
+.nd-by {
+  display: inline-flex;
+  color: var(--faint);
+}
+.nd-nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.nd-who small {
+  color: var(--g2);
+}
+/* the column heads of the list: the name alone, a criterion on two lines */
+.nd .mt thead .mt-hb svg:has(+ span) {
+  display: none;
+}
+.nd .mt thead th {
+  height: 54px;
+}
+.nd .mt thead .mt-hb svg ~ span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+}
+.nd .mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span) {
+  display: block;
+  text-align: left;
+}
+.nd .mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span)::after {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 450;
+  line-height: 14px;
+  color: var(--g2);
+}
+.nd .mt thead .mt-hb svg ~ span {
+  white-space: normal;
+  line-height: 15px;
+  text-align: left;
+}
+
+.nd-assess {
+  display: grid;
+  gap: 12px;
+}
+.nd-ok {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--g1);
+  font-size: 12.5px;
+}
+.nd-ok svg {
+  color: var(--good);
+}
+.nd-ok.wait {
+  gap: 12px;
+}
+.nd-assess .nd-unsure {
+  margin: 0;
+}
+/* who confirmed stands on the line of the sheet's buttons, in the place of its title */
+.nd-assess {
+  position: relative;
+}
+.nd-assess .as-head {
+  min-height: var(--ctl);
+  justify-content: flex-end;
+}
+.nd-assess .as-head h2 {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.nd-assess > .nd-ok {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: var(--ctl);
+}
+@media (max-width: 760px) {
+  .nd-assess > .nd-ok {
+    position: static;
+  }
+}
+
+/* Notes: what is written and the notes in one column, the tasks and the client in the other */
+.nd-nt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 322px;
+  align-items: start;
+  gap: 14px;
+}
+.nd-col,
+.nd-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.nd-card {
+  border-radius: var(--r);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh-xs);
+  background: #fff;
+  padding: 12px 14px;
+}
+.nd-write textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: none;
+}
+.nd-wf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nd-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.nd-keys kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--g2);
+}
+.nd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--g1);
+  font-size: 12.5px;
+}
+.nd-check i,
+.nd-task i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 4.5px;
+  box-shadow: inset 0 0 0 1.4px var(--edge);
+  color: transparent;
+}
+.nd-check.on i,
+.nd-task[aria-checked="true"] i {
+  background: var(--blue);
+  box-shadow: none;
+  color: #fff;
+}
+.nd-card h2 {
+  font-size: 13px;
+  font-weight: 560;
+}
+.nd-list header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.nd-list [data-s-nonote] {
+  padding: 14px 0;
+  color: var(--g2);
+}
+.nd-list .ned-note {
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+.nd-rec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  color: var(--g2);
+  font-size: 12px;
+}
+.nd-tasks h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.nd-tasks h2 small {
+  font-weight: 450;
+  color: var(--g2);
+}
+.nd-tasks h3 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--g2);
+}
+.nd-tasks p {
+  color: var(--g2);
+  padding: 4px 0;
+}
+.nd-tasks .nd-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 7px 0;
+  text-align: left;
+}
+.nd-task i {
+  margin-top: 2px;
+}
+.nd-task b {
+  display: block;
+  font-weight: 450;
+}
+.nd-task small {
+  color: var(--g2);
+}
+.nd-task[aria-checked="true"] b {
+  color: var(--g2);
+}
+@media (max-width: 760px) {
+  .nd-nt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.nd-rail h2 {
+  font-size: 13px;
+  font-weight: 560;
+}
+/* the bar of the ticked floats at the foot: the last lines can be scrolled above it */
+.nd-part[data-tp="people"] {
+  padding-bottom: 96px;
+}
+.nd-st {
+  padding: 0;
+  height: auto;
+  min-height: 0;
+}
+.nd-st:hover .ms-tag {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* one bar over the people: search, the views as a segment, then Group, Columns and the files */
+.nd-part .mt-wrap {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.nd-part .mt-head,
+.nd-part .mt-tools {
+  display: contents;
+}
+.nd-part .mt-find {
+  order: 1;
+  align-self: center;
+  flex: 0 1 232px;
+}
+.nd-part .mt-head > * {
+  order: 2;
+}
+.nd-part .mt-tools > :not(.mt-find) {
+  order: 4;
+}
+.nd-part .mt-tools > .nd-filter {
+  order: 3;
+  margin-left: auto;
+}
+.nd-part .mt-tool[data-mt-sorts],
+.nd-part .mt-head > small {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.nd-part .mt-tool[data-mt-columns] {
+  font-size: 0;
+  gap: 0;
+}
+.nd-part .mt-tool[data-mt-columns] svg {
+  width: 14px;
+  height: 14px;
+}
+.nd-part .mt-card {
+  order: 9;
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.nd-part .mt-head .ms-tabs {
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--soft);
+}
+.nd-part .mt-head .ms-tabs .ms-line {
+  display: none;
+}
+.nd-part .mt-head .ms-tabs [role="tab"] {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 99px;
+}
+.nd-part .mt-head .ms-tabs [aria-selected="true"] {
+  background: #fff;
+  box-shadow: var(--sh-xs);
+}
+/* a long name of a person ends in dots */
+.nd-nm .ms-open,
+.nd-nm .ms-open > span,
+.nd-nm .ms-open > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nd-who > span:nth-child(2) {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.nd-nm {
+  min-width: 0;
+}
+.nd-nm .ms-open {
+  justify-content: flex-start;
+  max-width: 100%;
+}
+/* under the name, a long town is cut short and the years beside it never */
+.nd-who .ms-place {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* the way out to the person's own page: over the right edge of the cell, on the line under the pointer or with the keyboard */
+.nd .mt td.mt-nm {
+  position: relative;
+}
+.nd-out-link {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh-xs);
+  opacity: 0;
+  pointer-events: none;
+}
+.nd-out-link:not(:has(a)) {
+  display: none;
+}
+.mt tr:hover .nd-out-link,
+.ms-tcard:hover .nd-out-link,
+.nd-out-link:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ms-tcard .nd-out-link {
+  position: static;
+  transform: none;
+}
+/* the mark of the search stands only while the line is under the pointer or holds the focus; touch screens have no hover */
+@media (hover: hover) {
+  .mt tbody .nd-by {
+    opacity: 0;
+  }
+  .mt tbody tr:hover .nd-by,
+  .mt tbody tr:focus-within .nd-by {
+    opacity: 1;
+  }
+}
+/* why someone was skipped stays for a screen reader and in the tip of Undo: the column holds the stage and the way back */
+.nd-why {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* a long name on a card wraps from its left edge, never under the picture */
+.nd .ms-tcards .ms-open,
+.nd .ms-tcards .ms-open span {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+/* a long client or need name ends in dots, inside its line */
+.nd-said small > *,
+.nd-crumb > span,
+.nd-crumb > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nd-said small > svg {
+  flex: none;
+}
+/* on a phone the buttons beside it reach over the state's word, which must take its own long press */
+.nd-state[data-say] {
+  position: relative;
+  z-index: 1;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

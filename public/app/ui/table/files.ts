@@ -1,5 +1,6 @@
 /* The files a table makes: a CSV that is downloaded, and a PDF through the print view of the browser. */
 import type { App } from "../../../../src/screen-types.ts";
+import type { Action } from "../../_kit/react/popup.tsx";
 import type { Model } from "./model.ts";
 import { csvOf } from "./rules.ts";
 
@@ -41,4 +42,28 @@ export async function printPdf<R>(K: App, T: Model<R>) {
   };
   document.body.appendChild(f);
   K.toast(`PDF of ${people(T, lines.length)}: choose Save as PDF in the print view`);
+}
+
+/** the files of a table as actions, for the "..." menu of the page that holds it (kit's Menu) */
+export function exportActions<R>(K: App, T: Model<R>): Action[] {
+  const ticked = T.state.tick.size;
+  return [
+    {
+      label: "Export this view as CSV",
+      icon: "download",
+      run: () => saveCsv(K, T, "view"),
+      hooks: { "data-t-csv": "view" }
+    },
+    ...(ticked
+      ? [
+          {
+            label: `Export the ${ticked} ticked as CSV`,
+            icon: "list-checks",
+            run: () => saveCsv(K, T, "ticked"),
+            hooks: { "data-t-csv": "ticked" }
+          }
+        ]
+      : []),
+    { label: "Export this view as PDF", icon: "file-text", run: () => printPdf(K, T), hooks: { "data-t-pdf": "" } }
+  ];
 }

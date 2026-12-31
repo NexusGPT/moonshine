@@ -4,21 +4,19 @@ import type {
   NewNeedCriterion,
   NewNeedSearch,
   ReadNeedAnswer,
-  ReadNeedBody,
   ReadNeedCriterion
 } from "../../../../src/screen-types-answers.ts";
 import { APP } from "../../_kit/app.ts";
 import { notReady } from "../not-connected.ts";
 import { AppStore } from "../store.ts";
-import { APPBRAND } from "../words.ts";
-import { O01WW } from "../writer-wait.ts";
 import { questions } from "./clarify.ts";
-import { SAMPLE, countPeople } from "./counts.ts";
-import { changes, fieldsOf, isEmpty, readSearchForm, required, searchOf, withMore, wordsOf } from "./search.ts";
-import { S, again, asked, putText, real, set } from "./state.ts";
+import { searchSet } from "./draft-search.ts";
+import { takeFromText } from "./from-text.ts";
+import { readSearchForm, searchOf } from "./search.ts";
+import { again, asked, putText, real, S, set } from "./state.ts";
 import { localSearch } from "./text.ts";
-import type { Brief } from "./types.ts";
 import { even } from "./weights.ts";
+import { rangeIn, rangeName } from "./years.ts";
 
 /* On this computer nothing is read by itself in the sample, so a test starts no reading: autoread=1 in the address turns it on, 0 off. */
 const alone = () => {
@@ -27,43 +25,17 @@ const alone = () => {
   return asks ? asks === "1" : !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 };
 
-/* ---- the wait: the scene in the card of the search ends as the real words arrive ---- */
-
-const CARD = "#view [data-s-scard]";
-let height = 0;
-/** the height the card had when its scene came in: it keeps it */
-export const waitHeight = () => height;
-const measure = () => {
-  height = document.querySelector(CARD)?.getBoundingClientRect().height ?? 0;
-};
-async function handOver(s: NewNeedSearch | null, end: () => void) {
-  if (!s) {
-    O01WW.stop("nn");
-    return end();
-  }
-  const must = required(s);
-  await O01WW.handover(
-    "nn",
-    {
-      place: s.location.map(x => x.value),
-      lang: s.languages.map(x => x.value),
-      kw: (must.length ? must : s.keywords).flatMap(g => wordsOf(g).map(x => x.word))
-    },
-    end,
-    CARD
-  );
-}
-
 /* ---- the job description ---- */
 
 /* the database gives the keys of a stored search back in another order: the form puts them in one */
 const snap = (s: NewNeedSearch | null = null) => JSON.stringify(readSearchForm(s ?? {}));
-export const handEdited = () => !!S.srch && (S.boolTxt != null || snap(S.srch) !== (S.rsnap ?? snap()));
+export const handEdited = () =>
+  !!S.sfields || (!!S.srch && (S.boolTxt != null || snap(S.srch) !== (S.rsnap ?? snap())));
 /** the text is not the one the search and the criteria were read from */
 export const changed = () => !!S.jd.trim() && S.srchFor != null && S.srchFor.trim() !== S.jd.trim();
 /** the reading that starts by itself on the step Criteria: the first of a text, or again when nothing of the last one was touched */
 export function readAlone() {
-  if (!alone() || S.reading || S.writing || !S.jd.trim() || S.autoRead === S.jd) return;
+  if (!alone() || S.reading || !S.jd.trim() || S.autoRead === S.jd) return;
   /* an AI connected over this step reads the text when it is asked to, not by itself */
   if (notReady("ai-steps")) {
     /* with no AI at all, what this computer found in the text is the search to start from; one changed by hand stays */
@@ -71,6 +43,8 @@ export function readAlone() {
       S.srch = localSearch(S.jd, S.title.trim());
       S.rsnap = snap(S.srch);
     }
+    if (!S.dtouch) takeRange(S.jd);
+    takeFromText();
     return void set({ autoRead: S.jd });
   }
   const untouched = !S.dtouch && S.ac.every(c => c.drafted);
@@ -122,6 +96,33 @@ function takeCriteria(list: ReadNeedCriterion[]) {
   const moved = mine.filter(c => !c.must && was[c.id] !== S.w[c.id]).map(c => `${c.name} ${was[c.id]} to ${S.w[c.id]}`);
   S.wline = moved.length ? `Your weights were scaled so the sum stays 100: ${moved.join(", ")}.` : "";
 }
+/** a range of years said in the text is a must-have of its own. It takes the place of a drafted criterion about years; one the person
+    wrote stays */
+export function takeRange(text: string) {
+  const r = rangeIn(text),
+    had = S.ac.find(c => c.id === "years");
+  if (!r) {
+    if (had) S.ac = S.ac.filter(c => c !== had);
+    return;
+  }
+  const name = rangeName(r);
+  if (S.ac.some(c => !c.drafted && /\byears?\b/i.test(c.name))) return;
+  S.ac = S.ac.filter(c => !(c.drafted && c.id !== "years" && /\byears?\b/i.test(c.name)));
+  const now = {
+    id: "years",
+    name,
+    must: true,
+    def: name,
+    drafted: true,
+    what: "",
+    quote: r.from,
+    origin: "stated" as const
+  };
+  const at = S.ac.findIndex(c => c.id === "years");
+  if (at < 0) S.ac.unshift(now);
+  else S.ac[at] = now;
+  even();
+}
 export function takeReading(r: ReadNeedAnswer, over: boolean) {
   /* the sample runner answers with one fixed job: nothing of it is said to come from this text */
   const sample = !!(r.criteriaSample ?? r.sample),
@@ -139,8 +140,12 @@ export function takeReading(r: ReadNeedAnswer, over: boolean) {
       );
   if (real() || r.criteria?.length) takeCriteria(sample ? [] : (r.criteria ?? []));
   const kept = !over && handEdited();
+  takeRange(S.jd);
   if (!kept) {
-    const s = (r.writerSample ?? r.searchSample ?? r.sample) ? null : searchOf(r, S.jd);
+    S.sfields = null;
+    const written = (r.writerSample ?? r.searchSample ?? r.sample) ? null : searchOf(r, S.jd),
+      range = rangeIn(S.jd),
+      s = range ? { ...(written ?? readSearchForm()), years: range } : written;
     Object.assign(S, {
       srch: s ?? readSearchForm(),
       snull: !s,
@@ -151,30 +156,31 @@ export function takeReading(r: ReadNeedAnswer, over: boolean) {
     S.rsnap = snap(S.srch);
   }
   Object.assign(S, { ai: "ok", dtouch: false, aiSample: sample });
+  takeFromText();
   return kept;
 }
 /** reads the job description. `over` puts its search in the place of one changed by hand. */
 export async function read(over = false) {
-  if (S.reading || S.writing || notReady("ai-steps")) return;
+  if (S.reading || notReady("ai-steps")) return;
   const text = S.jd;
   if (!text.trim()) return APP.toast("Paste the job description first");
   const same = asked(),
     before = S.srchFor;
-  measure();
   set({ reading: true, srchFor: text });
   let kept = false,
     late = false;
   try {
     const r = await AppStore.ai("read-need", { text });
-    if (!same()) return O01WW.stop("nn");
+    if (!same()) return;
     late = S.jd !== text;
     if (!r || typeof r !== "object") throw new Error("no reading");
     if (!late) kept = takeReading(r, over);
   } catch {
-    if (!same()) return O01WW.stop("nn");
+    if (!same()) return;
     late = S.jd !== text;
     if (!late) {
       Object.assign(S, { ai: "fail", fpres: null, aiSample: false });
+      takeFromText();
       if (!S.srch || (S.snull && !handEdited())) {
         S.srch = readSearchForm();
         S.snull = true;
@@ -184,104 +190,35 @@ export async function read(over = false) {
   }
   /* the text was changed while it was read: this answer is for the old one, so the text still waits for its reading */
   if (late) S.srchFor = before;
-  await handOver(!late && S.ai === "ok" && !S.snull ? S.srch : null, () => {
-    if (!same()) return;
-    set({ reading: false });
-    if (kept) APP.toast(`${APPBRAND.name} kept your changes to the search`);
-  });
+  set({ reading: false });
+  if (kept) set({ again: {} });
 }
 
-/* ---- a sentence ---- */
-
-/** a sentence and its brief as one text */
-export const asText = (sentence: string, brief: Brief | null) =>
-  [sentence.trim(), brief?.text.trim()].filter(Boolean).join("\n\n");
-/** the search of a sentence. The sample's answer that found nothing gives way to the words this computer knows; it is a sample still. */
-export async function readSearch(body: ReadNeedBody): Promise<{ search: NewNeedSearch | null; sample: boolean }> {
-  const r = await AppStore.ai("read-need", body),
-    sample = (r?.searchSample ?? r?.sample) === true,
-    search = searchOf(r, body.text);
-  return {
-    search: sample && !body.tweak && (!search || isEmpty(search)) ? localSearch(body.text) || search : search,
-    sample
-  };
-}
-/** "Write the search": from the sentence, for a need with no job description */
-export async function write() {
-  const text = asText(S.sq, S.sbrief);
-  if (!text) return APP.toast("Describe who you are looking for first");
-  if (S.reading || S.writing) return;
-  const same = asked();
-  measure();
-  set({ writing: true });
-  let got: Awaited<ReturnType<typeof readSearch>> = { search: null, sample: false },
-    said = `${APPBRAND.name} wrote no search from these words`;
-  try {
-    got = await readSearch({ text });
-  } catch {
-    said = `${APPBRAND.name} is not reached. Start from a Boolean or the filters by hand.`;
+/** "Read again": the search of a fresh reading takes the place of the person's own, which "Undo" gives back. With no AI connected the
+    reading is this computer's. */
+export async function readAgain() {
+  const { srch, sfields, boolTxt, rsnap } = S,
+    before = { srch, sfields, boolTxt, rsnap };
+  if (notReady("ai-steps")) {
+    S.srch = localSearch(S.jd, S.title.trim()) ?? readSearchForm();
+    Object.assign(S, { sfields: null, boolTxt: null, rsnap: snap(S.srch), srchFor: S.jd });
+  } else await read(true);
+  /* a reading that wrote no search (the sample's answer reads nothing of this text) gives way to the words this computer finds */
+  if (!searchSet()) {
+    const found = localSearch(S.jd, S.title.trim());
+    if (found) Object.assign(S, { srch: found, sfields: null, snull: false, rsnap: snap(found) });
   }
-  if (!same()) return O01WW.stop("nn");
-  await handOver(got.search, () => {
-    if (!same()) return;
-    if (got.search) takeSearch(got.search, got.sample);
-    else APP.toast(said);
-    set({ writing: false });
-  });
+  set({ again: { before } });
 }
-/** a search in the place of the one there */
-export function takeSearch(s: NewNeedSearch, sample = false, bool: string | null = null) {
-  Object.assign(S, { srch: s, snull: false, sSample: sample, boolTxt: bool, tw: null });
+export function undoReadAgain() {
+  if (S.again?.before) Object.assign(S, S.again.before);
+  set({ again: null });
 }
+/* the text moved on and the search did not: said until the person reads again or leaves it */
+export const searchIsOld = () => handEdited() && changed();
 
-/* ---- a change of the search in the person's words ---- */
-
-/** a change made by hand: a proposal for the search of before is dropped */
-export function edit(change: (s: NewNeedSearch) => void) {
-  S.srch ??= readSearchForm();
-  change(S.srch);
-  Object.assign(S, { snull: false, tw: null });
-  again();
-}
-/** the search runs on the keywords again, not on the Boolean typed by hand */
-export const dropBoolean = () => set({ boolTxt: null, tw: null });
-/** what the words in S.twq would change, with the count after it. Nothing changes before "Apply". */
-export async function tweak() {
-  const words = S.twq.trim();
-  if (!words || S.tw?.busy) return;
-  S.srch ??= readSearchForm();
-  const same = asked(),
-    now = S.srch,
-    was = JSON.stringify([now, S.boolTxt]);
-  set({ tw: { busy: true } });
-  let tw: typeof S.tw = {
-    err: `${APPBRAND.name} wrote no change from these words. Try other words, or change the fields by hand.`
-  };
-  try {
-    /* signed in: the sentence is read as a search of its own, and its values are added */
-    const { search } = await readSearch(real() ? { text: words } : { text: S.jd, tweak: words, search: now });
-    if (search) {
-      const next = real() ? withMore(now, search) : search;
-      tw = {
-        next,
-        diff: changes(now, next),
-        ...(real() ? await countPeople(fieldsOf(next)) : { n: SAMPLE.people })
-      };
-    }
-  } catch {
-    tw = { err: `${APPBRAND.name} is not reached. Change the fields by hand, or try again.` };
-  }
-  if (!same()) return;
-  if (JSON.stringify([S.srch, S.boolTxt]) !== was)
-    tw = { err: "You changed the search meanwhile. Send your words again." };
-  set({ tw });
-}
-export function applyTweak() {
-  if (S.tw?.next) Object.assign(S, { srch: S.tw.next, boolTxt: null, twq: "" });
-  set({ tw: null });
-}
-/** the text of the job emptied: it can be put back, and the steps after it wait again */
-export function clearText(step: number) {
+/** the text of the job emptied: it can be put back */
+export function clearText() {
   putText("");
-  set({ max: Math.min(S.max, step) });
+  again();
 }
