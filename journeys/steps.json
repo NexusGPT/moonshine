@@ -41,7 +41,9 @@
     "J39",
     "J40",
     "J41",
-    "J42"
+    "J42",
+    "J43",
+    "J44"
   ],
   "steps": {
     "J1#1": "copies the repository to the machine",
@@ -367,6 +369,11 @@
     "J42#2": "opens the menu on a phone, presses Back, then opens a page from it",
     "J42#3": "opens a conversation on a phone, presses Back, then follows its link",
     "J42#4": "opens a sequence, reloads and presses Back",
-    "J42#5": "opens two needs from the page of their client, then follows their links"
+    "J42#5": "opens two needs from the page of their client, then follows their links",
+    "J43#1": "opens the Candidates of a client: the figures, and one proposal of each outcome",
+    "J43#2": "filters the proposals to those the client accepted, then back to all",
+    "J43#3": "opens a person beside the list on a phone and presses Back",
+    "J44#1": "one person adds a note, and a second, who has not seen it, adds another",
+    "J44#2": "reloads both pages: both notes are there for both people"
   }
 }
