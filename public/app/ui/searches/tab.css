@@ -81,7 +81,7 @@
 }
 .sx-p {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 62px 150px 116px 118px;
+  grid-template-columns: minmax(180px, 1fr) 88px 150px 106px 112px;
   gap: 12px;
   align-items: center;
   min-height: 50px;
@@ -1056,6 +1056,15 @@ span.sx-rt.go {
     display: none;
   }
   .sx-li .gl-under {
+    display: none;
+  }
+}
+/* how much of the score the profile answers: one line, and only where it has the room */
+.sx-sc [data-known] {
+  white-space: nowrap;
+}
+@media (max-width: 1360px) {
+  .sx-sc [data-known] {
     display: none;
   }
 }

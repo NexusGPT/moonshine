@@ -1,5 +1,5 @@
 /* The Notes part of a need. In no layer, so it wins over the older CSS and over Astryx; every class starts with nt. */
-.nt {
+.nt[data-s-notes] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 16px;
@@ -667,12 +667,12 @@
 }
 
 @media (max-width: 1100px) {
-  .nt {
+  .nt[data-s-notes] {
     grid-template-columns: minmax(0, 1fr) 260px;
   }
 }
 @media (max-width: 760px) {
-  .nt {
+  .nt[data-s-notes] {
     display: flex;
     flex-direction: column;
     align-items: stretch;

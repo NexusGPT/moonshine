@@ -223,13 +223,13 @@
   background: var(--blue);
 }
 .nd-leg i.c {
-  background: var(--warn);
+  background: #93bff5;
 }
 .nd-leg b {
   margin-left: 2px;
 }
 .nd-band .nd-crm {
-  fill: var(--warn);
+  fill: #93bff5;
 }
 
 /* the funnel: six cells in one card, the ribbon behind their figures and the faces */
