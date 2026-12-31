@@ -219,8 +219,12 @@ export default function create({
     connect: {
       needsKey: async () => link.kind === "server" && (missing.length > 0 || !hasKey()),
       test,
-      /** Which boxes the window draws: the kind of the key it is asked with, else of the kept one. */
-      way: async ({ key }: { key?: string } = {}) => ({ state: key ? linkOf(key).kind : link.kind })
+      /** Which boxes the window draws: the kind of the key it is asked with, else of the kept one. With neither, "server" where the ids of
+          a Nexus tool are the server's, whose key alone is missing, else "none". */
+      way: async ({ key }: { key?: string } = {}) => {
+        const { kind } = key ? linkOf(key) : link;
+        return { state: !key && kind === "server" && missing.length ? "none" : kind };
+      }
     },
     listNeeds: (input: Parameters<typeof listNeeds>[1]) => listNeeds(deps(), input),
     getNeed: (input: Parameters<typeof getNeed>[1]) => getNeed(deps(), input),

@@ -125,6 +125,19 @@ test("the same LinkedIn profile, its address written another way, is the same pe
   }
 });
 
+test("the address in the field and the one the app knows are both looked for, and so are both e-mails", async () => {
+  const other = "https://www.linkedin.com/in/inv-ada-other";
+  for (const linkedin of [other, "https://www.linkedin.com/sales/lead/invented"]) {
+    const { save } = account({ candidates: [kept("801", onLinkedin(LINKEDIN))] });
+    assert.deepEqual(await save({ linkedin }), { crmId: "801", created: false }, linkedin);
+  }
+  const known = account({ candidates: [kept("801", onLinkedin(other))] });
+  assert.deepEqual(await known.save({ linkedin: other }), { crmId: "801", created: false });
+  const mail = account({ candidates: [kept("802", { email1: "typed@example.test" })] });
+  const fields = { first: "Ada", last: "Quill", email: "typed@example.test" };
+  assert.deepEqual(await mail.save({ linkedin: undefined, fields }), { crmId: "802", created: false });
+});
+
 test("an e-mail in the second or third place, in other capitals, is the same person, whatever their name there", async () => {
   for (const place of ["email2", "email3"]) {
     const { save, actions } = account({

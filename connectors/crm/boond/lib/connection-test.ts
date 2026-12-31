@@ -53,7 +53,7 @@ export async function testLink({
   codes
 }: {
   ask: (action: string, input: { [name: string]: unknown }) => Promise<{ data: Json; included: Json[] }>;
-  codes: () => Promise<Codes>;
+  codes: (first?: boolean) => Promise<Codes>;
 }): Promise<ConnectTestOutput> {
   const missing: string[] = [],
     read: string[] = [];
@@ -77,7 +77,7 @@ export async function testLink({
         missing,
         read
       };
-    const { open, doNotContact } = await codes();
+    const { open, doNotContact } = await codes(true);
     if (!open.length)
       return {
         state: "failed",

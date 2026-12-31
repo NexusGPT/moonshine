@@ -1,5 +1,5 @@
 /* The Connect window of BoondManager, built from the kit only (public/app/_kit/connect-kit.js). It asks first which way the agency
-   connects: with its own keys, or through a Nexus tool that covers BoondManager. Then it shows the steps and the three boxes of that way.
+   connects: with its own keys, or through a Nexus tool that covers BoondManager. Then it shows the steps and the boxes of that way.
    The boxes make the one key index.ts reads (lib/link.ts), the secret last; left empty, the kept key is tested. */
 
 /* Written from BoondManager's help pages in December 2026. Nobody has compared the names with a real administrator's screen yet, nor
@@ -179,15 +179,15 @@ export default function mount(kit, ctx) {
     return { focus: boxes.focus, failed };
   }
 
-  /** The question; on a service that is set up, the way in use as soon as the server said which, with the failure the window opened on. */
+  /** The question, until the server said which way is set up: then that one, with the failure the window opened on. An older installation
+   *  is known by the ids on its server, also while its key is missing: it is never asked, or it would lose what those ids give it. */
   function start() {
     ask();
-    if (ctx.kept)
-      ctx.call("way", {}).then(({ state }) => {
-        const way = WAYS.get(state);
-        /* somebody who picked one meanwhile goes on with it */
-        if (way && !frame.side.isConnected) draw(way, true).failed.set(ctx.state);
-      });
+    ctx.call("way", {}).then(({ state }) => {
+      const way = WAYS.get(state);
+      /* somebody who picked one meanwhile goes on with it */
+      if (way && !frame.side.isConnected) draw(way, !!ctx.kept).failed.set(ctx.state);
+    });
   }
 
   if (ctx.mayType === false) {

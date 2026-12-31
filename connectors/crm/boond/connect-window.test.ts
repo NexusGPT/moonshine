@@ -19,13 +19,16 @@ const NEXUS = ["invented-nexus-key", "https://nexus.example.test", "tool-invente
 const CONNECTED = { state: "connected", account: "Kadenwyck" };
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-type Given = { state?: WindowCtx["state"]; mayType?: boolean; keyed?: boolean };
-/** The window as the Connections page opens it, each call of it answered with the next of `answers`. */
-async function open(answers: Partial<WindowAnswer>[] = [], { state, mayType, keyed = false }: Given = {}) {
+type Given = { state?: WindowCtx["state"]; mayType?: boolean; keyed?: boolean; way?: string };
+/** The window as the Connections page opens it: `way` is what the server says is set up, each test is answered with the next of `answers`. */
+async function open(
+  answers: Partial<WindowAnswer>[] = [],
+  { state, mayType, keyed = false, way = "none" }: Given = {}
+) {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
   const calls: Parameters<typeof fetchInto>[0] = [],
     done: object[] = [];
-  dom.window.fetch = fetchInto(calls, () => answers.shift());
+  dom.window.fetch = fetchInto(calls, () => (calls.at(-1)?.url.endsWith("/way") ? { state: way } : answers.shift()));
   for (const file of KIT) dom.window.eval(file);
   dom.window.ConnectKit.open(
     { default: mount },
@@ -63,7 +66,8 @@ async function open(answers: Partial<WindowAnswer>[] = [], { state, mayType, key
     },
     says: () => texts(".ck-failed [role=alert]").join(),
     wrong: () => boxes().flatMap((b, i) => (b.getAttribute("aria-invalid") ? [i] : [])),
-    sent: () => calls.map(c => [c.url.split("/").at(-1), c.body])
+    /** the tests that were asked for */
+    sent: () => calls.filter(c => !c.url.endsWith("/way")).map(c => [c.url.split("/").at(-1), c.body])
   };
 }
 /** The window with a way picked and its boxes filled, once Connect was pressed. */
@@ -80,7 +84,7 @@ test("the window asks first which way, and draws no box before it knows", async 
   assert.match(el(w.doc, ".ck-pick p").textContent ?? "", /^How do you connect BoondManager\?$/);
   assert.deepEqual(w.texts("[data-ck-pick]"), ["Directly", "Through Nexus"]);
   assert.deepEqual([w.boxes().length, w.texts(".ck-step").length, w.texts(".ck-test").length], [0, 0, 0]);
-  assert.deepEqual(w.calls, []);
+  assert.deepEqual(w.sent(), []);
 });
 
 test("each way has its steps, its boxes, and the line that it goes both ways, above Connect", async () => {
@@ -145,7 +149,7 @@ test("a box left empty is marked, and nothing is sent", async () => {
   await w.press("Directly");
   w.type(["ct-invented-1", "", "ut-invented-1"]);
   await w.press("Connect");
-  assert.deepEqual([w.wrong(), w.calls], [[1], []]);
+  assert.deepEqual([w.wrong(), w.sent()], [[1], []]);
 });
 
 test("another way can be picked after all", async () => {
@@ -240,16 +244,13 @@ test("opened on a kept key that fails, it draws that way with its failure, and t
     ["direct", ["Client token", "Client key", "User token"]],
     ["nexus", ["Nexus key", "Nexus address", "Tool id", "Credential id"]]
   ] as const) {
-    const w = await open([{ state: way }, CONNECTED], { state, keyed: true });
+    const w = await open([CONNECTED], { state, keyed: true, way });
     assert.deepEqual(w.names(), names, way);
     assert.equal(w.says(), "BoondManager did not answer.");
     await w.press("Try again");
-    assert.deepEqual(w.sent(), [
-      ["way", {}],
-      ["test", {}]
-    ]);
+    assert.deepEqual(w.sent(), [["test", {}]]);
   }
-  const broken = await open([{ state: "broken" }], { state, keyed: true });
+  const broken = await open([], { state, keyed: true, way: "broken" });
   assert.equal(
     broken.texts("[data-ck-pick]").length,
     2,
@@ -258,18 +259,18 @@ test("opened on a kept key that fails, it draws that way with its failure, and t
 });
 
 test("the way that is not the kept one asks for its three values: an empty box never tests the other way's key", async () => {
-  const w = await open([{ state: "direct" }], { state: { state: "failed", code: "unavailable" }, keyed: true });
+  const w = await open([], { state: { state: "failed", code: "unavailable" }, keyed: true, way: "direct" });
   await w.press("Connect another way");
   await w.press("Through Nexus");
   el(w.doc, ".ck-test").click();
   await wait();
   assert.equal(w.wrong().length, 1);
-  assert.deepEqual(w.sent(), [["way", {}]]);
+  assert.deepEqual(w.sent(), []);
 });
 
 test("the older installation, with the ids on the server, keeps its one box: a new key changes nothing else", async () => {
   const state = { state: "failed", code: "unavailable" as const };
-  const w = await open([{ state: "server" }, CONNECTED], { state, keyed: true });
+  const w = await open([CONNECTED], { state, keyed: true, way: "server" });
   assert.deepEqual(w.names(), ["Nexus key"]);
   assert.deepEqual(w.texts(".ck-cost"), [], "it writes only when the server says so");
   w.type([" invented-nexus-key "]);
@@ -280,7 +281,8 @@ test("the older installation, with the ids on the server, keeps its one box: a n
     ["server-ids", "The server names no tool. Set CRM_TOOL_ID and CRM_CREDENTIAL_ID there."],
     ["server-key", "The Nexus key is not set."]
   ]) {
-    const f = await open([{ state: "server" }], {
+    const f = await open([], {
+      way: "server",
       state: { state: "failed", code: "not-connected", mark },
       keyed: true
     });
@@ -288,12 +290,32 @@ test("the older installation, with the ids on the server, keeps its one box: a n
   }
 });
 
+test("the older installation before it has a key: its one box at once, and an empty one is asked for, never tested", async () => {
+  const w = await open([CONNECTED], { way: "server" });
+  assert.deepEqual(w.names(), ["Nexus key"]);
+  await w.press("Connect");
+  assert.deepEqual([w.wrong(), w.sent()], [[0], []]);
+  w.type(["invented-nexus-key"]);
+  await w.press("Connect");
+  assert.deepEqual(
+    w.sent(),
+    [["test", { key: "invented-nexus-key" }]],
+    "the plain key: its codes, views and switch stay"
+  );
+});
+
+test("a way picked before the server said which one is set up stays", async () => {
+  const w = await open([], { way: "none" });
+  await w.press("Directly");
+  assert.deepEqual(w.names(), ["Client token", "Client key", "User token"]);
+});
+
 test("opened on a connection in use, the account shows at once; another key is asked for on the way in use", async () => {
-  const w = await open([{ state: "nexus" }], { state: CONNECTED, keyed: true });
+  const w = await open([], { state: CONNECTED, keyed: true, way: "nexus" });
   assert.ok((el(w.doc, ".ck-card").textContent ?? "").includes("Kadenwyck"));
   assert.deepEqual(w.calls, []);
   await w.press("Use another key");
-  assert.deepEqual([w.sent(), w.names()], [[["way", {}]], ["Nexus key", "Nexus address", "Tool id", "Credential id"]]);
+  assert.deepEqual([w.sent(), w.names()], [[], ["Nexus key", "Nexus address", "Tool id", "Credential id"]]);
   assert.equal(w.says(), "", "nothing failed");
   await w.press("Connect another way");
   assert.equal(w.texts("[data-ck-pick]").length, 2);

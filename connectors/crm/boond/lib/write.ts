@@ -33,11 +33,11 @@ const flat = (mail: unknown) => (asText(mail) ?? "").trim().toLowerCase();
 
 export function boondWriter({ ask }: { ask: Ask }) {
   /** The first record these words find that is this person. */
-  async function find(words: { keywords: string; keywordsType: string }, handle: string | null, mails: string[]) {
+  async function find(words: { keywords: string; keywordsType: string }, handles: string[], mails: string[]) {
     const same = ({ attributes }: Record<string, unknown>) => {
       const a = isRecord(attributes) ? attributes : {};
       return (
-        (handle !== null && records(a.socialNetworks).some(s => handleOf(asText(s.url)) === handle)) ||
+        records(a.socialNetworks).some(s => handles.includes(handleOf(asText(s.url)) ?? "")) ||
         [a.email1, a.email2, a.email3].some(m => mails.includes(flat(m)))
       );
     };
@@ -53,13 +53,14 @@ export function boondWriter({ ask }: { ask: Ask }) {
     const [start, ...rest] = name.split(/\s+/);
     const { first = "", last = "" } = fields.first || fields.last ? fields : { first: start, last: rest.join(" ") };
     if (!first || !last) throw new ConnectorError("invalid", "BoondManager needs a first and a last name");
-    const handle = handleOf(linkedin ?? fields.linkedin),
-      mails = (emails ?? (fields.email ? [fields.email] : [])).map(flat).filter(Boolean);
+    /* what the app knows them by, and what the recruiter typed: either may be the one BoondManager has */
+    const handles = [linkedin, fields.linkedin].flatMap(address => handleOf(address) ?? []),
+      mails = [...new Set([fields.email, ...(emails ?? [])].map(flat).filter(Boolean))];
     /* # parts the two names in a search of BoondManager */
     const [firstWord, lastWord] = [first, last].map(v => v.replaceAll("#", ""));
     try {
-      let there = await find({ keywords: `${lastWord}#${firstWord}`, keywordsType: "fullName" }, handle, mails);
-      for (const mail of mails) there ??= await find({ keywords: mail, keywordsType: "emails" }, handle, mails);
+      let there = await find({ keywords: `${lastWord}#${firstWord}`, keywordsType: "fullName" }, handles, mails);
+      for (const mail of mails) there ??= await find({ keywords: mail, keywordsType: "emails" }, handles, mails);
       if (there) return { crmId: there, created: false };
     } catch (e) {
       /* the page says that nothing was written: it must not say that they may have been saved */

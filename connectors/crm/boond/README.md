@@ -15,7 +15,7 @@ Check it: `pnpm run test:connector crm boond` (the contract tests) and `node --t
 
 ## The key
 
-The Connect window makes one key of its three boxes. On the server it is `MOONSHINE_KEY_CRM_BOOND`. Each value goes through `encodeURIComponent`, and they are joined by `|`:
+The Connect window makes one key of its boxes. On the server it is `MOONSHINE_KEY_CRM_BOOND`. Each value goes through `encodeURIComponent`, and they are joined by `|`:
 
 | Way | The key |
 |---|---|

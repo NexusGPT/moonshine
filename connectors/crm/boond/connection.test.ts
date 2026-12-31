@@ -283,11 +283,36 @@ test("way says which boxes to draw, and never a value of the key", async () => {
     [DIRECT, "direct"],
     [NEXUS, "nexus"],
     ["plain", "server"],
-    [undefined, "server"],
+    [undefined, "none"],
     ["direct|cut", "broken"]
   ] as const)
     assert.deepEqual(await crm.connect.way({ key }), { state });
   assert.deepEqual(await direct().crm.connect.way({}), { state: "direct" }, "with no key given, the one that is kept");
+});
+
+test("an older installation is known by the ids on its server, also before it has a key", async () => {
+  const env = { CRM_TOOL_ID: "tool-invented-7", CRM_CREDENTIAL_ID: "cred-invented-9" };
+  assert.deepEqual(await create({ env }).connect.way({}), { state: "server" });
+  assert.equal(await create({ env }).connect.needsKey(), true, "nothing is kept, so the window is told of no key");
+  assert.deepEqual(await create({ env: { CRM_TOOL_ID: "tool-invented-7" } }).connect.way({}), { state: "none" });
+});
+
+test("a test made long after the last copy reads the states again: the agency may have changed them since", async () => {
+  let at = NOW().getTime(),
+    states: object[] = [{ id: 1, value: "Vivier" }];
+  const { crm, asked } = direct((action, input) => dictionary([OPEN], states)(action, input), {
+    now: () => new Date(at)
+  });
+  const first = await crm.connect.test({ key: DIRECT });
+  assert.ok(first.state === "connected");
+  assert.deepEqual(first.hidden, ["Do not contact"]);
+  states = [{ id: 1, value: "Do not contact" }];
+  at += 10 * 60_000 + 1;
+  const before = asked().length,
+    later = await crm.connect.test({ key: DIRECT });
+  assert.ok(later.state === "connected");
+  assert.equal(later.hidden, undefined);
+  assert.equal(asked().length - before, 5);
 });
 
 test("a typed key that fails changes nothing: the kept one still answers", async () => {
