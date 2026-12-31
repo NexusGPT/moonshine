@@ -1,5 +1,6 @@
 /* Every search field on one sheet, written like the need itself: two columns of lines in six groups. A line shows what it holds; a press
    opens the field's own editor (field.tsx) beside it. */
+import "../say/index.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { App, SearchField } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
@@ -44,6 +45,8 @@ const SHORT: { [id: string]: string } = {
   seen: "Viewed before",
   grad: "Graduation"
 };
+/** the lines whose name a new recruiter would not understand */
+const SAID = new Set(["yrspos", "spot", "net", "ract", "seen", "rules"]);
 /** with none of these set, the search is too wide to be of use */
 const NARROWS = ["titles", "level", "func", "skills", "key", "comp", "pastco"];
 
@@ -179,7 +182,7 @@ export function Sheet(props: {
     >
       <span className="sw-key">
         <Icon name={f.ic} />
-        {SHORT[f.id] ?? f.l}
+        <span data-say={SAID.has(f.id) ? `search:${f.id}` : undefined}>{SHORT[f.id] ?? f.l}</span>
       </span>
       {f.id === "titles" && wide ? <span className="sw-need">Add a title</span> : <Said g={f} />}
     </Press>
@@ -188,7 +191,7 @@ export function Sheet(props: {
     <div className="sw-line sw-src" data-s-where="">
       <span className="sw-key">
         <Icon name="database" />
-        Sources
+        <span data-say="search:sources">Sources</span>
       </span>
       <span className="sw-vals">
         {SOURCES.filter(s => sourceReady(s.id)).map(s => (

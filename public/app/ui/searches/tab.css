@@ -390,6 +390,9 @@ span.sx-rt {
   align-items: center;
   gap: 6px;
 }
+.sx-li nav {
+  position: relative;
+}
 .sx-li header small {
   color: var(--g2);
 }
@@ -626,6 +629,20 @@ span.sx-rt {
 .sx-unsure:empty {
   display: none;
 }
+.sx-li .gl-mark {
+  border-radius: 13px;
+}
+.sx-li .gl-under {
+  border-radius: 13px;
+}
+.sx-li .gl-under {
+  background: #f5f7fa;
+}
+.sx-it .sx-ic {
+  transition:
+    background-color 0.2s ease-out,
+    color 0.2s ease-out;
+}
 .sx-li nav + .ms-btn {
   margin-top: 8px;
 }
@@ -751,12 +768,6 @@ span.sx-rt.go {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.sx-it.ms-flat:hover {
-  background: #f5f7fa;
-}
-.sx-it.ms-flat.on {
-  background: var(--blue-soft);
 }
 .sx-it.on .sx-ic {
   background: var(--blue);
@@ -1032,5 +1043,13 @@ span.sx-rt.go {
     grid-column: 2 / -1;
     grid-row: 2;
     justify-self: end;
+  }
+}
+@media (max-width: 760px) {
+  .sx-li .gl-mark {
+    display: none;
+  }
+  .sx-li .gl-under {
+    display: none;
   }
 }

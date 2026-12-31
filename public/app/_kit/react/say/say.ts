@@ -90,13 +90,14 @@ function listen() {
   listening = true;
   document.addEventListener("pointerover", over);
   document.addEventListener("focusin", focus);
-  addEventListener("pointerdown", press, true);
-  addEventListener("pointerup", lift, true);
-  addEventListener("pointercancel", lift, true);
-  addEventListener("click", spent, true);
-  for (const name of ["keydown", "wheel", "resize"] as const) addEventListener(name, hide, true);
+  document.addEventListener("pointerdown", press, true);
+  document.addEventListener("pointerup", lift, true);
+  document.addEventListener("pointercancel", lift, true);
+  document.addEventListener("click", spent, true);
+  for (const name of ["keydown", "wheel"] as const) document.addEventListener(name, hide, true);
+  document.defaultView?.addEventListener("resize", hide);
   /* the long press is ours where a word is explained */
-  addEventListener("contextmenu", e => (marked(e.target) && card?.isOpen() ? e.preventDefault() : null), true);
+  document.addEventListener("contextmenu", e => (marked(e.target) && card?.isOpen() ? e.preventDefault() : null), true);
 }
 
 /** marks the words `selector` matches as explained by `find`; returns what ends it */

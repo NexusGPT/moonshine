@@ -1,5 +1,6 @@
 /* Match, the reading of a person against the criteria of the open need. The page shows it in two columns with what proves each one
    (PageMatch); the side panel keeps its narrow list (Match). */
+import "../../say/index.ts";
 import "./match.css";
 import { type ReactNode, useState } from "react";
 import type { App, Criterion } from "../../../../../src/screen-types.ts";
@@ -43,7 +44,7 @@ export function Match({ K, p, v, to }: Part) {
           <b>
             {v.criteria.filter(x => isMet(x.r)).length} of {v.criteria.length} met
           </b>
-          {rank || must ? <small>{[rank, must].filter(Boolean).join(" · ")}</small> : null}
+          {rank || must ? <small data-say="person:rank">{[rank, must].filter(Boolean).join(" · ")}</small> : null}
           {v.criteria.some(x => toCheck(x.r)) ? (
             <small>
               To check:{" "}
@@ -61,6 +62,7 @@ export function Match({ K, p, v, to }: Part) {
           <Section
             key={name}
             title={name}
+            say={name === "Must have" ? "sec-must" : "sec-nice"}
             said={`${xs.filter(x => isMet(x.r)).length} of ${xs.length}`}
             end={
               i ? null : (
@@ -94,7 +96,7 @@ export function Match({ K, p, v, to }: Part) {
                       <small className={on ? "open" : ""}>{capital(r.ev || "Nothing about this on the profile")}</small>
                     </span>
                     {worth ? (
-                      <span className="pr-pts" data-tip={`Weight ${worth.weight}`}>
+                      <span className="pr-pts" data-say="person:points">
                         <b>+{worth.points}</b>
                         <small>weight {worth.weight}</small>
                       </span>
@@ -119,7 +121,7 @@ export function Match({ K, p, v, to }: Part) {
           </Section>
         ))}
       {ask.length ? (
-        <Section title="To check with the person">
+        <Section title="To check with the person" say="sec-ask">
           {ask.slice(0, 3).map(t => (
             <p key={t} className="pr-check">
               <span>{t}</span>
@@ -274,7 +276,9 @@ function Crit({ K, p, v, x, open, flip, to }: Part & { x: Reading; open: boolean
           ) : null}
           {worth || ask ? (
             <footer>
-              {worth ? <span className="mc-n">{`${worth.points} of ${worth.weight} points`}</span> : null}
+              {worth ? (
+                <span className="mc-n" data-say="person:points">{`${worth.points} of ${worth.weight} points`}</span>
+              ) : null}
               {ask ? (
                 <Button
                   kind="quiet"
@@ -320,8 +324,12 @@ export function PageMatch(part: Part) {
       ] as const
     ).filter(([, xs]) => xs.length);
   const score: ReactNode = (
-    <span className="mc-score" data-pf-score="" data-tip={madeOf(K, p, v)}>
-      {rank ? <small className="mc-rank">{rank}</small> : null}
+    <span className="mc-score" data-pf-score="" data-say="person:score" data-say-line={madeOf(K, p, v)}>
+      {rank ? (
+        <small className="mc-rank" data-say="person:rank">
+          {rank}
+        </small>
+      ) : null}
       {v.cur.score == null ? (
         <Unweighed K={K} size={28} />
       ) : (
@@ -338,7 +346,7 @@ export function PageMatch(part: Part) {
         {groups.map(([name, xs], i) => (
           <section key={name} className="mc-g">
             <h3>
-              {name}
+              <span data-say={name === "Must have" ? "person:sec-must" : "person:sec-nice"}>{name}</span>
               <small className="mc-gs">{`${xs.filter(x => isMet(x.r)).length} of ${xs.length}`}</small>
               <span className="mc-end">
                 {i === groups.length - 1 ? score : null}
@@ -362,7 +370,7 @@ export function PageMatch(part: Part) {
         ))}
       </div>
       {ask.length ? (
-        <Section title="To check with the person">
+        <Section title="To check with the person" say="sec-ask">
           {ask.slice(0, 3).map(t => (
             <p key={t} className="pr-check">
               <span>{t}</span>

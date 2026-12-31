@@ -1,6 +1,7 @@
 /* J25: Know everything about one client.
    Written before sign-in exists: today no one is signed in, the state routes answer 401 and the CRM copy routes are not read,
    so the Clients list draws its own sample and the planted client is not in it (J25#1 is red). Every locator carries its source line. */
+import { openSearch } from "../lib/views.ts";
 import { test, expect, step } from "../lib/journey.ts";
 
 // LOC-BEGIN
@@ -294,6 +295,7 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
     else await page.goto("/app/ui/index.html");
     await go(at(page, "sideTitle"));
     await expect(at(page, "strip"), MSG).toBeVisible();
+    await openSearch(page);
     await expect(at(page, "findBox"), "J25: expected: the client is in the list (the search)").toBeVisible();
     await expect(at(page, "rows").filter({ hasText: names.a }), MSG).toHaveCount(1);
     // a column no client has a value in waits for its first one: no client here has an owner

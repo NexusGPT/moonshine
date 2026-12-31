@@ -24,7 +24,7 @@ function head(status: object | null) {
   CP.st = part(status);
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(createElement(Totals, { K }));
-  const tip = page.querySelector("[data-pp-sources]")?.getAttribute("data-tip");
+  const tip = page.querySelector("[data-pp-sources]")?.getAttribute("data-say-line");
   return `${page.textContent ?? ""}${tip ? ` | ${tip}` : ""}`;
 }
 

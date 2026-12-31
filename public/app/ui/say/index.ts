@@ -9,9 +9,13 @@ export type Words = { [id: string]: Word };
 const PAGES: { [page: string]: () => Promise<{ words: Words }> } = {
   inbox: () => import("./inbox.ts"),
   need: () => import("./need.ts"),
+  newneed: () => import("./newneed.ts"),
   people: () => import("./people.ts"),
+  person: () => import("./person.ts"),
+  search: () => import("./search.ts"),
   sequences: () => import("./sequences.ts"),
-  table: () => import("./table.ts")
+  table: () => import("./table.ts"),
+  team: () => import("./team.ts")
 };
 
 watchSay("[data-say]", async el => {

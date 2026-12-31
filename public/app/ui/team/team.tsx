@@ -1,5 +1,6 @@
 /* The Members and Rules of contact tabs of Settings, and beside them the panel of a member or of a person who is ruled out.
    screen-team.ts holds the state and the rules. */
+import "../say/index.ts";
 import { useEffect } from "react";
 import type { ScreenView } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
@@ -42,7 +43,7 @@ const Team: ScreenView = ({ K, state }) => {
           <>
             <Head
               className="st-h"
-              title={!name ? "Your team" : teamCalled(name)}
+              title={<span data-say="team:team">{!name ? "Your team" : teamCalled(name)}</span>}
               said={[plus(ms.length, "person", "people"), lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
                 .filter(Boolean)
                 .join(" · ")}
@@ -56,6 +57,7 @@ const Team: ScreenView = ({ K, state }) => {
                   label="Invite"
                   aria-label="Invite a member"
                   data-tm-invite=""
+                  data-say="team:invite"
                 />
               ) : null}
             </Head>

@@ -139,7 +139,8 @@ export function ViewTabs<R>({ T, C, now, pill }: { T: Model<R>; C: Col<R>[]; now
     listed: Action[] = [
       ...all.map(v => ({
         label: v.name,
-        ...(v.n === null ? {} : { end: v.n }),
+        /* a string, so that a count of 0 is said as the tabs said it */
+        ...(v.n === null ? {} : { end: String(v.n) }),
         icon: v.id === S.view ? "check" : undefined,
         run: () => T.view(v.id),
         hooks: { "data-t-view": v.id }

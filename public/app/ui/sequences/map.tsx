@@ -235,7 +235,7 @@ export function Path({ K, s }: { K: App; s: Seq }) {
           onClick={() => SEQ.selectStep(K, o)}
         />
         <header>
-          <Ci ch={x.ch} />
+          <Ci ch={x.ch} plain />
           <span>
             <b>{SEQ.CH[x.ch].l}</b>
             <small>{text}</small>

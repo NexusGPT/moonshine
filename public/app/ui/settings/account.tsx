@@ -1,6 +1,7 @@
 /* The Account tab: who the signed-in person is, their password, their own accounts and what went from them today. The name is read only until Edit;
    the e-mail is the one they sign in with. */
 
+import "../say/index.ts";
 import { Button } from "@astryxdesign/core/Button";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -39,7 +40,7 @@ function Today({ K }: { K: App }) {
             <div key={key} className={`st-lm ${key}`} data-tm-today={key}>
               <span>
                 <Icon name={icon} size={14} />
-                <b>{label}</b>
+                <b data-say={`team:today-${key}`}>{label}</b>
                 <output>
                   {n} of {max}
                 </output>
@@ -101,7 +102,7 @@ export function Account({ K }: { K: App }) {
             <dl>
               <div>
                 <Icon name="user-round" />
-                <dt>Name</dt>
+                <dt data-say="team:name">Name</dt>
                 <dd>
                   {editing ? (
                     <TextInput
@@ -148,7 +149,7 @@ export function Account({ K }: { K: App }) {
               {me ? (
                 <div>
                   <Icon name="mail" />
-                  <dt>Email</dt>
+                  <dt data-say="team:email">Email</dt>
                   <dd title={me.email}>{me.email}</dd>
                 </div>
               ) : null}
@@ -160,7 +161,7 @@ export function Account({ K }: { K: App }) {
             <div className="st-ln">
               <Mark logo={APPSERVICE.networkLogo} icon="share-2" />
               <span>
-                <b>{APPSERVICE.networkHead}</b>
+                <b data-say="team:network">{APPSERVICE.networkHead}</b>
                 <Own />
                 {CONN.OFFLINE || (CONN.ME.d && CONN.N.cards && !CONN.own()) ? (
                   <small>Ask your administrator to connect messaging first.</small>

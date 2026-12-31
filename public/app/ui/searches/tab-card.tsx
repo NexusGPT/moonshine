@@ -1,6 +1,7 @@
 /* One search on the tab of a need: its head, what it looks for, the times it ran and the people it brought. */
 import { useCross, useHeight } from "../cross.ts";
 import { useEffect, useRef, useState } from "react";
+import "../say/index.ts";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -191,7 +192,7 @@ function Looks({ K, S, edit }: { K: App; S: SearchRec; edit: (field: string) => 
     key === "no" ? (S.crit.find(g => g.exc.length)?.id ?? "") : key === "src" ? "" : key;
   return (
     <div className="sx-sec">
-      <h3>Looks for</h3>
+      <h3 data-say="need:looks">Looks for</h3>
       <div>
         {S.sentence && !S.named ? null : S.sentence ? <q className="sx-say">{S.sentence}</q> : null}
         {/* from whom a similar search starts, how deep it goes and how many it takes */}
@@ -264,7 +265,7 @@ function Runs({
     );
   return (
     <div className="sx-sec">
-      <h3>Runs</h3>
+      <h3 data-say="need:runs">Runs</h3>
       <div className="sx-rs" role="radiogroup" aria-label="Runs">
         {runs.length || found
           ? tile("all", "All runs", "", `${found} ${found === 1 ? "person" : "people"}`, true, false)
@@ -416,7 +417,7 @@ export function SearchCard(props: {
   useCross(
     box,
     S.at,
-    ".sx-ic svg, .sx-name, .sx-hd .ms-tag, .sx-when, .sx-sec > div, .sx-says, .sx-wide, .sx-ppl > header > *, .sx-p:not(.sx-th), .ms-empty, .sx-confirm > div"
+    ".sx-ic svg, .sx-name, .sx-hd .ms-tag, .sx-when, .sx-ch span, .sx-rt b, .sx-rt small, .sx-says, .sx-ppl > header > *, .sx-p:not(.sx-th) :is(b, small), .sx-p:not(.sx-th) .av, .ms-empty, .sx-confirm > div"
   );
   useHeight(box);
   /* a run that found nobody: what to loosen is counted, which costs nothing */
@@ -450,7 +451,11 @@ export function SearchCard(props: {
                       : ""}
               </small>
               <span className="sx-sp" />
-              {review && !running ? <b className="sx-rv">{review} to review</b> : null}
+              {review && !running ? (
+                <b className="sx-rv" data-say="need:review" data-say-line={`${review} to review`}>
+                  {review} to review
+                </b>
+              ) : null}
               {found && !running ? (
                 <Hit
                   label={table ? "Show the short list" : "Open as a table"}

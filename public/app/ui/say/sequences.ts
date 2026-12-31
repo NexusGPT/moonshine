@@ -90,7 +90,7 @@ export const words: Words = {
     title: "Messaged",
     pic:
       g(60, 56, man(BL, 1.8)) +
-      [0, 1, 2].map(i => g(128 + i * 36, 56, say9(i ? SK : BL, 30), an("fly9", 150 + i * 220, -60, 0))).join("") +
+      [0, 1, 2].map(i => g(124 + i * 40, 56, say9(i ? SK : BL, 36), an("fly9", 150 + i * 220, -60, 0))).join("") +
       g(238, 56, man(GY, 1.4)),
     text: "People the sequence has written to at least once. A practice run counts too, though nothing left."
   },

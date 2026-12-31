@@ -1,5 +1,6 @@
 /* The people a search found, on the tab of a need: the score, what each criterion of the need says, when they were found, and the yes or no.
    The big table with its bulk actions stays on the search's own page ("Open as a table"). */
+import "../say/index.ts";
 import { useState } from "react";
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
@@ -221,9 +222,9 @@ export function People({ K, S, rows }: { K: App; S: SearchRec; rows: ReturnType<
       <div className="sx-p sx-th" aria-hidden="true">
         <span>Person</span>
         <span>Score</span>
-        <span>Criteria</span>
-        <span>Found</span>
-        <span>Decision</span>
+        <span data-say="need:marks">Criteria</span>
+        <span data-say="need:found">Found</span>
+        <span data-say="need:decision">Decision</span>
       </div>
       {shown.map(({ p, step }) => (
         <Row key={String(p.id ?? pid(K, p))} K={K} S={S} p={p} step={step} />

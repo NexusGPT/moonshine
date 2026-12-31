@@ -1,6 +1,7 @@
 /* The words of the page of a need. Each text says what the code counts. */
 import { BL, GY, IN, OR, PL, SK, an, box, clock, cross, g, man, n, tick, tx } from "../../_kit/react/say/draw.ts";
 import { SC } from "../home/pictures.ts";
+import { APPWORDS } from "../words.ts";
 import type { Words } from "./index.ts";
 
 const row = (y: number, mark: string, a = "", words = 96) =>
@@ -33,32 +34,32 @@ const ring = (score: number) =>
 
 export const words: Words = {
   s0: {
-    title: "Sourced",
+    title: APPWORDS.stage(0),
     pic: SC.s0,
     text: "People the searches or your CRM brought into this need. Nobody has decided on them yet. A press shows them all."
   },
   s1: {
-    title: "Selected",
+    title: APPWORDS.stage(1),
     pic: SC.s1,
     text: "People you said yes to. The percent is the share of the sourced who were selected. A press shows them and those further on."
   },
   s2: {
-    title: "Contacted",
+    title: APPWORDS.stage(2),
     pic: SC.s2,
     text: "People who were sent a first message. The percent is the share of the selected who were written to."
   },
   s3: {
-    title: "Replied",
+    title: APPWORDS.stage(3),
     pic: SC.s3,
     text: "People who wrote back, whatever they said. The percent is the share of the contacted who answered."
   },
   s4: {
-    title: "Interviewed",
+    title: APPWORDS.stage(4),
     pic: SC.s4,
     text: "People with an interview planned or done. The percent is the share of those who replied."
   },
   s5: {
-    title: "Submitted",
+    title: APPWORDS.stage(5),
     pic: SC.s5,
     text: "People whose profile went to the client. The percent is the share of those interviewed."
   },
@@ -219,5 +220,107 @@ export const words: Words = {
       n(10, i => g(26 + i * 24, 56, man(PL))) +
       [0, 1, 2, 4, 7].map((i, k) => g(26 + i * 24, 56, man(BL), an("fade9", 200 + k * 180))).join(""),
     text: "Of the people in this need, how many show every must-have or may still show it. The others are listed under them."
+  },
+  marks: {
+    title: "Criteria",
+    pic:
+      g(52, 56, man(IN, 2)) +
+      ["#0f7a4a", SK, "#c3cada", OR]
+        .map((c, i) =>
+          g(
+            114 + i * 36,
+            56,
+            `<rect x="-13" y="-13" width="26" height="26" rx="7" fill="${c}"/>${tx(["✓", "≈", "–", "✕"][i], 0, 4, "wl")}`,
+            an("pop9", 150 + i * 220)
+          )
+        )
+        .join(""),
+    text: "One square for each criterion, in the order of the Assessment tab: met, probable, not stated or not met. Rest on one to read it."
+  },
+  found: {
+    title: "Found",
+    pic:
+      g(70, 56, `<g transform="scale(2.4)">${clock(BL)}</g>`) +
+      `<path class="q9 dash9" pathLength="1" style="--d:300ms" d="M104 56H170" stroke="#c9d3ee" stroke-width="2"/>` +
+      g(196, 56, man(BL, 1.8), an("fly9", 600, -90, 0)),
+    text: "The day and hour of the run that first brought this person in."
+  },
+  decision: {
+    title: "Decision",
+    pic:
+      g(134, 44, man(BL, 2)) +
+      g(
+        72,
+        76,
+        `<rect x="-30" y="-14" width="60" height="28" rx="9" fill="#fff" stroke="#e2e7f2"/>${tx("No", 0, 4, "sl")}`,
+        an("up9", 100)
+      ) +
+      g(
+        196,
+        76,
+        `<rect x="-30" y="-14" width="60" height="28" rx="9" fill="${BL}"/>${tx("Yes", 0, 4, "wl")}`,
+        an("pop9", 450)
+      ) +
+      g(222, 58, tick("#0f7a4a"), an("pop9", 850)),
+    text: "Yes moves the person to Selected. No sets them aside, and you can bring them back."
+  },
+  looks: {
+    title: "Looks for",
+    pic:
+      [62, 134, 206]
+        .map((x, i) =>
+          g(
+            x,
+            34,
+            `<rect x="-32" y="-11" width="64" height="22" rx="11" fill="#e3eaff"/><rect x="-18" y="-2" width="36" height="4" rx="2" fill="${BL}"/>`,
+            an("up9", i * 150)
+          )
+        )
+        .join("") + [98, 134, 170].map((x, i) => g(x, 84, man(BL, 1.15), an("pop9", 600 + i * 160))).join(""),
+    text: "The fields this search looks with. Press one to change it."
+  },
+  runs: {
+    title: "Runs",
+    pic:
+      [58, 122, 186]
+        .map((x, i) =>
+          g(
+            x,
+            56,
+            `<rect x="-27" y="-27" width="54" height="54" rx="9" fill="#fff" stroke="#e2e7f2"/>${tx(["+6", "+3", "+1"][i], 0, 6, "nl")}`,
+            an("fly9", i * 230, -40, 0)
+          )
+        )
+        .join("") + g(236, 56, `<g transform="scale(1.6)">${clock(GY)}</g>`, an("pop9", 800)),
+    text: "Each time this search looked, with the new people it brought. Press one to see only those. The next run stands last."
+  },
+  review: {
+    title: "To review",
+    pic:
+      [72, 134, 196]
+        .map(
+          (x, i) =>
+            g(
+              x,
+              50,
+              `<rect x="-24" y="-30" width="48" height="60" rx="8" fill="#fff" stroke="#e2e7f2"/>${man(BL, 1.2)}`,
+              an("up9", i * 130)
+            ) + g(x + 18, 24, `<circle r="7" fill="${BL}"/>`, an("pop9", 550 + i * 150))
+        )
+        .join("") + g(134, 100, tx("waiting for your yes or no", 0, 0, "sl"), an("fade9", 900)),
+    text: "People this search found that nobody has said yes or no to yet."
+  },
+  fromclient: {
+    title: "From the client",
+    pic:
+      g(56, 56, box("C", IN, 40)) +
+      g(
+        150,
+        56,
+        `<rect x="-52" y="-26" width="104" height="52" rx="12" fill="#fff" stroke="#e2e7f2"/><rect x="-38" y="-10" width="76" height="4" rx="2" fill="#d5dceb"/><rect x="-38" y="4" width="48" height="4" rx="2" fill="#d5dceb"/>`,
+        an("fly9", 200, -70, 0)
+      ) +
+      g(204, 30, `<circle r="12" fill="${OR}"/>${tx("C", 0, 4, "wl")}`, an("pop9", 800)),
+    text: "Tick it when the note repeats what the client said. It is then listed under Client, apart from the team's own notes."
   }
 };

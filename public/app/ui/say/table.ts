@@ -1,6 +1,6 @@
 /* The words of the table every list stands on: its tools, its views, the types of a field of one's own, the totals. Each text
    says what the code does. A column's own word is written by the page that owns the column (docs/TABLE.md). */
-import { BL, PL, an, box, g, n, tick, tx } from "../../_kit/react/say/draw.ts";
+import { BL, GY, PL, an, box, g, n, tick, tx } from "../../_kit/react/say/draw.ts";
 import type { Word, Words } from "./index.ts";
 
 const paper = `<rect x="42" y="12" width="184" height="88" rx="10" fill="#fff" stroke="#e2e7f2"/>`;

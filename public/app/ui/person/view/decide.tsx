@@ -1,4 +1,5 @@
 /* The three answers on a person in one need: no, maybe, yes, each with its key. */
+import "../../say/index.ts";
 import type { App, Person } from "../../../../../src/screen-types.ts";
 import { Button } from "../../../_kit/react/button.tsx";
 import { decide, type Moved } from "./act.ts";
@@ -29,6 +30,7 @@ export function Decide({ K, p, row, moved }: { K: App; p: Person; row: NeedRow; 
           className={key === "m" && on ? "pr-picked" : ""}
           label={label}
           aria-pressed={key === "m" ? on : undefined}
+          data-say={`person:d-${key}`}
           {...{ [hook]: "" }}
           onClick={() => answer(K, p, row, key, moved)}
           endContent={<kbd>{key.toUpperCase()}</kbd>}

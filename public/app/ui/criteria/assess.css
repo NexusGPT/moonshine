@@ -34,6 +34,7 @@
   min-height: 72px;
 }
 .as-lv {
+  transition: background-color 0.14s ease-out;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -122,11 +123,16 @@
   border-radius: 9px;
   transition: background 0.12s;
 }
-.as-row:hover {
-  background: var(--hover);
+.as-list,
+.as-score {
+  position: relative;
 }
-.as-row[data-on] {
-  background: var(--blue-soft);
+.as-list .gl-mark,
+.as-list .gl-under {
+  border-radius: 9px;
+}
+.as-score .gl-mark {
+  border-radius: 0;
 }
 .as-row > .ms-press {
   flex: 1;
@@ -141,6 +147,7 @@
   border-radius: 7px;
   color: #fff;
   background: var(--as-hue);
+  transition: background-color 0.14s ease-out;
 }
 .as-ico[data-kind="ask"] {
   background: var(--soft);
@@ -311,9 +318,7 @@ html[data-keys] .as-w input:focus-visible::-webkit-slider-thumb {
   font-size: inherit;
   color: var(--faint);
 }
-.as-w[data-on] {
-  background: var(--blue-soft);
-}
+
 .as-w > .ms-press {
   line-height: 16px;
   padding: 4px 0;

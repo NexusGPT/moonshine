@@ -1,5 +1,6 @@
 /* The body of the search window: the ways to search at the top left, the way in hand under them, and at the right who it finds. The window
    over a page (window.tsx, ways.tsx) draw the same one. */
+import "../say/index.ts";
 import { DefaultPlace } from "../searches/default-place.tsx";
 import type { ReactNode } from "react";
 import type { App, SearchField } from "../../../../src/screen-types.ts";
@@ -31,7 +32,7 @@ export function Ways(props: { way: Way; of: Way[]; pick: (w: Way) => void }) {
           onClick={() => props.pick(id)}
         >
           <Icon name={icon} size={13} />
-          <span>{label}</span>
+          <span data-say={`search:${id}`}>{label}</span>
         </Hit>
       ))}
     </div>
@@ -51,7 +52,7 @@ export function Who(props: { K: App; count: Count; sources: Set<string>; crm?: n
     n = count.n == null ? null : X.real ? count.n : Math.round(count.n * share);
   return (
     <section className="sw-who">
-      <h3>Who this finds</h3>
+      <h3 data-say="search:who">Who this finds</h3>
       {props.place}
       {n == null ? (
         <p className="sw-none">{count.said || "Set a field to see how many people fit"}</p>

@@ -5,7 +5,8 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { useRef, useState } from "react";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
-import { useCross, useHeight, useTravelLines } from "../cross.ts";
+import { useGlide } from "../../_kit/react/glide.ts";
+import { useCross, useHeight, useShares, useTravelLines } from "../cross.ts";
 import { Card, Mark } from "./assess-card.tsx";
 import { markOf } from "./assess-logic.ts";
 import { First } from "./assess-new.tsx";
@@ -89,10 +90,20 @@ export function AssessSheet(props: AssessProps) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       pick(id);
     };
-  useCross(cardBox, c?.id, ".as-card-h .as-ico > *, .as-card-h > div, .as-kind, .as-lv > *, .as-rule, .as-quote");
+  /* only the words and the picture in the mark cross in: the card, its head, its columns and their edges stay */
+  useCross(
+    cardBox,
+    c?.id,
+    ".as-card-h .as-ico > *, .as-card-h h3, .as-card-h p, .as-card-h input, .as-card-h textarea, .as-lv b, .as-lv p, .as-lv small, .as-lv textarea, .as-rule, .as-quote"
+  );
+  useShares(cardBox, c?.id, ".as-lv");
   useHeight(cardBox);
   useTravelLines(list, ".as-row", "data-s-line");
   useTravelLines(main, ".as-w", "data-w-line");
+  /* one ground moves from the line that was chosen to the one that is */
+  const score = useRef<HTMLDivElement>(null),
+    ground = useGlide(list, ".as-row[data-on]", ".as-row", "data-s-line"),
+    weight = useGlide(score, ".as-w[data-on]", ".as-w", "data-w-line");
   return (
     <section className="as" data-s-assess="">
       {props.headless ? null : (
@@ -104,6 +115,8 @@ export function AssessSheet(props: AssessProps) {
       {effect}
       <div className="as-cols" data-people={people?.length ? "" : undefined}>
         <nav className="as-list" aria-label="Criteria" ref={list}>
+          <span ref={ground.under} className="gl-under" aria-hidden="true" />
+          <span ref={ground.mark} className="gl-mark" aria-hidden="true" />
           {KINDS.map(k => {
             const of = items.filter(x => x.kind === k.id);
             return (
@@ -170,7 +183,8 @@ export function AssessSheet(props: AssessProps) {
             )}
           </div>
           {scored.length ? (
-            <div className="as-score">
+            <div className="as-score" ref={score}>
+              <span ref={weight.mark} className="gl-mark" aria-hidden="true" />
               <div className="as-score-h">
                 <span data-say="need:weight">In the score</span>
                 <span>

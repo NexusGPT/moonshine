@@ -92,6 +92,7 @@ export function useQueue(K: App, changed = "") {
     },
     () => state
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what changed on the page asks for the queue again
   useEffect(() => {
     void readQueue();
   }, [changed]);

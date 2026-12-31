@@ -21,9 +21,36 @@ export function useCross(box: RefObject<HTMLElement | null>, id: unknown, parts:
     if (!changed || still()) return;
     for (const el of box.current?.querySelectorAll<HTMLElement>(parts) ?? []) {
       for (const a of el.getAnimations()) if (a.id === "cross") a.cancel();
-      const a = el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: IN, easing: "ease-out" });
+      const a = el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: IN, easing: "ease-out" });
       a.id = "cross";
     }
+  });
+}
+
+/** the columns `cells` names under the box keep their places and move from their old widths to their new ones; one that is new grows */
+export function useShares(box: RefObject<HTMLElement | null>, id: unknown, cells: string) {
+  const last = useRef<{ id: unknown; wide: number[] }>({ id, wide: [] });
+  useLayoutEffect(() => {
+    const all = [...(box.current?.querySelectorAll<HTMLElement>(cells) ?? [])],
+      seen = all.map(el => el.getBoundingClientRect().width);
+    for (const el of all) for (const a of el.getAnimations()) if (a.id === "share") a.cancel();
+    const wide = all.map(el => el.getBoundingClientRect().width),
+      was = last.current;
+    last.current = { id, wide };
+    if (was.id === id || !was.wide.length || still()) return;
+    all.forEach((el, i) => {
+      /* a second choice takes over from where the column is seen now */
+      const from = seen[i] !== wide[i] ? (seen[i] ?? 0) : (was.wide[i] ?? 0);
+      if (Math.abs(from - (wide[i] ?? 0)) < 1) return;
+      const a = el.animate(
+        [
+          { flex: `0 0 ${from}px`, overflow: "hidden" },
+          { flex: `0 0 ${wide[i]}px`, overflow: "hidden" }
+        ],
+        { duration: MOVE, easing: EASE }
+      );
+      a.id = "share";
+    });
   });
 }
 

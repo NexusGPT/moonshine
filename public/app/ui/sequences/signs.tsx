@@ -10,10 +10,11 @@ import type { Seq } from "./types.ts";
 import "../say/index.ts";
 
 /** blue LinkedIn, violet paid message, orange email */
-export const Ci = ({ ch, small, line }: { ch: string; small?: boolean; line?: string }) => (
+/** `plain`: where the channel's name stands beside the mark, so it needs no card */
+export const Ci = ({ ch, small, line, plain }: { ch: string; small?: boolean; line?: string; plain?: boolean }) => (
   <i
     className={`sq-ci ${toneOf(ch)} ${small ? "s" : ""}`}
-    data-say={`sequences:ch-${ch}`}
+    data-say={plain ? undefined : `sequences:ch-${ch}`}
     data-say-line={line}
     role="img"
     aria-label={SEQ.CH[ch].l}

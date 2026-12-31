@@ -1,4 +1,5 @@
 /* The head of a person, as the panel and the full page draw it: who they are, and what can be done now. */
+import "../../say/index.ts";
 import { useState } from "react";
 import type { App, Person } from "../../../../../src/screen-types.ts";
 import { Button } from "../../../_kit/react/button.tsx";
@@ -50,7 +51,7 @@ export function Actions({ K, p, v, to }: { K: App; p: Person; v: View; to: (tab:
               await addToSequence(K, [p], s);
               redraw(n => n + 1);
             }}
-            button={{ label: "Sequence", "data-pf-seq": "" }}
+            button={{ label: "Sequence", "data-pf-seq": "", "data-say": "person:sequence" }}
           />
         </div>
       )}
@@ -63,7 +64,11 @@ export function Marks({ K, p }: { K: App; p: Person }) {
     <div className="pr-marks">
       <PersonMarks K={K} p={p} />
       <NoLongerInCrm p={p} />
-      {p.open_to_work ? <Tag tone="good">Open to work</Tag> : null}
+      {p.open_to_work ? (
+        <span data-say="person:open">
+          <Tag tone="good">Open to work</Tag>
+        </span>
+      ) : null}
       <GetFull K={K} p={p} />
       {isReal(K) ? <StopWriting K={K} p={p} /> : null}
     </div>

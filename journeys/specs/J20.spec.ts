@@ -15,6 +15,7 @@
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
 
+import { openSearch, openViews } from "../lib/views.ts";
 import { readFileSync } from "node:fs";
 import { expect, step, test } from "../lib/journey.ts";
 import { dropFoundDocs } from "../lib/plant-j20.ts";
@@ -205,18 +206,18 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     // compare: the tile and the rows; the tile's number rolls up to its value (screen-people.ts rollNums), so it is read until it settles
     await expect(page.locator("[data-pp-total]"), m).toHaveText("10");
     await expect(L("tileDup"), m).toBeVisible();
-    await expect(L("sourcesLine"), m).toHaveAttribute("data-tip", /Sources/); // the sources are told by the count's tip
+    await expect(L("sourcesLine"), m).toHaveAttribute("data-say-line", /Sources/); // the sources are told by the count's tip
     await page.locator("[data-pp-more]").click(); // the removed people stand behind "More"
     await expect(L("tileRemoved"), m).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(L("chip"), m).toHaveCount(0); // absent before the words
-    await L("find").fill("Backend developer"); // the name of a need typed in the search is read as a filter
+    await (await openSearch(page)).fill("Backend developer"); // the name of a need typed in the search is read as a filter
     await expect(page.locator("[data-mt-offer]"), m).toContainText("Backend developer");
   });
 
   await step("J20#2", async () => {
     const m = M("every person again");
-    await L("find").press("Enter"); // N2, the second need at the sample client
+    await (await openSearch(page)).press("Enter"); // N2, the second need at the sample client
     await expect(L("chip"), m).toHaveCount(1);
     await expect(L("row"), m).toHaveCount(3);
     await expect(page.locator("#view"), m).toContainText("3 of 10");
@@ -240,21 +241,30 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
 
   await step("J20#4", async () => {
     const m = M('the view "All"');
-    // six views are tabs; the others stand in the menu after the last one
-    for (const v of ["All", "In a need", "To answer", "Not contacted", "Best fits", "In no need"])
+    // every view stands in the dropdown of the head
+    await openViews(page);
+    for (const v of [
+      "All",
+      "In a need",
+      "To answer",
+      "Not contacted",
+      "Best fits",
+      "In no need",
+      "In two needs or more",
+      "Not in the CRM",
+      "Consultants",
+      "On the bench"
+    ])
       await expect(page.locator("[data-t-view]").filter({ hasText: v }).first(), m + " (" + v + ")").toBeVisible();
-    await page.locator("[data-mt-view-menu]").click();
-    for (const v of ["In two needs or more", "Not in the CRM", "Consultants", "On the bench"])
-      await expect(page.locator("[data-t-view]").filter({ hasText: v }).first(), m + " (" + v + ")").toBeVisible();
-    await page.keyboard.press("Escape");
     // whoever stands in a need and whoever does not add up to everybody, and the tabs say what their lines show
     const counted = async (v: string) =>
       Number(/\d+/.exec(await page.locator(`[data-t-view="${v}"]`).innerText())?.[0]);
     expect((await counted("inneed")) + (await counted("free")), m).toBe(await counted("all"));
     expect(await counted("free"), m).toBe(await page.locator("[data-pp-addneed]").count());
     await expect(L("viewByNeed"), m).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await expect(L("row"), m).toHaveCount(10);
-    await expect(L("viewAll"), m).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "all");
   });
 
   await step("J20#5", async () => {
@@ -392,8 +402,8 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
 
   await step("J20#11", async () => {
     const m = M("a CSV file of the view");
-    await L("find").fill("over 40 years"); // nobody has that many
-    await L("find").press("Enter");
+    await (await openSearch(page)).fill("over 40 years"); // nobody has that many
+    await (await openSearch(page)).press("Enter");
     await expect(L("empty"), m).toBeVisible(); // this step is itself the empty state
     await expect(L("empty"), m).toContainText("of this list");
     await page.locator("[data-t-reset]").first().click();

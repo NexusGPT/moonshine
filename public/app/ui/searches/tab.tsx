@@ -1,7 +1,8 @@
 /* The Searches tab of one need: the saved searches on the left, the open one on the right. The moves and the rules are the Searches page's
    own; an open search keeps its place in the address (s=), so a reload opens it again. */
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useGlide } from "../../_kit/react/glide.ts";
 import type { App, Need } from "../../../../src/screen-types.ts";
 import { useBack } from "../../_kit/react/back.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
@@ -150,6 +151,9 @@ export function NeedSearches({ K, need, bump }: NeedSearchesProps) {
     /* the whole table keeps the search's own panel, which stands beside it */
     shared = held && !table && R.askAdd == null && K.idx(held) >= 0 ? held : null,
     walkIds = S && shared ? listed(own, S, null).map(x => pid(K, x.p)) : [];
+  /* one ground moves from the search that was chosen to the one that is */
+  const nav = useRef<HTMLElement>(null),
+    ground = useGlide(nav, "[data-sx-item].on", "[data-sx-item]", "data-sx-item");
   useAnswers(own);
   /* the keys of the open person and of the table, before the need page's own */
   useEffect(() => {
@@ -306,7 +310,9 @@ export function NeedSearches({ K, need, bump }: NeedSearchesProps) {
             data-s-news=""
             onClick={e => setNewBy(e.currentTarget)}
           />
-          <nav aria-label="Saved searches" data-s-slist="">
+          <nav ref={nav} aria-label="Saved searches" data-s-slist="">
+            <span ref={ground.under} className="gl-under" aria-hidden="true" />
+            <span ref={ground.mark} className="gl-mark" aria-hidden="true" />
             {lines.map(l => (
               <Item key={l.S.at} K={K} line={l} on={l.i === cur.i} go={() => open(l)} />
             ))}

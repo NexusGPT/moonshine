@@ -1,5 +1,6 @@
 /* The side panel of a person, the one every page opens: give it the person and how to close it. It grows into the full page.
    docs/PANEL.md says how to use it. */
+import "../say/index.ts";
 import { mayAct } from "../table/letters.ts";
 import "../../_kit/react/parts.css";
 import "./view.css";
@@ -185,7 +186,15 @@ export function PersonPanel({ K, person, onClose, nav, need = null }: PersonPane
         <Actions K={K} p={p} v={v} to={to} />
         <div className="pr-tabs" role="tablist" aria-label="Parts of the person">
           {tabsOf(v, itemsOf(K, p, v).length).map(([id, label, n]) => (
-            <Hit key={id} role="tab" label={label} aria-selected={tab === id} data-pn-tab={id} onClick={() => to(id)}>
+            <Hit
+              key={id}
+              role="tab"
+              label={label}
+              aria-selected={tab === id}
+              data-pn-tab={id}
+              data-say={`person:tab-${id}`}
+              onClick={() => to(id)}
+            >
               {label}
               {n ? <small>{n}</small> : null}
             </Hit>
@@ -206,7 +215,9 @@ export function PersonPanel({ K, person, onClose, nav, need = null }: PersonPane
           )}
           {v.needs.length ? (
             <section className="pr-s">
-              <h3>Needs</h3>
+              <h3>
+                <span data-say="person:sec-needs">Needs</span>
+              </h3>
               {v.needs.map(n => (
                 <div key={n.n} className={`pr-nd ${n.n === row?.n ? "on" : ""}`} data-pp-need={n.n}>
                   <NeedLine

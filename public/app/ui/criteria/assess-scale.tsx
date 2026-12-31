@@ -11,8 +11,8 @@ const PLACES = "abcdefghijk";
 
 const Fixed = ({ cells }: { cells: [string, string, number][] }) => (
   <div className="as-scale" data-as-fixed="">
-    {cells.map(([title, said, depth]) => (
-      <div key={title} className="as-lv" style={{ "--as-depth": depth }}>
+    {cells.map(([title, said, depth], i) => (
+      <div key={PLACES[i]} className="as-lv" style={{ "--as-depth": depth }}>
         <b>{title}</b>
         <p>{said}</p>
       </div>

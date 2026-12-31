@@ -1,4 +1,5 @@
 /* The head of the page: where you are, what is missing, the schedule beside "Launch", and the rest under "More". */
+import "../say/index.ts";
 import { useRef, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { address } from "../../_kit/app.ts";
@@ -105,18 +106,23 @@ export function Top({ K, open, focusTitle }: { K: App; open: (door: Door) => voi
               onClick={() => setList(bar.current)}
             >
               <Icon name="triangle-alert" />
-              Missing<b>{left.length}</b>
+              <span data-say="newneed:missing" data-say-line={left.map(m => m.label).join(", ")}>
+                Missing
+              </span>
+              <b>{left.length}</b>
             </Hit>
           ) : null}
           <span className={`nn-launch ${left.length ? "no" : ""}`}>
             <Hit label="Schedule" className="nn-sch" data-s-sched="" onClick={() => open("schedule")}>
               <Icon name="calendar-clock" />
-              {scheduleShort()}
+              <span data-say="newneed:schedule" data-say-line={scheduleShort()}>
+                {scheduleShort()}
+              </span>
               <Icon name="chevron-down" size={12} />
             </Hit>
             <Hit label="Launch" className="nn-play" data-s-launch="" onClick={launch}>
               <Icon name="play" />
-              Launch
+              <span data-say="newneed:launch">Launch</span>
             </Hit>
           </span>
           <Button

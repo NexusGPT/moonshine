@@ -1,5 +1,6 @@
 /* The full page of a person: the side panel grown into a record. At the left who they are, their needs and their fields; at the right
    the tabs. The need chosen at the left is the one the match and the decision are about. */
+import "../say/index.ts";
 import "./view.css";
 import "./move.css";
 import "./page.css";
@@ -73,7 +74,7 @@ function Needs({ K, p, v, pick }: { K: App; p: Person; v: View; pick: (n: number
   return (
     <section className="pg-needs">
       <h3>
-        Needs
+        <span data-say="person:sec-needs">Needs</span>
         <Button kind="icon" small icon="plus" label="Add to a need" data-pn-add="" onClick={() => openAdd(K, [p])} />
       </h3>
       {v.needs.map((n: NeedRow) => {
@@ -169,7 +170,15 @@ const PersonPage: ScreenView = ({ K, state }) => {
         <div className="pg-r">
           <div className="pr-tabs pg-tabs" role="tablist" aria-label="Parts of the person">
             {tabs.map(([id, label, n]) => (
-              <Hit key={id} role="tab" label={label} aria-selected={tab === id} data-pn-tab={id} onClick={() => to(id)}>
+              <Hit
+                key={id}
+                role="tab"
+                label={label}
+                aria-selected={tab === id}
+                data-pn-tab={id}
+                data-say={`person:tab-${id}`}
+                onClick={() => to(id)}
+              >
                 {label}
                 {n ? <small>{n}</small> : null}
               </Hit>

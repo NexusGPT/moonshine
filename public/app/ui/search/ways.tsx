@@ -1,5 +1,6 @@
 /* The search window over a need (its Searches tab): the fields, a job description, similar people, a Boolean. */
 
+import "../say/index.ts";
 import { DefaultPlace } from "../searches/default-place.tsx";
 import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
@@ -157,6 +158,7 @@ function Preset({ K }: { K: App }) {
         size="sm"
         variant="ghost"
         label="Keep as preset"
+        data-say="search:preset"
         className="sw-wide"
         icon={<Icon name="bookmark" />}
         data-s-preset=""

@@ -202,7 +202,7 @@ test("on screen: none, one or two marks, and Do not contact alone; in a list the
   const words = () => [...page.children].map(p => p.textContent);
   assert.deepEqual(words(), ["", "No e-mail", "No e-mailNo calls", "Do not contact", "No calls"]);
   assert.equal(page.children[0].children.length, 0, "no empty place");
-  assert.match(page.innerHTML, /Opted out of e-mail in the CRM\./);
+  assert.match(page.innerHTML, /Opted out in the CRM\./);
   await draw(true);
   const icons = [...page.children].map(p =>
     [...p.querySelectorAll("[role=img]")].map(i => i.getAttribute("aria-label"))

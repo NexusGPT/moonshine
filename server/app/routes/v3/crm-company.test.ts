@@ -118,3 +118,25 @@ test("a refusal or a failed look made nothing, so the next try asks again", asyn
     (e: { code?: string }) => e.code === "invalid"
   );
 });
+
+test("a key that may not make companies: the client is kept here, and the person reads what to add", async () => {
+  crm(async () => {
+    throw Object.assign(new ConnectorError("refused", "HubSpot answered 403"), {
+      missing: ["crm.objects.companies.write"],
+      how: "In HubSpot add crm.objects.companies.write to the key."
+    });
+  });
+  const { ctx } = ctxOf({ name: "Kept Works", domain: "kept-works.example" });
+  const out = await post(ctx);
+  assert.deepEqual(out, {
+    written: false,
+    kept: true,
+    reason: "In HubSpot add crm.objects.companies.write to the key."
+  });
+  const { rows } = await db.query(
+    "select name, domain, raw ->> 'connector' as c from crm_company where name = 'Kept Works'"
+  );
+  assert.deepEqual(rows, [{ name: "Kept Works", domain: "kept-works.example", c: "@file" }]);
+  await post(ctxOf({ name: "Kept Works", domain: "kept-works.example" }).ctx);
+  assert.equal((await db.query("select 1 from crm_company where name = 'Kept Works'")).rows.length, 1, "kept once");
+});

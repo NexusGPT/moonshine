@@ -12,6 +12,10 @@
    then the connector looks before it makes. The copy of the CRM takes the company at its next run.
    Who may call: a signed-in person or the app's own token. */
 
+import { createHash } from "node:crypto";
+import { plain } from "../../crm-copy/common.ts";
+import { ensureCrmCopy } from "../../crm-copy/schema.ts";
+import { FILE_SOURCE } from "../../crm-copy/sources.ts";
 import type { Ctx } from "../../router.ts";
 import type { CallerCtx } from "../../identity/caller.ts";
 import type { CrmConnector } from "../../../connectors/contracts/crm.ts";
@@ -83,6 +87,24 @@ async function kept<T>(db: Database, by: string | null, change: (companies: Comp
 
 const body = contract.functions.createCompany.input;
 
+/** A client no CRM holds: a line of the copy that no run of a connector reads or removes (crm-copy/sources.ts FILE_SOURCE). */
+async function keepHere(db: Database, company: { name: string; domain?: string }, key: string) {
+  await ensureCrmCopy(db);
+  const id = `moonshine-${createHash("sha256").update(key).digest("hex").slice(0, 16)}`;
+  await db.query(
+    `insert into crm_company (crm_id, name, state, website, domain, domain_source, raw, name_search)
+     values ($1, $2, 1, $3, $3, $4, $5::jsonb, $6) on conflict (crm_id) do nothing`,
+    [
+      id,
+      company.name,
+      company.domain ?? null,
+      company.domain ? "website" : null,
+      JSON.stringify({ connector: FILE_SOURCE }),
+      plain(company.name)
+    ]
+  );
+}
+
 export const routes = [
   {
     method: "GET",
@@ -130,12 +152,16 @@ export const routes = [
           delete all[key];
         });
         const missing = e instanceof ConnectorError ? (e.missing ?? []) : [];
-        return ctx.fail(
-          "refused",
-          missing.length
-            ? `the CRM refused the key: it needs ${missing.join(", ")}`
-            : `the CRM did not take the company: ${messageOf(e).split("\n")[0]}`
-        );
+        if (missing.length) {
+          /* a key that may not make companies stops no work: the client is kept here, and the person reads what to add */
+          await keepHere(ctx.db, company, key);
+          return {
+            written: false,
+            kept: true,
+            reason: (e instanceof ConnectorError && e.how) || `the CRM refused the key: it needs ${missing.join(", ")}`
+          };
+        }
+        return ctx.fail("refused", `the CRM did not take the company: ${messageOf(e).split("\n")[0]}`);
       }
     }
   }

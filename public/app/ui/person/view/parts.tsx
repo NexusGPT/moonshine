@@ -1,6 +1,7 @@
 /* The small parts of a person that the panel and the full page share: the cover with their picture, the lines of fields, the step, the
    mark of a criterion. */
 
+import "../../say/index.ts";
 import { type ReactNode, useState } from "react";
 import type { App, Person, ScoreRead } from "../../../../../src/screen-types.ts";
 import { hueOf } from "../../../_kit/mark.ts";
@@ -29,7 +30,12 @@ export function Picture({ K, p, size }: { K: App; p: Person; size: number }) {
 }
 
 export const Ring = ({ v, size = 28, tip }: { v: number; size?: number; tip?: string }) => (
-  <span className="ring" style={{ "--s": `${size}px`, "--v": v }} data-tip={tip ?? `Score ${v} of 100`}>
+  <span
+    className="ring"
+    style={{ "--s": `${size}px`, "--v": v }}
+    data-say="person:score"
+    data-say-line={tip ?? `This person: ${v} of 100`}
+  >
     <b>{v}</b>
   </span>
 );
@@ -37,7 +43,13 @@ export const Ring = ({ v, size = 28, tip }: { v: number; size?: number; tip?: st
 const TONE = ["grey", "blue", "blue", "orange", "good", "good"];
 /** the step of a person in a need, as a word on its own ground */
 export const StepTag = ({ v }: { v: string }) => (
-  <span className={`pr-step t-${v === "Skipped" ? "bad" : (TONE[steps().indexOf(v)] ?? "grey")}`}>{v}</span>
+  <span
+    className={`pr-step t-${v === "Skipped" ? "bad" : (TONE[steps().indexOf(v)] ?? "grey")}`}
+    data-say="person:step"
+    data-say-title={v}
+  >
+    {v}
+  </span>
 );
 
 /** the step, and the list of steps when it can change */
@@ -81,10 +93,21 @@ export function StepPick({ v, onPick, off }: { v: string; off?: string; onPick: 
 }
 
 /** one line of a record: what it is and its value; nothing to say is said in grey */
-export const Field = ({ icon, name, children }: { icon: string; name: string; children: ReactNode }) => (
+export const Field = ({
+  icon,
+  name,
+  say,
+  children
+}: {
+  icon: string;
+  name: string;
+  /** the word of person.ts that explains this line */
+  say?: string;
+  children: ReactNode;
+}) => (
   <div className="pr-f">
     <Icon name={icon} size={14} />
-    <dt>{name}</dt>
+    <dt data-say={say ? `person:${say}` : undefined}>{name}</dt>
     <dd>{children || <span className="pr-no">Not stated</span>}</dd>
   </div>
 );
@@ -113,9 +136,11 @@ export const Section = ({
   said,
   end,
   children,
+  say,
   className = ""
 }: {
   title: string;
+  say?: string;
   said?: ReactNode;
   end?: ReactNode;
   children: ReactNode;
@@ -123,7 +148,7 @@ export const Section = ({
 }) => (
   <section className={`pr-s ${className}`}>
     <h3>
-      {title}
+      <span data-say={say ? `person:${say}` : undefined}>{title}</span>
       {said ? <small>{said}</small> : null}
       {end ? <span className="pr-end">{end}</span> : null}
     </h3>

@@ -6,6 +6,8 @@ import { Field } from "./parts.tsx";
 export function Editable(props: {
   icon: string;
   name: string;
+  /** the word of person.ts that explains this field */
+  say?: string;
   /** what the editor starts with */
   value: string;
   invite: string;
@@ -21,7 +23,7 @@ export function Editable(props: {
       setDraft(null);
     };
   return (
-    <Field icon={props.icon} name={props.name}>
+    <Field icon={props.icon} name={props.name} say={props.say}>
       {props.off ? (
         props.value ? (
           (props.children ?? props.value)

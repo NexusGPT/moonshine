@@ -1,5 +1,6 @@
 /* Career: the experience, filtered by what the need asks, with education, certificates and skills beside it (PageCareer, on the
    page); the side panel keeps its one narrow list (Career). */
+import "../../say/index.ts";
 import "./career.css";
 import { useState } from "react";
 import { Hit } from "../../../_kit/react/button.tsx";
@@ -21,7 +22,7 @@ export function Career({ K, p, v }: Part) {
   return (
     <>
       <FullInfo K={K} p={p} />
-      <Section title="Experience" said={jobs.length || null}>
+      <Section title="Experience" say="sec-experience" said={jobs.length || null}>
         {jobs.length ? null : <p className="pr-empty">No job is stated.</p>}
         <Years jobs={jobs} />
         {jobs.map((j, i) => (
@@ -37,7 +38,7 @@ export function Career({ K, p, v }: Part) {
         ))}
       </Section>
       {schools.length || training ? (
-        <Section title="Education">
+        <Section title="Education" say="sec-education">
           {schools.map((s, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a school has no id and the list keeps its order
             <div key={i} className="pr-j">
@@ -54,7 +55,7 @@ export function Career({ K, p, v }: Part) {
         </Section>
       ) : null}
       {skills.length ? (
-        <Section title="Skills" said={skills.length}>
+        <Section title="Skills" say="sec-skills" said={skills.length}>
           <Values xs={skills} first={20} />
         </Section>
       ) : null}
@@ -159,7 +160,7 @@ export function PageCareer(part: Part) {
       <div className="cr-cols">
         <section className="cr-s">
           <h3>
-            Experience
+            <span data-say="person:sec-experience">Experience</span>
             {years < 9999 ? <small className="cr-years">{`${new Date().getFullYear() - years} years`}</small> : null}
           </h3>
           {filters.length ? (
@@ -196,7 +197,9 @@ export function PageCareer(part: Part) {
         <div className="cr-side">
           {schools.length || training ? (
             <section className="cr-s">
-              <h3>Education</h3>
+              <h3>
+                <span data-say="person:sec-education">Education</span>
+              </h3>
               {schools.map((s, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a school has no id and the list keeps its order
                 <div key={i} className="cr-e">
@@ -213,7 +216,9 @@ export function PageCareer(part: Part) {
           ) : null}
           {certificates.length ? (
             <section className="cr-s">
-              <h3>Certificates</h3>
+              <h3>
+                <span data-say="person:sec-certificates">Certificates</span>
+              </h3>
               {certificates.map(c => (
                 <div key={c.name} className="cr-e">
                   <i className="cr-ic">
@@ -229,7 +234,9 @@ export function PageCareer(part: Part) {
           ) : null}
           {sorted.length ? (
             <section className="cr-s">
-              <h3>Skills</h3>
+              <h3>
+                <span data-say="person:sec-skills">Skills</span>
+              </h3>
               <div className="cr-k">
                 {sorted.slice(0, all ? sorted.length : 8).map(k => (
                   <span key={k} className={`cr-sk ${found(k, keys).length ? "hit" : ""}`}>

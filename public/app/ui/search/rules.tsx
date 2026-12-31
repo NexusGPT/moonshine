@@ -1,4 +1,5 @@
 /* Who no search brings back, in words: the team's rules of contact, one quiet line under the fields. */
+import "../say/index.ts";
 import type { Needs } from "../../../../src/screen-types.ts";
 import { answerOf } from "../read-ahead.ts";
 import { O01TEAM } from "../screen-team.ts";
@@ -24,7 +25,7 @@ export function LeftOut({ X }: { X: Needs }) {
   if (!rules.length) return null;
   return (
     <p className="sw-rules" data-s-rules="">
-      <span>Always left out</span>
+      <span data-say="search:left">Always left out</span>
       {rules.map(r => (
         <span key={r.short} className="sw-tag" data-tip={r.full}>
           {r.short}

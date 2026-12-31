@@ -1,5 +1,6 @@
 /* The members of the team: one card for each member, and what each role can do. */
 
+import "../say/index.ts";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -18,9 +19,9 @@ import { accountsOf, drop, failed, forgetCode, join, rights } from "./edits.ts";
 import { AccountMark, Sample } from "./parts.tsx";
 
 /** today's sends of one kind against the team's limit */
-function Ring({ n, max, name }: { n: number; max: number; name: string }) {
+function Ring({ n, max, name, kind }: { n: number; max: number; name: string; kind: "inv" | "msg" }) {
   return (
-    <span className="st-rg" data-tip={`${name}: ${n} of ${max} today`}>
+    <span className="st-rg" data-say={`team:ring-${kind}`} data-say-line={`${n} of ${max} today`}>
       <i style={{ "--v": max ? Math.min(100, (n / max) * 100) : 0 }}>
         <b>{n}</b>
       </i>
@@ -33,7 +34,7 @@ function Needs({ K, m }: { K: App; m: MemberRow }) {
   if (!m.needs.length) return <small className="st-nd">No need yet</small>;
   const more = m.needs.length - 3;
   return (
-    <span className="st-nd">
+    <span className="st-nd" data-say="team:needs">
       {m.needs.slice(0, 3).map(n => (
         <span key={n.i} data-tip={`${n.need} · ${n.client}`}>
           <Logo K={K} n={n} size="xs" />
@@ -132,7 +133,7 @@ function Member({ K, m }: { K: App; m: MemberRow }) {
         <More m={m} />
       </header>
       <div className="st-in">
-        <p className="st-role" data-ta-rolew="">
+        <p className="st-role" data-ta-rolew="" data-say={lead ? "team:lead" : "team:member"} data-say-title={m.role}>
           <Icon name={lead ? "crown" : "user-round"} />
           <b>{m.role}</b>
           {invited ? <Badge label="Invited" variant="info" /> : null}
@@ -145,10 +146,10 @@ function Member({ K, m }: { K: App; m: MemberRow }) {
           <>
             <Needs K={K} m={m} />
             <footer>
-              <Ring n={m.today.inv ?? 0} max={lim.inv} name="Invitations" />
-              <Ring n={m.today.msg ?? 0} max={lim.msg} name="Messages" />
+              <Ring n={m.today.inv ?? 0} max={lim.inv} name="Invitations" kind="inv" />
+              <Ring n={m.today.msg ?? 0} max={lim.msg} name="Messages" kind="msg" />
               <Sample />
-              <span className="st-acs" data-tm-accounts="">
+              <span className="st-acs" data-tm-accounts="" data-say="team:accounts">
                 {mine.length ? (
                   mine.map(a => (
                     <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
@@ -212,19 +213,23 @@ const CAN: [string, boolean, boolean][] = [
 function Roles() {
   return (
     <section className="st-bx st-ro">
-      <h2>What each role can do</h2>
+      <h2 data-say="team:role">What each role can do</h2>
       <table>
         <thead>
           <tr>
             <th aria-label="Act" />
-            <th>{APPWORDS.role("lead")}</th>
-            <th>{APPWORDS.role("recruiter")}</th>
+            <th data-say="team:lead" data-say-title={APPWORDS.role("lead")}>
+              {APPWORDS.role("lead")}
+            </th>
+            <th data-say="team:member" data-say-title={APPWORDS.role("recruiter")}>
+              {APPWORDS.role("recruiter")}
+            </th>
           </tr>
         </thead>
         <tbody>
-          {CAN.map(([what, ...yes]) => (
+          {CAN.map(([what, ...yes], row) => (
             <tr key={what}>
-              <td>{what}</td>
+              <td data-say={`team:can-${row}`}>{what}</td>
               {yes.map((y, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the column is the role
                 <td key={i}>

@@ -70,6 +70,8 @@ export function hubspotCompanies({
     try {
       made = await post(written);
     } catch (e) {
+      if (e instanceof ConnectorError && e.missing?.includes(writeScope))
+        e.how = `Your HubSpot key may not make companies. In HubSpot go to Development, Keys, Service Keys, open your key, press Add new scope, add ${writeScope} and press Update.`;
       /* an answer that the values are wrong made nothing: once more without the sector */
       if (codeOf(e) !== "invalid" || !written) throw e;
       written = false;

@@ -15,7 +15,6 @@
 /* in no layer: it must hold over what the pages say */
 @import "./touch.css";
 @import "../_kit/rings.css";
-@import "../_kit/react/travel.css";
 /* a page whose code did not arrive (live-screen.ts) */
 .ms-lost {
   display: grid;

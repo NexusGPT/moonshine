@@ -2037,7 +2037,7 @@ function build() {
     ssSet = (v: unknown) => {
       try {
         sessionStorage.setItem(SS, JSON.stringify(v));
-      } catch (e) {
+      } catch {
         /* storage blocked: the funnel opens again at reload */
       }
     };

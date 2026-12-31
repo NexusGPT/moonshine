@@ -1,4 +1,5 @@
 /* Where a note or a task is written. What is typed stays when another part of the need is opened and this one is opened again. */
+import "../../say/index.ts";
 import { useRef, useState } from "react";
 import type { Member } from "../../../../../src/screen-types.ts";
 import { Button, Hit } from "../../../_kit/react/button.tsx";
@@ -117,7 +118,7 @@ export function Compose(props: {
               <i className="nt-ck">
                 <Icon name="check" size={10} />
               </i>
-              <span>From the client</span>
+              <span data-say="need:fromclient">From the client</span>
             </Hit>
           </>
         )}

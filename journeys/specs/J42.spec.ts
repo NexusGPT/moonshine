@@ -54,7 +54,10 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
       failed = lines.filter({ has: page.getByRole("img", { name: "5 years contract or claim: No" }) }).first(),
       mark = failed.getByRole("img", { name: "5 years contract or claim: No" });
     await expect(mark, out).toBeVisible();
-    await expect(mark, out).toHaveAttribute("data-tip", /5 years contract or claim/);
+    await expect(mark.locator("xpath=ancestor-or-self::*[@data-say-line]").last(), out).toHaveAttribute(
+      "data-say-line",
+      /5 years contract or claim/
+    );
     expect(
       await failed.evaluate(
         tr => [...tr.querySelectorAll(".ms-open, .nd-mk")].filter(e => +getComputedStyle(e).opacity < 1).length

@@ -1,5 +1,6 @@
 /* The job in words, under the facts of the need: written by hand or taken from a request, a past need, a file or an example. What this
    computer finds in it is marked as it is typed. */
+import "../say/index.ts";
 import { useRef, useState } from "react";
 import type { Needs } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
@@ -200,6 +201,7 @@ function Read({ X }: { X: Needs }) {
               small
               icon="sparkles"
               label={S.reading ? "Reading the text" : "Read the text"}
+              data-say="newneed:read"
               isLoading={S.reading}
               data-s-read=""
               onClick={readAsked}

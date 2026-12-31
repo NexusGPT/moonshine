@@ -301,6 +301,9 @@
   }
 }
 .sq-figs > span {
+  /* over the button that covers the whole step, so that each figure's word can be pointed at */
+  position: relative;
+  z-index: 2;
   padding-left: 16px;
 }
 .sq-figs > span + span {

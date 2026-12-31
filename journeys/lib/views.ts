@@ -23,7 +23,7 @@ export async function openSearch(page: Page, scope = "#view") {
   await button
     .or(page.locator(`${scope} [data-t-q]`))
     .first()
-    .waitFor();
+    .waitFor({ state: "attached" });
   if (await button.isVisible()) await button.click();
   return page.locator(`${scope} [data-t-q]`);
 }

@@ -1,6 +1,7 @@
 /* The team's rules of contact: four sections, each changed in place with what the change will stop, and the panel of a person
    who is ruled out. */
 
+import "../say/index.ts";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -41,7 +42,7 @@ const ClientLogo = ({ K, name, size }: { K: App; name: string; size: string }) =
 );
 
 /** One rule: its name and what it does, and in place of "Change", while it is being changed, what that will stop. */
-function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string; said: string; children: ReactNode }) {
+function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; word: string; title: string; children: ReactNode }) {
   const { K, ms, id } = props,
     on = ui.edit === id,
     el = useRef<HTMLElement>(null);
@@ -66,7 +67,7 @@ function Rule(props: Props & { id: "lim" | "wait" | "cli" | "who"; title: string
           )
         }
       >
-        <span data-tip={props.said}>{props.title}</span>
+        <span data-say={`team:${props.word}`}>{props.title}</span>
       </Title>
       {props.children}
       {next ? (
@@ -105,7 +106,7 @@ function Hours() {
     };
   return (
     <section className="st-bx st-wk" data-tm-hours="">
-      <h2>
+      <h2 data-say="team:hours">
         When messages leave
         <span>
           <b>{start}</b> to <b>{end}</b>, {place} time
@@ -130,18 +131,12 @@ function Limits({ K, ms }: Props) {
   const on = ui.edit === "lim",
     { lim } = ui.draft;
   return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="lim"
-      title="Limits a day, for each member"
-      said="An account stops at its limit; the rest leaves the next working day."
-    >
+    <Rule K={K} ms={ms} id="lim" word="limit-inv" title="Limits a day, for each member">
       {CREW.limits(K, ms).map(l => (
         <div key={l.key} className={`st-lm ${l.key}`} data-tm-limit={l.key}>
           <span>
             <Icon name={l.icon} size={14} />
-            <b>{l.on ? `${l.on} ${l.name.toLowerCase()}` : l.name}</b>
+            <b data-say={`team:limit-${l.key}`}>{l.on ? `${l.on} ${l.name.toLowerCase()}` : l.name}</b>
             <output>{l.max}</output>
           </span>
           {on ? (
@@ -175,7 +170,7 @@ function Wait({ K, ms }: Props) {
       if (next !== undefined) startEdit(K, "wait", { wait: next });
     };
   return (
-    <Rule K={K} ms={ms} id="wait" title="Quiet time before a new message" said="By anyone of the team, on any channel.">
+    <Rule K={K} ms={ms} id="wait" word="wait" title="Quiet time before a new message">
       <div className="st-stp">
         <small>By anyone of the team</small>{" "}
         <IconButton
@@ -205,13 +200,7 @@ function Wait({ K, ms }: Props) {
 function Who({ K, ms }: Props) {
   const { who, free } = CREW.now(K, "who");
   return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="who"
-      title="Who may write next"
-      said="A person a colleague already contacted: whose sequence may write to them."
-    >
+    <Rule K={K} ms={ms} id="who" word="who" title="Who may write next">
       <RadioList
         label="Who may write next"
         isLabelHidden
@@ -225,7 +214,7 @@ function Who({ K, ms }: Props) {
         ))}
       </RadioList>
       <div className="o01cw-pick o01cw-free">
-        <span>The quiet time, in months</span>
+        <span data-say="team:free">The quiet time, in months</span>
         <SegmentedControl
           size="sm"
           label="The quiet time, in months"
@@ -251,13 +240,7 @@ function Clients({ K, ms }: Props) {
     out = hit.filter(x => !CREW.isBack(K, x.i)).length,
     change = (clients: string[]) => startEdit(K, "cli", { clients });
   return (
-    <Rule
-      K={K}
-      ms={ms}
-      id="cli"
-      title="Never write to people at"
-      said="Nobody who works there now joins a need or is written to. For its own need, the client is always one of them."
-    >
+    <Rule K={K} ms={ms} id="cli" word="clients" title="Never write to people at">
       <div className="o01cw-tokens">
         {shown.map(n => (
           <Token
@@ -310,7 +293,7 @@ function Clients({ K, ms }: Props) {
         </div>
       ) : (
         <div>
-          <b className="o01cw-sub">
+          <b className="o01cw-sub" data-say="team:ruledout">
             Ruled out now <span className="num">{out}</span>
           </b>
           <List density="compact" hasDividers>

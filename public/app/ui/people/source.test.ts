@@ -83,7 +83,7 @@ test("the head counts the CRM's people and the file's apart, and everybody toget
   page.innerHTML = renderToStaticMarkup(createElement(Totals, { K }));
   assert.equal(page.textContent, "People 183");
   assert.equal(
-    page.querySelector("[data-pp-sources]")?.getAttribute("data-tip"),
+    page.querySelector("[data-pp-sources]")?.getAttribute("data-say-line"),
     "Sources: CRM 180 · File 2 · People search 1"
   );
 });

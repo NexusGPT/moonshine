@@ -3,7 +3,7 @@
    the weeks and the list of changes show what the save does. */
 import { Switch } from "@astryxdesign/core/Switch";
 import { useState, type ReactNode } from "react";
-import { dayIn, evenHours, neverSends } from "../../../../src/contracts/sending.ts";
+import { evenHours, neverSends } from "../../../../src/contracts/sending.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
 import { Choose } from "../../_kit/react/choose.tsx";

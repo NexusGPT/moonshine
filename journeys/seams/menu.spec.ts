@@ -1,5 +1,5 @@
 /* Seam: the menu and the move between its pages (_kit/react/glide.ts and travel.ts). Every pair of entries is pressed and every
-   frame of the 400 ms after it is read: the old page or the new one is whole, the marker stays between where it was and where it
+   frame of the 400 ms after it is read: never two pages lie on each other, the marker stays between where it was and where it
    goes, nothing moves afterwards, and the new page starts in under 100 ms (200 ms on a processor 4 times slower). Invented data.
    Run: run/jr.sh <copy> journeys/seams/menu.spec.ts */
 
@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { test, expect, step } from "../lib/journey.ts";
 
 const ENTRIES = ["o01-home", "o01-needs", "o01-people", "o01-sequences", "o01-inbox", "o01-clients"];
-type Frame = { t: number; y: number; x: number; old: number; next: number; here: string; drawn: boolean };
+type Frame = { t: number; y: number; x: number; two: boolean; shade: number; here: string; drawn: boolean };
 
 const entry = (page: Page, go: string) => page.locator(`#side nav [data-go="${go}"]`);
 
@@ -23,20 +23,17 @@ const record = (page: Page) =>
         const read = () => {
           const mark = document.querySelector("#side nav .gl-mark"),
             r = mark?.getBoundingClientRect(),
-            of = (part: string) => {
-              const o = getComputedStyle(document.documentElement, `::view-transition-${part}(page)`).opacity;
-              return document
-                .getAnimations()
-                .some(a => String(Reflect.get(a.effect ?? {}, "pseudoElement") ?? "").includes(`${part}(page)`))
-                ? Number(o)
-                : -1;
-            };
+            view = document.getElementById("view");
+          /* one page at a time: no picture of the page left, so nothing can lie over the new one */
+          const two = document
+            .getAnimations()
+            .some(x => String(Reflect.get(x.effect ?? {}, "pseudoElement") ?? "").includes("view-transition"));
           frames.push({
             t: performance.now() - start,
             x: r?.x ?? 0,
             y: r?.y ?? 0,
-            old: of("old"),
-            next: of("new"),
+            two,
+            shade: view ? Number(getComputedStyle(view).opacity) : 0,
             here: document.body.dataset.cur ?? "",
             drawn: (document.querySelector<HTMLElement>("#view .scr")?.innerText.trim().length ?? 0) > 20
           });
@@ -92,8 +89,8 @@ async function pairs(page: Page, limit: number, all: boolean) {
     if (first.t > limit) say(`the new page started after ${Math.round(first.t)} ms`);
     for (const f of frames) {
       if (!f.drawn) say(`a frame with no page at ${Math.round(f.t)} ms`);
-      if (f.old >= 0 && f.next >= 0 && f.next + (1 - f.next) * f.old < 0.85)
-        say(`neither page whole at ${Math.round(f.t)} ms (${f.old} + ${f.next})`);
+      if (f.two) say(`two pages at once at ${Math.round(f.t)} ms`);
+      if (f.t > first.t + 200 && f.shade < 1) say(`the new page not whole at ${Math.round(f.t)} ms`);
       const lo = Math.min(start.y, end.y) - 3,
         hi = Math.max(start.y, end.y) + 3;
       if (f.y < lo || f.y > hi)
@@ -108,7 +105,7 @@ async function pairs(page: Page, limit: number, all: boolean) {
   return { bad, times };
 }
 
-test("menu: the marker glides and the pages cross, at once", async ({ page, app, plant }) => {
+test("menu: the marker glides and the the next page comes, at once", async ({ page, app, plant }) => {
   test.setTimeout(600_000);
   expect(typeof app.signIn, "menu: needs the runner part L3 (app.signIn)").toBe("function");
   await page.setViewportSize({ width: 1280, height: 800 });

@@ -32,7 +32,7 @@ const READ = " The messaging service reads this from their last reply.";
 const tabs = (mine: string, a = "") => g(134, 58, frame(204, 84) + mine, a);
 const rowOf = (y: number, who: string, d: number) =>
   g(
-    134,
+    0,
     y,
     `${frame(170, 24)}<g transform="translate(-68 0)">${man(who, 0.8)}</g><rect x="-50" y="-2" width="70" height="4" rx="2" fill="#d5dceb"/>`,
     an("up9", d)
@@ -177,7 +177,7 @@ export const words: Words = {
         56,
         frame(104, 70) +
           `<rect x="-52" y="-35" width="104" height="16" rx="8" fill="${PL}"/><circle cx="-40" cy="-27" r="2.5" fill="#fff"/><circle cx="-31" cy="-27" r="2.5" fill="#fff"/><rect x="-34" y="-6" width="68" height="8" rx="4" fill="#e6ebf6"/><rect x="-34" y="10" width="40" height="11" rx="4" fill="${BL}"/>`
-      ) + g(196, 56, env, an("fly9", 500, -80, 0)),
+      ) + g(196, 56, `<g transform="scale(2.2)">${env}</g>`, an("fly9", 500, -80, 0)),
     text: "Written through the form on your website."
   },
   "ch-job": {

@@ -13,6 +13,7 @@
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
 
+import { openSearch, openViews } from "../lib/views.ts";
 import { crmWord } from "../lib/crm-word.ts";
 import { expect, step, test } from "../lib/journey.ts";
 import { CAST } from "../lib/signin.ts";
@@ -180,13 +181,13 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
     await L("sideMenuPeople").click();
     await expect(rowOf(YARA), m).toBeVisible(); // every person of the CRM copy and of the searches
     await expect(rowOf(TOMAS), m).toBeVisible();
-    await expect(L("sourcesLine"), m).toHaveAttribute("data-tip", /CRM/); // the sources are told by the count's tip
+    await expect(L("sourcesLine"), m).toHaveAttribute("data-say-line", /CRM/); // the sources are told by the count's tip
     await expect(L("copyTime"), m).toHaveAttribute("data-tip", new RegExp(PLANT_HM)); // the tile's time of the last copy (compare with the planted run)
     // P01 of the CRM copy has its own line, beside P01 of the searches (signed J24.1: every person of the CRM copy and of the searches; two records with one e-mail are merged on the duplicates tile, J20)
     await expect(L("row").and(page.locator(`[data-t-row="candidate:${head.mira}"]`)), m).toHaveCount(1);
     await expect(rowOf(MIRA).first(), m).toBeVisible();
     const before = await L("row").count();
-    await L("find").fill("Pell");
+    await (await openSearch(page)).fill("Pell");
     await expect(L("row"), m).toHaveCount(1);
     expect(before, m).toBeGreaterThan(1);
     await expect(rowOf(YARA), m).toBeVisible();
@@ -194,29 +195,29 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
 
   await step("J24#2", async () => {
     const m = M("the matching lines");
-    await L("find").fill("Pellinor");
+    await (await openSearch(page)).fill("Pellinor");
     await expect(rowOf(YARA), m).toBeVisible();
     await expect(L("row"), m).toHaveCount(1);
     await expect(L("count"), m).toHaveText("1");
     await expect(L("match").first(), m).toContainText(/pellinor/i); // the matched letters marked
-    await L("find").fill("");
+    await (await openSearch(page)).fill("");
   });
 
   await step("J24#3", async () => {
     const m = M("the view kept for the person");
-    // six views are tabs, those of the CRM stand in the menu after the last one
+    // every view stands in the dropdown of the head
+    await openViews(page);
     for (const v of ["viewAll", "viewInNeed", "viewNotContacted"]) await expect(L(v), `${m} (${v})`).toBeVisible();
     await expect(rowOf(TOMAS), m).toBeVisible();
-    await page.locator("[data-mt-view-menu]").click();
     for (const v of ["viewConsultants", "viewBench", "viewFree"]) await expect(L(v), `${m} (${v})`).toBeVisible();
     await L("viewBench").click();
-    await expect(L("viewBench"), m).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "bench");
     await expect(rowOf(YARA), m).toBeVisible();
     await expect(rowOf(TOMAS), m).toHaveCount(0);
     // a filter typed in the search stands as a tag that can be removed
     await expect(L("chip"), m).toHaveCount(0);
-    await L("find").fill("Data engineer");
-    await L("find").press("Enter");
+    await (await openSearch(page)).fill("Data engineer");
+    await (await openSearch(page)).press("Enter");
     await expect(L("chip").first(), m).toBeVisible();
     await page.locator("[data-mt-untag]").first().click();
     await expect(L("chip"), m).toHaveCount(0);
@@ -229,7 +230,7 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
       .toContain("bench");
     await page.reload();
     await L("sideMenuPeople").click();
-    await expect(L("viewBench"), m).toHaveAttribute("aria-selected", "true"); // kept for the person
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "bench"); // kept for the person
     await expect(rowOf(TOMAS), m).toHaveCount(0);
   });
 
@@ -284,9 +285,9 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
     );
     await L("sync").first().click();
     await expect(L("syncLine"), m).toBeVisible(); // a progress line
-    await L("find").fill("Pell"); // typing still narrows during the copy
+    await (await openSearch(page)).fill("Pell"); // typing still narrows during the copy
     await expect(L("row"), m).toHaveCount(1);
-    await L("find").fill("");
+    await (await openSearch(page)).fill("");
     await expect
       .poll(async () => (await plant.sql("select count(*)::int as n from crm_sync_run"))[0].n, {
         message: m,
