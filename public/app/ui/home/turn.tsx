@@ -1,6 +1,7 @@
 /* What stops until the reader acts: the replies to answer, in place, and the tasks. While a stage is chosen, the people
    who stand at it take the list's place. */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { yearsSaid } from "../years-said.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Face, Icon } from "../../_kit/react/kit.tsx";
 import { ageOf } from "../inbox/times.ts";
@@ -12,6 +13,7 @@ import { APPWORDS } from "../words.ts";
 import type { Ctx } from "./ctx.ts";
 import type { Reply } from "./facts.ts";
 import type { Tile } from "./grid.ts";
+import { useMove } from "./move.ts";
 
 const QUICK: [string, string][] = [
   ["Call", "Thank you for your answer. Which day this week suits you for a call?"],
@@ -22,9 +24,17 @@ const Who = ({ name, initials }: { name: string; initials: string }) => (
   <Face who={{ n: name, i: initials }} size={28} />
 );
 
+/* what was begun in an answer box, kept while the line is closed or the list is another */
+const BEGUN = new Map<string, string>();
+
 function Line({ c, r, open, onOpen }: { c: Ctx; r: Reply; open: boolean; onOpen: () => void }) {
   const { K } = c,
-    [text, setText] = useState(""),
+    [text, setWords] = useState(() => BEGUN.get(r.id) ?? ""),
+    setText = (v: string) => {
+      BEGUN.set(r.id, v);
+      setWords(v);
+    },
+    pressed = useRef(false),
     [kept, setKept] = useState<{ said: string; of: string } | null>(null),
     name = r.person.short || r.person.name;
   const send = () => {
@@ -42,8 +52,26 @@ function Line({ c, r, open, onOpen }: { c: Ctx; r: Reply; open: boolean; onOpen:
     }
   };
   return (
-    <div className={`r7 ${open ? "op" : ""}`} data-hm-reply={r.id}>
-      <Hit className="r6" label={r.words ? `${name}: ${r.words}` : name} aria-expanded={open} onClick={onOpen}>
+    <div
+      className={`r7 ${open ? "op" : ""}`}
+      data-hm-reply={r.id}
+      data-hm-row={r.id}
+      /* a mouse chooses as it goes down; a finger may be starting a scroll, and chooses on its tap */
+      onPointerDown={e => {
+        pressed.current =
+          e.pointerType !== "touch" && !e.button && e.target instanceof Element && !!e.target.closest(".r6");
+        if (pressed.current) onOpen();
+      }}
+    >
+      <Hit
+        className="r6"
+        label={r.words ? `${name}: ${r.words}` : name}
+        aria-expanded={open}
+        onClick={e => {
+          if (e.detail === 0 || !pressed.current) onOpen();
+          pressed.current = false;
+        }}
+      >
         <Who name={r.person.name} initials={r.person.initials} />
         <span>
           <b>{name}</b>
@@ -71,14 +99,12 @@ function Line({ c, r, open, onOpen }: { c: Ctx; r: Reply; open: boolean; onOpen:
                 <span>{r.person.location.split(",")[0]}</span>
               </span>
             ) : null}
-            {r.person.years_total != null ? (
+            {yearsSaid(r.person.years_total) ? (
               <span>
                 <Icon name="history" />
-                <span>{r.person.years_total} years</span>
+                <span>{yearsSaid(r.person.years_total)}</span>
               </span>
             ) : null}
-          </div>
-          <div className="to9">
             <Hit className="lnk" label={`Open ${name}`} onClick={() => K.go("o01-person", addressOf(r.person))}>
               {r.person.score != null ? (
                 <>
@@ -193,7 +219,15 @@ export function Turn({ c, tile }: { c: Ctx; tile: Tile }) {
   if (o.ord === "score") replies = [...replies].sort((a, b) => (b.person.score ?? 0) - (a.person.score ?? 0));
   const left = F.tasks.filter(t => !t.done).length,
     about = X.open || X.needs.find(Boolean),
-    shown = open === undefined ? (replies[0]?.id ?? null) : open;
+    list = useRef<HTMLDivElement>(null),
+    place = useRef(0),
+    found = replies.findIndex(r => r.id === open),
+    /* a line that left (sent, or filtered away) gives its turn to the one that took its place */
+    shown =
+      open === null ? null : found >= 0 ? open : (replies[open ? place.current : 0]?.id ?? replies.at(-1)?.id ?? null);
+  if (found >= 0) place.current = found;
+  const rows = c.tab === "replies" ? replies.map(r => r.id) : F.tasks.map(t => String(t.at)),
+    { mark, under } = useMove(list, `${c.tab}|${shown}|${rows.join()}`, c.tab);
   if (c.stage >= 0 && c.stage !== 3)
     return (
       <>
@@ -245,7 +279,9 @@ export function Turn({ c, tile }: { c: Ctx; tile: Tile }) {
         </div>
       </div>
       <div className="body">
-        <div className="ls6" data-hm-turn="">
+        <div ref={list} className="ls6" data-hm-turn="">
+          <span ref={under} className="gl-under" aria-hidden="true" />
+          <span ref={mark} className="gl-mark" aria-hidden="true" />
           {c.tab === "replies" ? (
             replies.length ? (
               replies.map(r => (
@@ -267,7 +303,7 @@ export function Turn({ c, tile }: { c: Ctx; tile: Tile }) {
           ) : (
             <>
               {F.tasks.map(t => (
-                <div key={t.at} className="r7">
+                <div key={t.at} className="r7" data-hm-row={t.at}>
                   <div className={`r6 ${t.done ? "done" : ""}`}>
                     <Hit
                       className="ck"

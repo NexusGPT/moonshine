@@ -17,6 +17,7 @@ import { notReady } from "../not-connected.ts";
 import { many } from "../people/said.ts";
 import { exportActions, saveCsv } from "../table/files.ts";
 import type { Col } from "../table/model.ts";
+import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import {
   arrive,
@@ -162,11 +163,13 @@ const ClientsPage: ScreenView = ({ K, state }) => {
     company = useCompany(),
     [adding, setAdding] = useState(false),
     [more, setMore] = useState<HTMLElement | null>(null),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
     total = own ? OWN.rows.length : S.total,
     add = company ? () => setAdding(true) : null;
   return (
     <div className="ms-screen o01nl cls">
       <Head
+        className="lb-head"
         title={
           reading || gone ? (
             "Clients"
@@ -189,6 +192,7 @@ const ClientsPage: ScreenView = ({ K, state }) => {
                 : null
         }
       >
+        <div className="lb-slot" ref={setSlot} />
         {own ? null : (
           <CopyAge
             list={LIST}
@@ -211,6 +215,9 @@ const ClientsPage: ScreenView = ({ K, state }) => {
           <BigTable
             K={K}
             T={T}
+            bar={slot}
+            pilled={["owner"]}
+            pills={<FilterPill T={T} col="owner" all="All owners" />}
             draw={{ name: r => <Name K={K} r={r} />, cell }}
             bulk={<Button small label="Export CSV" icon="download" onClick={() => saveCsv(K, T, "ticked")} />}
             card={r => <Card K={K} r={r} />}

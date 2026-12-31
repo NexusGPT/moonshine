@@ -13,6 +13,7 @@ import { notReady } from "../not-connected.ts";
 import type { CopyLine } from "../screen-need.ts";
 import { O01NEEDLIST as need } from "../screen-need.ts";
 import { exportActions, saveCsv } from "../table/files.ts";
+import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { APPBRAND, APPWORDS } from "../words.ts";
 import { Cover, NewTile, Weeks } from "./cover.tsx";
@@ -303,6 +304,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
     crm = useCrm(K, X, T.state.q.trim()),
     [more, setMore] = useState<HTMLElement | null>(null),
     [asked, setAsked] = useState<HTMLElement | null>(null),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
     open = now.all.filter(n => !need.shut(n)).length,
     /* the count of "Late" is in the colour of a late date, and only when there is one */
     late = T.views(now.C, now.all).find(v => v.id === "late")?.n,
@@ -314,12 +316,14 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
   return (
     <div className={`ms-screen o01nl ${late ? "has-late" : ""}`}>
       <Head
+        className="lb-head"
         title={
           <>
             Needs <small className="o01nl-count">{open}</small>
           </>
         }
       >
+        <div className="lb-slot" ref={setSlot} />
         {look === "table" && !crm.line && !crm.wait ? (
           <Button
             kind="quiet"
@@ -347,6 +351,14 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
         <BigTable
           K={K}
           T={T}
+          bar={slot}
+          pilled={["co", "own"]}
+          pills={
+            <>
+              <FilterPill T={T} col="co" all="All clients" />
+              <FilterPill T={T} col="own" all="All recruiters" />
+            </>
+          }
           draw={{
             name: n => (
               <span className="o01nl-who">

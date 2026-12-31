@@ -3,14 +3,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { App, Need, Person } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
-import { Count, Html } from "../../_kit/react/kit.tsx";
+import { Count, Html, Icon } from "../../_kit/react/kit.tsx";
+import "../say/index.ts";
+import { APPSERVICE } from "../words.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 
 const FACES = 5;
 
 /** the outline of the ribbon over `w` pixels: a flat run for each step and a soft slope between two */
-function ribbon(counts: number[], w: number, H: number) {
-  const top = counts[0] || 1,
+/** `of`: the number the full height stands for, the first count when not given */
+function ribbon(counts: number[], w: number, H: number, of = counts[0]) {
+  const top = of || 1,
     hs = counts.map(v => (v ? Math.max(5, Math.sqrt(v / top) * H) : 1.5)),
     cw = w / counts.length,
     r = (x: number) => Math.round(x * 10) / 10;
@@ -29,7 +32,37 @@ function ribbon(counts: number[], w: number, H: number) {
   return `${a}${b}H0Z`;
 }
 
-function Band({ counts }: { counts: number[] }) {
+/** what the ribbon is made of: the people the search brought and the ones the CRM knows; and the button that folds the funnel */
+function Key({ saved, cl, cb, folded }: { saved: boolean; cl: number[]; cb: number[]; folded: boolean }) {
+  return (
+    <div className="nd-leg">
+      {folded || saved ? null : (
+        <>
+          <span>
+            <i className="s" />
+            {APPSERVICE.searchHead} <b className="num">{cl[0] ?? 0}</b>
+          </span>
+          <span>
+            <i className="c" />
+            CRM <b className="num">{cb[0] ?? 0}</b>
+          </span>
+        </>
+      )}
+      <Hit
+        label={folded ? "Open the funnel" : "Fold the funnel"}
+        className="nd-foldb"
+        aria-pressed={folded}
+        data-tip={`${folded ? "Open" : "Fold"} the funnel  F`}
+        data-s-fold=""
+        onClick={() => P.fold()}
+      >
+        <Icon name={folded ? "chevron-down" : "chevron-up"} size={12} />
+      </Hit>
+    </div>
+  );
+}
+
+function Band({ counts, crm }: { counts: number[]; crm: number[] }) {
   const box = useRef<HTMLDivElement>(null),
     [w, setW] = useState(0);
   useLayoutEffect(() => {
@@ -51,6 +84,7 @@ function Band({ counts }: { counts: number[] }) {
             </linearGradient>
           </defs>
           <path d={ribbon(counts, w, 38)} fill="url(#nd-blue)" />
+          {crm[0] ? <path className="nd-crm" d={ribbon(crm, w, 38, counts[0])} /> : null}
         </svg>
       ) : null}
     </div>
@@ -58,44 +92,56 @@ function Band({ counts }: { counts: number[] }) {
 }
 
 export function Funnel({ K, n }: { K: App; n: Need }) {
-  const { c, found, by } = P.figures(n),
+  const { c, cl, cb, saved, found, by } = P.figures(n),
+    folded = P.isFolded(),
     { step } = P.Q,
     ranked = P.ranked(),
     here = (i: number): Person[] => ranked.filter(p => !P.skipped(p) && P.stepOf(p) === i),
     share = (i: number) => (i && c[i - 1] && c[i] ? `${Math.round((100 * c[i]) / c[i - 1])}%` : "");
   return (
-    <section className="nd-fun" aria-label="Funnel" data-s-funnel="">
-      <Band counts={c} />
-      {P.STEPS.map((l, i) => {
-        const faces = here(i);
-        return (
-          <Hit
-            label={[l, c[i], share(i)].filter(x => x !== "").join(" ")}
-            key={l}
-            className={`nd-st6 ${step === i ? "on" : ""}`}
-            aria-pressed={step === i}
-            data-s-step={i}
-            data-s-sourced={!i && found ? found : undefined}
-            data-tip={!i && found ? `Found by ${by} ${by === 1 ? "search" : "searches"}` : undefined}
-            onClick={() => P.pickStep(i)}
-          >
-            {/* a button lays its own spans out: the three lines of a step are placed by this one */}
-            <span className="nd-cell">
-              <span className="l">{l}</span>
-              <span className="v">
-                <Count n={c[i]} run={0} />
-                <small>{share(i)}</small>
+    <>
+      <Key saved={saved} cl={cl} cb={cb} folded={folded} />
+      <section className={`nd-fun ${folded ? "fold" : ""}`} aria-label="Funnel" data-s-funnel="">
+        {folded ? null : <Band counts={c} crm={saved ? [] : cb} />}
+        {P.STEPS.map((l, i) => {
+          const faces = here(i);
+          return (
+            <Hit
+              label={[l, c[i], share(i)].filter(x => x !== "").join(" ")}
+              key={l}
+              className={`nd-st6 ${step === i ? "on" : ""}`}
+              aria-pressed={step === i}
+              data-s-step={i}
+              data-s-sourced={!i && found ? found : undefined}
+              data-say={`need:s${i}`}
+              data-say-title={l}
+              data-say-line={[
+                `${c[i]} reached it`,
+                !i && found ? `found by ${by} ${by === 1 ? "search" : "searches"}` : "",
+                share(i)
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              onClick={() => P.pickStep(i)}
+            >
+              {/* a button lays its own spans out: the three lines of a step are placed by this one */}
+              <span className="nd-cell">
+                <span className="l">{l}</span>
+                <span className="v">
+                  <Count n={c[i]} run={0} />
+                  <small>{share(i)}</small>
+                </span>
+                <span className="nd-faces" hidden={folded}>
+                  {faces.slice(0, FACES).map(p => (
+                    <Html key={K.idx(p)} html={K.av(p, 18)} />
+                  ))}
+                  {faces.length > FACES ? <b>+{faces.length - FACES}</b> : null}
+                </span>
               </span>
-              <span className="nd-faces">
-                {faces.slice(0, FACES).map(p => (
-                  <Html key={K.idx(p)} html={K.av(p, 18)} />
-                ))}
-                {faces.length > FACES ? <b>+{faces.length - FACES}</b> : null}
-              </span>
-            </span>
-          </Hit>
-        );
-      })}
-    </section>
+            </Hit>
+          );
+        })}
+      </section>
+    </>
   );
 }

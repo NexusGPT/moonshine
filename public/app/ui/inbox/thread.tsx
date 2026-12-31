@@ -1,5 +1,6 @@
 /* The open conversation: who it is at the top, its channel and sequence, the messages, the box. And another conversation of the
    same person, read beside the open one. */
+import { yearsSaid } from "../years-said.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useBack } from "../../_kit/react/back.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
@@ -12,6 +13,7 @@ import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
 import { O01NEED } from "../screen-need.ts";
 import { Composer } from "./composer.tsx";
+import { useCross } from "./move.ts";
 import { Contacts } from "./contacts.tsx";
 import { ChannelSign, Letters, Mate, Meaning, type Of } from "./parts.tsx";
 import { asleep, inAWeek, mondayAt9, tomorrowAt9 } from "./times.ts";
@@ -156,7 +158,7 @@ function More({ K, t }: Of) {
 function Top({ K, t }: Of) {
   const p = K.P[t.p],
     n = INBOX.needOf(t),
-    facts = [K.city(p), p.years_total == null ? "" : `${p.years_total} years`].filter(Boolean).join(", ");
+    facts = [K.city(p), yearsSaid(p.years_total)].filter(Boolean).join(", ");
   return (
     <header className="ib-h" data-ib-top="">
       <Button
@@ -195,8 +197,8 @@ function Top({ K, t }: Of) {
           {n ? <Logo K={K} n={n} size="xs" /> : <Icon name="plus" size={13} />}
           <span className="ib-label">{n ? n.need : "Add to a need"}</span>
         </Hit>
-        <HeldBy K={K} t={t} />
-        <Snooze K={K} t={t} />
+        <HeldBy key={`held ${t.id}`} K={K} t={t} />
+        <Snooze key={`snooze ${t.id}`} K={K} t={t} />
         {INBOX.closed(t) ? (
           <Button icon="rotate-ccw" label="Reopen" data-s-reopen="" onClick={() => INBOX.reopen(K, t)} />
         ) : (
@@ -209,7 +211,7 @@ function Top({ K, t }: Of) {
             onClick={() => INBOX.done(K)}
           />
         )}
-        <More K={K} t={t} />
+        <More key={`more ${t.id}`} K={K} t={t} />
       </div>
     </header>
   );
@@ -255,7 +257,15 @@ function Bar({ K, t }: Of) {
 export function Conversation({ K, t }: Of) {
   const n = INBOX.needOf(t),
     replies = INBOX.entry(t).replies?.length || 0,
-    end = useRef<HTMLDivElement>(null);
+    end = useRef<HTMLDivElement>(null),
+    at = useRef(0),
+    way = useRef(1),
+    place = INBOX.listed(K).findIndex(x => x.id === t.id);
+  if (place >= 0 && place !== at.current) {
+    way.current = place > at.current ? 1 : -1;
+    at.current = place;
+  }
+  useCross(end, t.id, () => way.current);
   /* on a phone it takes the list's place */
   useBack(() => INBOX.shut(K), phone());
   /* a new message, written or received, is in sight */
@@ -263,7 +273,7 @@ export function Conversation({ K, t }: Of) {
   useLayoutEffect(() => {
     const el = end.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [replies, t.msgs.length]);
+  }, [t.id, replies, t.msgs.length]);
   return (
     <section className="ib-conv" aria-label={`Thread with ${K.P[t.p].short}`} data-ib-conversation="">
       <Top K={K} t={t} />
@@ -282,7 +292,7 @@ export function Conversation({ K, t }: Of) {
           </p>
         )}
       </div>
-      <DoNotWrite K={K} p={K.P[t.p]} className="ib-stop" />
+      <DoNotWrite key={t.id} K={K} p={K.P[t.p]} className="ib-stop" />
       {refusedNow(K.P[t.p]) ? null : <Composer K={K} t={t} />}
     </section>
   );

@@ -71,7 +71,8 @@
   color: var(--good);
 }
 :where(.o01sq-line .now) .o01sq-ch {
-  border-color: var(--c0);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--c0) 14%, #fff);
   color: var(--c0);
 }
 :where(.o01sq-line) b {

@@ -58,7 +58,7 @@ const SCREENS: {
   says: (w: typeof PRODUCT) => string[];
   at?: string;
   press?: string;
-  attr?: "aria-label" | "data-tip";
+  attr?: "aria-label" | "data-tip" | "data-say-line";
 }[] = [
   { q: "view=o01-home", says: w => [w.stages[2], w.stages[3], w.search] },
   { q: "view=o01-home", says: w => [w.recruiter], at: ".side" },
@@ -70,7 +70,7 @@ const SCREENS: {
   { q: "view=o01-need&tab=people", says: w => [w.search], at: "#view .nd-by[role=img]", attr: "data-tip" },
   { q: "view=o01-need&tab=searches", says: w => [w.search] },
   /* the sources of the list are told in the tip of its count */
-  { q: "view=o01-people", says: w => [w.search], at: "#view [data-pp-sources]", attr: "data-tip" },
+  { q: "view=o01-people", says: w => [w.search], at: "#view [data-pp-sources]", attr: "data-say-line" },
   { q: "view=o01-person", says: w => [w.stages[5], w.network] },
   { q: "view=o01-profile", says: w => [w.stages[3]] },
   { q: "view=o01-searches", says: w => [w.search] },

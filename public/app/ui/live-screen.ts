@@ -2,10 +2,22 @@
    imports neither. */
 import type { App, Screen } from "../../../src/screen-types.ts";
 import { must } from "./dom.ts";
+import { newVersion } from "./new-version.ts";
 import { shared } from "./shared.ts";
 import type { OpenView } from "../_kit/react/view.ts";
 
 export function liveScreen() {
+  /* the code already read: a move to it draws in the same turn */
+  const loaded = new Map<string, Awaited<ReturnType<NonNullable<Screen["view"]>>>["default"]>();
+  let open: typeof import("../_kit/react/view.ts").openView | null = null;
+  /** reads the code of the screen `id`; null when it is here */
+  const read = (id: string, load: NonNullable<Screen["view"]>) =>
+    open && loaded.has(id)
+      ? null
+      : Promise.all([import("../_kit/react/view.ts"), load()]).then(([view, screen]) => {
+          open = view.openView;
+          loaded.set(id, screen.default);
+        });
   let live: { id: string; view: OpenView } | null = null,
     reading = "";
   const close = () => {
@@ -38,16 +50,34 @@ export function liveScreen() {
     }
     if (reading === id) return false;
     reading = id;
-    v.setAttribute("aria-busy", "true");
     const left = () => K.S.view !== id || reading !== id;
-    Promise.all([import("../_kit/react/view.ts"), load()]).then(
-      ([{ openView }, screen]) => {
+    const put = () => {
+      const screen = loaded.get(id);
+      if (open && screen) live = { id, view: open(box(id), screen) };
+    };
+    const wait = read(id, load);
+    if (!wait) {
+      put();
+      return draw(K, load);
+    }
+    v.setAttribute("aria-busy", "true");
+    wait.then(
+      () => {
         if (left()) return;
-        live = { id, view: openView(box(id), screen.default) };
+        put();
         K.redraw();
       },
-      () => {
-        if (!left()) box(id).textContent = "This screen did not load. Reload the page to try again.";
+      async () => {
+        if (left() || (await newVersion()) === "reloads" || left()) return;
+        const el = box(id),
+          again = document.createElement("button");
+        el.classList.add("ms-lost");
+        el.textContent = "This page did not load. Check the connection.";
+        again.type = "button";
+        again.className = "ms-lost-again";
+        again.textContent = "Try again";
+        again.onclick = () => location.reload();
+        el.append(again);
       }
     );
     return false;
@@ -56,8 +86,13 @@ export function liveScreen() {
   document.addEventListener("pointerover", e => {
     const id = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-go]")?.dataset.go : "",
       load = id ? shared.SCREENS?.[id]?.view : null;
-    if (load)
-      Promise.all([import("../_kit/react/view.ts"), load()]).catch(() => {}); /* the click says it did not load */
+    if (id && load) read(id, load)?.catch(() => {}); /* the click says it did not load */
   });
-  return { draw, close };
+  /* and every screen's code while the app is idle */
+  const all = () => {
+    for (const [id, screen] of Object.entries(shared.SCREENS ?? {}))
+      if (screen.view) read(id, screen.view)?.catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(() => setTimeout(all, 600), { timeout: 4000 });
+  return { draw, close, read };
 }

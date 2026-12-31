@@ -6,7 +6,8 @@
 import { keptUpTo } from "../../../src/contracts/sequence-places.ts";
 import type { App, Member, Need, Person, Position } from "../../../src/screen-types.ts";
 import { APP } from "../_kit/app.ts";
-import { asTemplate, draftOf, noAi } from "./ai-draft.ts";
+import { draftOf, noAi } from "./ai-draft.ts";
+import { asPerson, forEveryone, triedOn } from "./sequences/ai-text.ts";
 import { O01X } from "./data.ts";
 import { type Wrote, wroteTo } from "./last-contact.ts";
 import { notReady } from "./not-connected.ts";
@@ -197,7 +198,7 @@ function model() {
     /** the reasons are being asked: their window needs the page */
     asking: boolean;
     /** what the last test of the preview said */
-    ai: { step: Step; busy?: boolean; note?: string; none?: boolean } | null;
+    ai: { step: Step; busy?: boolean; note?: string; none?: boolean; changed?: string[] } | null;
     K: App | null;
   };
   const Q: State = {
@@ -328,8 +329,8 @@ function model() {
   /** where a person stands in a sequence, from their own run */
   function where(K: App, s: Seq, p: Person): Where {
     const R = runOf(K, s, p),
-      plan0 = nextStep(planOf(s), R, APPSENDING.zone, new Date(), dueDay()),
-      next = plan0 ? goesAt(plan0.day) : "",
+      plan0 = nextStep(planOf(s), R, APPSENDING.zone, new Date(), dueDay(s)),
+      next = plan0 ? goesAt(plan0.day, s) : "",
       done = toSettle(R)?.i ?? Object.keys(R?.steps ?? {}).length,
       w: Where =
         R && done
@@ -366,15 +367,7 @@ function model() {
     if (noAi()) return set(K, { ai: { step: x, none: true } });
     set(K, { ai: { step: x, busy: true } });
     const body: import("../../../src/screen-types.ts").WriteMessageBody = {
-      person: {
-        name: p?.short,
-        first: v.first,
-        current: p?.current || "",
-        title: (p && pos(p).title) || "",
-        company: v.company,
-        city: p ? K.city(p) : ""
-      },
-      need: { title: n ? n.need : "consultant", client: n ? n.client : "" },
+      ...asPerson(n ? n.client : ""),
       step: { channel: c.l, intent: i ? `follow-up, step ${i + 1}` : "first contact" },
       tone: "short, warm, professional",
       language: draftLang(s, i)
@@ -383,10 +376,11 @@ function model() {
     if ("none" in r)
       Q.ai = { step: x, note: r.none === "unread" ? "AI not reached. Try again." : "", none: r.none === "no-ai" };
     else {
-      /* the answer is written for one person: their name and company become the variables again */
-      Object.assign(x, { b: asTemplate(r.text, v).slice(0, c.max || 5000), ok: false, ai: true });
-      if (c.subj && r.subject) x.subj = asTemplate(r.subject, v);
-      Q.ai = { step: x };
+      const tried = triedOn(p, v, p ? K.city(p) : ""),
+        b = forEveryone(r.text, tried),
+        subj = forEveryone((c.subj && r.subject) || "", tried);
+      Object.assign(x, { b: b.text.slice(0, c.max || 5000), ok: false, ai: true }, subj.text && { subj: subj.text });
+      Q.ai = { step: x, changed: [...new Set([...b.changed, ...subj.changed])] };
       save(openSeq());
       K.toast(`Written by AI. Check it${dryRuns() ? ": every send stays a dry run" : ""}`);
     }
@@ -607,9 +601,10 @@ function model() {
       );
       K.redraw();
     },
-    setRule(K: App, k: number, on: boolean) {
+    /** the Rules tab's Save: the sequence's own schedule (undefined: the team's hours) and whether each send is asked first */
+    setSending(K: App, schedule: Seq["schedule"], ask: boolean) {
       const s = openSeq();
-      s.rules = [0, 1, 2, 3].map(j => (j === k ? on : rule(s, j)));
+      Object.assign(s, { schedule, rules: [0, 1, 2, 3].map(j => (j === 3 ? ask : rule(s, j))) });
       save(s);
       K.redraw();
     },

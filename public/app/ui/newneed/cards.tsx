@@ -7,6 +7,8 @@ import { searchSet } from "./draft-search.ts";
 import { readAgain, searchIsOld, undoReadAgain } from "./read.ts";
 import { valuesSaid } from "./search.ts";
 import { S } from "./state.ts";
+import { O01X } from "../data.ts";
+import { inWindowOrder } from "./card-order.ts";
 
 type Card = { id: "search" | "assess"; title: string; set: boolean; said: string };
 /** after a change of the text that kept the person's own search */
@@ -36,9 +38,10 @@ export function Cards({ open }: { open: (door: Door) => void }) {
         ? "Reading the text"
         : [
             ...(S.sfields
-              ? Object.values(S.sfields)
-                  .flatMap(v => v.inc)
-                  .slice(0, 4)
+              ? inWindowOrder(
+                  S.sfields,
+                  O01X.groups.map(g => g.id)
+                ).slice(0, 4)
               : S.srch
                 ? valuesSaid(S.srch).slice(0, 4)
                 : []),

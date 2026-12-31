@@ -10,16 +10,18 @@ import { O01CLOCK } from "./data.ts";
 import { refusedNow } from "./do-not-write.ts";
 import { one } from "./dom.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
+import { contactsOf } from "./inbox/contacts-of.ts";
+import { saysOf, valuesOf } from "./inbox/values.ts";
 import { channels } from "./inbox/channels.ts";
-import { type Facet, offers, tagsKeep, type Values, wordsKeep } from "./inbox/filters.ts";
+import { type Facet, offers, tagsKeep, wordsKeep } from "./inbox/filters.ts";
 import { practiceDraft } from "./inbox/practice.ts";
 import { serverThreads } from "./inbox/received.ts";
-import { byMail, dayOf, LANGS, meansOf, sayings } from "./inbox/said.ts";
+import { byMail, LANGS, meansOf, sayings } from "./inbox/said.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
-import { asleep, dayLabel, msOf, timeOf, tomorrowAt9 } from "./inbox/times.ts";
+import { asleep, dayLabel, timeOf, tomorrowAt9 } from "./inbox/times.ts";
 import type { Entry, Fit, InboxDoc, InboxLine, Made, Reply, State, Thread } from "./inbox/types.ts";
 import type { Team, Who } from "./inbox-team.ts";
 import { colleagues, firstName, nameIn } from "./inbox-team.ts";
@@ -393,29 +395,21 @@ function model() {
   const meaning = (t: Thread) =>
     meansOf(t) || (t.kind && !t.msgs.some(m => m.by != null && m.by !== "them") ? "Applied" : "");
   const isLate = (t: Thread) => (waited(t) ?? 0) >= 1440;
-  const values =
-    (K: App): Values =>
-    (f, t) => {
-      if (f === "need") return [needOf(t)?.need ?? "No need yet"];
-      if (f === "mean") return [meaning(t) || "Not read yet"];
-      if (f === "own") return [holder(t) == null ? "Nobody" : isMe(holder(t)) ? "You" : nameOf(K, holder(t))];
-      if (f === "chan") return [CH[t.ch].name];
-      if (f === "seq") return [sequenceOf(K, t)?.name ?? "Not in a sequence"];
-      return [
-        C(t).unread ? "New" : "",
-        isLate(t) ? "Late" : "",
-        t.msgs.some(m => m.file) ? "With a file" : "",
-        asleep(C(t), t.since) ? "Snoozed" : "",
-        C(t).archived ? "Archived" : ""
-      ].filter(Boolean);
-    };
-  const says = (K: App, t: Thread) => {
-    const p = K.P[t.p],
-      n = needOf(t);
-    return [p.name, p.current, n?.need, n?.client, meaning(t), CH[t.ch].name, ...saidIn(K, t).map(m => m.text)].join(
-      " "
-    );
-  };
+  const values = (K: App) =>
+    valuesOf({
+      entry: C,
+      needOf,
+      holder,
+      isMe,
+      nameOf: who => nameOf(K, who),
+      meaning,
+      isLate,
+      channel,
+      sequence: t => sequenceOf(K, t)?.name
+    });
+  const channel = (t: Thread) => CH[t.ch].name;
+  const says = (K: App, t: Thread) =>
+    saysOf(K.P[t.p], needOf(t), [meaning(t), channel(t), ...saidIn(K, t).map(m => m.text)]);
   /** the filter asks for what no tab holds */
   const outside = () => Q.tags.some(x => x.f === "is" && x.v.some(v => v === "Archived" || v === "Snoozed"));
   /** the conversations the words and tags keep, whatever their tab and channel */
@@ -458,20 +452,7 @@ function model() {
   const untag = (K: App, f: Facet) => narrow(K, { tags: Q.tags.filter(x => x.f !== f) });
   const clear = (K: App) => narrow(K, NONE());
 
-  /** every message a colleague wrote to the person of a conversation in their other ones, which the reader does not see, the
-      latest first; one a colleague, day and channel */
-  const contacts = (t: Thread) => {
-    const found = new Map<string, { who: Who; day: string; via: string; at: number; thread: string }>();
-    for (const x of (TH || []).filter(x => x.p === t.p && x.id !== t.id))
-      x.msgs.forEach((m, i) => {
-        if (m.by == null || m.by === "them" || isMe(m.by)) return;
-        const day = dayOf(x, i),
-          via = m.via ?? CH[x.ch].name,
-          at = m.ms || msOf({ at: m.at, day }) || (/^(today|yesterday)$/i.test(day) ? Date.now() : 0);
-        found.set(`${m.by} ${day} ${via}`, { who: m.by, day, via, at, thread: x.id });
-      });
-    return [...found.values()].sort((a, b) => b.at - a.at);
-  };
+  const contacts = (t: Thread) => contactsOf(TH || [], t, isMe, channel);
 
   /* the open need an application could join */
   const couldFit = (t: Thread) => (!needOf(t) && t.kind && XX.needOpen(XX.open) ? XX.open : null);
@@ -600,12 +581,27 @@ function model() {
   };
 
   /* ---------- what is done to a conversation ---------- */
-  const change = (K: App, t: Thread, o: Partial<Entry>, said: string, close = false) => {
+  /** the conversation that stands where one stood, when that one left the list it was open in */
+  const after = (K: App, t: Thread, at: number) => {
+    const list = listed(K);
+    if (Q.sel !== t.id || at < 0 || list.some(x => x.id === t.id)) return;
+    Object.assign(Q, { sel: list[Math.min(at, list.length - 1)]?.id ?? "", auto: false, draft: false, ai: null });
+  };
+  const change = (K: App, t: Thread, o: Partial<Entry>, said: string, close = false, undo?: () => void, at = -1) => {
     Object.assign(C(t), o);
     save();
     if (close) Object.assign(Q, { sel: "", draft: false, prof: false });
+    /* drawn once, the next one already chosen: the ground glides to it */
+    after(K, t, at);
     K.redraw();
-    K.toast(`${K.P[t.p].short}: ${said}`);
+    K.toast(`${K.P[t.p].short}: ${said}`, undo);
+  };
+  /** takes a change back and opens the conversation again */
+  const back = (K: App, t: Thread, was: Partial<Entry>) => () => {
+    Object.assign(C(t), was);
+    Q.done.delete(t.id);
+    save();
+    set(K, { sel: t.id, auto: false, turn: tabIn(t), draft: false, ai: null });
   };
   const handOver = async (K: App, t: Thread, id: string) => {
     const who = folk(K).find(([x]) => String(x) === id)?.[0];
@@ -616,15 +612,20 @@ function model() {
     if (t.srv) relist(() => all(K));
     change(K, t, { own: who }, isMe(who) ? "assigned to you." : `handed over to ${nameOf(K, who)}. ${then}.`);
   };
-  const snooze = (K: App, t: Thread, until?: { at: string; said: string }) =>
-    !until && asleep(C(t), t.since)
-      ? change(K, t, { snooze: null }, "back on your list.")
-      : change(
-          K,
-          t,
-          { snooze: until?.at ?? tomorrowAt9(), snoozedAt: Date.now() },
-          `snoozed until ${until?.said ?? "tomorrow 09:00"}, or a new message.`
-        );
+  const snooze = (K: App, t: Thread, until?: { at: string; said: string }) => {
+    if (!until && asleep(C(t), t.since)) return change(K, t, { snooze: null }, "back on your list.");
+    const at = listed(K).findIndex(x => x.id === t.id),
+      was = { snooze: C(t).snooze, snoozedAt: C(t).snoozedAt };
+    change(
+      K,
+      t,
+      { snooze: until?.at ?? tomorrowAt9(), snoozedAt: Date.now() },
+      `snoozed until ${until?.said ?? "tomorrow 09:00"}, or a new message.`,
+      false,
+      back(K, t, was),
+      at
+    );
+  };
   const archive = (K: App, t: Thread) => {
     const was = !!C(t).archived;
     if (was && archived().length === 1) Q.tags = Q.tags.filter(x => x.f !== "is");
@@ -642,16 +643,18 @@ function model() {
     Q.turn = tabIn(t);
     change(K, t, {}, "waiting on you again.");
   };
-  /** marks it done and opens the next one that waits on the reader, never a colleague's */
+  /** marks it done and opens the one that takes its place */
   const done = (K: App) => {
     const t = tOf(Q.sel);
     if (!t || !waits(t)) return;
+    const at = listed(K).findIndex(x => x.id === t.id),
+      was = { status: C(t).status, since: C(t).since };
     settle(t, "done");
     saveNow();
     Q.done.add(t.id);
-    const next = listed(K).find(x => turnOf(x) === "me");
-    set(K, { sel: next?.id || "", auto: false, draft: false, ai: null });
-    K.toast(`${K.P[t.p].short}: done.${next ? " Next conversation open." : ""}`);
+    after(K, t, at);
+    K.redraw();
+    K.toast(`${K.P[t.p].short}: done.`, back(K, t, was));
   };
 
   /* the open need of the page, or the first open one */
@@ -823,7 +826,6 @@ function model() {
     listed,
     inTurn,
     onChannel,
-    values,
     searched,
     take,
     untag,

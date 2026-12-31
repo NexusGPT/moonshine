@@ -10,10 +10,17 @@ import { drawValue } from "./draw.tsx";
 import type { Col, Id, Model } from "./model.ts";
 import type { Draw } from "./table.tsx";
 
-type CellProps = { k: string; value: string; col: string; draw(): ReactNode };
+type CellProps = {
+  k: string;
+  value: string;
+  col: string;
+  draw(): ReactNode;
+  /** the explained word of this cell, with the line's own fact */
+  said?: { say: string; line: string } | undefined;
+};
 /** a cell draws again only when what it shows changed; then it lights up once */
 const Cell = memo(
-  function Cell({ value, col, draw }: CellProps) {
+  function Cell({ value, col, draw, said }: CellProps) {
     const box = useRef<HTMLTableCellElement>(null),
       was = useRef(value);
     useLayoutEffect(() => {
@@ -22,12 +29,12 @@ const Cell = memo(
       if (!calm()) box.current?.animate([{ backgroundColor: "#d9e5ff" }, {}], { duration: 620 });
     }, [value]);
     return (
-      <td ref={box} data-mt-cell={col}>
+      <td ref={box} data-mt-cell={col} data-say={said?.say} data-say-line={said?.line}>
         {draw()}
       </td>
     );
   },
-  (a, b) => a.k === b.k && a.col === b.col
+  (a, b) => a.k === b.k && a.col === b.col && a.said?.line === b.said?.line && a.said?.say === b.said?.say
 );
 
 type RowProps = {
@@ -209,7 +216,8 @@ export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box,
                   key={c.id}
                   col={c.id}
                   k={keys[i]}
-                  value={JSON.stringify(c.v(r) ?? null)}
+                  value={JSON.stringify([c.v(r) ?? null, c.sayCell?.(r)])}
+                  said={c.sayCell?.(r)}
                   draw={() => draw.cell?.(c, r) ?? drawValue(c.kind, c.v(r), optionsOfCol(c), words)}
                 />
               ))}

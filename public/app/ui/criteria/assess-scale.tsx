@@ -47,7 +47,7 @@ export function Scale(props: { c: Criterion9; readOnly?: boolean; onLevels: (lev
   const free = [7, 4, 6, 3, 8, 5, 9, 2, 1, 10].find(s => !levels.some(l => l.s === s)),
     put = (i: number, change: Partial<Level9>) => onLevels(levels.map((l, k) => (k === i ? { ...l, ...change } : l)));
   return (
-    <div className="as-scale">
+    <div className="as-scale" data-say="need:levels">
       {levels.map((l, i) => {
         const [low, high] = limits(levels, i),
           n = c.counts?.[i] ?? 0;
@@ -91,7 +91,7 @@ export function Scale(props: { c: Criterion9; readOnly?: boolean; onLevels: (lev
             {readOnly ? (
               <p>{l.t}</p>
             ) : (
-              <Held value={l.t} onKept={t => put(i, { t: t.slice(0, 200) })}>
+              <Held key={c.id} value={l.t} onKept={t => put(i, { t: t.slice(0, 200) })}>
                 {(value, type) => (
                   <TextArea
                     label={`Level worth ${l.s} of 10`}

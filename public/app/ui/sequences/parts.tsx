@@ -10,6 +10,7 @@ import { APPSERVICE } from "../words.ts";
 import { whySaid } from "./queue-words.ts";
 import type { Step } from "./ready.ts";
 import type { Said, Seq } from "./types.ts";
+import "../say/index.ts";
 
 /** where the value of a variable is read from */
 const fromWhere = (k: string) =>
@@ -91,7 +92,7 @@ export const forWhom = (K: App, s: Seq, team = false) => {
 };
 
 export const Channel = ({ ch, size = 14 }: { ch: string; size?: number }) => (
-  <span className="o01sq-ch" data-tip={SEQ.CH[ch].l}>
+  <span className="o01sq-ch" data-say={`sequences:ch-${ch}`}>
     <Icon name={SEQ.CH[ch].ic} size={size} />
   </span>
 );

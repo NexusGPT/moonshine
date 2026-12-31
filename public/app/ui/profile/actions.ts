@@ -49,7 +49,9 @@ const writer: { on: boolean; named: boolean; why: string; asked: boolean } = {
   why: OFF,
   asked: false
 };
-const drawn = () => /^o01-(person|profile)$/.test(document.body.dataset.cur ?? "");
+/* the block stands on the person's own page and in the side panel of the People and need pages */
+const drawn = () =>
+  /^o01-(person|profile)$/.test(document.body.dataset.cur ?? "") || !!document.querySelector("[data-pf-crm]");
 async function askWriter(K: App) {
   writer.asked = true;
   try {

@@ -1,0 +1,29 @@
+{
+  "note": "Dutch asked, the starter text in English: every sentence is translated, the greeting too; the words given for the person and the need are copied as they are.",
+  "input": {
+    "language": "nl",
+    "step": 1,
+    "channel": "LinkedIn",
+    "template": {
+      "case": "specific mission",
+      "text": "Hello {firstName},\n\nI am a Business Manager and I am looking for a {role} for a client in {sector}. Your experience at {lastExperience} caught my eye. Would you be open to a short call this week?\n\n{signature}"
+    },
+    "person": {
+      "firstName": "Zzfirst",
+      "lastName": "",
+      "headline": null,
+      "currentRole": "Zzrole",
+      "currentCompany": "Zzcompany"
+    },
+    "role": "Zztitle",
+    "sector": null,
+    "criteria": [],
+    "signature": "",
+    "today": "2026-12-31"
+  },
+  "expected": {
+    "language": "nl",
+    "subject": null,
+    "text": "Dag Zzfirst,\n\nIk ben Business Manager en ik zoek een Zztitle voor een klant. Je ervaring bij Zzcompany viel me op. Sta je open voor een kort gesprek deze week?"
+  }
+}

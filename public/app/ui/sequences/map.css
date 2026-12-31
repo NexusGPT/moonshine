@@ -204,13 +204,12 @@
   cursor: grab;
   touch-action: pan-y;
 }
+/* the chosen step: its pale ground, and no line round it */
 .sq-node.on {
-  background: color-mix(in srgb, var(--k) 7%, #fff);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--k) 20%, #e6ecf6),
-    0 22px 44px -30px color-mix(in srgb, var(--k) 70%, #142040);
+  background: color-mix(in srgb, var(--k) 10%, #fff);
+  box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--k) 70%, #142040);
 }
-.sq-node:hover {
+.sq-node:hover:not(.on) {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--k) 34%, #dce4f0),
     0 16px 32px -20px #14204080;
@@ -293,7 +292,6 @@
   align-items: center;
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--k) 11%, #e9eef6);
   animation: sq-figs 0.3s cubic-bezier(0.3, 0.9, 0.25, 1);
 }
 @keyframes sq-figs {

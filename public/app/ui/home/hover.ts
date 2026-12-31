@@ -1,6 +1,7 @@
 /* The card that follows the pointer over a chart, the mark it points at kept bright, and the marks of the same client,
    need or stage lit up together on the whole page. */
 
+import { yearsSaid } from "../years-said.ts";
 import { share } from "./marks.ts";
 import { drawn } from "./paint.ts";
 import { fmt } from "./query.ts";
@@ -105,7 +106,7 @@ export function hover(el: Element, e: PointerEvent) {
       p.k,
       [
         { k: "Score", v: String(p.score) },
-        { k: "Experience", v: `${p.years} years` },
+        ...(yearsSaid(p.years) ? [{ k: "Experience", v: yearsSaid(p.years) }] : []),
         { k: "Place", v: p.place }
       ],
       [],

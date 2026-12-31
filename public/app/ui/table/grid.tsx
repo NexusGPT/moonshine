@@ -1,13 +1,16 @@
 /* A table whose cells are selected and edited (spec.cells). This file draws it, and only what changed is drawn again: a line
    draws again when a value it shows changed, and then only the cell of that value. The selection is painted on the cells
    without a drawing. gestures.ts holds what the hand and the keys do. */
+import "../say/index.ts";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { App } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Segment } from "../../_kit/react/tabs.tsx";
 import { fold } from "../fold.ts";
 import { ViewTabs } from "../views/tabs.tsx";
+import { SearchBox } from "./barline.tsx";
 import { Body, type Lines } from "./body.tsx";
 import { calm } from "./carry.ts";
 import { type Editing, Editor } from "./editor.tsx";
@@ -37,6 +40,12 @@ export type GridProps<R> = {
   tools?: ReactNode;
   /** what stands in place of the lines when there are none, for a reason of the page's own */
   none?: ReactNode;
+  /** the place in the page's head: with it the controls stand there on one line, not over the lines */
+  bar?: HTMLElement | null;
+  /** the columns that have a pill: a filter on one of them does not open the search field */
+  pilled?: string[];
+  /** the page's filters, as pills after the view */
+  pills?: ReactNode;
   /** the lines are still read */
   waiting?: boolean;
   /** a narrow screen shows cards in place of the lines */
@@ -51,6 +60,9 @@ export const wordsOf = (q: string) =>
     .filter(w => w.length > 1);
 
 /** nothing matches: which filter to drop */
+/** the narrowest the empty end of a line is: the + stands in it */
+const END = 36;
+
 function Empty<R>({ T, now }: { T: Model<R>; now: Look<R> }) {
   const S = T.state,
     [one, many] = T.spec.noun;
@@ -121,7 +133,7 @@ export function Grid<R>(p: GridProps<R>) {
     widths = set.map((w, i) => (i === grows + 1 && grows >= 0 ? w + slack : w)),
     used = widths.reduce((a, b) => a + b, 0),
     /* the empty room after the last column; the + of a new column has its own place beside the lines */
-    rest = Math.max(0, wide - used),
+    rest = Math.max(0, wide - used) + END,
     groups = now.groupCol ? [...now.groups] : null,
     flat = groups ? groups.flatMap(([k, rs]) => (S.coll.has(k) ? [] : rs)) : now.rows,
     ids = flat.map(T.spec.key),
@@ -151,7 +163,8 @@ export function Grid<R>(p: GridProps<R>) {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const seen = new ResizeObserver(() => setWide(el.clientWidth));
+    /* less the place of the + at the end of the heads */
+    const seen = new ResizeObserver(() => setWide(Math.max(0, el.clientWidth - END)));
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
@@ -161,13 +174,6 @@ export function Grid<R>(p: GridProps<R>) {
     return () => clearTimeout(t);
   }, [said]);
   useLayoutEffect(() => g.paint());
-  /* the cell of the + is as high as the heads, whatever a list makes of them */
-  useLayoutEffect(() => {
-    const head = box.current?.querySelector("thead"),
-      plus = box.current?.parentElement?.querySelector<HTMLElement>(".mt-plus > button");
-    if (head?.offsetHeight && plus) plus.style.height = `${head.offsetHeight}px`;
-  });
-
   /* a column that was added opens from nothing */
   const had = useRef("");
   useLayoutEffect(() => {
@@ -198,11 +204,14 @@ export function Grid<R>(p: GridProps<R>) {
       return (
         <th key={id} data-mt-head={id} aria-sort={s ? (s.d > 0 ? "ascending" : "descending") : "none"}>
           {c ? null : (
-            <Hit className="mt-tick all" aria-pressed={all} label="Select all" data-mt-all="">
+            <Hit className="mt-tick all" aria-pressed={all} label="Select all" data-mt-all="" data-say="table:ticks">
               <Icon name="check" size={11} />
             </Hit>
           )}
           <Hit
+            data-say={c ? c.say : T.spec.name.say}
+            data-say-title={label}
+            data-say-line={c?.sayLine}
             className={`mt-hb ${s ? "on" : ""}`}
             {...(sorts(id) ? { "data-t-sort": id, label: `Sort by ${label}` } : { "data-mt-nosort": id, label })}
           >
@@ -224,10 +233,16 @@ export function Grid<R>(p: GridProps<R>) {
         /* a figure over a part of the list says so */
         read = T.spec.remote && now.found > now.rows.length ? ` of ${now.rows.length} read` : "";
       const figure = kind ? total(kind, now.rows.map(c.v)) : "";
-      /* the figure stands alone, and its tip says what it sums */
+      /* the figure stands alone, and its card says what it sums */
       return (
-        <td key={c.id} data-mt-foot={c.id} title={kind ? `${TOTALS[kind][0]} of ${c.l}${read}: ${figure}` : undefined}>
-          <Hit className={kind ? "" : "no"} data-mt-total={c.id} label={`Total of ${c.l}`}>
+        <td key={c.id} data-mt-foot={c.id}>
+          <Hit
+            className={kind ? "" : "no"}
+            data-mt-total={c.id}
+            label={`Total of ${c.l}`}
+            data-say={kind ? `table:total-${kind}` : "table:total"}
+            data-say-line={kind ? `${TOTALS[kind][0]} of ${c.l}${read}: ${figure}` : undefined}
+          >
             {kind ? (
               <b>{figure}</b>
             ) : (
@@ -241,10 +256,31 @@ export function Grid<R>(p: GridProps<R>) {
       );
     };
 
-  return (
-    <div className="mt-wrap">
+  const inHead = p.bar !== undefined,
+    groupedBy = T.cols().find(c => c.id === S.group)?.l,
+    sortedBy =
+      S.sort.length > 1
+        ? `${S.sort.length} columns`
+        : S.sort[0]
+          ? S.sort[0].k === "name"
+            ? T.spec.name.l
+            : T.cols().find(c => c.id === S.sort[0].k)?.l
+          : "";
+  const controls = (
+    <>
+      {inHead ? (
+        <SearchBox
+          words={S.q}
+          /* a filter no pill shows is told in the field, so the field stands open with it */
+          told={S.f.some(f => !T.ofView(f) && !(f.op === "in" && p.pilled?.includes(f.c)))}
+          clear={() => T.find("")}
+        >
+          <Find T={T} C={T.cols()} />
+        </SearchBox>
+      ) : null}
       <div className="mt-head">
-        <ViewTabs T={T} C={T.cols()} now={now} />
+        <ViewTabs T={T} C={T.cols()} now={now} pill={p.bar !== undefined} />
+        {p.bar === undefined ? null : p.pills}
         <small aria-live="polite">
           <b data-t-count="">{now.found.toLocaleString("en-GB")}</b>
           {now.found < now.total
@@ -253,43 +289,40 @@ export function Grid<R>(p: GridProps<R>) {
         </small>
         {p.top}
       </div>
-      {p.between}
+      {inHead ? null : p.between}
       <div className="mt-tools">
-        <Find T={T} C={T.cols()} />
+        {inHead ? null : <Find T={T} C={T.cols()} />}
         <Hit
-          label="Sort"
+          label={inHead && sortedBy ? `Sort: ${sortedBy}` : "Sort"}
           className="mt-tool"
+          data-say="table:sort"
+          data-say-line={`Now: ${sortedBy || "My order"}`}
           data-mt-sorts=""
           onClick={e => setMenu({ m: "sorts", by: e.currentTarget })}
         >
           <Icon name="arrow-up-down" />
           Sort
-          <b>
-            {S.sort.length > 1
-              ? `${S.sort.length} columns`
-              : S.sort[0]
-                ? S.sort[0].k === "name"
-                  ? T.spec.name.l
-                  : T.cols().find(c => c.id === S.sort[0].k)?.l
-                : "My order"}
-          </b>
+          <b>{sortedBy || (inHead ? null : "My order")}</b>
         </Hit>
         {T.groupable(T.cols()).length ? (
           <Hit
-            label="Group"
+            label={inHead && groupedBy ? `Group: ${groupedBy}` : "Group"}
             className="mt-tool"
+            data-say="table:group"
+            data-say-line={groupedBy ? `Now by ${groupedBy}` : undefined}
             data-mt-groups=""
             onClick={e => setMenu({ m: "group", by: e.currentTarget })}
           >
             <Icon name="group" />
             Group
-            <b>{T.cols().find(c => c.id === S.group)?.l}</b>
+            <b>{groupedBy}</b>
           </Hit>
         ) : null}
         {carded ? null : (
           <Hit
             label="Columns"
             className="mt-tool"
+            data-say="table:columns"
             data-mt-columns=""
             onClick={e => setMenu({ m: "columns", at: null, by: e.currentTarget })}
           >
@@ -303,14 +336,20 @@ export function Grid<R>(p: GridProps<R>) {
             className="mt-layout"
             value={T.layout()}
             items={[
-              { id: "cards", label: "Cards", hooks: { "data-mt-layout": "cards" } },
-              { id: "table", label: "Table", hooks: { "data-mt-layout": "table" } }
+              { id: "cards", label: "Cards", hooks: { "data-mt-layout": "cards", "data-say": "table:cards" } },
+              { id: "table", label: "Table", hooks: { "data-mt-layout": "table", "data-say": "table:table" } }
             ]}
             onChange={T.setLayout}
           />
         ) : null}
         {p.tools}
       </div>
+    </>
+  );
+  return (
+    <div className="mt-wrap">
+      {p.bar === undefined ? controls : p.bar ? createPortal(<div className="lb">{controls}</div>, p.bar) : null}
+      {inHead ? p.between : null}
       <div className={`mt-card ${carded ? "bare" : ""}`}>
         {T.spec.note ? <p className="mt-note">{T.spec.note}</p> : null}
         {carded && now.rows.length && !p.waiting ? p.cards : null}
@@ -319,7 +358,7 @@ export function Grid<R>(p: GridProps<R>) {
         ) : now.rows.length ? null : (
           (p.none ?? <Empty T={T} now={now} />)
         )}
-        <div hidden={carded || p.waiting || !now.rows.length} className="mt-body mt-lines">
+        <div hidden={carded || p.waiting || !now.rows.length} className="mt-body">
           <div
             ref={box}
             className="mt-scroll"
@@ -341,7 +380,24 @@ export function Grid<R>(p: GridProps<R>) {
                 <tr>
                   {head("name")}
                   {cols.map(c => head(c.id, c))}
-                  <td className="mt-z" aria-hidden="true" />
+                  {/* the + of a new column: in the empty end of the heads, held at the right edge when the table scrolls */}
+                  <td className="mt-z">
+                    <Hit
+                      data-say="table:add"
+                      className="mt-add"
+                      data-mt-add-col=""
+                      label="Add a column"
+                      onClick={e =>
+                        setMenu({
+                          m: "columns",
+                          at: T.cols().filter(c => !S.hide.has(c.id)).length,
+                          by: e.currentTarget
+                        })
+                      }
+                    >
+                      <Icon name="plus" />
+                    </Hit>
+                  </td>
                 </tr>
               </thead>
               <Body
@@ -367,17 +423,6 @@ export function Grid<R>(p: GridProps<R>) {
                 </tr>
               </tfoot>
             </table>
-          </div>
-          <div className="mt-plus">
-            <Hit
-              data-mt-add-col=""
-              label="Add a column"
-              onClick={e =>
-                setMenu({ m: "columns", at: T.cols().filter(c => !S.hide.has(c.id)).length, by: e.currentTarget })
-              }
-            >
-              <Icon name="plus" />
-            </Hit>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@
    text that arrives late never replaces the reading of the newer one; criteria changed or added by hand are kept until the person asks for a new
    draft; a failed reading is not tried again by itself; a need started from a CRM request keeps its link and its text, is not started twice, and
    Use / Undo of the need's Job card fill and empty them. "Draft again from the job text" of a need's page: Keep, Replace, a failed read. */
+import { openView } from "../lib/views.ts";
 import { test, expect, step } from "../lib/journey.ts";
 import { partsOf } from "../lib/typed.ts";
 
@@ -190,10 +191,10 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
       });
     /* the person who made it owns it: Mine shows it, and not a need nobody owns */
     await page.goto("/app/ui/index.html?view=o01-needs");
-    await page.getByRole("tab", { name: /^Mine/ }).click();
+    await openView(page, "mine");
     await expect(page.locator("[data-s-need]"), msg).toHaveCount(1);
     await expect(page.locator("[data-s-need]"), msg).toContainText("Freight planner");
-    await page.getByRole("tab", { name: /^Open/ }).click();
+    await openView(page, "all");
     await expect(page.locator("[data-s-need]"), msg).toHaveCount(2);
   });
 

@@ -159,7 +159,6 @@
   background: var(--bg);
 }
 .as-card {
-  animation: as-in 0.14s ease-out;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -465,15 +464,18 @@ html[data-keys] .as-w input:focus-visible::-webkit-slider-thumb {
     grid-column: 2 / -1;
   }
 }
-/* another criterion: the card steps in, all of it there from the first frame, nothing else moves */
-@keyframes as-in {
-  from {
-    transform: translateY(4px);
-  }
+/* a weight moves from its old place to its new one; under the finger it follows the finger */
+@property --as-v {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .as-card {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .as-w input {
+    transition: --as-v 0.16s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .as-w input:active {
+    transition: none;
   }
 }
 

@@ -32,13 +32,13 @@ export function Card({ c, ...on }: { c: Criterion9 } & AssessProps) {
           </div>
         ) : (
           <div>
-            <Held value={c.name} onKept={name => on.onEdit(c.id, { name })}>
+            <Held key={`${c.id}.name`} value={c.name} onKept={name => on.onEdit(c.id, { name })}>
               {(value, type) => (
                 <TextInput label="Criterion" isLabelHidden value={value} onChange={type} data-s-name="" />
               )}
             </Held>
             {c.kind === "ask" ? null : (
-              <Held value={c.what} onKept={what => on.onEdit(c.id, { what })}>
+              <Held key={`${c.id}.what`} value={c.what} onKept={what => on.onEdit(c.id, { what })}>
                 {(value, type) => (
                   <TextArea
                     label="What it means"

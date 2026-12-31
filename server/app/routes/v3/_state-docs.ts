@@ -15,12 +15,16 @@ import {
   type Field,
   type FieldValues
 } from "../../../../src/contracts/documents.ts";
+import { sendingScheduleSchema } from "../../../../src/contracts/sending.ts";
 
 const SHAPES: { [key: string]: z.ZodType | undefined } = {
   "ui.views": viewsSchema,
   "x.fields": fieldsSchema,
   "x.client-teams": clientTeamsSchema
 };
+const listed = z.object({ list: z.array(z.object({ schedule: z.unknown() }).passthrough()).optional() }).passthrough();
+/* saved as { v, d }, or bare */
+const scheduled = listed.extend({ d: listed.optional() });
 const VALUES = "x.field-values.";
 const envelope = z.object({ v: z.union([z.number(), z.string()]), d: z.unknown() });
 
@@ -75,6 +79,13 @@ export async function checkDocument(
   if (key === "ui.home") {
     const d = envelope.safeParse(value).data?.d;
     if (d && typeof d === "object" && "layout" in d) shaped(homeSchema, d, refuse);
+    return;
+  }
+  /* the sequences' list is the screen's own; of it, the sending schedule decides when messages leave, so it has one shape */
+  if (key === "x.sequences") {
+    const read = scheduled.safeParse(value);
+    for (const one of read.success ? ((read.data.d ?? read.data).list ?? []) : [])
+      if (one.schedule !== undefined) shaped(sendingScheduleSchema, one.schedule, refuse);
     return;
   }
   const schema = SHAPES[key];

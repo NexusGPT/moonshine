@@ -10,6 +10,7 @@ import { addressOf } from "../person/address.ts";
 import { SEQ } from "../screen-sequences.ts";
 import { drawValue } from "../table/draw.tsx";
 import type { Col } from "../table/model.ts";
+import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { CountsLost } from "./counts-lost.tsx";
 import { readsOf, stampOf, useFigures } from "./figures.ts";
@@ -20,8 +21,10 @@ import { Ci, Mark, Path, subOf } from "./signs.tsx";
 import { Strip } from "./strip.tsx";
 import { emptyWords } from "./empty.tsx";
 import { StartAsk, TickedBar } from "./ticked.tsx";
+import { nextSaid, useQueue } from "./queue-data.ts";
 import { Titles } from "./titles.tsx";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
 
 const start = (K: App, rows: Seq[]) => {
   for (const s of rows) SEQ.turn(K, s.id, "active");
@@ -44,6 +47,7 @@ const pause = (K: App, rows: Seq[]) => {
 
 export function Listed({ K }: { K: App }) {
   const [, turned] = useState(0),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
     [live] = useState<{ counts: Counts | null }>(() => ({ counts: null })),
     [starting, setStarting] = useState<Seq[] | null>(null),
     T = useMemo(
@@ -65,6 +69,7 @@ export function Listed({ K }: { K: App }) {
         }),
       [K, live]
     ),
+    { queue } = useQueue(K, (SEQ.Q.seqs ?? []).map(s => s.state).join()),
     now = T.look(),
     view = T.state.view,
     funnel = funnelOf(
@@ -107,7 +112,12 @@ export function Listed({ K }: { K: App }) {
         return <Path steps={s.steps} most={longest} />;
       case "ppl":
         return (
-          <span className="sq-prog" data-sq-people="">
+          <span
+            className="sq-prog"
+            data-sq-people=""
+            data-say="sequences:added"
+            data-say-line={`${f.contacted} messaged · ${f.rep} replied`}
+          >
             <span>
               <i style={{ width: `${s.people ? (f.contacted / s.people) * 100 : 0}%` }} />
               <i className="r" style={{ width: `${s.people ? (f.rep / s.people) * 100 : 0}%` }} />
@@ -117,21 +127,41 @@ export function Listed({ K }: { K: App }) {
         );
       case "rate":
         return f.rate != null ? (
-          <span className={`sq-rate ${f.rate >= 50 ? "hi" : f.contacted > 1 && f.rate < 34 ? "lo" : ""}`}>
+          <span
+            className={`sq-rate ${f.rate >= 50 ? "hi" : f.contacted > 1 && f.rate < 34 ? "lo" : ""}`}
+            data-say="sequences:rate"
+            data-say-line={`${f.rep} of ${f.contacted}`}
+          >
             <b className="num">{f.rate}%</b>
             <small>
               {f.rep} of {f.contacted}
             </small>
           </span>
         ) : null;
-      case "due":
-        return f.due ? (
-          <Button kind="quiet" label={`${f.due} today`} className="sq-today" onClick={() => SEQ.pickView(K, "queue")} />
-        ) : f.nextSaid ? (
-          <span className="sq-q">{f.nextSaid.replace(/ \d\d:\d\d$/, "")}</span>
+      case "due": {
+        /* what leaves, as the queue and the calendar of the Rules tab count it */
+        const said = nextSaid(queue, s.id);
+        return said.today ? (
+          <span data-say="sequences:next">
+            <Button
+              kind="quiet"
+              label={`${said.today} today`}
+              className="sq-today"
+              onClick={() => SEQ.pickView(K, "queue")}
+            />
+          </span>
+        ) : said.words ? (
+          <span className="sq-q" data-say="sequences:next">
+            {said.words}
+          </span>
         ) : null;
+      }
       case "int":
-        return live.counts?.get(s.id)?.some(x => x.interested) ? drawValue(c.kind, c.v(s), [], []) : <span />;
+        return live.counts?.get(s.id)?.some(x => x.interested) ? (
+          <span data-say="sequences:interested">{drawValue(c.kind, c.v(s), [], [])}</span>
+        ) : (
+          <span />
+        );
       case "own":
         return <Faces who={SEQ.owners(K, s)} size={20} />;
       case "chn":
@@ -153,20 +183,8 @@ export function Listed({ K }: { K: App }) {
 
   return (
     <div className="sq sq-ls">
-      <Head title={<Titles K={K} on="list" />}>
-        <Segment
-          label="Period"
-          value={String(shown.period)}
-          items={[
-            { id: "7", label: "7 days" },
-            { id: "30", label: "30 days" },
-            { id: "0", label: "All" }
-          ]}
-          onChange={v => {
-            shown.period = v === "7" ? 7 : v === "30" ? 30 : 0;
-            turned(n => n + 1);
-          }}
-        />
+      <Head className="lb-head" title={<Titles K={K} on="list" />}>
+        <div className="lb-slot" ref={setSlot} />
         <More K={K} T={T} />
         <Button kind="dark" icon="plus" label="New sequence" data-sq-new="" onClick={() => SEQ.startNew(K)} />
       </Head>
@@ -184,6 +202,26 @@ export function Listed({ K }: { K: App }) {
       <BigTable
         K={K}
         T={T}
+        bar={slot}
+        pilled={["cln"]}
+        pills={
+          <>
+            <FilterPill T={T} col="cln" all="All clients" />
+            <Segment
+              label="Period"
+              value={String(shown.period)}
+              items={[
+                { id: "7", label: "7 days" },
+                { id: "30", label: "30 days" },
+                { id: "0", label: "All" }
+              ]}
+              onChange={v => {
+                shown.period = v === "7" ? 7 : v === "30" ? 30 : 0;
+                turned(n => n + 1);
+              }}
+            />
+          </>
+        }
         between={
           view === "dr" || view === "ar" ? null : (
             <>

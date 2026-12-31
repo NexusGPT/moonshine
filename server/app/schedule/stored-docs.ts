@@ -19,6 +19,8 @@ export type Why = `${string} ${string}`;
 export type SequenceStep = { ch: string; d?: number | string; b?: string; subj?: string; cond?: boolean | string };
 /** A sequence of the list (screen-sequences.ts Seq); owner: the user id the state route binds. */
 export type Sequence = {
+  /** its own sending schedule (src/contracts/sending.ts); read through scheduleOf, which checks it */
+  schedule?: unknown;
   id: string;
   name: string;
   state?: string;

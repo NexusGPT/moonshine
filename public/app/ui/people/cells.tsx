@@ -11,6 +11,7 @@ import { Picture, StepTag } from "../person/view/parts.tsx";
 import { NOTHING_COUNTS, unrated } from "../score-of.ts";
 import { noScore } from "../verdicts.ts";
 import "../person/view.css";
+import "../say/index.ts";
 import { LeftCrm, Marks, NoContact, None, PersonMarks, Pill, StepPill, Text, Tokens, Two } from "../table/cells.tsx";
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
@@ -72,7 +73,12 @@ export const Points = ({ of: { sc, nc }, size = 28 }: { of: Pick<Place, "sc" | "
   ) : sc == null ? (
     <Blank tip={nc ? "No score: the criteria of the need are not confirmed" : "Not scored yet"} />
   ) : (
-    <span className="ring" style={{ "--s": `${size}px`, "--v": sc }} data-tip={`Score ${sc} of 100`}>
+    <span
+      className="ring"
+      style={{ "--s": `${size}px`, "--v": sc }}
+      data-say="people:col-best"
+      data-say-line={`This person: ${sc} of 100`}
+    >
       <b>{sc}</b>
     </span>
   );
@@ -194,7 +200,11 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
     case "reach": {
       const have = p ? reachOf(p) : [];
       return (
-        <span className="pp-reach" data-tip={have.length ? have.join(", ") : "No way to reach them yet"}>
+        <span
+          className="pp-reach"
+          data-say="people:col-reach"
+          data-say-line={have.length ? `This person: ${have.join(", ")}` : "No way to reach them yet"}
+        >
           {(
             [
               ["Email", "mail"],

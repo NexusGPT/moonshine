@@ -20,6 +20,7 @@ import { dayName, whySaid, whyShort } from "./queue-words.ts";
 import { Ci, Mark } from "./signs.tsx";
 import { StopAsk } from "./stop-ask.tsx";
 import { Titles } from "./titles.tsx";
+import "../say/index.ts";
 
 const seqOf = (x: QueueItem) => SEQ.Q.seqs?.find(s => s.id === x.seq);
 const jobOf = (K: App, x: QueueItem) => SEQ.personOf(K, x.person)?.current ?? "";
@@ -48,7 +49,8 @@ export function QueuePage({ K }: { K: App }) {
     items = queue?.items ?? [],
     today = queue?.today ?? "",
     [open, setOpen] = useState<string | null>(null),
-    [stopping, setStopping] = useState<QueueItem[] | null>(null);
+    [stopping, setStopping] = useState<QueueItem[] | null>(null),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null);
 
   const refused = (why: string) => {
     if (why) K.toast(why);
@@ -155,14 +157,12 @@ export function QueuePage({ K }: { K: App }) {
   return (
     <div className="sq sq-qu">
       <Head
+        className="lb-head"
         title={<Titles K={K} on="queue" />}
         /* one note for one state: the frame's sample tag already says that no message is sent */
-        said={
-          queue && !queue.live && !sampleTag() ? (
-            <span data-tip="Practice mode: nothing leaves">Practice</span>
-          ) : undefined
-        }
+        said={queue && !queue.live && !sampleTag() ? <span data-say="sequences:practice">Practice</span> : undefined}
       >
+        <div className="lb-slot" ref={setSlot} />
         <More K={K} T={T} />
         <Button
           kind="dark"
@@ -188,11 +188,12 @@ export function QueuePage({ K }: { K: App }) {
             })}
             K={K}
             T={T}
+            bar={slot}
             wait={!queue}
             between={
               <div className="sq-lim" data-sq-limits="">
                 {LINES.map(l => {
-                  const n = items.filter(x => l.ch.includes(x.ch) && x.day === today).length,
+                  const n = items.filter(x => l.ch.includes(x.ch) && x.day === today && !x.why).length,
                     all = items.filter(x => l.ch.includes(x.ch)).length,
                     of = l.ch.reduce((a, ch) => a + (queue?.limits[limitKey[ch]] ?? 0), 0);
                   return (
@@ -200,6 +201,9 @@ export function QueuePage({ K }: { K: App }) {
                       key={l.name}
                       label={`${l.name}, ${n} of ${of} today, ${all} waiting`}
                       className={l.tone}
+                      data-say="sequences:limit"
+                      data-say-title={`${l.name}, a day`}
+                      data-say-line={`${n} of ${of} planned today · ${all} waiting`}
                       aria-pressed={T.state.f.some(f => f.c === "svc")}
                       onClick={() =>
                         T.pick("svc", T.state.f.some(f => f.c === "svc" && String(f.v) === l.name) ? [] : [l.name])

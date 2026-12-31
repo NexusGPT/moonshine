@@ -40,6 +40,9 @@
   font-weight: 610;
   letter-spacing: -0.03em;
 }
+.ib-th {
+  flex: none;
+}
 .ib-turns {
   flex: none;
   padding: 0 12px;
@@ -153,6 +156,11 @@
   color: var(--g2);
 }
 
+.ib-il .gl-mark,
+.ib-il .gl-under {
+  border-radius: 13px;
+}
+
 /* channels */
 .ib-cb {
   display: flex;
@@ -191,7 +199,29 @@
 }
 .ib-ch.on {
   flex: 1 0 auto;
-  background: color-mix(in srgb, var(--k, var(--blue)) 15%, #fff);
+  background: transparent;
+}
+.ib-cb .gl-mark,
+.ib-cb .gl-under {
+  border-radius: 12px;
+}
+.ib-cb .gl-mark {
+  background: color-mix(in srgb, var(--blue) 15%, #fff);
+}
+.ib-cb[data-on="li"] .gl-mark {
+  background: color-mix(in srgb, #2f7fd6 15%, #fff);
+}
+.ib-cb[data-on="rec"] .gl-mark {
+  background: color-mix(in srgb, #8f63e4 15%, #fff);
+}
+.ib-cb[data-on="ol"] .gl-mark {
+  background: color-mix(in srgb, #ee9741 15%, #fff);
+}
+.ib-cb[data-on="web"] .gl-mark {
+  background: color-mix(in srgb, #17a589 15%, #fff);
+}
+.ib-cb[data-on="job"] .gl-mark {
+  background: color-mix(in srgb, #77849b 15%, #fff);
 }
 .ib-ch.all.on {
   flex: 0 0 auto;
@@ -260,20 +290,26 @@
   padding: 10px 11px 10px 12px;
   border-radius: 13px;
   text-align: left;
+  /* a long list draws what is in sight */
   content-visibility: auto;
   contain-intrinsic-size: auto 79px;
+}
+/* while a line's content slides in from where it stood, the line must not cut it */
+.ib-rw.moving {
+  content-visibility: visible;
 }
 .ib-rw > span:first-of-type,
 .ib-rw > span:first-of-type > span:first-of-type {
   gap: 14px;
   align-items: flex-start;
 }
-.ib-rw:hover {
-  background: var(--soft);
+/* the ground of the chosen line and of the pointed one are the list's two markers (glide.ts) */
+.ib-il,
+.ib-cb {
+  position: relative;
 }
 .ib-rw.on {
   --ib-ring: var(--blue-soft);
-  background: var(--blue-soft);
 }
 .ib-av {
   position: relative;

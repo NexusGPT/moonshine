@@ -21,6 +21,17 @@ import { must, near, one } from "../ui/dom.ts";
 export let APP: App;
 
 const HOME = "o01-home";
+/* the menu from top to bottom: which side the next page comes from */
+const ORDER = [
+  "o01-home",
+  "o01-needs",
+  "o01-people",
+  "o01-sequences",
+  "o01-inbox",
+  "o01-clients",
+  "o01-connections",
+  "o01-team"
+];
 
 /** The address of a screen. What a test or the demo opened the page with stays in it on every move. */
 export function address(view: string, arg = "") {
@@ -192,10 +203,37 @@ export function start() {
       if (!SC[v]) return;
       /* a move to another screen adds a step to the browser history, so Back returns to the screen before; the same screen replaces its own
          step, and another one that of the panel it is opened from */
+      keep();
       if (S.view === v) history.replaceState(history.state, "", address(v, arg));
       else history[covered() ? "replaceState" : "pushState"](null, "", address(v, arg));
       open(v, new URLSearchParams(arg), null);
     }
+    /* A person's own move to another screen, as one movement: the screen before stays until the code of the next is read, then
+       the two cross, the new one from the side its entry has in the menu. The last press wins. */
+    let moves = 0;
+    function move(view: string, asked?: string) {
+      const n = ++moves,
+        sc = SC[view],
+        order = ORDER,
+        from = order.indexOf(S.view),
+        to = order.indexOf(view),
+        side = view === S.view ? undefined : to >= 0 && from >= 0 && to < from ? "up" : "down";
+      const step = () => {
+        if (n === moves) travel(() => go(view, asked), side);
+      };
+      const wait = sc?.view ? LIVE.read(view, sc.view) : null;
+      if (wait) void wait.then(step, step);
+      else step();
+    }
+    /* where a screen was read to, for Back */
+    const places = new Map<string, number[]>(),
+      scrollers = () => [...document.querySelectorAll<HTMLElement>("#view, #view .scr, #view .mt-scroll")];
+    const keep = () =>
+      places.set(
+        location.search,
+        scrollers().map(el => el.scrollTop)
+      );
+    history.scrollRestoration = "manual";
     /* Back and Forward of the browser: draw the screen the address names, without adding a step */
     window.addEventListener("popstate", () => {
       if (uncover()) return;
@@ -209,7 +247,9 @@ export function start() {
       }
       if (!v || !SC[v]) return;
       ["view", "nostore", "nopdl", "store", "state"].forEach(k => q.delete(k));
+      const at = places.get(location.search);
       open(v, q, state);
+      if (at) for (const [i, el] of scrollers().entries()) el.scrollTop = at[i] ?? 0;
     });
     /* ---------- events ---------- */
     const ACTS: { [act: string]: () => void } = {
@@ -226,7 +266,7 @@ export function start() {
         e.preventDefault();
       }
       /* a person's own press on a link moves as one movement; code that calls K.go reads the page at once, so it does not */
-      travel(() => go(link.dataset.go ?? "", link.dataset.arg));
+      move(link.dataset.go ?? "", link.dataset.arg);
     });
     let afterG = 0; /* when G was pressed: the next key names a page */
     const KEYS: { [key: string]: (e: KeyboardEvent) => void } = {
@@ -272,7 +312,7 @@ export function start() {
       if (Date.now() - afterG < 900) {
         afterG = 0;
         const page = PAGES.find(([, letter]) => letter === k);
-        if (page) go(page[0]);
+        if (page) move(page[0]);
         return;
       }
       if (SC[S.view]?.key?.(k, e, K) === true) return;

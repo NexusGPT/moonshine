@@ -179,11 +179,20 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
       return el.getBoundingClientRect().right - line;
     });
     expect(cut, m + " (the years after a long town)").toBeLessThan(1);
+    // each line says where the person stands by score
+    const rankAt = await page
+      .locator('[data-tp="people"] thead th')
+      .evaluateAll(h => h.findIndex(e => /^\s*Rank/.test(e.textContent ?? "")));
+    const ranks = await rows().evaluateAll((r, i) => r.map(e => Number(e.children[i]?.textContent)), rankAt);
+    expect(
+      [...ranks].sort((a, b) => a - b),
+      m + " (a rank on every line)"
+    ).toEqual(people.map((_, i) => i + 1));
     await hit(page.locator(sel("colsButton")), m, "click");
     // the signed columns (job title, company, status, score, experience, education, languages, skills, sequence, in the CRM, owner,
     // source, added, last activity) and one per criterion, shown or waiting in the menu
     const lines = page.locator("[data-mt-col]");
-    await expect(lines, m + " (every column in the menu)").toHaveCount(14 + crit.length);
+    await expect(lines, m + " (every column in the menu)").toHaveCount(15 + crit.length);
     for (const c of ["skills", "company", "exp", "edu", "lang"])
       await hit(page.locator(`[data-mt-switch="${c}"]`), m, "click"); // shown
     await expect(head("Skills"), m + " (Skills shown)").toBeVisible();
@@ -343,18 +352,27 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     await expect(page.locator(sel("bulkCount")), m).toHaveText("3 ticked");
     await expect(page.locator(sel("bulkBar")), m).toContainText("ticked");
     // the signed "Add to CRM" is the button the screen words "Add to the CRM"
-    for (const b of [
-      "Mark as selected",
-      "Add to a sequence",
-      /^Add to (the )?CRM$/,
-      "Set status",
-      "Export CSV",
-      "Remove"
-    ])
+    for (const b of ["Mark as selected", "Add to a sequence", /^Add to (the )?CRM$/, "Set status"])
       await expect(
         page.locator(sel("bulkBar")).getByRole("button", { name: b }).first(),
         m + " (" + b + ")"
       ).toBeVisible();
+    // what the bar has no room for stands behind "..." and works from there
+    const bar = page.locator(sel("bulkBar")),
+      behind = async (name: string) => {
+        const act = bar.getByRole("button", { name }).first();
+        if (!(await act.isVisible())) await hit(bar.locator("[data-mt-more]"), m + ' ("...")', "click");
+        await expect(act, m + " (" + name + ")").toBeVisible();
+        return act;
+      };
+    const file = page.waitForEvent("download");
+    await hit(await behind("Export CSV"), m + " (Export CSV)", "click");
+    expect((await file).suggestedFilename(), m + " (the file of the ticked)").toMatch(/\.csv$/);
+    await hit(await behind("Remove"), m + " (Remove)", "click");
+    const ask = page.getByRole("alertdialog");
+    await expect(ask, m + " (Remove asks first)").toContainText("Remove 3 people from this need?");
+    await hit(ask.getByRole("button", { name: "Cancel" }), m + " (kept)", "click");
+    await expect(page.locator(sel("bulkCount")), m).toHaveText("3 ticked");
     await hit(page.locator(sel("setStatus")), m, "click");
     // the list of steps is the menu under "Set status"; the bar's own "Mark as selected" is a status button too
     for (const s of STAGES.slice(0, 3))

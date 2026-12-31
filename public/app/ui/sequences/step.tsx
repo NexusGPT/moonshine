@@ -208,6 +208,13 @@ export function StepSide({ K, s }: { K: App; s: Seq }) {
       )}
       {ai?.none ? <SaidLine said={noAiLine()} /> : null}
       {ai?.note ? <p className="sq-why">{ai.note}</p> : null}
+      {ai?.changed?.length ? (
+        <ul className="sq-changed" data-sq-changed="">
+          {ai.changed.map(said => (
+            <li key={said}>{said}</li>
+          ))}
+        </ul>
+      ) : null}
       {account.is === "off" ? (
         <p className="sq-why">
           {account.cap} is not connected. <Button kind="quiet" label="Connections" data-go="o01-connections" />

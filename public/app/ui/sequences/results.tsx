@@ -13,6 +13,7 @@ import { recordSaid, recordsLine } from "./said.ts";
 import { Ci } from "./signs.tsx";
 import { Strip } from "./strip.tsx";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
 
 export function Results({ K, s }: { K: App; s: Seq }) {
   const [open, setOpen] = useState(false),
@@ -50,10 +51,10 @@ export function Results({ K, s }: { K: App; s: Seq }) {
           <thead>
             <tr>
               <th>Step</th>
-              <th>Sent</th>
-              <th>Replied</th>
-              <th>Reply rate</th>
-              <th>Wait here</th>
+              <th data-say="sequences:sent">Sent</th>
+              <th data-say="sequences:stepreplied">Replied</th>
+              <th data-say="sequences:steprate">Reply rate</th>
+              <th data-say="sequences:wait">Wait here</th>
             </tr>
           </thead>
           <tbody>

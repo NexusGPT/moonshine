@@ -27,7 +27,7 @@ function Confirmed({ K, X }: { K: App; X: Needs }) {
     </p>
   ) : (
     <p className="nd-as-ok wait">
-      Not confirmed
+      Not confirmed: no person of this need has a score yet.
       <Button
         kind="white"
         small

@@ -237,7 +237,7 @@ const stable = (v: unknown) =>
     owner's values; in campaign mode the campaign's name stays inside the team's own account at the service, which fills a
     step with the person's values only), so renaming a sequence never takes it over. A guard test (schedule/sequences.test.ts)
     fails when the job reads a field of a sequence that is neither here nor named there with its reason. */
-export const SENDS = Object.freeze(["steps", "rules", "state", "need", "needId"]);
+export const SENDS = Object.freeze(["steps", "rules", "schedule", "state", "need", "needId"]);
 /** how long the "Undo" of the list's switch may give a sequence its owner back */
 const UNDO_MS = 120_000;
 const SWITCHED = ["active", "paused"];

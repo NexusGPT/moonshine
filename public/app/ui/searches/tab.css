@@ -809,9 +809,6 @@ span.sx-rt.go {
     0 0 0 1px var(--line),
     0 6px 16px -14px #14204060;
 }
-.sx.in .sx-op > * {
-  animation: sx-in 0.26s var(--ease) backwards;
-}
 .sx.wide > .sx-li {
   display: none;
 }
@@ -1001,17 +998,6 @@ span.sx-rt.go {
     transition: none;
   }
   .sx-go8 i.busy {
-    animation: none;
-  }
-}
-@keyframes sx-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sx.in .sx-op > * {
     animation: none;
   }
 }

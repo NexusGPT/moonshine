@@ -39,8 +39,10 @@ type ItemProps = {
   off?: boolean;
   end?: ReactNode;
   hook?: string;
+  /** its explained word */
+  say?: string;
 };
-const Item = ({ icon, children, run, on, off, end, hook }: ItemProps) => (
+const Item = ({ icon, children, run, on, off, end, hook, say }: ItemProps) => (
   <Hit
     label={typeof children === "string" ? children : (hook ?? "item")}
     role="menuitem"
@@ -48,6 +50,7 @@ const Item = ({ icon, children, run, on, off, end, hook }: ItemProps) => (
     isDisabled={off}
     onClick={run}
     data-mt-item={hook}
+    data-say={say}
   >
     {icon ? <Icon name={icon} /> : null}
     <span>{children}</span>
@@ -162,7 +165,7 @@ function ColumnMenu<R>({ act, id, by }: { act: Act<R>; id: string; by: HTMLEleme
         </Item>
       ) : null}
       {named ? null : (
-        <Item icon="pin" hook="pin" run={then(() => T.pinTo(at < S.pin ? at : at + 1))}>
+        <Item icon="pin" hook="pin" say="table:lock" run={then(() => T.pinTo(at < S.pin ? at : at + 1))}>
           {at < S.pin ? "Unfreeze" : at ? "Freeze up to here" : "Freeze"}
         </Item>
       )}
@@ -189,6 +192,7 @@ function ColumnMenu<R>({ act, id, by }: { act: Act<R>; id: string; by: HTMLEleme
           <Item
             icon="eye-off"
             hook="hide"
+            say="table:hide"
             run={then(() => {
               act.said(`${label} hidden`);
               T.hideColumn(id);

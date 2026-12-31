@@ -57,11 +57,7 @@
   gap: 10px;
   width: 100%;
 }
-.st-tab:hover {
-  background: #f4f6fa;
-}
 .st-nav .st-tab.on {
-  background: var(--blue-soft);
   color: var(--ink);
   font-weight: 560;
 }
@@ -635,4 +631,9 @@
 .st-tools > * {
   min-width: 0;
   max-width: 100%;
+}
+
+/* the marker of the chosen part is drawn inside the menu, which is what it is measured in */
+.st-nav .st-group > .st-tab {
+  position: relative;
 }

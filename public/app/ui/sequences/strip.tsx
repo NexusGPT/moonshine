@@ -8,6 +8,7 @@ import { Popup } from "../../_kit/react/popup.tsx";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 import { type Funnel, type Stage, TONES } from "./funnel.ts";
 import { Ci } from "./signs.tsx";
+import "../say/index.ts";
 
 /* LinkedIn flows in the blue of the app, as the funnels of Home and of a need do */
 const COLOURS = { kl: ["var(--blue)", "var(--blue)"], kp: ["#ab88ee", "#8a5be0"], ke: ["#f3b775", "#e9953f"] } as const;
@@ -23,6 +24,20 @@ const stageName = (s: Stage) =>
     interested: "Interested",
     interview: APPWORDS.stage(4)
   })[s];
+
+/** the word each stage is explained by */
+const SAY = {
+  added: "added",
+  contacted: "messaged",
+  replied: "replied",
+  interested: "interested",
+  interview: "interview"
+} as const;
+/** how a stage splits over the channels, and how much of it was practice */
+const byChannel = (x: Funnel["stages"][number], practised: number) =>
+  [...TONES.filter(k => x.by[k]).map(k => `${TONE_NAME[k]} ${x.by[k]}`), practised ? `${practised} practice` : ""]
+    .filter(Boolean)
+    .join(" · ");
 
 /** the flow as three paths, one under another: each part as wide as its channel has people */
 function shape(M: Rows) {
@@ -121,6 +136,9 @@ export function Strip({ K, funnel, onPerson }: { K: App; funnel: Funnel; onPerso
             className="sq-stage"
             isDisabled={!x.who.length || x.name === "interested"}
             data-sq-stage={x.name}
+            data-say={`sequences:${SAY[x.name]}`}
+            data-say-title={stageName(x.name)}
+            data-say-line={byChannel(x, x.name === "contacted" ? funnel.practised : 0)}
             onClick={e => setOpen({ i, by: e.currentTarget })}
           >
             <span className="sq-stin">
@@ -129,19 +147,6 @@ export function Strip({ K, funnel, onPerson }: { K: App; funnel: Funnel; onPerso
                 <b className="num">{n}</b>
                 {i && before ? <em>{Math.round((x.n / before) * 100)}%</em> : null}
               </span>
-              {x.n ? (
-                <span className="sq-tip" aria-hidden="true">
-                  {x.name === "contacted" ? <span>People a sequence wrote to</span> : null}
-                  {x.name === "contacted" && funnel.practised ? <span>{funnel.practised} practice</span> : null}
-                  {TONES.filter(k => x.by[k]).map(k => (
-                    <span key={k}>
-                      <i className={k} />
-                      {TONE_NAME[k]}
-                      <b>{x.by[k]}</b>
-                    </span>
-                  ))}
-                </span>
-              ) : null}
             </span>
           </Hit>
         );

@@ -1,5 +1,6 @@
 /* The columns of the People table, over the copy of the CRM and over the app's own people. cells.tsx draws them. */
 
+import { yearsSaid } from "../years-said.ts";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { refusedNow } from "../do-not-write.ts";
 import { isMaybe } from "../person/view/maybe.ts";
@@ -43,7 +44,7 @@ export const about = {
   city: (K: App, r: Row) => (r.line ? r.line.city : r.p && K.city(r.p)) || "",
   /** the CRM keeps a band ("6 to 10 years"), the app a number; "No experience" is an empty box there */
   years(r: Row) {
-    if (!r.line) return r.p?.years_total == null ? "" : `${r.p.years_total} years`;
+    if (!r.line) return yearsSaid(r.p?.years_total);
     const x = r.line.experience,
       label = x?.label?.trim() ?? "";
     return x?.code === -1 || /^no experience$/i.test(label) ? "" : label;

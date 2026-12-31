@@ -66,9 +66,24 @@ export const patchItems = (change: (items: QueueItem[]) => QueueItem[]) => {
   if (state.queue) put({ queue: { ...state.queue, items: change(state.queue.items) } });
 };
 export const keyOf = (x: QueueItem) => `${x.seq}~${x.person}`;
-export const todayCount = (q: Queue | null) => q?.items.filter(x => x.day === q.today).length ?? 0;
+/** the messages that leave today: the lines of today nothing holds */
+export const todayCount = (q: Queue | null) => q?.items.filter(x => x.day === q.today && x.why === null).length ?? 0;
 
-export function useQueue(K: App) {
+/** what the list says of one sequence's next messages: how many leave today, else the day of the next, else how many are held */
+export function nextSaid(q: Queue | null, seq: string) {
+  const mine = q?.items.filter(x => x.seq === seq) ?? [],
+    going = mine.filter(x => x.why === null),
+    day = going.map(x => x.day).sort()[0];
+  const words = day
+    ? new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+    : mine.length
+      ? `${mine.length} held`
+      : "";
+  return { today: going.filter(x => x.day === q?.today).length, words };
+}
+
+/** `changed`: what of the page's records changed since the queue was read, so that it is read again */
+export function useQueue(K: App, changed = "") {
   screen = K;
   const now = useSyncExternalStore(
     f => {
@@ -79,6 +94,7 @@ export function useQueue(K: App) {
   );
   useEffect(() => {
     void readQueue();
-  }, []);
-  return now;
+  }, [changed]);
+  /* a page with its own documents works it out as it draws */
+  return awayFromReal(AppStore) ? { queue: here(), failed: "", reading: false } : now;
 }

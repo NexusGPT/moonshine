@@ -1,11 +1,11 @@
 /* Every word explained: rest the pointer on a marked word (data-x) and a card says what it is, with a small picture that
    plays once and, where the page has one, today's figure. In the composer the card has its own place. */
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { watchSay } from "../../_kit/react/say/say.ts";
+import "../../_kit/react/say/pictures.css";
 import { APPWORDS } from "../words.ts";
 import { Chart } from "./chart.tsx";
 import type { Facts } from "./facts.ts";
-import { calm } from "./paint.ts";
 import { SC } from "./pictures.ts";
 import { DIM, fits, KIND_IDS, KINDS, type Kind, MS, type Page, run, type Spec, set } from "./query.ts";
 import { Svg } from "./tile.tsx";
@@ -227,85 +227,20 @@ export function Body({ card, F, page }: { card: Card; F: Facts; page: Page }) {
 
 /** The card that follows the marked words of the page. `off` while the composer holds its own. */
 export function Explain({ F, page, off }: { F: Facts; page: Page; off: boolean }) {
-  const [at, setAt] = useState<{ card: Card; key: string; rect: DOMRect } | null>(null),
-    box = useRef<HTMLDivElement>(null),
-    live = useRef({ F, page });
+  const live = useRef({ F, page });
   live.current = { F, page };
   useEffect(() => {
-    if (off) return setAt(null);
-    let timer = 0,
-      anchor: Element | null = null,
-      down: { x: number; y: number } | null = null;
-    const hide = () => {
-      clearTimeout(timer);
-      anchor = null;
-      setAt(null);
-    };
-    const show = (a: Element) => {
-      const id = a.getAttribute("data-x") ?? (a.hasAttribute("data-k") ? "k" : ""),
-        card = cardOf(live.current.F, live.current.page, id, a);
-      if (card && a.isConnected) setAt({ card, key: id + card.title, rect: a.getBoundingClientRect() });
-    };
-    const over = (e: PointerEvent) => {
-      if (e.pointerType === "touch" || !(e.target instanceof Element)) return;
-      const a = e.target.closest(".o01hm-all [data-x]");
-      if (a && a === anchor) return;
-      clearTimeout(timer);
-      /* a press asks for the result, so no card opens on the same spot after it */
-      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 44) return;
-      down = null;
-      anchor = a;
-      if (!a) timer = window.setTimeout(() => setAt(null), 120);
-      else if (!document.querySelector(".lift")) timer = window.setTimeout(() => show(a), 480);
-    };
-    const press = (e: Event) => {
-      if (e instanceof PointerEvent) down = { x: e.clientX, y: e.clientY };
-      hide();
-    };
-    const focus = (e: FocusEvent) => {
-      if (!(e.target instanceof Element) || !e.target.matches(":focus-visible")) return;
-      const a = e.target.closest("[data-x]") ?? e.target.querySelector("[data-x]");
-      if (a) timer = window.setTimeout(() => show(a), 700);
-    };
-    document.addEventListener("pointerover", over);
-    document.addEventListener("focusin", focus);
-    for (const n of ["pointerdown", "keydown", "wheel"] as const)
-      addEventListener(n, n === "pointerdown" ? press : hide, true);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("pointerover", over);
-      document.removeEventListener("focusin", focus);
-      for (const n of ["pointerdown", "keydown", "wheel"] as const)
-        removeEventListener(n, n === "pointerdown" ? press : hide, true);
-    };
+    if (off) return;
+    return watchSay(".o01hm-all [data-x]", el => {
+      const card = cardOf(live.current.F, live.current.page, el.getAttribute("data-x") ?? "", el);
+      return card && !document.querySelector(".lift") ? (
+        <div className="o01hm-all tp9">
+          <Body card={card} F={live.current.F} page={live.current.page} />
+        </div>
+      ) : null;
+    });
   }, [off]);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !at) return;
-    const r = at.rect,
-      w = el.offsetWidth,
-      h = el.offsetHeight;
-    let y = r.bottom + 9;
-    if (y + h > innerHeight - 8) y = r.top - h - 9;
-    el.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left - 14))}px`;
-    el.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, y))}px`;
-    if (!calm())
-      el.animate(
-        [
-          { opacity: 0, transform: "translateY(5px) scale(.97)" },
-          { opacity: 1, transform: "none" }
-        ],
-        { duration: 240, easing: "cubic-bezier(.2,.9,.2,1)" }
-      );
-  }, [at]);
-  return at
-    ? createPortal(
-        <div ref={box} className="o01hm-all tp9" role="tooltip">
-          <Body key={at.key} card={at.card} F={F} page={page} />
-        </div>,
-        document.body
-      )
-    : null;
+  return null;
 }
 
 /** In the composer the explanation has its own place, so nothing covers the chart. */

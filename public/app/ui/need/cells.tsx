@@ -1,5 +1,6 @@
 /* How a person of the need reads in the table: the name, each column, and the card of a phone. */
 
+import { yearsSaid } from "../years-said.ts";
 import { Button } from "@astryxdesign/core/Button";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
@@ -7,9 +8,11 @@ import { Hit, Button as KitButton } from "../../_kit/react/button.tsx";
 import { Tag } from "../../_kit/react/chip.tsx";
 import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Menu } from "../../_kit/react/popup.tsx";
+import "../say/index.ts";
 import { O01CO } from "../data.ts";
 import { useGone } from "../gone.ts";
 import { fitIn } from "../need-people.ts";
+import { sayable } from "../score-of.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { Said } from "../searches/person.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
@@ -154,7 +157,19 @@ function Status({ K, p }: { K: App; p: Person }) {
   );
 }
 
-const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => <Html html={P.data(K).ringOf(p, size)} />;
+const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => {
+  const score = P.data(K).scoreOf(p);
+  return (
+    <span
+      className="nd-ring"
+      data-say="need:score"
+      data-say-n={score ?? 0}
+      data-say-line={score == null ? "Not read yet" : `${p.short}: ${Math.round(score)}`}
+    >
+      <Html html={P.data(K).ringOf(p, size)} />
+    </span>
+  );
+};
 const GATES: { [rank: number]: { id: string; said: string; status: string; tone: string; tip: string } } = {
   [MUSTS.failed]: {
     id: "fails",
@@ -184,14 +199,14 @@ function Gate({ p }: { p: Person }) {
   if (!g) return null;
   const which = P.mustsOf(p, g.status);
   return (
-    <small className={`nd-gate wide ${g.tone}`} data-tip={`${g.tip}: ${which}`} data-s-gate={g.id}>
+    <small className={`nd-gate wide ${g.tone}`} data-say={`need:${g.id}`} data-say-line={which} data-s-gate={g.id}>
       {g.said}: {which}
     </small>
   );
 }
 function Reading({ K, p, c }: { K: App; p: Person; c: Criterion }) {
   const X = P.data(K);
-  if (X.scoreOf(p) == null) return null;
+  if (!sayable(X, p, c)) return null;
   const r = X.model.read(p, c),
     level = P.lvl(r),
     said = saidOf(r);
@@ -221,12 +236,18 @@ const MARKS: { [status: string]: [string, string] } = {
 };
 function Mark({ K, p, c }: { K: App; p: Person; c: Criterion }) {
   const X = P.data(K);
-  if (X.scoreOf(p) == null) return null;
+  if (!sayable(X, p, c)) return null;
   const r = X.model.read(p, c),
     [tone, icon] = MARKS[r.status] ?? MARKS.not_stated,
     said = [c.must || gradeOf(r) == null ? P.lvl(r) : `${r.v} of 10`, saidOf(r)].filter(Boolean).join(", ");
   return (
-    <span className={`nd-mk ${tone}`} role="img" aria-label={`${c.name}: ${P.lvl(r)}`} data-tip={`${c.name}: ${said}`}>
+    <span
+      className={`nd-mk ${tone}`}
+      role="img"
+      aria-label={`${c.name}: ${P.lvl(r)}`}
+      data-say={`need:mk-${tone}`}
+      data-say-line={`${c.name}: ${[...new Set(said.split(", "))].join(", ")}`}
+    >
       <Icon name={icon} size={12} />
     </span>
   );
@@ -333,7 +354,7 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
         here = from ? (isReal() ? new Date().getFullYear() : 2026) - Number(from) : null;
       return (
         <Two
-          a={p.years_total == null ? "" : `${p.years_total} years`}
+          a={yearsSaid(p.years_total)}
           b={here == null ? "" : here < 1 ? "new in this role" : `${here} in this role`}
         />
       );
@@ -423,18 +444,17 @@ export const drawPeople = (K: App): Draw<Person> => ({
 
 /** a person on a phone: the name, the score, the job, the two strongest criteria and the step */
 export function PersonCard({ K, p }: { K: App; p: Person }) {
-  const { model, scoreOf } = P.data(K),
+  const X = P.data(K),
+    { model } = X,
     { title, company } = P.job(p),
-    top =
-      scoreOf(p) == null
-        ? []
-        : [...model.crit]
-            .sort((a, b) =>
-              a.must || b.must
-                ? Number(!!a.must) - Number(!!b.must)
-                : model.read(p, b).v * model.S.w[b.id] - model.read(p, a).v * model.S.w[a.id]
-            )
-            .slice(0, 2);
+    top = [...model.crit]
+      .filter(c => sayable(X, p, c))
+      .sort((a, b) =>
+        a.must || b.must
+          ? Number(!!a.must) - Number(!!b.must)
+          : model.read(p, b).v * model.S.w[b.id] - model.read(p, a).v * model.S.w[a.id]
+      )
+      .slice(0, 2);
   return (
     <div className="ms-tcard">
       <Who K={K} p={p} />

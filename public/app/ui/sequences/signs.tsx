@@ -7,10 +7,17 @@ import { SEQ } from "../screen-sequences.ts";
 import { toneOf } from "./funnel.ts";
 import type { Step } from "./ready.ts";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
 
 /** blue LinkedIn, violet paid message, orange email */
-export const Ci = ({ ch, small }: { ch: string; small?: boolean }) => (
-  <i className={`sq-ci ${toneOf(ch)} ${small ? "s" : ""}`} data-tip={SEQ.CH[ch].l} role="img" aria-label={SEQ.CH[ch].l}>
+export const Ci = ({ ch, small, line }: { ch: string; small?: boolean; line?: string }) => (
+  <i
+    className={`sq-ci ${toneOf(ch)} ${small ? "s" : ""}`}
+    data-say={`sequences:ch-${ch}`}
+    data-say-line={line}
+    role="img"
+    aria-label={SEQ.CH[ch].l}
+  >
     {ch === "msg" ? <b>in</b> : <Icon name={SEQ.CH[ch].ic} size={small ? 12 : 15} />}
   </i>
 );
@@ -30,8 +37,8 @@ export function Path({ steps, most }: { steps: Step[]; most: number }) {
       <u style={{ width: at.at(-1)?.x ?? 0 }} />
       {at.map(({ q, x: left, day: d }, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a step is known by its place
-        <i key={i} className="sq-at" style={{ left }} data-tip={`${SEQ.CH[q.ch].l}, day ${d}`}>
-          <Ci ch={q.ch} small />
+        <i key={i} className="sq-at" style={{ left }}>
+          <Ci ch={q.ch} small line={`Day ${d}`} />
         </i>
       ))}
     </span>

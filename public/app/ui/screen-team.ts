@@ -268,10 +268,17 @@ function model() {
    the signed-in name where the kit marks it me; any other stored member keeps its own name (only the signed-in person's name is you). */
   const KITN = new Set(TEAM ? [TEAM.partner, ...TEAM.members].filter(Boolean).map((b: Member) => b.n) : []);
   const DOC: Doc = AppStore ? AppStore.get("x.team", SEED, 1) : SEED();
+  /* a stored document may hold only some of the rules: each part it lacks takes its first value */
   if (!DOC.rules) DOC.rules = R0();
-  if (!Array.isArray(DOC.rules.back)) DOC.rules.back = [];
-  if (!DOC.rules.why) DOC.rules.why = {};
-  const R = DOC.rules;
+  const own = DOC.rules,
+    r0 = R0();
+  own.lim = { ...r0.lim, ...own.lim };
+  own.who ??= r0.who;
+  own.free ??= r0.free;
+  own.clients ??= r0.clients;
+  if (!Array.isArray(own.back)) own.back = [];
+  if (!own.why) own.why = {};
+  const R = own;
   const keep = () => {
     if (AppStore) AppStore.save("x.team");
   };

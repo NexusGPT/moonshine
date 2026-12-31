@@ -273,7 +273,8 @@ test("a wrong key is refused by the stand-in; connect.test says failed with a re
   const { c } = await live({}, { APP_PDL_KEY: "test-wrong" });
   const t = await c.connect.test({});
   assert.equal(t.state, "failed");
-  assert.match(t.reason, /refused/);
+  assert.match(t.reason, /refused the key\. Check that it is copied whole and still in use/);
+  assert.ok(!/401|_error/.test(t.reason), "no status or code for a person to read");
   assert.ok(!t.reason.includes("test-wrong"));
   assert.deepEqual(await c.connect.test({ key: KEY }), { state: "connected" });
 });

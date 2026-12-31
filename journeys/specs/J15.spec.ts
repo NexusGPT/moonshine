@@ -420,6 +420,7 @@ function plantedData(roster, needTitle) {
   return D;
 }
 const need1 = me => ({
+  uid: "need-1",
   need: "Data engineer",
   client: "Brivane Group",
   found: 10,
@@ -463,6 +464,7 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
         id: seqId,
         name: S1_NAME,
         need: 0,
+        needId: "need-1",
         own: [0],
         state: "active",
         people: 10,
@@ -742,5 +744,63 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
       rows[0].value.d.enrolled[mine.id],
       "J15: expected: the people are in the sequence, every send a dry run (P04 not in it)"
     ).not.toContain(P[3].id);
+
+    /* the Rules tab: read only until Edit; a week with no hours saved and kept over a reload, and the job sends nothing of it;
+       then the whole week painted by a drag, and the job takes the sequence's steps */
+    MSG = "J15: expected: the sending hours of the sequence are saved and the job obeys them";
+    const stored = async () =>
+      (await plant.sql("select value from app_state where key = $1", ["x.sequences"]))[0].value.d;
+    /* what the job noted on S1's people: cleared before a run, so what is there after it, this run wrote */
+    const noted = async () =>
+      Object.values<{ held?: string }>((await stored()).runs[seqId]).filter(run => run.held).length;
+    const forget = async () => {
+      const [row] = await plant.sql("select value from app_state where key = $1", ["x.sequences"]);
+      for (const run of Object.values<{ held?: string }>(row.value.d.runs[seqId])) delete run.held;
+      await plant.sql("update app_state set value = $1::jsonb, updated_at = now() where key = $2", [
+        JSON.stringify(row.value),
+        "x.sequences"
+      ]);
+    };
+    const openRules = async () => {
+      await page.getByRole("button", { name: "Sequences", exact: true }).first().click();
+      await go(page.locator("[data-sq-row]", { hasText: S1_NAME }));
+      await go(page.locator('[data-sq-tab="rules"]'));
+    };
+    const save = async () => {
+      await go(page.locator("[data-sq-save]"));
+      await page.evaluate(() => window.moonshine.AppStore.flush());
+    };
+    await openRules();
+    await expect(page.locator("[data-sq-day]"), MSG + " (read only before Edit)").toHaveCount(0);
+    await go(page.locator("[data-sq-edit]"));
+    for (const d of [0, 1, 2, 3, 4]) await go(page.locator(`[data-sq-on="${d}"]`)); // each weekday off
+    await expect(page.locator("[data-sq-changes]"), MSG + " (says what changes before Save)").toContainText("never");
+    await save();
+    await page.reload();
+    await go(page.locator('[data-sq-tab="rules"]'));
+    await expect(page.locator("[data-sq-said]"), MSG + " (after a reload)").toContainText("No sending hours");
+    expect((await stored()).list.find(s => s.id === seqId).schedule.week.flat(), MSG).toEqual([]);
+    await forget();
+    await app.clock?.runJob?.("sequences");
+    expect(await noted(), MSG + " (no hours: the job takes no step of it)").toBe(0);
+    await page.reload(); // the page reads what was written under it
+    await go(page.locator('[data-sq-tab="rules"]'));
+    await go(page.locator("[data-sq-edit]"));
+    const track = await page.locator('[data-sq-track="0"]').boundingBox();
+    if (!track) throw new Error(MSG + " (the day is not drawn)");
+    await page.mouse.move(track.x + 1, track.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width - 1, track.y + 8, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('[data-sq-track="0"] [data-span]'), MSG + " (a drag makes a bar)").toHaveCount(1);
+    await go(page.locator("[data-sq-presets]"));
+    await go(page.getByRole("menuitem", { name: "Any time" }));
+    await save();
+    expect((await stored()).list.find(s => s.id === seqId).schedule.week, MSG).toEqual(Array(7).fill([[0, 1440]]));
+    await forget();
+    await app.clock?.runJob?.("sequences");
+    expect(await noted(), MSG + " (all hours: the job takes its steps)").toBeGreaterThan(0);
+    /* the calendar asks the job's own rules: who it holds stands above it, with why */
+    await expect(page.locator("[data-sq-held]"), MSG + " (the calendar names who is held)").toContainText("held");
   });
 });

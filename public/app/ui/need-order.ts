@@ -2,6 +2,7 @@
 import type { Need } from "../../../src/screen-types.ts";
 import { byFit } from "./need-people.ts";
 import { type Model, unrated } from "./score-of.ts";
+import { MUSTS } from "./verdicts.ts";
 
 type Named = Parameters<typeof byFit>[1] & { name?: string; score?: number | null };
 
@@ -22,3 +23,11 @@ export const ranks = <P>(
   X: { scoreOf: (p: P) => number | null | undefined; critOK: () => unknown; model: Model },
   p: P
 ) => X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model));
+
+/** The place a person takes by their must-haves. Where nothing counts, one who is not read yet has passed none: after those
+    whose profile leaves a point open, before those who fail one. */
+export const orderRank = <P, C extends { must?: boolean }>(
+  X: { model: Omit<Model, "crit"> & { crit: readonly C[]; read: (p: P, c: C) => { pending?: boolean } } },
+  p: P,
+  rank: number
+) => (unrated(X.model) && X.model.crit.some(c => c.must && X.model.read(p, c).pending) ? MUSTS.open + 0.5 : rank);

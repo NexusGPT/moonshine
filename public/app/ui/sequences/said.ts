@@ -206,9 +206,16 @@ export function linesOf(
     if (i < w.done) return "";
     if (stopped(w)) return "Will not go: the sequence stopped";
     if (i === w.at)
-      return w.day ? `${goesAt(w.day)}${dryNote()}` : s.steps[i].cond ? "Waits for the acceptance" : "Not planned yet";
+      return w.day
+        ? `${goesAt(w.day, s)}${dryNote()}`
+        : s.steps[i].cond
+          ? "Waits for the acceptance"
+          : "Not planned yet";
     if (!w.day) return "Not planned yet";
-    return `Planned ${goesAt(s.steps.slice(w.at + 1, i + 1).reduce((day, x) => sendDay(s, dayAfter(day, x.d || 0)), w.day))}`;
+    return `Planned ${goesAt(
+      s.steps.slice(w.at + 1, i + 1).reduce((day, x) => sendDay(s, dayAfter(day, x.d || 0)), w.day),
+      s
+    )}`;
   };
 
   /** the way from a pick to a running sequence: what is done, and the one thing to do now */

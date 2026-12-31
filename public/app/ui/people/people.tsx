@@ -14,6 +14,7 @@ import { LastImportLine } from "../import/last.tsx";
 import { SaidBlock } from "../missing.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { exportActions, saveCsv } from "../table/files.ts";
+import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { addToCrm, addToSequence, askRemove, openAdd, openNew, ticked, tickedHeld } from "./actions.ts";
 import { Average, drawPeople, PersonCard } from "./cells.tsx";
@@ -24,6 +25,7 @@ import { openRow, PersonPanel } from "./panel.tsx";
 import { many } from "./said.ts";
 import { arrive, enter, openSheet } from "./state.ts";
 import { Windows } from "./windows.tsx";
+import "../say/index.ts";
 import "./people.css";
 
 /** where the people come from, the empty sources left out */
@@ -45,14 +47,14 @@ export function Totals({ K, children }: { K: App; children?: ReactNode }) {
     total = mode.copy ? all(K) : here(K).length;
   return (
     <Head
-      className="pp-head"
+      className="lb-head pp-head"
       title={
         <>
           People
           {unread ? null : (
             <>
               {" "}
-              <span data-pp-total="" data-pp-sources="" data-tip={sourcesOf(K)}>
+              <span data-pp-total="" data-pp-sources="" data-say="people:total" data-say-line={sourcesOf(K)}>
                 {many(total)}
               </span>
             </>
@@ -156,6 +158,7 @@ const PeoplePage: ScreenView = ({ K, state }) => {
   enter(K, state);
   useState(() => arrive(K));
   useEffect(() => LIST.follow());
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const beside = openRow(K),
     { removedPeople = 0 } = CP.st?.counts ?? {},
     gone = Q.removed.size + (mode.copy ? removedPeople : 0),
@@ -167,6 +170,7 @@ const PeoplePage: ScreenView = ({ K, state }) => {
   return (
     <div className="ms-screen pp">
       <Totals K={K}>
+        <div className="lb-slot" ref={setSlot} />
         <CopyAge list={LIST} rows={total} />
         {bare || globalThis.matchMedia?.("(max-width: 760px)").matches ? null : (
           <Button
@@ -175,6 +179,7 @@ const PeoplePage: ScreenView = ({ K, state }) => {
             label={doublesSaid(K)}
             className={doubles ? "w" : ""}
             data-pp-open="dup"
+            data-say="people:duplicates"
             onClick={() => openSheet("dup")}
           />
         )}
@@ -195,6 +200,14 @@ const PeoplePage: ScreenView = ({ K, state }) => {
           <BigTable
             K={K}
             T={table()}
+            bar={slot}
+            pilled={["needs", "status"]}
+            pills={
+              <>
+                <FilterPill T={table()} col="needs" all="All needs" />
+                <FilterPill T={table()} col="status" all="All steps" />
+              </>
+            }
             draw={drawPeople(K)}
             open={Q.open}
             bulk={<Bulk K={K} />}

@@ -102,7 +102,7 @@ test("J41: people from a file", async ({ page, app, ids, repoCopy }: JourneyFixt
     await expect(win, msg).toContainText("4 people added");
     await press("See them");
     await expect(page.locator("[data-pp-total]"), msg).toHaveText("4");
-    await expect(page.locator("[data-pp-sources]"), msg).toHaveAttribute("data-tip", "Sources: File 4");
+    await expect(page.locator("[data-pp-sources]"), msg).toHaveAttribute("data-say-line", "Sources: File 4");
     await expect(people, msg).toContainText(/Source\s*(is\s*)?File/);
     const mark = "J41: expected: who opted out in the file is marked, and only them";
     await expect(people.getByRole("img", { name: "No e-mail" }), mark).toHaveCount(1);

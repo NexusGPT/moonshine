@@ -11,6 +11,7 @@ import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 import { fold } from "./fold.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
 import { channels } from "./inbox/channels.ts";
+import { saysOf, valuesOf } from "./inbox/values.ts";
 import { offers, tagsKeep, wordsKeep } from "./inbox/filters.ts";
 import { practiceDraft } from "./inbox/practice.ts";
 import { serverThreads } from "./inbox/received.ts";
@@ -81,6 +82,8 @@ function page(
     fold,
     nameIn,
     offers,
+    saysOf,
+    valuesOf,
     tagsKeep,
     wordsKeep,
     askNeed,

@@ -348,6 +348,19 @@ test("J21: Work one need on its page, design 6A", async ({ page, app, ids, plant
     await expect(page.locator(sel("funnelStep")), m + " (none on the Brief)").toHaveCount(0);
     await hit(page.locator(sel("tabPeople")), m, "click");
     await expect(page.locator(sel("funnelStep")), m + " (the six steps)").toHaveCount(6);
+    // the funnel folds to one line, by its button or F, and stays so after a reload
+    const funnel = page.locator("[data-s-funnel]"),
+      height = async () => (await funnel.boundingBox())?.height ?? 0;
+    await expect(funnel, m + " (open before)").not.toHaveClass(/\bfold\b/);
+    expect(await height(), m + " (open: more than one line)").toBeGreaterThan(100);
+    await hit(page.locator(sel("funnelFold")), m, "click");
+    await expect(funnel, m + " (folded)").toHaveClass(/\bfold\b/);
+    await expect.poll(height, { message: m + " (one line)" }).toBeLessThan(60);
+    await page.evaluate(() => window.moonshine.AppStore.flush());
+    await page.reload();
+    await expect(funnel, m + " (still folded after a reload)").toHaveClass(/\bfold\b/);
+    await page.keyboard.press("f");
+    await expect(funnel, m + " (F opens it)").not.toHaveClass(/\bfold\b/);
   });
 
   await step("J21#6", async () => {

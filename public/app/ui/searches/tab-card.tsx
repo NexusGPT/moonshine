@@ -1,5 +1,6 @@
 /* One search on the tab of a need: its head, what it looks for, the times it ran and the people it brought. */
-import { useEffect, useState } from "react";
+import { useCross, useHeight } from "../cross.ts";
+import { useEffect, useRef, useState } from "react";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -398,7 +399,11 @@ export function SearchCard(props: {
   const { K, S, i, confirm, back, table, setTable } = props;
   /* null: shut; else the field it opens on, "" for none */
   const [edit, setEdit] = useState<string | null>(null),
-    [pick, setPick] = useState("all"),
+    /* the run picked is one search's: another search starts on all of its runs */
+    [picked, setPicked] = useState({ at: S.at, run: "all" }),
+    pick = picked.at === S.at ? picked.run : "all",
+    setPick = (run: string) => setPicked({ at: S.at, run }),
+    box = useRef<HTMLElement>(null),
     running = isRunning() || !!S.o01skGo,
     runs = runsOf(K, S, SAID),
     cur = runs.find(r => r.id === pick),
@@ -407,12 +412,19 @@ export function SearchCard(props: {
     found = peopleFor(K, S).length,
     nobody = !running && !found && (S.k === "e" || lzEmpty(S, running));
   useDates(K, runs);
+  /* another search: the card stays, its words cross in and its height moves to the new one */
+  useCross(
+    box,
+    S.at,
+    ".sx-ic svg, .sx-name, .sx-hd .ms-tag, .sx-when, .sx-sec > div, .sx-says, .sx-wide, .sx-ppl > header > *, .sx-p:not(.sx-th), .ms-empty, .sx-confirm > div"
+  );
+  useHeight(box);
   /* a run that found nobody: what to loosen is counted, which costs nothing */
   if (!confirm && !S.lz && nobody) lzStart(K, data(K), S);
   /* the panel of a person walks the order of the table, which holds the whole search */
   if (R.person != null) peopleTable(K, S);
   return (
-    <section className="ms-card sx-op" data-sx-card={S.at}>
+    <section ref={box} className="ms-card sx-op" data-sx-card={S.at}>
       <Head K={K} S={S} i={i} edit={() => setEdit("")} back={back} table={table} setTable={setTable} />
       <Looks K={K} S={S} edit={setEdit} />
       {confirm ? (
@@ -463,7 +475,7 @@ export function SearchCard(props: {
             ) : running ? null : nobody ? (
               <Loosen K={K} S={S} />
             ) : rows.length ? (
-              <People K={K} S={S} rows={rows} />
+              <People key={S.at} K={K} S={S} rows={rows} />
             ) : running ? null : (
               <div className="ms-empty">
                 <b>

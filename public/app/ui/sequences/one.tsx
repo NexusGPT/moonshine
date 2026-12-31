@@ -23,6 +23,7 @@ import { Rules } from "./rules.tsx";
 import { Mark, subOf } from "./signs.tsx";
 import { StepSide } from "./step.tsx";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
 
 type Of = { K: App; s: Seq };
 
@@ -98,7 +99,9 @@ function Top({ K, s }: Of) {
           <small>{subOf(K, s)}</small>
         </span>
         {sampleTag() ? <Html html={sampleTag()} /> : null}
-        <Pill of={SEQ.stateOf(s)} why={SEQ.stateOf(s).why} />
+        <span data-say={s.state === "active" || s.state === "paused" ? `sequences:${s.state}` : undefined}>
+          <Pill of={SEQ.stateOf(s)} why={SEQ.stateOf(s).why} />
+        </span>
         <Closed K={K} s={s} />
         <Faces who={SEQ.owners(K, s)} size={20} />
         <span className="sq-acts">

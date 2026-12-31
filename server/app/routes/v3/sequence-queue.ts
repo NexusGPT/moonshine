@@ -9,6 +9,8 @@
 
    No route here sends anything. Who may call: a signed-in person or the app's own token (as state.ts). */
 
+import { heldBodySchema } from "../../../../src/contracts/held.ts";
+import { heldOf } from "../../schedule/held.ts";
 import { z } from "zod";
 import type { Ctx } from "../../router.ts";
 import type { CallerCtx } from "../../identity/caller.ts";
@@ -112,6 +114,15 @@ export const routes = [
       const act = await action(ctx),
         body = await bodyOf(ctx, stopBodySchema);
       return answer(ctx, await stopPerson({ ...act, ...body }));
+    }
+  },
+  {
+    method: "POST",
+    path: "/api/v3/sequences/held",
+    handler: async (ctx: QueueCtx) => {
+      const act = await action(ctx),
+        body = await bodyOf(ctx, heldBodySchema);
+      return heldOf({ ...act, ...body });
     }
   },
   {

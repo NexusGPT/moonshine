@@ -202,6 +202,36 @@
   }
 }
 
+/* the colour key of the ribbon, and the button that folds the funnel: one small line over it */
+.nd-leg {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin: -4px 0 6px;
+  color: var(--mute);
+  font: var(--t-small);
+}
+.nd-leg i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.nd-leg i.s {
+  background: var(--blue);
+}
+.nd-leg i.c {
+  background: var(--warn);
+}
+.nd-leg b {
+  margin-left: 2px;
+}
+.nd-band .nd-crm {
+  fill: var(--warn);
+}
+
 /* the funnel: six cells in one card, the ribbon behind their figures and the faces */
 .nd-fun {
   position: relative;
@@ -222,6 +252,12 @@
   padding: 0;
   text-align: left;
   transition: background 0.18s;
+}
+.nd-fun.fold .nd-st6 {
+  height: 46px;
+}
+.nd-fun.fold .nd-st6 .l {
+  display: inline-block;
 }
 .nd-fun .nd-st6 > span,
 .nd-fun .nd-st6 > span > span {
@@ -389,31 +425,31 @@
   color: var(--g2);
 }
 /* the column heads of the list: the name alone, a criterion on two lines */
-.mt thead .mt-hb svg:has(+ span) {
+.nd .mt thead .mt-hb svg:has(+ span) {
   display: none;
 }
 .nd .mt thead th {
   height: 54px;
 }
-.mt thead .mt-hb svg ~ span {
+.nd .mt thead .mt-hb svg ~ span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: 12px;
 }
-.mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span) {
+.nd .mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span) {
   display: block;
   text-align: left;
 }
-.mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span)::after {
+.nd .mt thead th[data-mt-head^="c-"] .mt-hb :has(> svg + span)::after {
   display: block;
   font-size: 11.5px;
   font-weight: 450;
   line-height: 14px;
   color: var(--g2);
 }
-.mt thead .mt-hb svg ~ span {
+.nd .mt thead .mt-hb svg ~ span {
   white-space: normal;
   line-height: 15px;
   text-align: left;
@@ -723,7 +759,7 @@
   white-space: nowrap;
 }
 /* the way out to the person's own page: over the right edge of the cell, on the line under the pointer or with the keyboard */
-.mt td.mt-nm {
+.nd .mt td.mt-nm {
   position: relative;
 }
 .nd-out-link {
@@ -800,4 +836,11 @@
 }
 .nd-said small > svg {
   flex: none;
+}
+/* on a phone the buttons beside it reach over the state's word, which must take its own long press */
+.nd-state[data-say] {
+  position: relative;
+  z-index: 1;
+  user-select: none;
+  -webkit-touch-callout: none;
 }

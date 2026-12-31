@@ -2,6 +2,7 @@
    keyboard move between the choices; a choice takes a click or Enter. */
 import "./parts.css";
 import { Hit } from "./button.tsx";
+import { still } from "./travel.ts";
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 
 export type Choice<T extends string> = {
@@ -88,6 +89,26 @@ function useMarker(chosen: string, under = false) {
   return { box, mark };
 }
 
+/* the tabs a person pressed last: only then does the part under them cross over (not when a page brings its tabs along) */
+let pressed = { tabs: "", way: 0, at: 0 };
+/** What the tabs stand over comes 8 px from the side of the chosen tab; the head stays still. */
+function useCross(box: RefObject<HTMLElement | null>, tabs: string, chosen: string) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the part moves when the choice does
+  useLayoutEffect(() => {
+    if (pressed.tabs !== tabs || Date.now() - pressed.at > 1000 || still()) return;
+    const way = pressed.way;
+    pressed = { tabs: "", way: 0, at: 0 };
+    /* the head is the block the tabs are in that has something under it */
+    let head: Element | null = box.current?.closest(".ms-head, header, .nd-top") ?? box.current;
+    while (head && !head.nextElementSibling && !head.matches(".ms-screen")) head = head.parentElement;
+    for (let part = head?.nextElementSibling; part; part = part.nextElementSibling)
+      part.animate([{ opacity: 0.4, translate: `${way * 8}px 0` }, {}], {
+        duration: 180,
+        easing: "cubic-bezier(0.1, 0.9, 0.2, 1)"
+      });
+  }, [chosen]);
+}
+
 function step<T extends string>(e: KeyboardEvent, all: Choice<T>[], at: T, to: (id: T) => void) {
   const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
   if (!by) return;
@@ -106,6 +127,12 @@ export function Tabs<T extends string>(props: {
 }) {
   const { box, mark } = useMarker(props.value, true);
   useCut(box, props.value);
+  useCross(box, props.label, props.value);
+  const to = (id: T) => {
+    const at = (x: T) => props.items.findIndex(c => c.id === x);
+    pressed = { tabs: props.label, way: Math.sign(at(id) - at(props.value)), at: Date.now() };
+    props.onChange(id);
+  };
   return (
     <div ref={box} role="tablist" aria-label={props.label} className={`ms-tabs ${props.className ?? ""}`}>
       {props.items.map(c => (
@@ -115,8 +142,8 @@ export function Tabs<T extends string>(props: {
           role="tab"
           aria-selected={c.id === props.value}
           tabIndex={c.id === props.value ? 0 : -1}
-          onClick={() => props.onChange(c.id)}
-          onKeyDown={e => step(e, props.items, props.value, props.onChange)}
+          onClick={() => to(c.id)}
+          onKeyDown={e => step(e, props.items, props.value, to)}
           {...c.hooks}
         >
           {c.label}

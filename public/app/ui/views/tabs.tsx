@@ -2,6 +2,7 @@
    another place; the open one is duplicated, renamed, set back or deleted from its menu. */
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../_kit/react/button.tsx";
+import { Icon } from "../../_kit/react/kit.tsx";
 import { type Action, Menu, Popup } from "../../_kit/react/popup.tsx";
 import { Tabs } from "../../_kit/react/tabs.tsx";
 import { drag, dragged } from "../table/carry.ts";
@@ -49,7 +50,8 @@ function carryTab(e: PointerEvent, box: HTMLElement, go: (from: number, to: numb
   });
 }
 
-export function ViewTabs<R>({ T, C, now }: { T: Model<R>; C: Col<R>[]; now: Look<R> }) {
+/** `pill`: the views as one dropdown that says the chosen view and its count, for the head of a list page */
+export function ViewTabs<R>({ T, C, now, pill }: { T: Model<R>; C: Col<R>[]; now: Look<R>; pill?: boolean }) {
   const S = T.state,
     all = T.views(C, now.all),
     box = useRef<HTMLDivElement>(null),
@@ -75,23 +77,19 @@ export function ViewTabs<R>({ T, C, now }: { T: Model<R>; C: Col<R>[]; now: Look
     return () => el.removeEventListener("pointerdown", down);
   }, []);
 
+  const anchor = () =>
+    box.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"],[data-mt-viewpill]') ?? null;
   const rename = (id: string) =>
     setNaming({
       id,
       name: T.state.saved.find(v => v.id === id)?.name ?? "",
-      by: box.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? null
+      by: anchor()
     });
   const duplicate = () => {
     const v = S.saved.find(x => x.id === S.view),
       name = `${v?.name ?? "View"} copy`,
       id = T.copyView(name);
-    requestAnimationFrame(() =>
-      setNaming({
-        id,
-        name,
-        by: box.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? null
-      })
-    );
+    requestAnimationFrame(() => setNaming({ id, name, by: anchor() }));
   };
   const keep = () => {
     if (naming) T.renameView(naming.id, naming.name);
@@ -121,6 +119,76 @@ export function ViewTabs<R>({ T, C, now }: { T: Model<R>; C: Col<R>[]; now: Look
       : [],
     items: Action[] = [...others, ...own.map((a, i) => (i === 0 && others.length ? { ...a, apart: true } : a))];
 
+  /* what a tab is: the list's first view, one that came with it, or one the person saved; a page may give its own word */
+  const word = (id: string) => {
+    const v = S.saved.find(x => x.id === id),
+      line = all.find(x => x.id === id)?.n;
+    return {
+      "data-say": v?.say ?? `table:${v?.mine ? "view-own" : id === T.spec.views[0].id ? "view-first" : "view"}`,
+      "data-say-title": v?.name ?? "View",
+      ...(line === null || line === undefined ? {} : { "data-say-line": `${line.toLocaleString("en-GB")} now` })
+    };
+  };
+  const chosen = all.find(v => v.id === S.view),
+    move = (by: number) => {
+      const ids = all.map(v => v.id),
+        at = ids.indexOf(S.view);
+      ids.splice(Math.max(0, Math.min(ids.length - 1, at + by)), 0, ...ids.splice(at, 1));
+      T.orderViews(ids);
+    },
+    listed: Action[] = [
+      ...all.map(v => ({
+        label: v.name,
+        ...(v.n === null ? {} : { end: v.n }),
+        icon: v.id === S.view ? "check" : undefined,
+        run: () => T.view(v.id),
+        hooks: { "data-t-view": v.id }
+      })),
+      { label: "New view", icon: "plus", apart: true, run: duplicate, hooks: { "data-mt-view": "" } },
+      ...own.filter(a => a.label !== "Duplicate"),
+      ...(all.findIndex(v => v.id === S.view) > 0 ? [{ label: "Move up", icon: "arrow-up", run: () => move(-1) }] : []),
+      ...(all.findIndex(v => v.id === S.view) < all.length - 1
+        ? [{ label: "Move down", icon: "arrow-down", run: () => move(1) }]
+        : [])
+    ];
+  const nameBox = naming?.by ? (
+    <Popup by={naming.by} label="Name of the view" className="mt-pop" onClose={keep}>
+      <form
+        className="mt-menu"
+        onSubmit={e => {
+          e.preventDefault();
+          keep();
+        }}
+      >
+        <label className="mt-name">
+          <input
+            ref={field}
+            value={naming.name}
+            aria-label="Name of the view"
+            maxLength={60}
+            onChange={e => setNaming({ ...naming, name: e.target.value })}
+          />
+        </label>
+      </form>
+    </Popup>
+  ) : null;
+  if (pill)
+    return (
+      <div ref={box} className="lb-view">
+        <Button
+          kind="white"
+          endContent={<Icon name="chevron-down" size={13} />}
+          label={`${chosen?.name ?? "View"}${chosen && chosen.n !== null ? ` ${chosen.n}` : ""}`}
+          aria-haspopup="menu"
+          aria-label={`View: ${chosen?.name ?? ""}${chosen && chosen.n !== null ? `, ${chosen.n}` : ""}`}
+          data-mt-viewpill={S.view}
+          {...word(S.view)}
+          onClick={e => setMenu(e.currentTarget)}
+        />
+        {menu ? <Menu by={menu} label="View" items={listed} onClose={() => setMenu(null)} /> : null}
+        {nameBox}
+      </div>
+    );
   return (
     <div ref={box} className="mt-views">
       {/* the line is placed again when the tabs change places */}
@@ -132,7 +200,7 @@ export function ViewTabs<R>({ T, C, now }: { T: Model<R>; C: Col<R>[]; now: Look
           id: v.id,
           label: v.name,
           ...(v.n === null ? {} : { count: v.n }),
-          hooks: { "data-t-view": v.id }
+          hooks: { "data-t-view": v.id, ...word(v.id) }
         }))}
         onChange={id => {
           if (!dragged.just) T.view(id);
@@ -149,27 +217,7 @@ export function ViewTabs<R>({ T, C, now }: { T: Model<R>; C: Col<R>[]; now: Look
       />
       <Button kind="icon" small icon="plus" label="Save as a new view" data-mt-view="" onClick={duplicate} />
       {menu ? <Menu by={menu} label="View" items={items} onClose={() => setMenu(null)} /> : null}
-      {naming?.by ? (
-        <Popup by={naming.by} label="Name of the view" className="mt-pop" onClose={keep}>
-          <form
-            className="mt-menu"
-            onSubmit={e => {
-              e.preventDefault();
-              keep();
-            }}
-          >
-            <label className="mt-name">
-              <input
-                ref={field}
-                value={naming.name}
-                aria-label="Name of the view"
-                maxLength={60}
-                onChange={e => setNaming({ ...naming, name: e.target.value })}
-              />
-            </label>
-          </form>
-        </Popup>
-      ) : null}
+      {nameBox}
     </div>
   );
 }

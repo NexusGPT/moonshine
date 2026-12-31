@@ -1,0 +1,80 @@
+/* The card of an explanation. Prefix: say- */
+.say-card {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.say-card:popover-open {
+  display: block;
+}
+.say-card[data-leaving] {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.say-plain {
+  width: 292px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-lg);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.say-pic {
+  display: block;
+  height: 122px;
+  padding: 5px 0;
+  border-radius: 10px;
+  background: #f3f6ff;
+}
+.say-pic svg {
+  display: block;
+  width: 100%;
+  height: 112px;
+}
+.say-words {
+  padding: 8px 6px 3px;
+}
+.say-words b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.say-words p {
+  margin: 3px 0 0;
+  color: var(--g1);
+  text-wrap: pretty;
+}
+.say-words small {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 12px;
+  font-weight: 560;
+}
+/* on a phone a long press brings it up as a sheet */
+.say-card[data-sheet] {
+  inset: auto 0 0 0;
+  width: 100%;
+  translate: none;
+  pointer-events: auto;
+}
+.say-card[data-sheet] > .say-body > * {
+  width: 100%;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: 18px;
+}
+/* Home's own card stands inside the shared one */
+.say-card > .say-body > .o01hm-all.tp9 {
+  position: static;
+}

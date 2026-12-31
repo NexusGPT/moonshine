@@ -139,6 +139,14 @@ const HELP = (): [string, [string, string][]][] => [
     ]
   ],
   [
+    "On a need",
+    [
+      ["1 2 3 4 5", "Its tabs"],
+      ["F", "Fold the funnel"],
+      ["Shift N", "Write a note"]
+    ]
+  ],
+  [
     "On a person of a need",
     [
       ["J K", "Next and previous person"],

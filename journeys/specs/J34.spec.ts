@@ -3,6 +3,7 @@
    survives a reload; two needs close at once; Undo and Reopen give the earlier state back (a paused need returns paused);
    an older tab that saves later cannot reopen a closed need; a closed need is not offered where a need is picked; an edited
    line of a need's card is kept and sends nothing to the CRM. */
+import { openView, openViews } from "../lib/views.ts";
 import { test, expect, step } from "../lib/journey.ts";
 import { partsOf } from "../lib/typed.ts";
 
@@ -93,9 +94,9 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     p.locator("#view tr[data-t-row]").filter({ hasText: name });
   const openNeeds: (p: Page, tab: "open" | "closed") => Promise<void> = async (p, tab) => {
     await p.goto("/app/ui/index.html?view=o01-needs");
-    await p.locator("#view .o01nl [data-t-view]").first().waitFor();
+    await p.locator("#view .o01nl [data-mt-viewpill]").waitFor();
     await p.locator('#view [data-mt-layout="table"]').click();
-    await p.locator(`#view .o01nl [data-t-view="${tab === "open" ? "all" : "done"}"]`).click();
+    await openView(p, tab === "open" ? "all" : "done");
   };
   const menuDo: (p: Page, name: string, what: string) => Promise<void> = async (p, name, what) => {
     await line(p, name).hover();
@@ -142,7 +143,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     expect((await storedNeed(ALPHA))?.state, msg).toBe("closed");
     await openNeeds(page, "open");
     await expect(line(page, ALPHA), msg).toHaveCount(0);
-    await page.locator('#view .o01nl [data-t-view="done"]').click();
+    await openView(page, "done");
     await expect(line(page, ALPHA), msg).toBeVisible();
   });
 
@@ -204,7 +205,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     await expect(line(other, EPSILON), msg).toHaveCount(0);
     await other.evaluate(() => window.moonshine.AppStore.flush());
     expect(await storedNeed(EPSILON), msg).toMatchObject({ state: "closed", closed: { outcome: "us" } });
-    await page.locator('#view .o01nl [data-t-view="done"]').click();
+    await openView(page, "done");
     await menuDo(page, EPSILON, "Reopen");
     await expect.poll(async () => (await storedNeed(EPSILON))?.state, { message: msg }).toBe("running");
     await menuDo(other, BETA, "Pause the searches");
@@ -296,7 +297,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
       { name: "Pipeline engineers in Ghent (invented)", running: false },
       { name: "Services developers in Ghent (invented)", running: true }
     ]);
-    await page.locator('#view .o01nl [data-t-view="done"]').click();
+    await openView(page, "done");
     await menuDo(page, ALPHA, "Reopen");
     await expect.poll(async () => (await storedNeed(ALPHA))?.state, { message: msg }).toBe("running");
     await page.evaluate(() => window.moonshine.AppStore.flush());
@@ -312,8 +313,10 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     const closedNames = [ALPHA, BETA];
     const figure = (text: string | null | undefined) => Number(/-?\d+/.exec(text ?? "")?.[0]);
     await openNeeds(page, "open");
-    const open = figure(await page.locator('#view .o01nl [data-t-view="all"]').textContent());
-    const closed = figure(await page.locator('#view .o01nl [data-t-view="done"]').textContent());
+    await openViews(page);
+    const open = figure(await page.locator('[data-t-view="all"]').textContent());
+    const closed = figure(await page.locator('[data-t-view="done"]').textContent());
+    await page.keyboard.press("Escape");
     expect([open, closed], msg).toEqual([4, 2]);
     await page.goto("/app/ui/index.html?view=o01-home");
     await expect(page.locator("#view [data-hm-recent] [data-s-open]"), msg).toHaveCount(open);
@@ -335,11 +338,11 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     );
     await openNeeds(page, "open");
     await expect(line(page, ALPHA), msg).toBeVisible();
-    await page.locator('#view [data-t-view="team"]').click();
+    await openView(page, "team");
     await expect(line(page, BETA), msg).toBeVisible();
     await expect(line(page, ALPHA), msg).toHaveCount(0);
-    await expect(page.locator('#view .o01nl [data-t-view="team"]'), msg).toContainText("5");
-    await page.locator('#view [data-t-view="all"]').click();
+    await expect(page.locator("#view [data-mt-viewpill]"), msg).toContainText("5");
+    await openView(page, "all");
     await expect(line(page, ALPHA), msg).toBeVisible();
     // its member has no photo: the initials stand on a colour of their own, which the design system's grey must not cover
     const own = await line(page, ALPHA)

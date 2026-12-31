@@ -33,3 +33,15 @@ export const emptyScore = (
   noAi: boolean
 ) =>
   unrated(X.model) ? noScore(size, NOTHING_COUNTS) : X.noScore(size, confirmed ? (noAi ? NOAI : UNREAD) : undefined);
+
+/** Whether a criterion's answer can be shown for a person: once they have a score, and also where no criterion counts, so none
+    ever will, as soon as the AI has read them on it. */
+export const sayable = <P, C>(
+  X: {
+    scoreOf: (p: P) => number | null | undefined;
+    critOK: () => unknown;
+    model: Model & { read: (p: P, c: C) => { pending?: boolean } };
+  },
+  p: P,
+  c: C
+) => X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model) && !X.model.read(p, c).pending);

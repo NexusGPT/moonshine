@@ -10,6 +10,7 @@ import { daysLeft, dayWords } from "../need-dates.ts";
 import { Logo } from "../need-parts.tsx";
 import { namedOwners } from "../need-people.ts";
 import { sampleTag } from "../sample-tag.ts";
+import "../say/index.ts";
 import { O01NEED, O01NEEDCLOSE, O01NEEDPAGE as P } from "../screen-need.ts";
 import { needNext } from "../searches/schedule.ts";
 import { AssessMore } from "./assessment.tsx";
@@ -136,7 +137,13 @@ export function NeedHead({ K, n }: { K: App; n: Need }) {
         </small>
         <div>
           <Name K={K} n={n} />
-          <span className={`nd-state ${s.tone}`} data-nd-state="" data-tip={s.why}>
+          <span
+            className={`nd-state ${s.tone}`}
+            data-nd-state=""
+            data-say={`need:${s.tone === "is-live" ? "live" : s.tone === "is-run" ? "run" : s.said === "Draft" ? "draft" : "off"}`}
+            data-say-title={s.said}
+            data-say-line={s.why}
+          >
             {s.tone === "is-live" ? <i /> : null}
             {s.said}
           </span>
@@ -163,14 +170,24 @@ function Facts({ K, n }: { K: App; n: Need }) {
   return (
     <div className="nd-facts-row">
       {closes ? (
-        <span className={`nd-ft ${left != null && left < 15 ? "late" : ""}`}>
+        <span
+          className={`nd-ft ${left != null && left < 15 ? "late" : ""}`}
+          data-say="need:closes"
+          data-say-line={
+            left == null ? undefined : left < 0 ? "The day has passed" : `${left} ${left === 1 ? "day" : "days"} left`
+          }
+        >
           <Icon name="calendar" />
           Closes {day.format(new Date(`${closes}T12:00:00`))}
           {left == null ? null : <em>{left < 0 ? "past" : `${left} ${left === 1 ? "day" : "days"}`}</em>}
         </span>
       ) : null}
       {P.shut(n) ? null : (
-        <span className="nd-ft">
+        <span
+          className="nd-ft"
+          data-say="need:next"
+          data-say-line={paused ? "Paused" : next === "None" ? "No next run" : next}
+        >
           <Icon name="clock" />
           {paused ? "Paused" : next === "None" ? "No next run" : `Next run ${next}`}
         </span>

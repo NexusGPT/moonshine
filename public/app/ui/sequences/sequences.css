@@ -155,7 +155,7 @@
   color: #5f6a7e;
   line-height: 16px;
 }
-.sq-stin > span:not(.sq-tip) {
+.sq-stin > span {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -185,53 +185,6 @@
 .sq-stage em {
   font-style: normal;
   color: #7a869b;
-}
-.sq-tip {
-  position: absolute;
-  z-index: 9;
-  left: 12px;
-  top: calc(100% - 4px);
-  min-width: 208px;
-  padding: 10px 13px 11px;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #dfe5ef,
-    0 20px 44px -18px #14204070;
-  opacity: 0;
-  transform: translateY(4px);
-  transition:
-    opacity 0.14s,
-    transform 0.18s;
-  pointer-events: none;
-  white-space: nowrap;
-  text-align: left;
-}
-.sq-stage:hover .sq-tip {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.16s;
-}
-.sq-stage:last-of-type .sq-tip {
-  left: auto;
-  right: 12px;
-}
-.sq-tip > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 22px;
-  color: #3d4757;
-  font-weight: 400;
-}
-.sq-tip > span b {
-  margin-left: auto;
-}
-.sq-tip i {
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-  background: var(--k);
 }
 
 /* a popup of people */
@@ -667,8 +620,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sq-prog i,
-  .sq button.sq-sw.ms-flat:after,
-  .sq-tip {
+  .sq button.sq-sw.ms-flat:after {
     transition: none;
   }
 }

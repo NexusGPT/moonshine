@@ -8,12 +8,15 @@ import { Html, Icon } from "../../_kit/react/kit.tsx";
 import type { Who } from "../inbox-team.ts";
 import { INBOX } from "../screen-inbox.ts";
 import type { Thread } from "./types.ts";
+import "../say/index.ts";
 
 export type Of = { K: App; t: Thread };
 
 const SIGN: { [ch: string]: SignOf } = { li: "li", rec: "inm", ol: "out", web: "web", job: "job" };
 /** the sign of a channel, small; named as the settings name the service */
-export const ChannelSign = ({ ch }: { ch: string }) => <Sign of={SIGN[ch] ?? "li"} small said={INBOX.CH[ch]?.name} />;
+export const ChannelSign = ({ ch }: { ch: string }) => (
+  <Sign of={SIGN[ch] ?? "li"} small said={INBOX.CH[ch]?.name} word={`inbox:ch-${ch}`} />
+);
 export const Mate = ({ K, who, size }: { K: App; who: Who | null | undefined; size: 20 | 24 | 28 }) => (
   <Avatar
     name={INBOX.isMe(who) ? INBOX.myName(K) : INBOX.nameOf(K, who)}
@@ -29,9 +32,22 @@ const TONES: { [meaning: string]: Tone } = {
   Applied: "blue",
   "Not interested": "grey"
 };
+/** the explained word of each reading of a reply */
+const WORD: { [said: string]: string } = {
+  Interested: "interested",
+  "Open later": "later",
+  "Has a condition": "constraint",
+  "Suggests someone else": "referral",
+  "Already in a process elsewhere": "elsewhere",
+  "Wrong person": "wrong-person",
+  "Not interested": "declined",
+  "Asked not to be contacted": "opt-out",
+  "Automatic reply": "automatic",
+  Applied: "applied"
+};
 export const Meaning = ({ said }: { said: string }) =>
   said ? (
-    <span data-ib-means="">
+    <span data-ib-means="" data-say={WORD[said] && `inbox:${WORD[said]}`}>
       <Tag tone={TONES[said] ?? (said === "Has a condition" ? "blue" : "grey")}>{said}</Tag>
     </span>
   ) : null;

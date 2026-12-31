@@ -5,24 +5,6 @@
   min-width: 0;
   background: var(--canvas);
   border-right: 1px solid var(--line);
-  view-transition-name: menu;
-}
-/* from page to page the menu stays still and only what was opened travels */
-::view-transition-group(*) {
-  animation-duration: 0.3s;
-  animation-timing-function: var(--ease);
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
-}
-::view-transition-group(menu),
-::view-transition-old(menu),
-::view-transition-new(menu) {
-  animation: none;
-}
-::view-transition-old(menu) {
-  display: none;
 }
 
 .side {
@@ -132,6 +114,7 @@
   color: var(--g1);
 }
 .side .nav {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -157,9 +140,6 @@
   color: var(--g1);
   font-weight: 470;
 }
-.side .ni:hover {
-  background: var(--soft);
-}
 .side .ni .ic {
   width: 14px;
   height: 14px;
@@ -168,7 +148,6 @@
 .side .ni.on {
   color: var(--ink);
   font-weight: 540;
-  background: var(--blue-soft);
 }
 .side .ni.on .ic {
   color: var(--blue);
@@ -336,6 +315,10 @@
     background: var(--canvas);
     border-top: 1px solid var(--line-2);
   }
+  /* the bar's own mark: a pill behind the icon */
+  .o01bb-mark {
+    z-index: 0;
+  }
   .o01bb .o01bb-i {
     display: flex;
     flex-direction: column;
@@ -351,10 +334,14 @@
     color: var(--ink);
     font-weight: 600;
   }
-  .o01bb-ic {
+  .o01bb .o01bb-ic {
     position: relative;
     display: inline-grid;
     place-items: center;
+  }
+  .o01bb .o01bb-ic {
+    min-width: 52px;
+    height: 28px;
   }
   .o01bb .ic {
     width: 22px;
@@ -363,7 +350,7 @@
   .o01bb .cnt {
     position: absolute;
     top: 2px;
-    left: 26px;
+    left: 40px;
     font-weight: 600;
   }
   .o01bb-t {

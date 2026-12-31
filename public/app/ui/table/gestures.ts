@@ -532,7 +532,8 @@ export function gestures<R>(first: Live<R>) {
   /** a cell that is cut says all its words in its tip */
   function over(e: PointerEvent) {
     const td = up(e.target, "tbody td");
-    if (!td || td.dataset.mtTip !== undefined) return;
+    /* a word that is explained has its card: no tip over it */
+    if (!td || td.dataset.mtTip !== undefined || up(e.target, "[data-say]")) return;
     const cut = [td, ...td.querySelectorAll<HTMLElement>("span,small,b,a")].some(
       x => x.scrollWidth > x.clientWidth + 1
     );
@@ -668,6 +669,11 @@ export function gestures<R>(first: Live<R>) {
     el.addEventListener("click", click);
     el.addEventListener("focusin", reached);
     el.addEventListener("pointerover", over);
+    /* a head or a line being carried or widened opens no explanation card: the card listens on the document */
+    const held = (e: PointerEvent) => {
+      if (e.buttons) e.stopPropagation();
+    };
+    el.addEventListener("pointerover", held);
     el.addEventListener("dblclick", double);
     el.addEventListener("contextmenu", right);
     el.addEventListener("scroll", scroll, { passive: true });
@@ -681,6 +687,7 @@ export function gestures<R>(first: Live<R>) {
       el.removeEventListener("click", click);
       el.removeEventListener("focusin", reached);
       el.removeEventListener("pointerover", over);
+      el.removeEventListener("pointerover", held);
       el.removeEventListener("dblclick", double);
       el.removeEventListener("contextmenu", right);
       el.removeEventListener("scroll", scroll);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stepReason } from "../../../server/app/routes/v3/_ai-map.ts";
 import { ConnectorError } from "../../../server/connectors/errors.ts";
-import { asTemplate, draftOf, draftToShow, noAi, notReached } from "./ai-draft.ts";
+import { draftOf, draftToShow, noAi, notReached } from "./ai-draft.ts";
 
 test("a sample answer is no draft: no AI is connected", () => {
   assert.deepEqual(draftOf({ text: "Hello Ysolde, a letter to an invented person.", sample: true }), { none: "no-ai" });
@@ -25,15 +25,6 @@ test("the server's refusal while no AI is connected is told from an AI that does
     new Error(stepReason(new ConnectorError(code, "invented"), "write-message", 1000));
   assert.deepEqual(draftOf(said("not-connected")), { none: "no-ai" });
   assert.deepEqual(draftOf(said("unavailable")), { none: "unread" });
-});
-
-test("a letter to one person becomes a text for many; a name that is not known changes nothing", () => {
-  const letter = "Hello Olga, your work at Harbour caught my eye. Olga?";
-  assert.equal(
-    asTemplate(letter, { first: "Olga", company: "Harbour" }),
-    "Hello {first}, your work at {company} caught my eye. {first}?"
-  );
-  assert.equal(asTemplate(letter, { first: "", company: "" }), letter);
 });
 
 test("a box that is sent only by hand may show the sample agency's letter, and always as a sample", () => {

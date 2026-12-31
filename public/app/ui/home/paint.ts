@@ -11,13 +11,15 @@ export const calm = () =>
   document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const spring = (t: number) => 1 - Math.exp(-7 * t) * (Math.cos(6 * t) + 0.9 * Math.sin(6 * t));
 const frames = new Map<string, number>();
-export function tween(key: string, ms: number, fn: (q: number) => void) {
+/* a change of shape starts fast and settles without passing it */
+const settle = (t: number) => 1 - (1 - t) ** 3;
+export function tween(key: string, ms: number, fn: (q: number) => void, ease = spring) {
   cancelAnimationFrame(frames.get(key) ?? 0);
   if (calm()) return fn(1);
   const t0 = performance.now(),
     step = (t: number) => {
       const q = Math.min(1, (t - t0) / ms);
-      fn(q === 1 ? 1 : spring(q));
+      fn(q === 1 ? 1 : ease(q));
       if (q < 1) frames.set(key, requestAnimationFrame(step));
     };
   fn(0);
@@ -105,7 +107,9 @@ export function paint(el: HTMLElement, F: Facts, page: Page, sp: Spec, key: stri
     return;
   }
   const from = a && a.w === b.w && a.h === b.h ? a : a && a.k === b.k ? a : a ? { ...a, R: [], T: [], D: [] } : null;
-  tween(key, b.k === a?.k ? 460 : 620, q => draw(el, svg(from, b, q)));
+  /* the first drawing grows with its spring; a chart that changes takes its new shape in 300 ms */
+  if (b.k === a?.k) tween(key, 300, q => draw(el, svg(from, b, q)), settle);
+  else tween(key, 620, q => draw(el, svg(from, b, q)));
 }
 const sameMarks = (a: Scene, b: Scene) =>
   a.k === b.k && JSON.stringify([a.R, a.T, a.L, a.A, a.F, a.P]) === JSON.stringify([b.R, b.T, b.L, b.A, b.F, b.P]);

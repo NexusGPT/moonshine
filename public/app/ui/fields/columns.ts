@@ -83,6 +83,8 @@ export function fieldColumn<R>(f: Field, own: OwnFields<R>, save: () => void): C
     kind: f.ty,
     icon: KIND[f.ty].icon,
     field: true,
+    say: `table:field-${f.ty}`,
+    sayLine: f.by ? `Made by ${f.by}` : "Made here",
     free: f.ty === "one" || f.ty === "many",
     group: f.ty === "one" || f.ty === "per" || f.ty === "chk",
     ...(f.ty === "one" ? { opts: [...choices(f).map(o => o.label), ""] } : {}),

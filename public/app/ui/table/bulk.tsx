@@ -4,7 +4,18 @@ import { Button } from "@astryxdesign/core/Button";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../_kit/react/kit.tsx";
 
-export function BulkBar({ noun, list, children }: { noun: string; list: () => Element | null; children: ReactNode }) {
+export function BulkBar({
+  noun,
+  list,
+  last,
+  children
+}: {
+  noun: string;
+  list: () => Element | null;
+  /** what stands at the end, after "..." */
+  last: ReactNode;
+  children: ReactNode;
+}) {
   const bar = useRef<HTMLDivElement>(null),
     [more, setMore] = useState(false),
     [over, setOver] = useState(0),
@@ -14,13 +25,17 @@ export function BulkBar({ noun, list, children }: { noun: string; list: () => El
       if (!el || !box) return;
       el.style.left = `${Math.round(box.left + box.width / 2)}px`;
       el.style.maxWidth = `${Math.round(box.width - 16)}px`;
-      const acts = [...el.children].filter(c => !c.matches("[data-mt-own]"));
-      for (const a of acts) a.classList.remove("mt-over");
+      const all = [...el.children].filter(
+        (c): c is HTMLElement => c instanceof HTMLElement && !c.matches("[data-mt-own],dialog")
+      );
+      for (const a of all) a.classList.remove("mt-over");
+      /* only what takes room in the bar is an action: a lane's closed window beside its button is left alone */
+      const acts = all.filter(a => a.offsetWidth > 0);
       let n = 0;
       for (const a of [...acts].reverse()) {
         if (el.scrollWidth <= el.clientWidth + 1) break;
         a.classList.add("mt-over");
-        a.setAttribute("style", `--at:${n++}`);
+        a.style.setProperty("--at", String(n++));
         el.classList.add("mt-full");
       }
       el.classList.toggle("mt-full", n > 0);
@@ -34,6 +49,29 @@ export function BulkBar({ noun, list, children }: { noun: string; list: () => El
     if (box) seen.observe(box);
     return () => seen.disconnect();
   }, []);
+  /* the actions behind "..." close with a press elsewhere, with Escape, and once one of them is done */
+  useEffect(() => {
+    if (!more) return;
+    const shut = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target instanceof Node && bar.current?.contains(e.target))
+      )
+        setMore(false);
+    };
+    const done = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(".mt-over") && !e.target.closest("[aria-haspopup]"))
+        setMore(false);
+    };
+    const el = bar.current;
+    addEventListener("pointerdown", shut, true);
+    addEventListener("keydown", shut, true);
+    el?.addEventListener("click", done);
+    return () => {
+      removeEventListener("pointerdown", shut, true);
+      removeEventListener("keydown", shut, true);
+      el?.removeEventListener("click", done);
+    };
+  }, [more]);
   return (
     <div
       ref={bar}
@@ -56,6 +94,7 @@ export function BulkBar({ noun, list, children }: { noun: string; list: () => El
           data-mt-more=""
         />
       ) : null}
+      {last}
     </div>
   );
 }

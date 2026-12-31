@@ -33,11 +33,18 @@ const SIGNS = {
 } as const;
 export type Channel = keyof typeof SIGNS;
 /** the sign of a channel: blue LinkedIn, violet paid message, orange email, green website, grey job post */
-export const Sign = ({ of, small, said }: { of: Channel; small?: boolean; said?: string }) => {
+/** `word`: an explained word (data-say) in the place of the plain tip */
+export const Sign = ({ of, small, said, word }: { of: Channel; small?: boolean; said?: string; word?: string }) => {
   const [own, icon] = SIGNS[of],
     name = said ?? own; /* the name the settings give the service */
   return (
-    <i className={`ms-sign ${of} ${small ? "sm" : ""}`} role="img" aria-label={name} data-tip={name}>
+    <i
+      className={`ms-sign ${of} ${small ? "sm" : ""}`}
+      role="img"
+      aria-label={name}
+      data-say={word}
+      data-tip={word ? undefined : name}
+    >
       {icon ? <Icon name={icon} size={small ? 11 : 14} /> : <b>in</b>}
     </i>
   );

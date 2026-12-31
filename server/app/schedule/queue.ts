@@ -2,6 +2,7 @@
    asks the job's own function (sequences.ts plansFor), so it says of each message what the job will do. Its three actions
    write one person's run of x.sequences and send nothing: the job reads what they wrote (when.ts: at; a stop). */
 
+import { dayOver, firstDay, runsOn, scheduleOf, windowOf } from "../../../src/contracts/sending.ts";
 import type { Queryable, Rows } from "../db/database.ts";
 import type { Hours } from "./when.ts";
 import type { CampaignRecord, PersonRun, SentStep, Sequence, SequencesDoc } from "./stored-docs.ts";
@@ -16,14 +17,14 @@ import {
   liveOf,
   plansFor,
   ruleOn,
+  todayOf,
   textOf,
   usedOn,
   type SequenceMessaging
 } from "./sequences.ts";
 import { readDoc, updateDoc } from "./docs.ts";
 import { valuesOf } from "./person.ts";
-import { dayIn, minutesIn } from "../usecases/campaigns/clock.ts";
-import { clockMinutes } from "../usecases/settings/clock.ts";
+import { dayIn } from "../usecases/campaigns/clock.ts";
 import { handleOfValue } from "../found/identity.ts";
 import { safeKey } from "../routes/v3/state.ts";
 import { ensureState } from "../crm-copy/schema.ts";
@@ -62,9 +63,9 @@ function dayOfStep(s: Sequence, run: PersonRun | undefined, i: number, now: Date
   let day = moved ?? (before ? after(dayIn(new Date(before), zone), Math.trunc(Number(s.steps[i].d) || 0)) : today);
   if (!moved && run?.wait) day = [day, after(dayIn(new Date(run.wait), zone), 1)].sort()[1];
   if (day < today) day = today;
-  if (day === today && minutesIn(now, zone) > clockMinutes(hours.end)) day = after(day, 1);
-  while (ruleOn(s, 1) && weekend(day)) day = after(day, 1);
-  return day;
+  const window = windowOf(s, hours);
+  if (day === today && runsOn(day, window).length && dayOver(now, window)) day = after(day, 1);
+  return firstDay(day, window);
 }
 
 type Waiting = { s: Sequence; person: string; i: number; day: string; run: PersonRun | undefined };
@@ -119,6 +120,8 @@ export async function readQueue({
   const plan = new Map(plans.map(p => [`${p.seq}\n${p.person}`, p])),
     used = usedOn(D, now, zone);
   const count: { [day: string]: number } = Object.fromEntries(Object.keys(LIMITS).map(k => [`${today} ${k}`, used[k]]));
+  /* the sequence's own limits a day: today's from what left, the days after from what is queued before */
+  const own: { [slot: string]: { sent: number; started: number } } = {};
   const items = due
     .sort((a, b) => a.day.localeCompare(b.day))
     .map((w): QueueItem => {
@@ -135,6 +138,21 @@ export async function readQueue({
           slot = `${w.day} ${channel}`;
         count[slot] = (count[slot] ?? 0) + 1;
         if (count[slot] > limits[channel]) why = `the team's limit of ${limits[channel]} a day is reached`;
+      }
+      const limit = scheduleOf(w.s);
+      if (!why && (limit?.perDay || limit?.newPerDay)) {
+        const slot = `${w.day} ${w.s.id}`,
+          n =
+            own[slot] ??
+            (w.day === today ? todayOf(D, w.s.id, now, windowOf(w.s, hours).zone, live) : { sent: 0, started: 0 });
+        own[slot] = n;
+        if (limit.perDay && n.sent >= limit.perDay) why = `this sequence's limit of ${limit.perDay} a day is reached`;
+        else if (w.i === 0 && limit.newPerDay && n.started >= limit.newPerDay)
+          why = `this sequence starts ${limit.newPerDay} new people a day at most`;
+        else {
+          n.sent++;
+          if (w.i === 0) n.started++;
+        }
       }
       const ok = w.run?.ok,
         at = w.run?.at;
@@ -224,7 +242,11 @@ export async function moveStep({
     }
     if (day < today) return "that day is past";
     if (day > after(today, 365)) return "a message is moved by a year at most";
-    if (ruleOn(s, 1) && weekend(day)) return "this sequence sends on weekdays only";
+    const window = windowOf(s, act.hours);
+    if (!runsOn(day, window).length)
+      return !window.own && ruleOn(s, 1) && weekend(day)
+        ? "this sequence sends on weekdays only"
+        : "this sequence does not send on that day";
     run.at = { step, day, by: act.by, on: act.now.toISOString() };
     return null;
   });

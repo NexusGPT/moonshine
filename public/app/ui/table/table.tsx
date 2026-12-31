@@ -54,6 +54,10 @@ type Props<R> = {
   card: (r: R, rank: number) => ReactNode;
   /** what stands after the last card, such as a tile that adds one */
   after?: ReactNode;
+  /** with cells: the place in the page's head where the controls stand, and the page's filter pills there */
+  bar?: HTMLElement | null;
+  pills?: ReactNode;
+  pilled?: string[];
   /** with cells: between the views and the search (a strip, limit cards), and at the end of the tools */
   between?: ReactNode;
   tools?: ReactNode;
@@ -103,19 +107,22 @@ export function BigTable<R>(p: Props<R>) {
           data-mt-own=""
         />
       ) : null}
-      <Button
-        size="sm"
-        variant="secondary"
-        isIconOnly
-        label="Clear the ticks"
-        icon={<Icon name="x" />}
-        data-tip="Clear the ticks"
-        onClick={T.untick}
-        data-t-untick=""
-        data-mt-own=""
-      />
     </>
   ) : null;
+  /* the cross comes last in the bar, after "..." */
+  const cross = (
+    <Button
+      size="sm"
+      variant="secondary"
+      isIconOnly
+      label="Clear the ticks"
+      icon={<Icon name="x" />}
+      data-tip="Clear the ticks"
+      onClick={T.untick}
+      data-t-untick=""
+      data-mt-own=""
+    />
+  );
   return (
     <section ref={box} className="ms-tbox" aria-label={T.spec.title}>
       {T.spec.cells ? null : (
@@ -125,12 +132,13 @@ export function BigTable<R>(p: Props<R>) {
       )}
       {tick.size ? (
         T.spec.cells ? (
-          <BulkBar noun={T.spec.noun[1]} list={() => box.current}>
+          <BulkBar noun={T.spec.noun[1]} list={() => box.current} last={cross}>
             {acted}
           </BulkBar>
         ) : (
           <div className="ms-bulk" role="toolbar" aria-label={`Ticked ${T.spec.noun[1]}`} data-t-bulk="">
             {acted}
+            {cross}
           </div>
         )
       ) : T.spec.cells ? null : (

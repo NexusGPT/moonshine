@@ -95,7 +95,7 @@ const Inbox: ScreenView = ({ K, state }) => {
   return (
     <div className={`ms-screen ib-page ${t && !Q.auto ? "one" : ""}`}>
       <Threads K={K} />
-      {t ? <Conversation key={t.id} K={K} t={t} /> : <Nothing K={K} />}
+      {t ? <Conversation K={K} t={t} /> : <Nothing K={K} />}
       {t && Q.prof && shown ? (
         <PersonPanel
           key={K.P[t.p].id}

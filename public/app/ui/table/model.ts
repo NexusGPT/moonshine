@@ -67,6 +67,11 @@ export type Col<R> = Values<R> & {
   see?: { label: string; open(r: R): void };
   /** a press on a cell of it opens the line, as a press on the name does */
   opens?: boolean;
+  /** the explained word of its head, "<page>:<id>" (say/<page>.ts), and the line under it */
+  say?: string;
+  sayLine?: string;
+  /** what a cell of it explains: its word and the line's own fact */
+  sayCell?(r: R): { say: string; line: string } | undefined;
   /** a field the agency added itself: it can be renamed, retyped and deleted */
   field?: boolean;
   /** a column of type "file": the file of a line, and another one in its place */
@@ -111,7 +116,7 @@ export type Spec<R> = {
   findIn?: string;
   cols(): Col<R>[];
   /** the first column: always shown, in its place while the others move sideways */
-  name: { l: string; g: string; w: number; v(r: R): string; q?(r: R): string };
+  name: { l: string; g: string; w: number; say?: string; v(r: R): string; q?(r: R): string };
   rows(): R[];
   key(r: R): Id;
   tie?(a: R, b: R): number;

@@ -2,7 +2,8 @@
 
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button as Plain } from "@astryxdesign/core/Button";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useGlide } from "../../_kit/react/glide.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Choose } from "../../_kit/react/choose.tsx";
@@ -12,16 +13,18 @@ import { Tabs } from "../../_kit/react/tabs.tsx";
 import { refusedNow } from "../do-not-write.ts";
 import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
+import { useLines } from "./move.ts";
 import { ChannelSign, Mate, Meaning } from "./parts.tsx";
 import { Search } from "./search.tsx";
 import { ageOf, asleep } from "./times.ts";
 import type { Thread } from "./types.ts";
+import "../say/index.ts";
 
 const TURNS = [
-  { id: "me", label: "Mine" },
-  { id: "col", label: "Team" },
-  { id: "cand", label: "Waiting" },
-  { id: "done", label: "Done" }
+  { id: "me", label: "Mine", word: "mine" },
+  { id: "col", label: "Team", word: "team" },
+  { id: "cand", label: "Waiting", word: "theirs" },
+  { id: "done", label: "Done", word: "done" }
 ];
 const CHANNELS = ["li", "rec", "ol", "web", "job"];
 const short = (ch: string) => ({ rec: "Paid", web: "Website", job: "Job post" })[ch] ?? INBOX.CH[ch].name;
@@ -29,9 +32,12 @@ const short = (ch: string) => ({ rec: "Paid", web: "Website", job: "Job post" })
 /** how long the person has waited; the time of the last message when nobody waits */
 function When({ t }: { t: Thread }) {
   const min = INBOX.waited(t);
-  if (min == null) return <time>{asleep(INBOX.entry(t), t.since) ? "Snoozed" : INBOX.stamp(t)}</time>;
+  if (min == null) {
+    const snoozed = asleep(INBOX.entry(t), t.since);
+    return <time data-say={snoozed ? "inbox:snoozed" : undefined}>{snoozed ? "Snoozed" : INBOX.stamp(t)}</time>;
+  }
   return (
-    <time className={INBOX.isLate(t) ? "wr" : ""} data-ib-late="">
+    <time className={INBOX.isLate(t) ? "wr" : ""} data-ib-late="" data-say="inbox:waiting">
       {ageOf(min)}
     </time>
   );
@@ -63,6 +69,10 @@ function Row({ K, t }: { K: App; t: Thread }) {
       aria-current={on}
       data-s-th={t.id}
       data-selected={on ? "" : undefined}
+      /* a mouse chooses as it goes down: the ground is already on its way when the finger lifts */
+      onPointerDown={e => {
+        if (e.button === 0 && e.pointerType === "mouse") INBOX.go(K, t.id);
+      }}
       onClick={() => INBOX.go(K, t.id)}
     >
       <span className="ib-av">
@@ -106,7 +116,9 @@ const heldAs = (who: ReturnType<typeof INBOX.holder>) =>
 
 function Channels({ K }: { K: App }) {
   const { Q } = INBOX,
-    n = INBOX.onChannel(K);
+    n = INBOX.onChannel(K),
+    box = useRef<HTMLDivElement>(null),
+    { mark, under } = useGlide(box, '[aria-selected="true"]', ".ib-ch", "data-s-ch");
   const chip = (id: string, label: string, count: number) => {
     const on = Q.ch === id;
     return (
@@ -117,7 +129,8 @@ function Channels({ K }: { K: App }) {
         aria-selected={on}
         className={`ib-ch ${id} ${on ? "on" : ""} ${id !== "all" && !count ? "z" : ""}`}
         data-s-ch={id}
-        data-tip={id === "all" ? undefined : count ? label : `${label}: no conversation here`}
+        data-say={id === "all" ? undefined : `inbox:ch-${id}`}
+        data-say-line={count ? `${count} in this tab` : "No conversation here"}
         onClick={() => INBOX.narrow(K, { ch: on ? "all" : id })}
       >
         {id === "all" ? <b>All</b> : <ChannelSign ch={id} />}
@@ -127,7 +140,9 @@ function Channels({ K }: { K: App }) {
     );
   };
   return (
-    <div className="ib-cb" role="tablist" aria-label="Channel">
+    <div ref={box} className="ib-cb" role="tablist" aria-label="Channel" data-on={Q.ch}>
+      <span ref={under} className="gl-under" aria-hidden="true" />
+      <span ref={mark} className="gl-mark" aria-hidden="true" />
       {chip("all", "All", 0)}
       {CHANNELS.map(id => chip(id, INBOX.CH[id].name, n[id] ?? 0))}
     </div>
@@ -163,10 +178,28 @@ function NewMessage({ K }: { K: App }) {
   );
 }
 
+/** the chosen line's pale ground and the pointed one's. Keyed by the list it lies in: in another tab or filter it stands where
+    it belongs at once, and only inside one list does it glide */
+function Ground({ box }: { box: RefObject<HTMLDivElement | null> }) {
+  const { mark, under } = useGlide(box, '[data-s-th][aria-current="true"]', ".ib-rw", "data-s-th"),
+    [, drawn] = useState(false);
+  /* the first time, the list is not yet on the page when this is: once more */
+  useLayoutEffect(() => drawn(true), []);
+  return (
+    <>
+      <span ref={under} className="gl-under" aria-hidden="true" />
+      <span ref={mark} className="gl-mark" aria-hidden="true" />
+    </>
+  );
+}
+
 export function Threads({ K }: { K: App }) {
   const { Q } = INBOX,
     groups = INBOX.groups(K),
     box = useRef<HTMLDivElement>(null);
+  /* a line that leaves or comes back moves; another tab or filter is another list, which crosses */
+  const view = JSON.stringify([Q.turn, Q.ch, Q.q, Q.tags]);
+  useLines(box, "data-s-th", view);
   /* the place in the list is the tab's: it comes back after a reload and after another screen */
   useLayoutEffect(() => {
     if (box.current) box.current.scrollTop = Number(INBOX.tab.get("top")) || 0;
@@ -178,19 +211,26 @@ export function Threads({ K }: { K: App }) {
   }, [Q.sel]);
   return (
     <section className="ib-list" aria-label="Conversations" data-ib-list="" data-n-me={INBOX.count().length}>
-      <Head title="Inbox">
-        <NewMessage K={K} />
-      </Head>
-      <Tabs
-        label="Whose turn"
-        className="ib-turns"
-        value={Q.turn}
-        items={TURNS.map(x => ({ ...x, count: INBOX.inTurn(x.id), hooks: { "data-s-turn": x.id } }))}
-        onChange={turn => INBOX.narrow(K, { turn })}
-      />
-      <Search K={K} />
-      <Channels K={K} />
+      <header className="ib-th">
+        <Head title="Inbox">
+          <NewMessage K={K} />
+        </Head>
+        <Tabs
+          label="Whose turn"
+          className="ib-turns"
+          value={Q.turn}
+          items={TURNS.map(x => ({
+            ...x,
+            count: INBOX.inTurn(x.id),
+            hooks: { "data-s-turn": x.id, "data-say": `inbox:${x.word}` }
+          }))}
+          onChange={turn => INBOX.narrow(K, { turn })}
+        />
+        <Search K={K} />
+        <Channels K={K} />
+      </header>
       <div className="ib-il" ref={box} onScroll={e => INBOX.tab.put("top", String(e.currentTarget.scrollTop))}>
+        <Ground key={view} box={box} />
         {INBOX.reading() === "fail" ? (
           <Banner
             status="error"

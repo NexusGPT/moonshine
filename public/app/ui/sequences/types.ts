@@ -1,5 +1,6 @@
 /* The words of the Sequences screen: a sequence, what happened in it, and how that reads. */
 import type { StepRecord } from "../sequence-figures.ts";
+import type { SendingSchedule } from "../../../../src/contracts/sending.ts";
 import type { Step } from "./ready.ts";
 
 /** a step the sequences job sent or planned */
@@ -38,6 +39,8 @@ export type Seq = {
   fresh?: boolean;
   lang?: string;
   rules?: boolean[];
+  /** its own sending schedule; absent: the team's hours (src/contracts/sending.ts) */
+  schedule?: SendingSchedule;
   fitted?: string[];
   prev?: string;
 };

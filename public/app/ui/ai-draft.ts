@@ -32,12 +32,6 @@ export function draftToShow(answer: unknown): { text: string; sample: boolean } 
 export const notReached = (sampleShown: boolean, what: "reply" | "message") =>
   `AI not reached: ${sampleShown ? "sample shown" : `write the ${what} yourself`}`;
 
-/** A letter to one person as the text of a step, which goes to many: their first name and company become its variables. */
-export function asTemplate(text: string, { first, company }: { [variable: string]: string }): string {
-  const named = first ? text.split(first).join("{first}") : text;
-  return company ? named.split(company).join("{company}") : named;
-}
-
 /** Whether a press on "Draft" can only answer that no AI is connected. Not known yet: no, so the server is asked. */
 export function noAi(): boolean {
   const ai = partState("ai-steps");

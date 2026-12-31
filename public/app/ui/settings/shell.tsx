@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useReducer, useRef } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { useGlide } from "../../_kit/react/glide.ts";
 import { useCut } from "../../_kit/react/tabs.tsx";
 import { CONN } from "../screen-connections.ts";
 import { CREW } from "../screen-team.ts";
@@ -44,12 +45,15 @@ export function Settings({ K, tab, children }: { K: App; tab: Tab; children: Rea
     nav = useRef<HTMLElement>(null);
   /* on a phone the tabs are one line that scrolls */
   useCut(nav, tab);
+  const { mark, under } = useGlide(nav, ".st-tab.on", ".st-tab", "data-st-tab");
   /* the connectors are read for the count of what is broken, on every tab */
   useEffect(() => void CONN.open().then(draw), []);
   const broken = CONN.N.cards ? CONN.groups().attention.length : 0;
   return (
     <div className="st-pg">
       <nav ref={nav} className="st-nav" aria-label="Settings">
+        <span ref={under} className="gl-under" aria-hidden="true" />
+        <span ref={mark} className="gl-mark" aria-hidden="true" />
         <b className="st-title">Settings</b>
         {TABS.map(([group, items]) => (
           <div key={group} className="st-group">

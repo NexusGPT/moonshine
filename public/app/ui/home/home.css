@@ -801,3 +801,57 @@ div.o01hm.ms-screen {
     border-radius: 99px;
   }
 }
+
+/* the waiting list moves as one (move.ts): one ground glides, the open line takes no ground of its own */
+.o01hm-all .turn .ls6 {
+  position: relative;
+}
+.o01hm-all .turn .r7.op {
+  background: none;
+}
+.o01hm-all .turn .ls6 .gl-mark {
+  background: #f3f6ff;
+  border-radius: 13px;
+}
+.o01hm-all .turn .ls6 .gl-under {
+  border-radius: 13px;
+}
+.o01hm-all .turn .ex.gone {
+  position: absolute;
+  inset: 50px 0 auto;
+  pointer-events: none;
+}
+/* who the person is, and their score, on one line */
+.o01hm-all .turn .ex .fa7 {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+}
+.o01hm-all .turn .fa7 > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.o01hm-all .turn .fa7 > span:first-child > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o01hm-all .turn .fa7 .lnk {
+  flex: none;
+}
+/* the people of a stage take the list's place from the side */
+.o01hm-all .turn .ls6.st9 {
+  animation: o01hm-cross 0.16s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@keyframes o01hm-cross {
+  from {
+    opacity: 0.3;
+    translate: 8px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o01hm-all .turn .ls6.st9 {
+    animation: none;
+  }
+}

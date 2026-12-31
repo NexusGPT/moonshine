@@ -27,7 +27,16 @@ export type TView = {
   gd?: number;
 };
 /** menu: a view that stands in the menu beside the tabs, and has a tab only while it is open */
-export type TSaved = { id: string; name: string; ic?: string; mine?: boolean; menu?: boolean; st: TView };
+export type TSaved = {
+  id: string;
+  name: string;
+  ic?: string;
+  mine?: boolean;
+  menu?: boolean;
+  /** the explained word of its tab, "<page>:<id>" */
+  say?: string;
+  st: TView;
+};
 /** what the database keeps for one table */
 export type TStored = {
   f: TFilter[];

@@ -15,6 +15,7 @@ import { gone, toneOf } from "./funnel.ts";
 import type { Step } from "./ready.ts";
 import { Ci } from "./signs.tsx";
 import type { Seq } from "./types.ts";
+import "../say/index.ts";
 
 const W = 388,
   H0 = 66,
@@ -251,12 +252,12 @@ export function Path({ K, s }: { K: App; s: Seq }) {
         {on ? (
           <div className="sq-figs">
             {[
-              [practice ? "Practice" : "Sent", sent],
-              ["Wait", here.length],
-              [APPWORDS.stage(3), left.length],
-              ["Reply rate", sent ? `${Math.round((left.length / sent) * 100)}%` : "–"]
-            ].map(([n, v]) => (
-              <span key={n} className={v ? "" : "z"}>
+              [practice ? "Practice" : "Sent", sent, "sent"],
+              ["Wait", here.length, "wait"],
+              [APPWORDS.stage(3), left.length, "stepreplied"],
+              ["Reply rate", sent ? `${Math.round((left.length / sent) * 100)}%` : "–", "steprate"]
+            ].map(([n, v, word]) => (
+              <span key={n} className={v ? "" : "z"} data-say={`sequences:${word}`}>
                 <b className="num">{v}</b>
                 <small>{n}</small>
               </span>
@@ -328,7 +329,8 @@ export function Path({ K, s }: { K: App; s: Seq }) {
                     kind="white"
                     icon="reply"
                     label={`${replied.length} replied`}
-                    data-tip={repliedTip(replied.length, replied.filter(p => done(p) > 0).length)}
+                    data-say="sequences:replied"
+                    data-say-line={repliedTip(replied.length, replied.filter(p => done(p) > 0).length)}
                     onClick={() => SEQ.pickTab(K, "people")}
                   />
                 </At>

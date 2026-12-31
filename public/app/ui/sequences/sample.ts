@@ -13,6 +13,7 @@ export type Own = {
   state: string;
   /** how many it holds: the length of its own list */
   people: number;
+  schedule?: Seq["schedule"];
   /** its own steps, where no ready sequence says it */
   steps?: Step[];
   /** what it was at first: a store saved then is still the sample's (data.ts sampleSame) */
@@ -34,6 +35,8 @@ export const sampleSequences = (email: string): Own[] => [
     ready: "r1",
     name: N => `${N[0].need}, first touch`,
     need: ["", 0],
+    /* the sample's people stand in several sequences on purpose: nobody is skipped for that */
+    schedule: { skipDays: null },
     own: [0, 1],
     state: "active",
     people: 10
@@ -55,13 +58,40 @@ export const sampleSequences = (email: string): Own[] => [
       [4, 2, 6],
       [6, 2, 5],
       [7, 0, 0]
-    ]
+    ],
+    /* senior people are written to early and late in the day, and not on a Friday afternoon */
+    schedule: {
+      week: [
+        [
+          [480, 720],
+          [1020, 1140]
+        ],
+        [
+          [480, 720],
+          [1020, 1140]
+        ],
+        [[480, 720]],
+        [
+          [480, 720],
+          [1020, 1140]
+        ],
+        [[540, 720]],
+        [],
+        []
+      ],
+      perDay: 15,
+      newPerDay: 5,
+      /* its people are in the first sequence too: written to again on purpose */
+      skipDays: null
+    }
   },
   {
     id: "s3",
     ready: "r4",
     name: () => "Contract managers to keep for later",
     need: null,
+    /* the sample's people stand in several sequences on purpose: nobody is skipped for that */
+    schedule: { skipDays: null },
     own: [2, 0],
     state: "active",
     people: 7,
@@ -82,6 +112,8 @@ export const sampleSequences = (email: string): Own[] => [
     ready: "r6",
     name: () => `Contract managers, ${email} only`,
     need: ["", 0],
+    /* the sample's people stand in several sequences on purpose: nobody is skipped for that */
+    schedule: { skipDays: null },
     own: [3],
     state: "active",
     people: 5,
@@ -167,7 +199,7 @@ export function withPeople(s: Seq, held: { enrolled: string[]; runs: { [person: 
 
 /** the sample as it is first saved, its lines without their people yet (firstDoc) */
 export const sampleList = (own: Own[], N: Need[], readyOf: (id: string) => Ready): Seq[] =>
-  own.map(({ id, ready, name, need, own, state, people, steps }) => ({
+  own.map(({ id, ready, name, need, own, state, people, steps, schedule }) => ({
     id,
     name: name(N),
     need: need && (N.find(n => n.need === need[0])?.i ?? need[1]),
@@ -178,7 +210,8 @@ export const sampleList = (own: Own[], N: Need[], readyOf: (id: string) => Ready
     sent: 0,
     replied: 0,
     ready: readyOf(ready).name,
-    real: true
+    real: true,
+    ...(schedule ? { schedule } : {})
   }));
 
 /** The sample's sequences with their texts. `untouched`: the steps, state and people of one nobody changed, by which data.ts tells it from

@@ -38,7 +38,7 @@ export type NeedPage = {
   scroll: { [tab: string]: number };
   hideSkipped: boolean;
   skipUndo: { ids: number[]; at: number } | null;
-  uip?: { cal: { [needKey: string]: boolean } };
+  uip?: { fold?: boolean; cal: { [needKey: string]: boolean } };
 };
 /** why a person was kept or skipped (reason.ts) */
 export type ReasonValue = { good: string[]; weak: string[]; new: string[]; text: string };
@@ -85,7 +85,8 @@ import { tellFits } from "./found-feedback.ts";
 import { copySource, fromCrm, gradeOf, inTheCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
 import { resetRequests } from "./need/requests.ts";
 import { daysLeft, lastRunAt } from "./need-dates.ts";
-import { ranks, tieOf, tieRows } from "./need-order.ts";
+import { orderRank, ranks, tieOf, tieRows } from "./need-order.ts";
+import { sayable } from "./score-of.ts";
 import { addedOf, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
 import { writeToCrm } from "./people/actions.ts";
@@ -1615,13 +1616,15 @@ function build() {
         sum,
         skN,
         mm.length,
-        hs
+        hs,
+        /* where nothing counts the sum stays 0: a new reading changes the order all the same */
+        mm.map(p => orderRank(X, p, mustRankOf(K, p))).join("")
       ].join("|");
     if (RK.key === key && RK.n === n) return RK;
     const sk = mm.filter(p => skipOf(K, p)),
       r = mm.filter(p => !skipOf(K, p));
     const fg = new Map();
-    if (ok) r.forEach(p => fg.set(p, mustRankOf(K, p)));
+    if (ok) r.forEach(p => fg.set(p, orderRank(X, p, mustRankOf(K, p))));
     /* people of one score, or of none yet, stand by what the people search said of them */
     r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || tieOf(X.model, n, a, b));
     const pos = new Map(r.map((p, i) => [p, i])),
@@ -1679,6 +1682,8 @@ function build() {
     const X = data(APP),
       M = X.model;
     return [
+      /* where the person stands by score in the whole need; a skipped person has no rank */
+      { id: "rank", g: "Match", l: "Rank", w: 62, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
       {
         id: "status",
         g: "Pipeline",
@@ -1712,7 +1717,7 @@ function build() {
           t: c.must ? "enum" : "num",
           opts: c.must ? LVS : undefined,
           group: !!c.must,
-          v: p => (X.scoreOf(p) == null ? null : (c.must ? lvl : gradeOf)(M.read(p, c)))
+          v: p => (sayable(X, p, c) ? (c.must ? lvl : gradeOf)(M.read(p, c)) : null)
         })
       ),
       { id: "exp", g: "Background", l: "Experience", w: 124, t: "num", u: "years", v: p => p.years_total ?? "" },
@@ -1807,10 +1812,11 @@ function build() {
       !!skipOf(APP, p) &&
       !f.some(x => x.c === "status" && x.op === "in" && [x.v].flat().includes("Skipped")),
     key: p => APP.idx(p),
-    tie: (a, b) => tieRows(data(APP).model, !!critOkN(data(APP)), p => mustRankOf(APP, p), a, b),
+    tie: (a, b) =>
+      tieRows(data(APP).model, !!critOkN(data(APP)), p => orderRank(data(APP), p, mustRankOf(APP, p)), a, b),
     /* a skipped person is last in every sort; one who fails a must-have comes after all who pass in a sort by score */
     always: p => !!skipOf(APP, p),
-    last: { col: "score", is: p => mustRankOf(APP, p) },
+    last: { col: "score", is: p => orderRank(data(APP), p, mustRankOf(APP, p)) },
     open: id => {
       Q.walk = null;
       Q.person = Q.person === id ? null : Number(id);
@@ -2027,9 +2033,24 @@ function build() {
       } catch (e) {
         return null;
       }
+    },
+    ssSet = (v: unknown) => {
+      try {
+        sessionStorage.setItem(SS, JSON.stringify(v));
+      } catch (e) {
+        /* storage blocked: the funnel opens again at reload */
+      }
     };
   const UIP = () =>
     OFF ? (Q.uip = Q.uip || Object.assign({ cal: {} }, ssGet() || {})) : AppStore.get("ui.needpage", { cal: {} }, 1);
+  /* the funnel folds to one line, by its button or F, and stays so for the person */
+  const isFolded = () => !!UIP().fold;
+  function fold(on = !isFolded()) {
+    UIP().fold = on;
+    if (OFF) ssSet(UIP());
+    else AppStore.save("ui.needpage");
+    again(APP);
+  }
   const still = () =>
     document.documentElement.classList.contains("still") ||
     !!(typeof window.matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2266,6 +2287,10 @@ function build() {
       if (Q.tab !== "people") return;
       /* the person panel has its own keys */
       if (Q.person != null) return;
+      if (k === "f" && !e.shiftKey) {
+        fold();
+        return true;
+      }
       if (k === "/") {
         e.preventDefault();
         one(document, "#view [data-t-q]")?.focus();
@@ -2283,6 +2308,8 @@ function build() {
     enter,
     arrive,
     figures,
+    fold,
+    isFolded,
     STEPS,
     SIC,
     STONE,

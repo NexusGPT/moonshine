@@ -426,6 +426,7 @@ export function Sheet({ K, X, lead }: SheetProps) {
                 label="Calibrate"
                 icon={<Icon name="scale" />}
                 data-s-round=""
+                data-say="need:calibrate"
                 onClick={() => {
                   calibrate(K, X);
                   K.redraw();

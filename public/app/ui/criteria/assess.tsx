@@ -3,11 +3,13 @@
 
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
+import { useCross, useHeight, useTravelLines } from "../cross.ts";
 import { Card, Mark } from "./assess-card.tsx";
 import { markOf } from "./assess-logic.ts";
 import { First } from "./assess-new.tsx";
+import "../say/index.ts";
 import { type AssessProps, KINDS, type Person9, scores } from "./assess-types.ts";
 import "./assess.css";
 
@@ -20,7 +22,7 @@ function People({ of, musts, onScore }: { of: Person9[]; musts: boolean; onScore
     unknown = of.length - pass - missed;
   return (
     <aside className="as-people">
-      <div className="as-people-h">
+      <div className="as-people-h" data-say="need:meet">
         <b>People</b>
         {/* with no must-have there is nothing to meet: how many people, alone */}
         <span data-as-counts="">
@@ -77,7 +79,20 @@ export function AssessSheet(props: AssessProps) {
     },
     c = items.find(x => x.id === picked) ?? items[0],
     scored = items.filter(scores),
-    sum = scored.reduce((n, x) => n + x.weight, 0);
+    sum = scored.reduce((n, x) => n + x.weight, 0),
+    list = useRef<HTMLElement>(null),
+    main = useRef<HTMLDivElement>(null),
+    cardBox = useRef<HTMLDivElement>(null),
+    /* a press chooses at once; what is being written is kept first, on the criterion it was written for */
+    press = (id: string) => (e: { button: number }) => {
+      if (e.button !== 0 || id === c?.id) return;
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      pick(id);
+    };
+  useCross(cardBox, c?.id, ".as-card-h .as-ico > *, .as-card-h > div, .as-kind, .as-lv > *, .as-rule, .as-quote");
+  useHeight(cardBox);
+  useTravelLines(list, ".as-row", "data-s-line");
+  useTravelLines(main, ".as-w", "data-w-line");
   return (
     <section className="as" data-s-assess="">
       {props.headless ? null : (
@@ -88,14 +103,24 @@ export function AssessSheet(props: AssessProps) {
       )}
       {effect}
       <div className="as-cols" data-people={people?.length ? "" : undefined}>
-        <nav className="as-list" aria-label="Criteria">
+        <nav className="as-list" aria-label="Criteria" ref={list}>
           {KINDS.map(k => {
             const of = items.filter(x => x.kind === k.id);
             return (
               <div key={k.id} data-as-group={k.id}>
                 <h3>
                   <Icon name={k.icon} />
-                  {k.label}
+                  <span
+                    data-say={
+                      k.id === "must"
+                        ? "need:must"
+                        : k.id === "nice" || k.id === "important"
+                          ? "need:weight"
+                          : undefined
+                    }
+                  >
+                    {k.label}
+                  </span>
                   <b>{of.length || ""}</b>
                   {readOnly ? null : (
                     <Button
@@ -113,6 +138,7 @@ export function AssessSheet(props: AssessProps) {
                     key={x.id}
                     className="as-row"
                     data-on={x.id === c?.id || undefined}
+                    onPointerDown={press(x.id)}
                     data-s-line={x.id}
                     data-cr-row={x.id}
                     data-crit={x.id}
@@ -131,20 +157,22 @@ export function AssessSheet(props: AssessProps) {
             );
           })}
         </nav>
-        <div className="as-main">
-          {c ? (
-            <Card key={c.id} c={c} {...props} />
-          ) : props.onWrite && !readOnly ? (
-            <First onWrite={props.onWrite} />
-          ) : (
-            <p className="as-card as-none" data-s-nocrit="">
-              No criterion yet.
-            </p>
-          )}
+        <div className="as-main" ref={main}>
+          <div ref={cardBox} className="as-card-box">
+            {c ? (
+              <Card c={c} {...props} />
+            ) : props.onWrite && !readOnly ? (
+              <First onWrite={props.onWrite} />
+            ) : (
+              <p className="as-card as-none" data-s-nocrit="">
+                No criterion yet.
+              </p>
+            )}
+          </div>
           {scored.length ? (
             <div className="as-score">
               <div className="as-score-h">
-                <span>In the score</span>
+                <span data-say="need:weight">In the score</span>
                 <span>
                   {weighed ? (
                     <small className="as-cal" data-s-weighed="" data-tip={weighed.tip}>
@@ -155,7 +183,16 @@ export function AssessSheet(props: AssessProps) {
                 </span>
               </div>
               {scored.map(x => (
-                <div key={x.id} className="as-w" data-on={x.id === c?.id || undefined}>
+                <div
+                  key={x.id}
+                  className="as-w"
+                  data-on={x.id === c?.id || undefined}
+                  data-w-line={x.id}
+                  onPointerDown={e => {
+                    if (e.target instanceof HTMLInputElement) return;
+                    press(x.id)(e);
+                  }}
+                >
                   <Mark c={x} />
                   <Press label={x.name} onClick={() => pick(x.id)} />
                   <input

@@ -86,13 +86,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { faultOf } from "../db/database.ts";
 import { codeOf } from "../../connectors/errors.ts";
 import { readDoc, updateDoc, JOB_WRITER } from "./docs.ts";
-import { contactedElsewhere, ELSEWHERE, rulesOf } from "./contact.ts";
+import { contactedElsewhere, elsewhere, rulesOf } from "./contact.ts";
 import { safeKey, SENDS } from "../routes/v3/state.ts";
 import { handleOf, handleOfValue } from "../found/identity.ts";
 import { minutesIn } from "../usecases/campaigns/clock.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { addressOf, str, valuesOf } from "./person.ts";
 import { KEY, LIMITS, REMOVED, inner, ruleOn, needOf, peopleOf, OWNER_LEFT, ownersOf, sectorOf } from "./sequences.ts";
+import { dayIn, evenHours, neverSends, skipDaysOf, windowOf } from "../../../src/contracts/sending.ts";
 import { isSampleText } from "../usecases/outreach/sample-text.ts";
 
 export const CAMPAIGN = "@campaign";
@@ -184,7 +185,15 @@ async function clientOf(db: Queryable, need: JobNeed) {
 }
 
 /** Why the whole sequence waits, or null; with the owner's account and the need when it goes. */
-function holdOf(s: Sequence, ctx: Pick<PlanCtx, "needs" | "owners">): Waits | Goes {
+function holdOf(
+  s: Sequence,
+  ctx: Pick<PlanCtx, "needs" | "owners" | "now">,
+  team: import("./when.ts").Hours
+): Waits | Goes {
+  /* a pause only sends less, so a day off reaches the service too */
+  const window = windowOf(s, team);
+  if (neverSends(window)) return { why: "no sending hours: the week of this sequence is empty" };
+  if (window.off.includes(dayIn(ctx.now, window.zone))) return { why: "today is one of this sequence's days off" };
   if (ruleOn(s, 3)) return { why: 'a campaign sends without asking: turn off "Ask me before each send"' };
   const st = stepsOf(s);
   if (st.why) return st;
@@ -273,14 +282,15 @@ const one = (person: string, v: Fields) => new Map([[person, v]]);
 async function freshOf(
   db: Queryable,
   seq: string,
-  plan: { from: string; account: string }
+  plan: { from: string; account: string; now: Date; team: import("./when.ts").Hours }
 ): Promise<{ why: Why } | { D: SequencesDoc; s: Sequence; h: Goes; why?: undefined }> {
   const D = inner((await readDoc(db, KEY))?.value),
     s = (Array.isArray(D?.list) ? D.list : []).find(x => x && x.id === seq);
   if (!D || !s || s.state !== "active" || madeFrom(s) !== plan.from)
     return { why: "the sequence changed: it is read again at the next run" };
   const needs = inner((await readDoc(db, "x.needs"))?.value);
-  const h = holdOf(s, { needs: Array.isArray(needs) ? needs : [], owners: await ownersOf(db, D, [{ seq }]) });
+  const owners = await ownersOf(db, D, [{ seq }]);
+  const h = holdOf(s, { needs: Array.isArray(needs) ? needs : [], owners, now: plan.now }, plan.team);
   if (h.why) return h;
   return h.account !== plan.account
     ? { why: "the owner's own LinkedIn account changed: it is read again at the next run" }
@@ -498,7 +508,8 @@ export async function runCampaigns({
       runs = own(D0?.runs, seq) ?? {},
       rec = { ...(own(runs, CAMPAIGN) ?? {}) };
     const theirs = (tagged.get(seq) ?? []).filter(c => c.status !== "stopped");
-    const h0 = !cleanup && s?.state === "active" ? holdOf(s, ctx) : null,
+    const h0 =
+        !cleanup && s?.state === "active" ? holdOf(s, { needs: ctx.needs, owners: ctx.owners, now }, hours) : null,
       p = rec.pendingCampaign;
     const lost = !rec.campaign && p && theirs.find(c => c.metadata.key === p.key);
     if (lost && s && h0 && !h0.why && (p.owner !== String(s.owner) || p.input.accountId !== h0.account)) {
@@ -566,6 +577,7 @@ export async function runCampaigns({
   async function fill(seq: string, plan: Settled): Promise<void> {
     const { s, rec, runs, want, h } = plan;
     if (!s || s.state === "archived") return;
+    const skip = skipDaysOf(s);
     const ids = own(D0?.enrolled, seq),
       enrolled = (Array.isArray(ids) ? ids : []).map(String).filter(safeKey),
       runOf = (id: string) => own(runs, id);
@@ -686,12 +698,18 @@ export async function runCampaigns({
       limited.add(h.account);
     }
     /* the days and hours changed since the campaign was told them: told before it is resumed; it sends nothing either */
-    const schedule = {
-        timezone: hours.time_zone,
-        days: ruleOn(s, 1) ? DAYS.slice(0, 5) : DAYS,
-        start: hours.start,
-        end: hours.end
-      },
+    /* a campaign takes days, one start and one end: a painted week that says more than that goes in the team's hours, and the
+       sequence's page says so */
+    const window = windowOf(s, hours),
+      even = window.own ? evenHours(window) : null,
+      schedule = even
+        ? { timezone: window.zone, days: even.days.map(d => DAYS[d]), start: even.start, end: even.end }
+        : {
+            timezone: hours.time_zone,
+            days: ruleOn(s, 1) ? DAYS.slice(0, 5) : DAYS,
+            start: hours.start,
+            end: hours.end
+          },
       told = JSON.stringify(schedule);
     if (rec.campaign && plan.status !== "stopped" && rec.schedule !== told && messaging.setCampaignSchedule) {
       await messaging.setCampaignSchedule({ campaignId: rec.campaign, schedule });
@@ -720,8 +738,8 @@ export async function runCampaigns({
         variables = Object.fromEntries(used.map(k => [k, values[k]]));
       const x: Why | null = reachedBy(runOf(w.id))
         ? "already contacted by this sequence"
-        : ruleOn(s, 2) && contactedElsewhere(D0, { seq, person: w.id, to: w.to }, now)
-          ? ELSEWHERE
+        : skip && contactedElsewhere(D0, { seq, person: w.id, to: w.to }, now, skip)
+          ? elsewhere(skip)
           : missing.length
             ? `no value for ${missing.map(k => `{${k}}`).join(", ")}`
             : refusedOf(runOf(w.id), w.to, variables);
@@ -760,7 +778,7 @@ export async function runCampaigns({
       rec.role = (await messaging.ensureRole({ ...pending.input, key: pending.key })).id;
       await save(db, seq, one(CAMPAIGN, { role: rec.role, pendingRole: null }));
     }
-    const from = { from: madeFrom(s), account: h.account };
+    const from = { from: madeFrom(s), account: h.account, now, team: hours };
     let f = await freshOf(db, seq, from);
     if (f.why) return pause(f.why);
     if (!(await freshOut(f))) return save(db, seq, holds);
@@ -826,7 +844,7 @@ export async function runCampaigns({
     for (const j of joining.slice(0, 500)) {
       /* shortcut: the service takes 500 people a call; more join at the next run */
       if (!w.wanted.has(handleOfValue(j.to))) continue;
-      if (ruleOn(s, 2) && contactedElsewhere(f.D, { seq, person: j.id, to: j.to }, now)) hold(j.id, ELSEWHERE);
+      if (skip && contactedElsewhere(f.D, { seq, person: j.id, to: j.to }, now, skip)) hold(j.id, elsewhere(skip));
       else go.push(j);
     }
     if (go.length && rec.campaign) {
