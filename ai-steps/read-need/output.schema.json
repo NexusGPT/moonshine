@@ -46,7 +46,7 @@
             "description": "Word-for-word piece of needText when stated, null when assumed."
           }
         },
-        "required": ["text", "where", "what", "priority", "factor", "origin", "quote"],
+        "required": ["text", "what", "priority", "factor", "origin", "quote"],
         "additionalProperties": false
       }
     },

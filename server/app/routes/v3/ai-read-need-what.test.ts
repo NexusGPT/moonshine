@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { startFake, useFake, loadRoutes, call, envelope } from "./_ai-fake-runner.ts";
 import { mapReadNeed } from "./_ai-map.ts";
 import { readNeedOutputSchema } from "../../../../src/contracts/ai-tasks.ts";
+import { runStep } from "../../../ai/step.ts";
+import { searchMusts } from "./_ai-need-search.ts";
 
 const NAME = "read-need";
 const BODY = {
@@ -135,6 +137,29 @@ test("what only a call can settle says so, and is no word of the search; with no
     ["profile", "call", "profile"]
   );
   assert.deepEqual(m.fields.location, ["Lives in Namur"]);
+});
+
+test("a task made before `where` still answers: its lines are read on the profile", async () => {
+  const older = { ...WITH, criteria: WITH.criteria.slice(0, 2) },
+    { output } = await runStep(
+      "read-need",
+      { needText: BODY.text, today: "2026-12-31" },
+      { settings: null, connector: { run: async () => ({ output: older, sample: false }) } }
+    );
+  assert.ok(mapReadNeed(readNeedOutputSchema.parse(output)).criteria.every(c => c.where === "profile"));
+});
+
+test("a must-have only a call settles makes no group of keywords required", () => {
+  const word = (concept: string, from: string) => ({ concept, from, fr: [concept], nl: [concept], en: [concept] }),
+    search = {
+      ...{ location: [], languages: [], pastCompanies: [], currentCompanies: [], schools: [], fieldsOfStudy: [] },
+      ...{ years: null, notes: [] },
+      keywords: [word("planner", "a tunnel works planner"), word("permit", "a work permit is required")]
+    },
+    line = { priority: "must-have", quote: "a work permit is required" },
+    text = "a tunnel works planner, a work permit is required";
+  assert.equal(searchMusts(search, [{ ...line, where: "profile" }], text).required, 2);
+  assert.equal(searchMusts(search, [{ ...line, where: "call" }], text).required, 1);
 });
 
 test("C1 mapping without `what`: what is empty, quote and origin still pass through", () => {
