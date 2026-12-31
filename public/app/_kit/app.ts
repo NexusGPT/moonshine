@@ -2,6 +2,7 @@
    moves between the screens of shared.SCREENS. K is what each screen is handed. */
 import { mayAct } from "../ui/table/letters.ts";
 import { undoFor } from "./undo-key.ts";
+import { markKeys } from "./keys-mark.ts";
 import { hueOf } from "./mark.ts";
 import { drawIcons } from "./icons.ts";
 import type { App, AppData, AppState, Person, Screen } from "../../../src/screen-types.ts";
@@ -41,6 +42,7 @@ export function leaveFor(K: App, view: string, why: string) {
 
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
+  markKeys();
   (function () {
     "use strict";
     const D: AppData = shared.DATA || (shared.DATA = { criteria: [], people: [] });

@@ -1,6 +1,6 @@
 import type { Person, Position, ServicePerson } from "../../../../src/screen-types.ts";
-import { PRIV, str, yr } from "./base.ts";
 import { rnContact } from "./contact.ts";
+import { PRIV, str, yr } from "./base.ts";
 
 export function pdlPerson(x: ServicePerson, k: number | string): Person {
   const name = str(x.name) || "Name not given",

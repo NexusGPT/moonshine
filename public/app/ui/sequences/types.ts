@@ -12,6 +12,8 @@ export type Run = {
   wait?: string;
   status?: string;
   accepted?: boolean;
+  /** of a reply the demo's own record holds; the server reads it from the messaging service */
+  interested?: boolean;
   /** what a person said of a step, for the server to take in with the save (server/app/routes/v3/state.ts settle) */
   settled?: { [step: string]: { how: "went" | "again"; on?: string } };
 };

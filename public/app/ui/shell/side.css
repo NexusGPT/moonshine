@@ -166,12 +166,9 @@
   color: var(--g1);
 }
 .side .ni.on {
-  background: #fff;
   color: var(--ink);
   font-weight: 540;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 2px 5px #14204014;
+  background: var(--blue-soft);
 }
 .side .ni.on .ic {
   color: var(--blue);

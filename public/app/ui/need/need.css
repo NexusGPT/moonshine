@@ -12,7 +12,7 @@
   background: #fff;
 }
 .nd-box:focus-within {
-  border-color: var(--blue);
+  background: var(--field-on);
 }
 .nd-back {
   display: flex;

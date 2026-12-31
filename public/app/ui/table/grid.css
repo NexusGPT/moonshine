@@ -1628,3 +1628,48 @@ body:has(.mt-bulk) .toast:not(.o01tst-up) {
     bottom: calc(var(--o01bb-h, 0px) + 60px);
   }
 }
+
+/* the bar of the ticked lines is one line: what does not fit goes behind "..." */
+.ms-bulk.mt-bulk {
+  flex-wrap: nowrap;
+}
+
+/* one left edge for the title, the words of the tabs, the search and the table of a list */
+.mt-head:not(.nd-part *) .mt-views .ms-tabs {
+  margin-left: -10px;
+}
+@media (min-width: 761px) {
+  .ms-page:has(> .ms-tbox > .mt-wrap) > .ms-tbox {
+    margin-inline: 6px;
+  }
+}
+@media (max-width: 760px) {
+  .sq.sq-ls > .ms-tbox {
+    margin-inline: 16px;
+  }
+  /* a card keeps the page's edges: its box to tick stands on its corner, not beside it */
+  .o01nl .ms-tcards > li:not(.mt-after) {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o01nl .ms-tcards > li:not(.mt-after) > :first-child {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+  }
+  /* the views of a need scroll inside their grey ground: none lies under the button beside them */
+  .nd-part .mt-head .mt-views {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .nd-part .mt-head .mt-views .ms-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-top: 3px;
+  }
+  .nd-part .mt-head .mt-views .ms-tabs [role="tab"] {
+    height: 34px;
+  }
+}

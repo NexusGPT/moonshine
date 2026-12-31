@@ -2,11 +2,11 @@
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Answered } from "../table/cells.tsx";
-import { MUSTS } from "../verdicts.ts";
+import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
 import { heldOf } from "./need-add.ts";
 import { isOut, mustRankOf } from "./rows.ts";
-import { openPanel } from "./score.ts";
+import { MUSTS } from "../verdicts.ts";
 
 /** why somebody with a higher score can stand lower */
 const AFTER: { [rank: number]: string } = {

@@ -6,8 +6,8 @@ import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { APPBRAND } from "../words.ts";
-import { DB, type Field, lookUp, pairs, settle } from "./doubles.ts";
-import { again, isReal, Q } from "./members.ts";
+import { DB, lookUp, pairs, settle, type Field } from "./doubles.ts";
+import { Q, again, isReal } from "./members.ts";
 import { openSheet } from "./state.ts";
 
 const shut = () => openSheet(null);

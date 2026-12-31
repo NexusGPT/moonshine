@@ -13,7 +13,7 @@ import { untypedText, withImports } from "../../../scripts/lib/module-as-script.
 import { saidHtml } from "../../../scripts/lib/said-html.ts";
 import { held, mountNotConnected, nothingConnected, notReady, type PartState, partState } from "./not-connected.ts";
 import { readAnew } from "./read-ahead.ts";
-import { APPBOOT, startAddresses, start as startStore } from "./store.ts";
+import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
 import { start as startWords } from "./words.ts";
 
 const none = { state: "none", label: "Invented", admin: true } satisfies PartState;

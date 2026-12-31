@@ -6,11 +6,11 @@
 import type { CopyState } from "../../../src/contracts/setup.ts";
 import { O01COPY } from "./copy.ts";
 import {
+  copyFollower,
   type CopyRun,
+  copySaid,
   type CopySeen,
   type CopyView,
-  copyFollower,
-  copySaid,
   copyView,
   mayStop,
   percentOf,

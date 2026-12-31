@@ -1,8 +1,8 @@
 /* The two AI steps of the Inbox: which open need an application fits, and a draft of the reply. */
 import type { App, Criterion, Need, Needs } from "../../../../src/screen-types.ts";
+import type { Fit, Thread } from "./types.ts";
 import { draftToShow } from "../ai-draft.ts";
 import { AppStore } from "../store.ts";
-import type { Fit, Thread } from "./types.ts";
 
 /* the criteria of a need, 1 to 12, as the AI step reads them */
 const critOf = (X: Needs, n: Need) => {

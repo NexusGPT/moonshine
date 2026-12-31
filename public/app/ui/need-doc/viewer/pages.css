@@ -41,7 +41,6 @@
 }
 .ned-hit.cur {
   background: rgba(255, 150, 0, 0.6);
-  outline: 1.5px solid rgba(214, 110, 0, 0.9);
 }
 .ned-ploading {
   position: absolute;
@@ -395,10 +394,11 @@ iframe.ned-dxf {
   display: grid;
   place-items: center;
 }
+/* the darkened, blurred page behind it, as behind every window of the app */
 .ned-window::backdrop {
-  background: rgba(15, 17, 21, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .ned-window .ned-v {
   width: min(1000px, 100%);

@@ -1,12 +1,11 @@
 /* The fields of a search written by hand: the values the people search publishes for each (lists.ts), how close a typed word is to a value,
    and the rules of a range and of a Boolean expression. */
-
-import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import type { ListValue } from "../../../../src/screen-types-search.ts";
-import { fold } from "../fold.ts";
+import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import { APPSERVICE } from "../words.ts";
 import { marksOf, nw } from "./marks.ts";
 import type { Alt } from "./types.ts";
+import { fold } from "../fold.ts";
 
 export const parseB = (s: string) => {
   const out: { not: boolean; terms: string[] }[] = [],

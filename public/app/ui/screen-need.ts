@@ -569,13 +569,9 @@ function build() {
     hideSkipped: false,
     skipUndo: null
   };
-  /* 4 Dec 12:05: the ticked people of a need survive a reload. Kept in AppStore "ui.table" under "need.ticks", per need; off with nostore=1 */
-  const TK = () => {
-    if (OFF) return null;
-    const seed: { "need.ticks"?: { [needKey: string]: (string | number)[] } } = {};
-    const db = AppStore.get("ui.table", seed, 1);
-    return (db["need.ticks"] = db["need.ticks"] && typeof db["need.ticks"] === "object" ? db["need.ticks"] : {});
-  };
+  /* the ticked people of each need, while the page is open: a reload forgets them, as the People list does */
+  const needTicks: { [needKey: string]: (string | number)[] } = {};
+  const TK = () => (OFF ? null : needTicks);
   /* lane need-people (H1): in real mode a tick is stored by identity ("bo:<CRM id>" or "id:<id>") and found again wherever the person stands; a stored place ticks nobody
      in real mode (sample mode: places, as before). The page keeps its ticks as places of the moment (the table's own keys). */
   const tickSave = (K: App) => {
@@ -589,7 +585,6 @@ function build() {
     if (JSON.stringify(m[k] || []) === JSON.stringify(v)) return;
     if (v.length) m[k] = v;
     else delete m[k];
-    AppStore.save("ui.table");
   };
   const tickLoad = (K: App) => {
     const m = TK();

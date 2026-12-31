@@ -1,7 +1,7 @@
 /* The card "What matters for this hire?": how each line is assessed, by a must-have, by a weight, or by a question kept for the first call.
    With no live reader it offers short excerpts of the text word for word; nothing enters the assessment until the person decides. */
 import type { NewNeedCriterion, NewNeedFollowUp } from "../../../../src/screen-types-answers.ts";
-import { nothingConnected, notReady, type Said } from "../not-connected.ts";
+import { type Said, nothingConnected, notReady } from "../not-connected.ts";
 import type { State } from "./types.ts";
 
 export const CHOICES = [

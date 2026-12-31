@@ -1,7 +1,7 @@
 import type { App, Needs, Person, SearchCrit, SearchLike, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
 import { APPBRAND } from "../words.ts";
-import { clock, data, has, pos, RUNS } from "./base.ts";
+import { RUNS, clock, data, has, pos } from "./base.ts";
 import { everyLang } from "./body.ts";
 import { put } from "./keep.ts";
 import { timeWords } from "./schedule.ts";

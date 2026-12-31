@@ -1,8 +1,7 @@
 /* An opened conversation of the app's database: every stored message of it is read and drawn. Invented people only.
    Run: node --test public/app/ui/inbox/opened.test.ts */
-
-import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
 import type { App, Needs } from "../../../../src/screen-types.ts";
 import { readMessages } from "./server.ts";
 import { storedThreads } from "./stored.ts";

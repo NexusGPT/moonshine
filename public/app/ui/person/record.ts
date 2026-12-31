@@ -1,8 +1,7 @@
 /* The CRM record of the person on the page, read from the app's copy of the CRM: the profile, the email, the phone and the
    history stay in the memory of the page. The history alone may come after it, from the CRM itself (historyIn "crm"). */
-
-import type { App, Person } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
+import type { App, Person } from "../../../../src/screen-types.ts";
 import { O01COPY } from "../copy.ts";
 import { isPersonId } from "../copy-ids.ts";
 import { recordKey } from "../crm-links.ts";

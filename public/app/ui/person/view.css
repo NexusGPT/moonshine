@@ -454,7 +454,7 @@
   align-items: flex-end;
 }
 .pr-wr:focus-within {
-  box-shadow: 0 0 0 1.5px #a9bdf8;
+  background: var(--field-on);
 }
 .pr-wr textarea {
   width: 100%;
@@ -510,7 +510,6 @@
 }
 .pr-nd.on {
   background: #f1f5ff;
-  box-shadow: 0 0 0 1px #dfe8ff;
 }
 .pr-marks {
   display: flex;
@@ -587,7 +586,7 @@
   border-radius: 8px;
   padding: 0 8px;
   margin-left: -8px;
-  box-shadow: 0 0 0 1.5px #a9bdf8;
+  background: var(--field-on);
   outline: 0;
   font: inherit;
 }
@@ -752,4 +751,23 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A phone: a value of the list takes a second line and is not cut, and the bar of years, whose job names cannot fit, stands out of
+   the way of the list that says the same. */
+@media (max-width: 760px) {
+  .pr-over .pr-f dd,
+  .pr-over .pr-f dd :is(span, button) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .pr-over :is(.pg-y, .pg-yl) {
+    display: none;
+  }
+}
+/* by touch there is no keyboard, so no key is shown */
+@media (hover: none) {
+  :is(.pr-over, .pg):is(.pr-over, .pg):is(.pr-over, .pg) button kbd {
+    display: none;
+  }
 }

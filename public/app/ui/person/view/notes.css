@@ -12,7 +12,6 @@
   background: var(--soft);
 }
 .pn-write:focus-within {
-  border-color: var(--edge);
   background: #fff;
   box-shadow: var(--sh);
 }

@@ -323,9 +323,8 @@
 }
 .o01cw .o01cw-rule.on {
   margin: 0;
-  box-shadow:
-    0 0 0 1.5px var(--blue-line),
-    var(--sh);
+  box-shadow: var(--sh);
+  background: var(--blue-soft);
 }
 .o01cw-rule .ms-h h2 {
   font-size: 14px;
@@ -411,9 +410,9 @@
   border-radius: 0;
 }
 .o01cw .st-voice .o01cw-rule.on {
-  box-shadow: 0 0 0 1.5px var(--blue-line);
   border-radius: 12px;
   padding: 8px 10px;
+  background: var(--blue-soft);
 }
 .o01cw .st-voice .ms-h h2 {
   font-size: 13px;

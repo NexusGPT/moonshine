@@ -57,7 +57,7 @@
   box-shadow: var(--sh-xs);
 }
 .sch-box:focus-within {
-  border-color: var(--blue);
+  background: var(--field-on);
 }
 /* the marks under the field: the same letters at the same places, so their look changes no width */
 .sch-q {
@@ -146,7 +146,7 @@
   border-radius: 8px;
 }
 :where(.sch-words) > .ms-press:where(:hover, .on) {
-  border-color: var(--blue);
+  background: var(--blue-soft);
 }
 :where(.sch-words) > .ok {
   color: var(--good);

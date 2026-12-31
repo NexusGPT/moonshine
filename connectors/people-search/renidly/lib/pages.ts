@@ -11,6 +11,13 @@ const MEMO_MAX = 200;
 /** The days a page nobody asks again is kept. */
 const DAYS = 30;
 
+/** The words a search is known by. The criteria of a later page are read back from the database, which answers an object's keys in
+    its own order, so the keys are sorted: the same search is found again. */
+export const pageKey = (v: unknown) =>
+  JSON.stringify(v, (_, x: unknown) =>
+    x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x
+  );
+
 export function pageStore<T extends object>(db: Given["db"]) {
   const memory: Map<string, T> = new Map();
   const rowOf = (at: string) => ROW + createHash("sha256").update(at).digest("hex");

@@ -1,10 +1,9 @@
 /* When the search of a new need runs: the first time, then on which days, at what hour and until when. */
-
-import type { Sched } from "../../../../src/screen-types-search.ts";
 import { dayAhead, dayWords } from "../need-dates.ts";
-import { nextDates, onClock } from "../searches/schedule.ts";
 import { APPSENDING, plural } from "../words.ts";
-import { real, S } from "./state.ts";
+import { nextDates, onClock } from "../searches/schedule.ts";
+import type { Sched } from "../../../../src/screen-types-search.ts";
+import { S, real } from "./state.ts";
 
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /** the week as people read it */

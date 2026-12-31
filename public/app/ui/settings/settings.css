@@ -5,6 +5,8 @@
   display: grid;
   grid-template-columns: 218px minmax(0, 1fr);
   align-items: stretch;
+  /* the line between the list and the page goes to the foot of the window */
+  min-height: 100cqh;
   color: var(--ink);
 }
 .st-nav {
@@ -79,7 +81,6 @@
 }
 .st-bd {
   border-left: 1px solid var(--line);
-  min-height: calc(100vh - 34px);
   min-width: 0;
 }
 .st-col {
@@ -241,7 +242,7 @@
   min-width: 0;
 }
 .st-find:focus-within {
-  box-shadow: 0 0 0 2px var(--blue-line);
+  background: var(--field-on);
 }
 
 /* cards: two layers */
@@ -582,9 +583,11 @@
     white-space: nowrap;
     height: 40px;
   }
+  .st-pg {
+    min-height: 0;
+  }
   .st-bd {
     border: 0;
-    min-height: 0;
   }
   .st-col {
     padding: 0 16px calc(var(--o01bb-h, 0px) + 24px);
@@ -632,10 +635,4 @@
 .st-tools > * {
   min-width: 0;
   max-width: 100%;
-}
-@media (max-width: 760px) {
-  /* the menu goes on past both ends: its ends fade, so it reads as more to come */
-  .st-nav {
-    mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
-  }
 }

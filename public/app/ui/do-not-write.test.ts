@@ -1,13 +1,12 @@
 /* Who asked not to be written to again, as the page reads the server's record (do-not-write.ts): the person is found by their LinkedIn
    handle, the way the server finds them, and a record somebody lifted no longer holds. Invented data only.
    Run: node --test public/app/ui/do-not-write.test.ts */
-
-import assert from "node:assert/strict";
 import { test } from "node:test";
-import { JSDOM } from "jsdom";
+import assert from "node:assert/strict";
 import { handleOfValue } from "../../../server/app/found/identity.ts";
 import { handleAt, liftOf, personOf, refusalOf, refusals, refusedNow, sourceOf } from "./do-not-write.ts";
 import { AppStore, start as startStore } from "./store.ts";
+import { JSDOM } from "jsdom";
 
 const at = (h: string) => ({ linkedin: `https://www.linkedin.com/in/${h}` });
 const REPLY = { name: "Ada Invented", at: "2026-12-20T09:00:00.000Z", words: "Please do not write to me again." };

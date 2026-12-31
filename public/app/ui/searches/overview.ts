@@ -1,9 +1,8 @@
 /* What the list of searches says: its lines, newest first, its figures, and the last runs of the sample. */
-
-import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { recordKey } from "../crm-links.ts";
+import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { O01CLOCK } from "../data.ts";
-import { data, nameOf, pst, R, RUNS } from "./base.ts";
+import { R, RUNS, data, nameOf, pst } from "./base.ts";
 import { model } from "./model.ts";
 import { inNeed, inNeedOf, needOfS } from "./need-add.ts";
 import { needStops, nextRun, shortText } from "./schedule.ts";

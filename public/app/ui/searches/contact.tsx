@@ -4,7 +4,7 @@ import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { useStop } from "../contact-marks.ts";
 import { Pill } from "../table/cells.tsx";
-import { askReach, isWhole, reachOf, type Way } from "./contact.ts";
+import { type Way, askReach, isWhole, reachOf } from "./contact.ts";
 
 const copy = (K: App, v: string) => {
   navigator.clipboard?.writeText(v).catch(() => {});

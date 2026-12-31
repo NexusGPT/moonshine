@@ -1,5 +1,5 @@
 /* One person at a time: the profile, and beside it the decision. */
-
+import { useEffect, useRef } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -7,7 +7,6 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
-import { useEffect, useRef } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Title } from "../../_kit/react/page.tsx";
 import type { Calibration } from "./calib.ts";

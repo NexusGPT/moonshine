@@ -2,12 +2,11 @@
    the document's key is named, so no screen meets a value it cannot draw. No browser: store.ts run in its own context over a stand-in
    for the start read. Invented records only.
    Run: node --test public/app/ui/store-read.test.ts */
-
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 
 const SRC = scriptOf(path.join(path.dirname(fileURLToPath(import.meta.url)), "store.ts"));

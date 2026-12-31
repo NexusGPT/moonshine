@@ -69,7 +69,7 @@ const standOf = (a: RunAnswer, found: number): FirstRun => ({
 const ended = ({ reading, ...run }: FirstRun): FirstRun => (reading ? { ...run, left: true } : run);
 /** the people of one answer join the need */
 async function join(K: App, X: Needs, n: Need, s: Search, at: number, people: ServicePerson[]) {
-  const all = (await Promise.all(people.map(p => person(K, X, p, s.name)))).filter(p => p !== null);
+  const all = (await Promise.all(people.map(p => person(K, X, p, s.name, s.runId)))).filter(p => p !== null);
   if (all.length) O01NEEDADD(n, all, { search: s.name, s: 0, sx: at, run: s.runId });
   await AppStore.flush();
   if (shown() || (all.length && document.body.dataset.cur === "o01-need")) APP.redraw();
@@ -156,7 +156,14 @@ export async function resumeFirstRun(K: App, n: Need) {
 }
 
 /** a person the page holds already is that person; anyone else is kept as a found record, the same one the Searches page keeps */
-async function person(K: App, X: Needs, p: ServicePerson, search: string): Promise<Person | null> {
+export async function person(
+  K: App,
+  X: Needs,
+  p: ServicePerson,
+  search: string,
+  runId?: string | null
+): Promise<Person | null> {
   if (p?.id == null) return null;
-  return keepOnce(K, X, pdlPerson(p, String(p.id)), { search }).catch(() => null);
+  /* the run is kept with the found record: "Get full info" asks that run */
+  return keepOnce(K, X, { ...pdlPerson(p, String(p.id)), runId: runId ?? undefined }, { search }).catch(() => null);
 }

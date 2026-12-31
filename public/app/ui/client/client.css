@@ -252,7 +252,6 @@
 }
 .cl-tm.on {
   background: var(--blue-soft);
-  box-shadow: 0 0 0 1px var(--blue-line);
 }
 .cl-tmf {
   display: flex;
@@ -846,7 +845,7 @@
   cursor: pointer;
 }
 .cl-add:focus-within {
-  outline: 2px solid var(--blue);
+  background: var(--field-on);
 }
 .cl-notes-tab {
   max-width: 760px;
@@ -861,4 +860,63 @@
 }
 .cl-list small::first-letter {
   text-transform: uppercase;
+}
+
+/* a narrow card of open needs: the name keeps the room, what waits and the days stand at its side and under it */
+[data-cl2-card="needs"] {
+  container-type: inline-size;
+}
+@container (max-width: 420px) {
+  .cl-go .cl-ln {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .cl-ln > :first-child {
+    grid-row: span 2;
+  }
+  .cl-ln > span:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .cl-ln em {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .cl-ln .o01nl-dl {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+/* a file tile is as wide as its words need */
+.cl-tiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cl-tiles li {
+  min-width: min(260px, 100%);
+  max-width: 100%;
+}
+.cl-tiles li.cl-add label {
+  padding-inline: 18px;
+}
+/* on a phone the bar holds the client's name, so the row under it is one line with the main button at the right */
+.cl-top h1 {
+  display: none;
+}
+@media (max-width: 760px) {
+  .cl-top.ms-head {
+    flex-wrap: nowrap;
+  }
+  .cl-top .cl-nx small,
+  .cl-top .sample-tag {
+    display: none;
+  }
+}
+.cl-files > section {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cl-tiles li > .cl-open {
+  overflow: hidden;
 }

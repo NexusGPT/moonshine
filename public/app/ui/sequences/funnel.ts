@@ -59,7 +59,7 @@ export function countsHere(list: Seq[], runs: { [s: string]: { [p: string]: Run 
             practised: here.filter(({ x }) => x.dry === true && !x.failed).length,
             accepted: 0,
             replied: here.filter(({ r }) => answered(r) && !r.steps?.[i + 1]).length,
-            interested: 0,
+            interested: here.filter(({ r }) => r.interested && !r.steps?.[i + 1]).length,
             booked: null,
             failed: here.filter(({ x }) => !!x.failed).length,
             waiting: 0

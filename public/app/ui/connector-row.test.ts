@@ -10,11 +10,11 @@ import { tryConnector } from "../../../server/connectors/registry.ts";
 import { loadSettings } from "../../../server/settings/load.ts";
 import {
   brokeSaid,
-  type Card,
   canTest,
   connectorGroups,
   connectorRow,
   partName,
+  type Card,
   type RowView
 } from "./connector-row.ts";
 

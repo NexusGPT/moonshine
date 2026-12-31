@@ -243,7 +243,12 @@ export function Board(props: {
   };
 
   const place = (t: Tile, i: number) => {
-    if (size.phone) return { order: i, height: t.h <= 3 ? 80 : t.t === "turn" ? undefined : Math.max(300, t.h * 36) };
+    /* on a phone a list is as tall as its lines; a chart needs a height to draw in */
+    if (size.phone)
+      return {
+        order: i,
+        height: t.h <= 3 ? 80 : t.t === "chart" ? Math.max(270, t.h * (t.s?.k === "table" ? 36 : 30)) : undefined
+      };
     return { left: t.x * u, top: t.y * p, width: t.w * u - GAP, height: t.h * p - GAP };
   };
   const order = [...shown].sort((a, b) => a.y - b.y || a.x - b.x).map(t => t.id);

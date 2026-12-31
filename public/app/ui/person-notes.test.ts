@@ -1,7 +1,6 @@
 /* Who wrote a note on a person. Invented people only. Run: node --test public/app/ui/person-notes.test.ts */
-
-import assert from "node:assert/strict";
 import { test } from "node:test";
+import assert from "node:assert/strict";
 import { authorOf } from "./person-notes.ts";
 
 const team = [

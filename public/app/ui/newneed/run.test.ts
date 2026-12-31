@@ -16,7 +16,7 @@ for (const [name, value] of Object.entries({
   }
 }))
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-const { noteRun, pages, runsFirst } = await import("./run.ts"),
+const { noteRun, pages, person, runsFirst } = await import("./run.ts"),
   { S } = await import("./state.ts"),
   { readSearchForm } = await import("./search.ts"),
   { keepOnce } = await import("../searches/need-add.ts"),
@@ -92,4 +92,15 @@ test("the first search keeps who the team's rules left out, as every run does, s
   noteRun(X, s, { ...page(1, "done", { people: [] }), progress: { taken: 0, total: 0, done: true, ruledOut } });
   assert.deepEqual(s.run.ruledOut, ruledOut);
   assert.equal(s.run.status, "done");
+});
+
+test("a person of the first search keeps the run that found them, so their details can still be asked after a reload", async () => {
+  const kept: { runId?: string | null }[] = [],
+    X = JSON.parse("{}");
+  X.keepFound = async (p: { runId?: string }) => {
+    kept.push(p);
+    return p;
+  };
+  await person(JSON.parse('{ "P": [] }'), X, { id: "inv-9", name: "Invented Person" }, "Search", "run-invented");
+  assert.equal(kept[0]?.runId, "run-invented");
 });

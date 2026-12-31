@@ -5,8 +5,8 @@ import { stripTypeScriptTypes } from "node:module";
 import { test } from "node:test";
 import vm from "node:vm";
 import { dayAhead, dayWords } from "../need-dates.ts";
-import { nextDates, onClock } from "../searches/schedule.ts";
 import { APPSENDING, plural, start } from "../words.ts";
+import { nextDates, onClock } from "../searches/schedule.ts";
 
 start();
 type Page = {

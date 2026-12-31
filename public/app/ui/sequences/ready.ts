@@ -100,6 +100,11 @@ export function readySequences(
     gr2: "Thank you, {first}. Shall I send you the details of the {title} role?",
     gr3: "{first}, a short follow-up on my message. Would you like to hear more about the role?",
     ow1: "Hello {first}, I saw that you are open to new roles. One of our clients looks for a {title}. Interested in the details?",
+    keep1:
+      "Hello {first}, I am Business Manager at our firm. We keep a short list of contract managers for the projects of next spring, and your work at {company} fits. Can we connect?",
+    keep2:
+      "Thank you for connecting, {first}.\nThere is no role to fill today. I would like to know when you are free and what you want next. A call of 15 minutes is enough.\n{me}",
+    keep3: "{first}, a short follow-up on my message. Should I write to you again in spring, yes or no?",
     ow2: "{first}, a short follow-up on my message. Shall I tell you more, yes or no?"
   };
   /** what the sample's own sequences say. Kept word for word: a real installation tells by it a sample sequence nobody touched, and hides it */
@@ -121,6 +126,11 @@ export function readySequences(
     gr2: "Thank you, {first}. Our next start is in February: training, then a first project in {sector}. Would you like the details?",
     gr3: "{first}, the places for February close on 20 December. Should I send the form?",
     ow1: "Hello {first}, I saw that you are open to new roles. A client in {sector} looks for a {title} now. Interested in the details?",
+    keep1:
+      "Hello {first}, I am Business Manager at our firm. We keep a short list of contract managers for the projects of next spring, and your work at {company} fits. Can we connect?",
+    keep2:
+      "Thank you for connecting, {first}.\nThere is no role to fill today. I would like to know when you are free and what you want next. A call of 15 minutes is enough.\n{me}",
+    keep3: "{first}, a short follow-up on my message. Should I write to you again in spring, yes or no?",
     ow2: "{first}, the client decides this week. Shall I send your profile, yes or no?"
   };
   const st = (ch: string, d: number, b: string, x: Partial<Step> = {}) => ({ ch, d, b, ...x });

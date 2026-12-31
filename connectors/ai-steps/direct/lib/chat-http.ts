@@ -25,7 +25,7 @@ function failFor(status: number, what: string) {
       `the AI service asks to wait, or the account has no credit left (${what}: ${status})`
     );
   if (status === 401 || status === 403)
-    return new ConnectorError("refused", `the AI service refused the key (${what}: ${status})`);
+    return new ConnectorError("refused", "the AI service refused the key. Check that it is copied whole and still in use");
   if (status >= 500) return new ConnectorError("unavailable", `the AI service did not answer (${what}: ${status})`);
   return new ConnectorError(
     "refused",

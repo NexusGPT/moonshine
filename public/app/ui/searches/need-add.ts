@@ -328,6 +328,7 @@ export function runToNeed(K: App, i: number, ps: ServicePerson[], times = 0) {
     rid = S.runId || S.run?.id || null;
   return Promise.all(
     mine.map(p => {
+      if (!p.runId && rid) p.runId = rid;
       const pv: Partial<PersonPrivate> = privOf(p) || {};
       return keepOnce(K, X, p, { search: S.name, gender: pv.gender, birthYear: pv.birthYear }).catch(() => null);
     })

@@ -1,9 +1,8 @@
 // The card "What matters for this hire?" on an invented hiring brief.
-
-import assert from "node:assert/strict";
 import { test } from "node:test";
+import assert from "node:assert/strict";
 import { readAnew } from "../read-ahead.ts";
-import { startAddresses, start as startStore } from "../store.ts";
+import { start as startStore, startAddresses } from "../store.ts";
 import { chosen, decide, notRead, question, questions, rows } from "./clarify.ts";
 
 /** what the start answer says of the AI: the page's store, on a fake server */

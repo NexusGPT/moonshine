@@ -331,9 +331,7 @@
   transition: box-shadow 0.15s;
 }
 .ib-cp:focus-within {
-  box-shadow:
-    0 0 0 1.5px var(--blue),
-    0 12px 28px -22px #14204050;
+  box-shadow: 0 12px 28px -22px #14204050;
 }
 .ib-dr {
   display: flex;

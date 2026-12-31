@@ -2,8 +2,8 @@
    Run: node --test public/app/ui/import/state.test.ts */
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
 import type { ImportCheck, ImportField } from "../../../../src/contracts/import.ts";
+import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
 import { start as startCopy } from "../copy.ts";
 import { start as startStore } from "../store.ts";
 import * as I from "./state.ts";

@@ -958,11 +958,6 @@
   box-shadow: 0 0 0 1px #dfe3ea;
   transition: box-shadow 0.15s;
 }
-.o01hm-all .cp:focus-within {
-  box-shadow:
-    0 0 0 1px #b9c7f8,
-    0 0 0 4px #2f5cf214;
-}
 .o01hm-all .cp textarea {
   flex: 1;
   box-shadow: none;
@@ -2819,9 +2814,7 @@
   background: var(--soft);
 }
 .o01hm-all .nm9:focus {
-  background: #fff;
-  box-shadow: 0 0 0 1.5px #a9bdf8;
-  outline: 0;
+  background: var(--field-on);
 }
 .o01hm-all .ask9:not([hidden]) {
   display: flex;
@@ -3086,8 +3079,7 @@
   padding: 0 9px;
 }
 .o01hm-all .gl9:focus {
-  outline: 0;
-  box-shadow: 0 0 0 1.5px #a9bdf8;
+  background: var(--field-on);
 }
 .o01hm-all .st9x .sg9 {
   background: #e9ecf3;
@@ -3118,7 +3110,7 @@
   color: var(--g2);
 }
 .o01hm-all .rq9:focus-within {
-  box-shadow: 0 0 0 1.5px #a9bdf8;
+  background: var(--field-on);
 }
 .o01hm-all .rq9.er {
   box-shadow: 0 0 0 1.5px var(--or);
@@ -3185,7 +3177,6 @@
 }
 .o01hm-all .kd9 .on {
   background: #e8eeff;
-  box-shadow: 0 0 0 1px #c9d6fb;
   color: #2347cf;
   font-weight: 530;
 }
@@ -3222,9 +3213,7 @@
   transform: scale(1.12);
 }
 .o01hm-all .co9 .on {
-  box-shadow:
-    0 0 0 2.5px #fff,
-    0 0 0 4px var(--c);
+  transform: scale(1.25);
 }
 .o01hm-all .sz9 {
   display: grid;
@@ -3817,9 +3806,6 @@
 .o01hm-all .pi9 :focus-visible,
 .o01hm-all .pi9:focus-visible {
   outline: 0;
-}
-.o01hm-all .pi9:has(> :focus-visible) {
-  box-shadow: 0 0 0 2px #a9bdf8;
 }
 .o01hm-all .ok9 {
   display: flex;

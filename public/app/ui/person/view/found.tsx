@@ -23,7 +23,7 @@ function AskContact({ K, p }: Of) {
       for (const b of el.querySelectorAll("button[data-rn-ask]"))
         for (const n of b.childNodes)
           if (n.nodeType === Node.TEXT_NODE && n.nodeValue?.trim() === "Get full info")
-            n.nodeValue = "Get email and phone";
+            if (APPSERVICE.searchContact) n.nodeValue = "Get email and phone";
     };
     name();
     const seen = new MutationObserver(name);

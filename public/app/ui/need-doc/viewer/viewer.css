@@ -287,7 +287,7 @@
   background: #fff;
 }
 .ned-pn:focus {
-  border-color: var(--blue);
+  background: var(--field-on);
 }
 .ned-fd {
   display: inline-flex;
@@ -303,8 +303,7 @@
     box-shadow 0.15s var(--e);
 }
 .ned-fd:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--blue-soft);
+  background: var(--field-on);
 }
 .ned-fi2 {
   width: 110px;
@@ -358,8 +357,7 @@
   border-color: var(--line);
 }
 .ned-th.on {
-  background: #fff;
-  border-color: var(--ink);
+  background: var(--blue-soft);
 }
 .ned-th canvas {
   width: 84px;

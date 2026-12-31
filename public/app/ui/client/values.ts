@@ -2,8 +2,8 @@
 import type { Need } from "../../../../src/screen-types.ts";
 import { O01REASON } from "../reason.ts";
 import { O01NEED } from "../screen-need.ts";
+import { NOTEAM, flat, same, teamSaid } from "./record.ts";
 import type { Tally } from "./answers.ts";
-import { flat, NOTEAM, same, teamSaid } from "./record.ts";
 import type { Visit } from "./types.ts";
 
 export const teamOf = (team: string | null | undefined) => teamSaid(team) || NOTEAM;

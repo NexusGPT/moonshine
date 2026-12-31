@@ -1,12 +1,11 @@
 /* The Team screen's Accounts column for a member of the server: read from the members' connection rows (GET
    /api/v3/connections/team-accounts), the same record the member's own card reads. Invented members only.
    Run: node --test public/app/ui/screen-team.test.ts */
-
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

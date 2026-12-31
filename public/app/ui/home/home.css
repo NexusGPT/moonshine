@@ -58,8 +58,7 @@ div.o01hm.ms-screen {
   font: inherit;
 }
 .o01hm-all .find9:focus-within {
-  background: #fff;
-  box-shadow: 0 0 0 1.5px #a9bdf8;
+  background: var(--field-on);
 }
 .o01hm-all input:not([type]),
 .o01hm-all textarea {
@@ -662,7 +661,7 @@ div.o01hm.ms-screen {
   animation: o01hm-in 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 .o01hm-shelf.out {
-  animation: o01hm-out 0.24s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  animation: o01hm-out 0.12s linear forwards;
   pointer-events: none;
 }
 @keyframes o01hm-in {
@@ -670,9 +669,10 @@ div.o01hm.ms-screen {
     transform: translateX(-100%);
   }
 }
+/* it fades where it stands: a list sliding away leaves cut words over the menu */
 @keyframes o01hm-out {
   to {
-    transform: translateX(-100%);
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -764,5 +764,40 @@ div.o01hm.ms-screen {
   .o01hm-all .bt9 .th .end {
     min-width: 0;
     margin-left: 0;
+  }
+}
+
+/* A phone: every card keeps its ring, the funnel's figures keep their words, and a card is as tall as what it holds */
+@media (max-width: 760px) {
+  .o01hm .brd {
+    margin: 8px -3px 0;
+    padding-inline: 3px;
+  }
+  /* the funnel's last line stands as far from the edge as a list's does */
+  .o01hm-all .bt9 .body:has(.fz) {
+    padding-bottom: 18px;
+  }
+  .o01hm-all .bt9 .fz {
+    min-height: 228px;
+  }
+  .o01hm-all .funnel .fz .ink7 {
+    bottom: 46px;
+  }
+  .o01hm-all .funnel .fz .sc7 em {
+    display: flex;
+    flex-direction: column;
+    font-size: 10.5px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .o01hm-all .bt9 .th .end {
+    margin-left: auto;
+  }
+  .o01hm-all .nr {
+    min-height: 56px;
+  }
+  [data-hm-filter] {
+    box-shadow: 0 0 0 1px var(--line);
+    border-radius: 99px;
   }
 }

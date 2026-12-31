@@ -10,7 +10,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Window } from "../../_kit/react/window.tsx";
-import { back, close, type Draft, edit, find, pick, remove, save, saved, W, write } from "./window.ts";
+import { W, back, close, edit, find, pick, remove, save, saved, write, type Draft } from "./window.ts";
 import "./window.css";
 
 const Said = ({ line }: { line: string }) => (

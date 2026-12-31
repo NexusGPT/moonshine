@@ -1,11 +1,10 @@
 /* The clients to pick from and the open requests of the CRM, as New need lists them. */
-
-import { NO_CLIENT } from "../../../../src/at-client.ts";
 import type { Needs } from "../../../../src/screen-types.ts";
 import { fold } from "../fold.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
 import { plural } from "../words.ts";
 import { crmClients, requests } from "./copy.ts";
-import { clients, S } from "./state.ts";
+import { S, clients } from "./state.ts";
 import type { Request } from "./types.ts";
 
 export type ClientRow = { name: string; said: string };

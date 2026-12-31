@@ -65,7 +65,6 @@ export type Proposals = {
 export type Said = { person: Person; reason: Reason };
 /** a need of the picker of the window, and whether the people are already in it */
 export type Pick = { n: Need; in: boolean };
-
 import { APP } from "../_kit/app.ts";
 import { O01X } from "./data.ts";
 import { putAt } from "./need-join.ts";

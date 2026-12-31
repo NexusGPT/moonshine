@@ -102,6 +102,18 @@ test("the plan's queries are read in order, by page and by cursor; a person is t
     assert.equal(JSON.stringify(p).includes("pics.invalid"), false);
 });
 
+test("the next page is found when the criteria come back from the database with their keys in another order", async () => {
+  const c = await live(),
+    crit = criteria({ titles: ["Planner"], locations: ["Ghent"] });
+  /* a jsonb column answers an object's keys in its own order */
+  const back = Object.fromEntries(Object.entries(crit).reverse()) as typeof crit;
+  S.calls.length = 0;
+  S.script.push(pageOf([row(1)], "c2"), pageOf([row(3)]));
+  await c.searchCriteria({ criteria: crit, page: 1 });
+  const p2 = await c.searchCriteria({ criteria: back, page: 2 });
+  assert.deepEqual(p2.people.map(p => p.id), ["rn-inv-c3"]);
+});
+
 test("the after-checks: a row is kept only with a word of each other keyword group and each other language; the rest is counted in filtered", async () => {
   const c = await live();
   const crit = criteria({

@@ -1,8 +1,7 @@
 /* The pieces of a sentence: what the sentence service read in it (/api/v3/autocomplete), or the page's own reading when that service reads
    nothing, then what the person changed. One vocabulary with the reading of a search (searches/read-sentence.ts), so the box and the criteria never disagree. */
-
-import type { ReadNeedAnswer } from "../../../../src/screen-types.ts";
 import type { BoxAnswer, BoxPiece } from "../../../../src/screen-types-search.ts";
+import type { ReadNeedAnswer } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
 import { asSaid, readSentence } from "../searches/read-sentence.ts";
 import { AppStore } from "../store.ts";

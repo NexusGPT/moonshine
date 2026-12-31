@@ -2,9 +2,8 @@
    /api/screens/team, usecases/team/read-team.ts), and what a team lead does to them: invite, withdraw an invitation,
    remove, change a role, let someone choose a new password, name the team (POST /api/actions/<name>). The Team screen draws them (ui/team/*.tsx).
    A one-time code is held here until "Done" and drawn only then: the server keeps its hash and cannot show it again. */
-
-import { APP } from "../_kit/app.ts";
 import { APPBRAND, APPWORDS } from "./words.ts";
+import { APP } from "../_kit/app.ts";
 
 export type TeamMember = {
   memberId: string;

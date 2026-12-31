@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useReducer, useRef } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { useCut } from "../../_kit/react/tabs.tsx";
 import { CONN } from "../screen-connections.ts";
 import { CREW } from "../screen-team.ts";
 import "./settings.css";
@@ -41,12 +42,8 @@ function goTo(K: App, tab: Tab) {
 export function Settings({ K, tab, children }: { K: App; tab: Tab; children: ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0),
     nav = useRef<HTMLElement>(null);
-  /* on a phone the tabs are one line that scrolls: the chosen one is brought into it */
-  useEffect(() => {
-    const line = nav.current,
-      on = line?.querySelector<HTMLElement>(`[data-st-tab="${tab}"]`);
-    if (line && on) line.scrollLeft = on.offsetLeft - (line.clientWidth - on.offsetWidth) / 2;
-  }, [tab]);
+  /* on a phone the tabs are one line that scrolls */
+  useCut(nav, tab);
   /* the connectors are read for the count of what is broken, on every tab */
   useEffect(() => void CONN.open().then(draw), []);
   const broken = CONN.N.cards ? CONN.groups().attention.length : 0;

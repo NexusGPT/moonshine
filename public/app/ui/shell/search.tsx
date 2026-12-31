@@ -1,9 +1,8 @@
 /* The search box (mod K) and the list of the keyboard shortcuts, as they are drawn. What the box finds is in search.ts. */
-
+import { useEffect } from "react";
 import { CommandPalette, CommandPaletteInput, useCommandPaletteContext } from "@astryxdesign/core/CommandPalette";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
-import { useEffect } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
@@ -11,7 +10,7 @@ import { fold } from "../fold.ts";
 import { cuts } from "../people/said.ts";
 import { shared } from "../shared.ts";
 import { FRAME, show } from "./frame.ts";
-import { type Found, find, PAGES } from "./search.ts";
+import { find, PAGES, type Found } from "./search.ts";
 import "./search.css";
 
 let found: Found[] = [];

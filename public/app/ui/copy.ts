@@ -6,7 +6,6 @@
    An answer is kept 60 seconds per exact query; a tab switch or a fold makes no call. A newer call of people() with the same slot makes the older one resolve { stale: true }. */
 import type { CopyAnswer, CopyQuery } from "../../../src/screen-types.ts";
 export type CopyKey = string | (CopyQuery & { id?: string; name?: string }) | null | undefined;
-
 import { O01MODE } from "./data.ts";
 import { shared } from "./shared.ts";
 

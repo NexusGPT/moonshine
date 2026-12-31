@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { accountSaid, type MeData, offerSignIn, signInNext } from "./own-account.ts";
+import { accountSaid, offerSignIn, signInNext, type MeData } from "./own-account.ts";
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../_kit/connect-kit.js");
 const NOT_YET: MeData = { state: "not connected", ready: true };

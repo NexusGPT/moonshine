@@ -44,16 +44,15 @@ export type WriteAnswer = {
   field?: string;
 };
 export type WriteOpts = { kind?: string; type?: string; text?: string; need?: string; to?: string };
-
-import { APP } from "../_kit/app.ts";
 import { O01COPY } from "./copy.ts";
 import { isFromFile } from "./copy-ids.ts";
 import { LINKS, linkNow, mailsOf } from "./crm-links.ts";
-import { near } from "./dom.ts";
 import { recordNo } from "./people/members.ts";
-import { personAt } from "./person/address.ts";
 import { AppStore } from "./store.ts";
 import { APPBRAND, APPSERVICE, APPWORDS } from "./words.ts";
+import { personAt } from "./person/address.ts";
+import { APP } from "../_kit/app.ts";
+import { near } from "./dom.ts";
 
 export type WriteBody = {
   kind: string;

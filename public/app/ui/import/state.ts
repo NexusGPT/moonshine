@@ -2,8 +2,8 @@
    what came of the add and of its undo. Nothing is added before add() is pressed, and add() sends the number its button says: when it is not that
    number any more the server adds nobody and answers the new figures. window.tsx draws it. */
 import type { ImportCheck, ImportColumn, ImportDone, ImportField } from "../../../../src/contracts/import.ts";
-import { decode, MAX_BYTES, TOO_BIG } from "./decode.ts";
 import { undoImport } from "./undo.ts";
+import { decode, MAX_BYTES, TOO_BIG } from "./decode.ts";
 
 const API = "/api/v3/import";
 /** An add that takes longer shows its progress. */

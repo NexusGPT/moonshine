@@ -43,7 +43,6 @@
   transition: box-shadow 0.2s;
 }
 .nt-write:focus-within {
-  border-color: var(--edge);
   box-shadow: var(--sh);
 }
 .nt-write > .ms-seg {
@@ -306,7 +305,6 @@
   border: 1px solid var(--line-2);
 }
 .nt-edit:focus-within {
-  border-color: var(--edge);
   box-shadow: var(--sh);
 }
 .nt-edit .nt-field > :is(pre, textarea) {

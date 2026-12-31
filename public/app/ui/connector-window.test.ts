@@ -7,9 +7,9 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 import type { Mount, WindowCtx } from "../../../server/connectors/contracts/_shapes.ts";
+import { openConnector, windowKit, type WindowDeps } from "./connector-window.ts";
 import type { Option } from "./connector-pick.ts";
 import type { Card } from "./connector-row.ts";
-import { openConnector, type WindowDeps, windowKit } from "./connector-window.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const option = (name: string, idle = false, more: Partial<Option> = {}) => ({

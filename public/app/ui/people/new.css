@@ -38,8 +38,7 @@
 }
 .pp-li:focus-within,
 .pp-nwg input:focus {
-  border-color: var(--blue);
-  background: var(--blue-soft);
+  background: var(--field-on);
 }
 .pp-nwg {
   display: grid;

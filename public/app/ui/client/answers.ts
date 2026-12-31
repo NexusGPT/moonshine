@@ -1,10 +1,10 @@
 /* What a client answers to the people proposed: how far each team's proposals came, why it says no and yes, and the reasons a person of the
    app wrote. */
 import { recordKey } from "../crm-links.ts";
-import { type Choice, O01REASON } from "../reason.ts";
 import { O01NEED, O01NEEDPAGE, O01NEEDPPL } from "../screen-need.ts";
+import { O01REASON, type Choice } from "../reason.ts";
+import { flat, same, teamSaid, NOTEAM } from "./record.ts";
 import { reached } from "./needs.ts";
-import { flat, NOTEAM, same, teamSaid } from "./record.ts";
 import type { Outcomes, Proposal, Visit } from "./types.ts";
 
 /** the outcomes in the order of the steps, by the CRM's own names */

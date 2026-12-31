@@ -756,10 +756,7 @@ span.sx-rt.go {
   background: #f5f7fa;
 }
 .sx-it.ms-flat.on {
-  background: #fff;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 8px 20px -14px #14204066;
+  background: var(--blue-soft);
 }
 .sx-it.on .sx-ic {
   background: var(--blue);
@@ -966,8 +963,7 @@ span.sx-rt.go {
   }
   .sx-it.ms-flat.on {
     padding: 13px 12px;
-    background: #fff;
-    box-shadow: 0 0 0 1px var(--line);
+    background: var(--blue-soft);
   }
   .sx-it.on .sx-ic {
     background: #eef2ff;

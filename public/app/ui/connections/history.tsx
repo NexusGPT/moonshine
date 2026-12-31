@@ -1,11 +1,10 @@
 /* Beside the connectors: the hourly checks of an own account over seven days, and what happened, the newest first. */
-
+import { useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { useState } from "react";
-import { plus, Title } from "../../_kit/react/page.tsx";
-import { type Card, CONN } from "../screen-connections.ts";
+import { Title, plus } from "../../_kit/react/page.tsx";
+import { CONN, type Card } from "../screen-connections.ts";
 import { checkedCards, events, hours } from "./history.ts";
 
 const { N, keyOf, nameOf, when } = CONN;

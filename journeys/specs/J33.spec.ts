@@ -154,13 +154,12 @@ test("J33: The words a person reads", async ({ page, app }: Fixtures) => {
       await none.locator("[data-cl2-toclients]").click();
       await expect(page.locator("#view .cls"), `${msg} (Back to Clients)`).toBeVisible();
     }
-    // a client: since when, and where its contacts come from
+    // a client: since when, and its number in the CRM its contacts come from
     await open("view=o01-client&client=Brivane+Group");
     const about = page.locator('#view [data-cl2-card="about"]');
     await expect(about, msg).toContainText("Client since");
     await expect(about.locator('[data-cl2-set="since"]'), msg).toHaveText(/^\s*\d{4}\s*$/);
-    await page.locator('[role=tab][data-cl2-tab="contacts"]').click();
-    await expect(page.locator("[data-cl-from]"), msg).toHaveText(/^\s*From the CRM(\. .+)?\.\s*$/);
+    await expect(about, msg).toContainText(/CRM\s*client-brivane/);
     // Members: the sends nobody counted yet are marked as a sample
     await open("view=o01-team");
     /* the mark stands on a member's card */

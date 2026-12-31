@@ -187,6 +187,7 @@ function Top({ K, v }: { K: App; v: Visit }) {
   return (
     <header className="ms-head cl-top">
       <Button kind="quiet" small icon="arrow-left" label="Clients" data-go="o01-clients" />
+      <h1>{v.name}</h1>
       {sampleTag() ? <Html html={sampleTag()} /> : null}
       {at >= 0 ? (
         <span className="cl-nx">

@@ -2,11 +2,10 @@
    on the press and once, then shown, or "No email or phone found", or the server's refusal in its words. Invented people and
    placeholder addresses only.
    Run: node --test public/app/ui/found-contact.test.ts */
-
-import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { STANDS, askReach, linksOf, outWords, reachOf } from "./searches/contact.ts";
 import { OUT_OF_CREDITS } from "../../../server/app/found/people-connector.ts";
-import { askReach, linksOf, outWords, reachOf, STANDS } from "./searches/contact.ts";
 import { pdlPerson } from "./searches/person.ts";
 import { shared } from "./shared.ts";
 import { APPSERVICE, start as words } from "./words.ts";
@@ -138,4 +137,15 @@ test("a page on the network goes by the network's name, not by the one of the pe
     ["Harbour Net"]
   );
   Object.assign(APPSERVICE, { searchHead, networkHead });
+});
+
+test("a search that sells whole records but no contact details promises none: the full profile only, and only while it is unread", () => {
+  APPSERVICE.searchContact = false;
+  const lite = part({ ...person(), vendor: "renidly", lite: true, runId: RUN }),
+    before = reachOf(lite, RUN);
+  assert.equal(before.button?.text, "Get full info");
+  assert.doesNotMatch(before.note?.text ?? "", /mail|phone/i);
+  const read = reachOf(part({ ...lite, lite: false }), RUN);
+  assert.equal(read.button, null);
+  assert.equal(read.note, null);
 });

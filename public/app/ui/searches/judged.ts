@@ -1,8 +1,8 @@
 /* What a found person's record says beside their career: when they were born, and how the people search itself judged them. */
 import type { Person, PersonPrivate } from "../../../../src/screen-types.ts";
-import { APPSERVICE } from "../words.ts";
 import { str } from "./base.ts";
-import { first, MONTHS } from "./contact.ts";
+import { APPSERVICE } from "../words.ts";
+import { MONTHS, first } from "./contact.ts";
 
 /** the gender and the birth year a record gives, and the whole date for the hint */
 export function bornOf(v: PersonPrivate | null) {

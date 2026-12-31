@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Criterion } from "../../../../src/screen-types.ts";
-import { drop, setKind, setWeight, share, spread, total, type Weighed } from "./weights.ts";
+import { type Weighed, drop, setKind, setWeight, share, spread, total } from "./weights.ts";
 
 const crit = (id: string, must = false): Criterion => ({
   id,

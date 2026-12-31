@@ -1,10 +1,9 @@
 /* The criteria of a search, a line for each field: a value can go or be added, the keywords stand in groups (a person holds at least one word
    of each group). The read sentence of a new search and the page of a search draw the same lines. */
-
+import { type ReactNode, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Token } from "@astryxdesign/core/Token";
-import { type ReactNode, useState } from "react";
 import type { Needs, SearchLike } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { O01PK } from "../place-pick.ts";

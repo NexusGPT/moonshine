@@ -62,7 +62,6 @@
 }
 .ib-box:focus-within {
   background: #fff;
-  box-shadow: inset 0 0 0 1.5px var(--blue);
 }
 .ib-box > .ic {
   flex: none;
@@ -445,5 +444,18 @@
   .ib-page.one .ib-list,
   .ib-page:not(.one) .ib-conv {
     display: none;
+  }
+}
+
+/* the title and the turns start on the one left edge of the app's pages */
+@media (min-width: 761px) {
+  .ib-list .ms-head {
+    padding-left: 24px;
+  }
+  .ib-turns {
+    padding-left: 14px;
+  }
+  .ib-s {
+    padding-inline: 24px 12px;
   }
 }

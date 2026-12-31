@@ -1,9 +1,8 @@
 /* The full profile of a person of a search, over the page: everything the search holds, and how the score is made. */
-
+import { useState, type ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { Token } from "@astryxdesign/core/Token";
-import { type ReactNode, useState } from "react";
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
@@ -11,13 +10,13 @@ import { Window } from "../../_kit/react/window.tsx";
 import { Jobs } from "../person/parts.tsx";
 import { PersonMarks } from "../table/cells.tsx";
 import { saidOf } from "../verdicts.ts";
-import { again, data, nameOf, pos, privOf, R, sc, str, yn } from "./base.ts";
-import { Contact } from "./contact.tsx";
+import { R, again, data, nameOf, pos, privOf, sc, str, yn } from "./base.ts";
 import { bornOf } from "./judged.ts";
+import { Contact } from "./contact.tsx";
 import { Free, Ring } from "./marks.tsx";
 import { fitHere } from "./need-add.ts";
-import { profOf, recent, spanOf } from "./person.ts";
 import { Answers, Fit, Languages, Record } from "./person.tsx";
+import { profOf, recent, spanOf } from "./person.ts";
 import { openPanel } from "./score.ts";
 
 const None = () => <p className="z">Not stated</p>;

@@ -2,7 +2,7 @@
    keyboard move between the choices; a choice takes a click or Enter. */
 import "./parts.css";
 import { Hit } from "./button.tsx";
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 
 export type Choice<T extends string> = {
   id: T;
@@ -11,6 +11,40 @@ export type Choice<T extends string> = {
   /** what a test or an older screen finds it by */
   hooks?: { [hook: `data-${string}`]: string };
 };
+
+/** A row that scrolls sideways: the chosen item is brought into it, and an end with more to come is marked (parts.css fades it). */
+export function useCut(box: RefObject<HTMLElement | null>, chosen: string) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the row moves when the choice does
+  useLayoutEffect(() => {
+    const row = box.current;
+    if (!row) return;
+    const marks = () => {
+      row.toggleAttribute("data-cut-l", row.scrollLeft > 1);
+      row.toggleAttribute("data-cut-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+    };
+    const place = () => {
+      const on = row.querySelector<HTMLElement>('[aria-selected="true"],[aria-current="page"]');
+      if (on) {
+        const at = on.getBoundingClientRect(),
+          of = row.getBoundingClientRect();
+        /* the faded end of the row stays clear of the chosen item */
+        if (at.left < of.left + 32 || at.right > of.right - 32)
+          row.scrollLeft += at.left + at.width / 2 - (of.left + of.width / 2);
+      }
+      marks();
+    };
+    place();
+    const seen = new ResizeObserver(place);
+    seen.observe(row);
+    for (const item of row.children) seen.observe(item);
+    void document.fonts?.ready.then(place);
+    row.addEventListener("scroll", marks, { passive: true });
+    return () => {
+      seen.disconnect();
+      row.removeEventListener("scroll", marks);
+    };
+  }, [chosen]);
+}
 
 /** where the words of a button start and how far they run: from its first letter to the last of its number */
 function words(on: HTMLElement) {
@@ -71,6 +105,7 @@ export function Tabs<T extends string>(props: {
   className?: string;
 }) {
   const { box, mark } = useMarker(props.value, true);
+  useCut(box, props.value);
   return (
     <div ref={box} role="tablist" aria-label={props.label} className={`ms-tabs ${props.className ?? ""}`}>
       {props.items.map(c => (

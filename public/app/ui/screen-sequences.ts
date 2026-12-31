@@ -49,7 +49,7 @@ export type SeqApi = {
 };
 
 export let O01SEQ: SeqApi;
-export let O01SEQSAMPLE: (id: string) => { steps: string; state: string; holds(people: number): boolean } | null;
+export let O01SEQSAMPLE: (id: string) => { state: string; holds(people: number, steps: string): boolean } | null;
 /** the screen's state, rules and controls, for sequences/*.tsx */
 export let SEQ: ReturnType<typeof model>;
 

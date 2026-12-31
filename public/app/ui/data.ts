@@ -40,6 +40,7 @@ import { answerOf } from "./read-ahead.ts";
 import { emptyScore, nothingCounts, scoreOfCounted } from "./score-of.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
+import { sampleNames } from "./sequences/sample-names.ts";
 import { emptyFields } from "./search-fields.ts";
 import { shared, TYPED } from "./shared.ts";
 import { callMe, who } from "./shell/who.ts";
@@ -2261,13 +2262,7 @@ export function start() {
      its id is one of the six AND its name and its ready sequence are the sample's (s1: "<a sample need title>, first touch", marked real by build).
      A sequence a person made or copied gets the id "d<number>", and a sample one the person renamed keeps showing. Sequences are found by id, never
      by place, so a new one may go first in the stored list (the screen puts it there itself). */
-    const SEQ0: { [key: string]: string[] } = {
-        s2: ["Bid managers, paid message first", "Paid message first"],
-        s3: ["Young engineers, February start", "Young graduate"],
-        s4: [`Validation engineers, ${APPSERVICE.email} only`, `${APPSERVICE.emailHead} only`],
-        s5: ["Open to work, quick reply", "Open to work"],
-        s6: ["Grid operator, contact again after 90 days", "General screening"]
-      },
+    const SEQ0 = sampleNames(),
       TITLES = new Set([...SN.pairs].map(p => p.split("|")[0]));
     const sampleSeq = (s: SeqRow) =>
       !!s &&
@@ -2278,7 +2273,7 @@ export function start() {
           typeof s.name === "string" &&
           s.name.endsWith(", first touch") &&
           TITLES.has(nm(s.name.slice(0, -", first touch".length)))
-        : Object.hasOwn(SEQ0, s.id) && s.name === SEQ0[s.id][0] && s.ready === SEQ0[s.id][1]) &&
+        : Object.hasOwn(SEQ0, s.id) && SEQ0[s.id].includes(`${s.name}|${s.ready}`)) &&
       sampleSame(s);
     /* lane need-people B4: a sample sequence is hidden only while the person has not made it their own: its steps (JSON of the stored steps), its state and its count of people
      equal the sample's (O01SEQSAMPLE, screen-sequences.ts: the steps build() writes, as JSON text, the state and the people count it sets). Edited steps, another state or other
@@ -2286,7 +2281,7 @@ export function start() {
     function sampleSame(s: SeqRow) {
       const R = typeof O01SEQSAMPLE === "function" ? O01SEQSAMPLE(String(s.id)) : null;
       if (!R) return true;
-      return s.state === R.state && R.holds(Number(s.people) || 0) && JSON.stringify(s.steps || null) === R.steps;
+      return s.state === R.state && R.holds(Number(s.people) || 0, JSON.stringify(s.steps || null));
     }
     X.hideSequences = L => (!REAL || !HIDE_SAMPLE || !Array.isArray(L) ? L : hideList(L, s => sampleSeq(s)));
     X.real = REAL;

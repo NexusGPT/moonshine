@@ -1,7 +1,6 @@
 /* Who leaves the people list when a signed-in page loads. Invented people only. Run: node --test public/app/ui/built-in-sample.test.ts */
-
-import assert from "node:assert/strict";
 import { test } from "node:test";
+import assert from "node:assert/strict";
 import { builtInSample } from "./data.ts";
 
 test("a found person and the seeded agency's person stay, with their marks; the built-in sample people leave", () => {

@@ -1,14 +1,13 @@
 /* What the search box (mod K) finds: the needs, the clients, the people, the pages, and what can be run. The first line opens
    on Enter. */
-
-import { NO_CLIENT } from "../../../../src/at-client.ts";
 import type { App, Person } from "../../../../src/screen-types.ts";
-import { fold } from "../fold.ts";
-import { addressOf } from "../person/address.ts";
-import { O01NEED } from "../screen-need.ts";
 import { shared } from "../shared.ts";
+import { NO_CLIENT } from "../../../../src/at-client.ts";
 import { clients, newNeed, openClient } from "./clients.ts";
 import { show } from "./frame.ts";
+import { O01NEED } from "../screen-need.ts";
+import { fold } from "../fold.ts";
+import { addressOf } from "../person/address.ts";
 
 /** the screens the search box and the keys G + letter go to */
 export const PAGES: [view: string, letter: string][] = [

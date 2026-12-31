@@ -1,6 +1,6 @@
 import type { Need, Needs, Sched, Search } from "../../../../src/screen-types.ts";
 import { clockOf, isDayOfMonth, shownIn, timeOf } from "../../../../src/zone-clock.ts";
-import { dayNth, daysLeft, dayWords, nextDay } from "../need-dates.ts";
+import { dayNth, dayWords, daysLeft, nextDay } from "../need-dates.ts";
 import { APPSENDING } from "../words.ts";
 
 export const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],

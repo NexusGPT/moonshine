@@ -8,18 +8,18 @@ import { Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { dayNth, nextDay } from "../need-dates.ts";
 import { APPSENDING } from "../words.ts";
-import { again, nameOf, R } from "./base.ts";
+import { R, again, nameOf } from "./base.ts";
 import { saveSchedule } from "./moves.ts";
 import {
   DAY,
   DAYL,
+  PRESETS,
+  UNIT,
   isPreset,
   nextRuns,
   onClock,
-  PRESETS,
   schedText,
   timeWords,
-  UNIT,
   wd,
   withRep
 } from "./schedule.ts";

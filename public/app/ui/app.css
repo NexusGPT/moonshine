@@ -14,3 +14,4 @@
 @import "./connect-window.css";
 /* in no layer: it must hold over what the pages say */
 @import "./touch.css";
+@import "../_kit/rings.css";

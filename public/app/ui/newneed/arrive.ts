@@ -3,7 +3,7 @@
 import type { App, Needs, Shared } from "../../../../src/screen-types.ts";
 import { shared } from "../shared.ts";
 import { forgetRequests, pickPool, pickRequest, pickSample } from "./copy.ts";
-import { addTeam, clearDraft, offered, quietly, restart, restore, S, teamsOf } from "./state.ts";
+import { S, addTeam, clearDraft, offered, quietly, restart, restore, teamsOf } from "./state.ts";
 import { takeOver } from "./weights.ts";
 
 type Pick = NonNullable<Shared["O01NNPICK"]>;

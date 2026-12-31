@@ -1,12 +1,12 @@
 /* The state of the page of one client: the client the address names, its record in the CRM copy, the tab and the person beside the page.
    client.tsx draws it. A tab makes no call: everything is read from the one answer of the client. */
 import { useState } from "react";
-import type { App, Need } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
+import { keepInAddress } from "../page-address.ts";
+import type { App, Need } from "../../../../src/screen-types.ts";
 import { O01COPY } from "../copy.ts";
 import { isClientId } from "../copy-ids.ts";
 import { listCopy } from "../list-empty.ts";
-import { keepInAddress } from "../page-address.ts";
 import { readRecord } from "../people/state.ts";
 import { O01NEED } from "../screen-need.ts";
 import { shared } from "../shared.ts";

@@ -5,7 +5,7 @@ import { APP } from "../_kit/app.ts";
 import { listen, stopOf } from "./contact-marks.ts";
 import { near } from "./dom.ts";
 import { svcId } from "./searches/base.ts";
-import { askReach, RN, reachOf, type Way } from "./searches/contact.ts";
+import { type Way, RN, askReach, reachOf } from "./searches/contact.ts";
 
 /** the people drawn with a box, by id: the press finds its person here */
 const SEEN = new Map<string, Person>();

@@ -24,6 +24,8 @@
 }
 .pg .mc-g > h3 {
   display: flex;
+  min-height: 38px;
+  box-sizing: border-box;
   align-items: center;
   gap: 7px;
   margin: 0;

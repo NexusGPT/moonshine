@@ -1,8 +1,8 @@
 /* The history of Connections, worked out from the cards' own last test and key, and from the log of x.connections, where the
    hourly check writes one line per check (ev "check", "stop" when the account stopped). */
-import { connectionsDoc as doc, type LogLine, OWN } from "../connect-part.ts";
+import { connectionsDoc as doc, OWN, type LogLine } from "../connect-part.ts";
 import { pastCopy } from "../crm-copy-state.ts";
-import { type Card, CONN } from "../screen-connections.ts";
+import { CONN, type Card } from "../screen-connections.ts";
 
 const { COPY, nameOf, safeMsg } = CONN;
 const WEEK = 7 * 864e5;

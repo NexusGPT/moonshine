@@ -13,13 +13,21 @@ export type Own = {
   state: string;
   /** how many it holds: the length of its own list */
   people: number;
-  /** what it held before every sample sequence had its own list: a store saved then is still the sample's (data.ts sampleSame) */
-  before: number;
+  /** its own steps, where no ready sequence says it */
+  steps?: Step[];
+  /** what it was at first: a store saved then is still the sample's (data.ts sampleSame) */
+  was?: { ready: string; people: number };
   /** who is in it and how far: the first sequence holds everyone of the data, with its own record (sampleRuns) */
   story?: Story;
 };
-/** the person by their place among the data's people, the steps that went, how many days ago the first one did, 1: they replied */
-export type Story = [person: number, done: number, ago: number, replied?: 1][];
+/** the person by their place among the data's people, the steps that went, how many days ago the first one did, 1: they replied and are interested, 2: replied only */
+export type Story = [person: number, done: number, ago: number, replied?: 1 | 2][];
+/* the pool kept for later: the ready sequences speak of a role to fill or of a graduate */
+const KEEP: Step[] = [
+  { ch: "inv", d: 0, b: "keep1" },
+  { ch: "msg", d: 3, b: "keep2", cond: "Once the invitation is accepted" },
+  { ch: "msg", d: 10, b: "keep3" }
+];
 export const sampleSequences = (email: string): Own[] => [
   {
     id: "s1",
@@ -28,18 +36,17 @@ export const sampleSequences = (email: string): Own[] => [
     need: ["", 0],
     own: [0, 1],
     state: "active",
-    people: 10,
-    before: 10
+    people: 10
   },
   {
     id: "s2",
     ready: "r5",
-    name: () => "Bid managers, paid message first",
-    need: ["Bid Manager", 1],
+    name: () => "Contract managers, paid message first",
+    need: ["", 0],
     own: [1],
     state: "active",
-    people: 8,
-    before: 24,
+    people: 7,
+    was: { ready: "r5", people: 24 },
     story: [
       [3, 2, 9, 1],
       [0, 1, 9, 1],
@@ -47,56 +54,55 @@ export const sampleSequences = (email: string): Own[] => [
       [1, 3, 12],
       [4, 2, 6],
       [6, 2, 5],
-      [7, 1, 1],
-      [9, 0, 0]
+      [7, 0, 0]
     ]
   },
   {
     id: "s3",
-    ready: "r2",
-    name: () => "Young engineers, February start",
+    ready: "r4",
+    name: () => "Contract managers to keep for later",
     need: null,
     own: [2, 0],
     state: "active",
-    people: 8,
-    before: 41,
+    people: 7,
+    was: { ready: "r2", people: 41 },
     story: [
       [0, 2, 14, 1],
-      [3, 3, 15, 1],
+      [3, 3, 15, 2],
       [1, 3, 18],
       [5, 2, 3],
       [4, 2, 7],
       [7, 2, 4],
-      [6, 1, 2],
-      [9, 0, 0]
-    ]
+      [6, 0, 0]
+    ],
+    steps: KEEP
   },
   {
     id: "s4",
     ready: "r6",
-    name: () => `Validation engineers, ${email} only`,
-    need: ["Validation Engineer", 2],
+    name: () => `Contract managers, ${email} only`,
+    need: ["", 0],
     own: [3],
     state: "active",
     people: 5,
-    before: 18,
+    was: { ready: "r6", people: 18 },
     story: [
       [7, 2, 20, 1],
       [4, 1, 3],
       [6, 1, 3],
       [1, 2, 8],
-      [9, 0, 0]
+      [3, 0, 0]
     ]
   },
   {
     id: "s5",
     ready: "r3",
     name: () => "Open to work, quick reply",
-    need: ["HSE Advisor", 3],
+    need: ["", 0],
     own: [0],
     state: "paused",
     people: 4,
-    before: 12,
+    was: { ready: "r3", people: 12 },
     story: [
       [5, 2, 16, 1],
       [1, 1, 15, 1],
@@ -112,7 +118,7 @@ export const sampleSequences = (email: string): Own[] => [
     own: [1, 2],
     state: "draft",
     people: 0,
-    before: 0
+    was: { ready: "r4", people: 0 }
   }
 ];
 
@@ -141,7 +147,7 @@ export function storyOf(steps: Step[], story: Story, people: People, now: Date =
     });
     runs[id] = {
       ...(steps[0].ch === "inv" ? { accepted: true } : {}),
-      ...(replied ? { stopped: "replied" } : {}),
+      ...(replied ? { stopped: "replied", interested: replied === 1 } : {}),
       steps: Object.fromEntries(went)
     };
   }
@@ -161,11 +167,11 @@ export function withPeople(s: Seq, held: { enrolled: string[]; runs: { [person: 
 
 /** the sample as it is first saved, its lines without their people yet (firstDoc) */
 export const sampleList = (own: Own[], N: Need[], readyOf: (id: string) => Ready): Seq[] =>
-  own.map(({ id, ready, name, need, own, state, people }) => ({
+  own.map(({ id, ready, name, need, own, state, people, steps }) => ({
     id,
     name: name(N),
     need: need && (N.find(n => n.need === need[0])?.i ?? need[1]),
-    steps: readyOf(ready).steps,
+    steps: steps ?? readyOf(ready).steps,
     own,
     state,
     people,
@@ -179,22 +185,31 @@ export const sampleList = (own: Own[], N: Need[], readyOf: (id: string) => Ready
  *  one a person made their own; built once per id, as the check runs on every read of the list. */
 export function sampleOf(readyOf: (id: string) => Ready, withTexts: (steps: Step[]) => Step[], email: string) {
   const own = sampleSequences(email),
-    known: { [id: string]: { steps: string; state: string; holds(people: number): boolean } | null } = {};
+    known: { [id: string]: { state: string; holds(people: number, steps: string): boolean } | null } = {};
+  const said = (steps: Step[]) => JSON.stringify(withTexts(steps));
   return {
     untouched(id: string) {
       const o = own.find(x => x.id === id);
-      if (known[id] === undefined)
+      if (known[id] === undefined) {
+        const now = o && said(o.steps ?? readyOf(o.ready).steps),
+          then = o?.was && said(readyOf(o.was.ready).steps);
         known[id] = o
           ? {
-              steps: JSON.stringify(withTexts(readyOf(o.ready).steps)),
               state: o.state,
-              holds: (n: number) => n === o.people || n === o.before
+              holds: (n: number, steps: string) =>
+                (n === o.people && steps === now) || (n === o.was?.people && steps === then)
             }
           : null;
+      }
       return known[id];
     },
     story: (id: string) => own.find(o => o.id === id)?.story,
-    list: (N: Need[]) => sampleList(own, N, id => ({ ...readyOf(id), steps: withTexts(readyOf(id).steps) }))
+    list: (N: Need[]) =>
+      sampleList(
+        own.map(o => ({ ...o, steps: o.steps && withTexts(o.steps) })),
+        N,
+        id => ({ ...readyOf(id), steps: withTexts(readyOf(id).steps) })
+      )
   };
 }
 
@@ -213,8 +228,13 @@ export function sampleRuns(
     return { ch, at: "09:00", on: on.toISOString(), dry: false };
   };
   const told: Run[] = [
-    { accepted: true, stopped: "replied", steps: { 0: sent("inv", 16), 1: sent("msg", 13) } },
-    { accepted: true, stopped: "replied", steps: { 0: sent("inv", 16), 1: sent("msg", 13), 2: sent("out", 9) } },
+    { accepted: true, stopped: "replied", interested: true, steps: { 0: sent("inv", 16), 1: sent("msg", 13) } },
+    {
+      accepted: true,
+      stopped: "replied",
+      interested: true,
+      steps: { 0: sent("inv", 16), 1: sent("msg", 13), 2: sent("out", 9) }
+    },
     { accepted: true, stopped: "replied", steps: { 0: sent("inv", 16), 1: sent("msg", 12), 2: sent("out", 8) } },
     { accepted: true, steps: { 0: sent("inv", 5), 1: sent("msg", 2) } },
     { accepted: true, steps: { 0: sent("inv", 5), 1: sent("msg", 2) } }

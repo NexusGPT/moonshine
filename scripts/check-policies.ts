@@ -63,6 +63,7 @@ function renderKit({
   if (app) w.APPBOOT = { app };
   w.lucide = { icons: {} };
   w.moved = () => null; /* the page opened here is no old address (public/app/ui/old-pages.ts) */
+  w.markKeys = () => undefined;
   for (const f of [
     "public/app/ui/need-dates.ts",
     "public/app/_data/data.ts",
