@@ -5,10 +5,6 @@ import { expect, step, test } from "../lib/journey.ts";
 import { partsOf } from "../lib/typed.ts";
 
 type Page = import("@playwright/test").Page;
-type Team = { rules: { lim: { inv: number } }; seq: number };
-type Box = {
-  moonshine: { AppStore: { get: (k: string) => Team; save: (k: string) => void; flush: () => Promise<void> } };
-};
 
 test("J45: The first rules of a team from two tabs", async ({ page, app }: { page: Page; app?: unknown }) => {
   const { signIn, plant } = partsOf(app);
@@ -39,7 +35,7 @@ test("J45: The first rules of a team from two tabs", async ({ page, app }: { pag
       await p.waitForLoadState("networkidle");
     }
     await page.evaluate(() => {
-      const s = (window as unknown as Box).moonshine.AppStore;
+      const s = Reflect.get(window, "moonshine").AppStore;
       s.get("x.team").rules.lim.inv = 30;
       s.save("x.team");
       return s.flush();
@@ -50,7 +46,7 @@ test("J45: The first rules of a team from two tabs", async ({ page, app }: { pag
       })
       .toBe(1);
     await other.evaluate(() => {
-      const s = (window as unknown as Box).moonshine.AppStore;
+      const s = Reflect.get(window, "moonshine").AppStore;
       s.get("x.team").seq = 7;
       s.save("x.team");
       return s.flush();
@@ -63,8 +59,7 @@ test("J45: The first rules of a team from two tabs", async ({ page, app }: { pag
         message: "J45: expected: the second tab met the first save (409) and saved again (200)"
       })
       .toBe("409 200");
-    const team = async () =>
-      (await plant.sql("select value->'d' as d from app_state where key = 'x.team'"))[0].d as Team;
+    const team = async () => (await plant.sql("select value->'d' as d from app_state where key = 'x.team'"))[0].d;
     await expect
       .poll(async () => [(await team()).rules.lim.inv, (await team()).seq], {
         message: "J45: expected: the limit of the first tab and the change of the second both stay"
