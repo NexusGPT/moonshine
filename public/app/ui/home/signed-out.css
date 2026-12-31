@@ -1,0 +1,33 @@
+.so9 {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+.so9 li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #f1dfba;
+  background: #fffbf3;
+}
+.so9-m {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #efe3c8;
+}
+.so9 b {
+  display: block;
+  font-weight: 560;
+}
+.so9 small {
+  color: #9a5b06;
+}

@@ -334,3 +334,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a narrow window: the job stands on two lines, a long value ends in dots, and the four acts make two rows of two */
+@media (min-width: 761px) and (max-width: 1360px) {
+  .pg-l .pr-who p {
+    white-space: normal;
+  }
+  .pg-l .pr-f dd > :is(a, span):not(:has(*)) {
+    display: inline-block;
+    vertical-align: bottom;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pg .pg-l .pr-ac {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

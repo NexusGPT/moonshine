@@ -845,3 +845,12 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+/* the button that puts a person in a sequence, on their line */
+.nd-seq.nd-seq {
+  height: 27px;
+  min-height: 27px;
+  padding: 0 8px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  box-shadow: 0 0 0 1px #dfe5f0;
+}

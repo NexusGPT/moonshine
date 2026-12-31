@@ -1,0 +1,98 @@
+/* The lines of the Open needs tile. Each part stands on the middle of its line: the need, its date, its way, and one bar beside its
+   number. The columns are the same on every line, whatever a need has. */
+.o01hm-all .nt.nt {
+  padding: 5px 8px 14px;
+  --cols: 28px minmax(0, 1fr) 50px 68px 70px;
+}
+.o01hm-all .nt.no-dt {
+  --cols: 28px minmax(0, 1fr) 68px 70px;
+}
+.o01hm-all .nt.no-mf {
+  --cols: 28px minmax(0, 1fr) 50px 70px;
+}
+.o01hm-all .nt.no-dt.no-mf {
+  --cols: 28px minmax(0, 1fr) 70px;
+}
+.o01hm-all .nt .nr.nr {
+  grid-template-columns: var(--cols);
+  gap: 11px;
+  align-items: center;
+  padding: 0 10px;
+}
+/* the line between two needs starts under the words, not under the mark */
+.o01hm-all .nt .nr.nr:before {
+  left: 49px;
+  right: 10px;
+}
+.o01hm-all .nt .nr :is(.nm, .dt) {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  text-align: left;
+}
+.o01hm-all .nt .nr :is(.nm, .dt) b {
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: -0.005em;
+}
+.o01hm-all .nt .nr .nm b {
+  font-weight: 560;
+}
+.o01hm-all .nt .nr :is(.nm, .dt) small {
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--g2);
+}
+.o01hm-all .nt .nr .mf {
+  gap: 2px;
+  height: 24px;
+}
+.o01hm-all .nt .nr .mf i {
+  min-height: 3px;
+  opacity: 0.38;
+}
+.o01hm-all .nt .nr .mf i:first-child {
+  opacity: 0.85;
+}
+.o01hm-all .nt .nr .mf i.h.h {
+  opacity: 1;
+}
+.o01hm-all .nt .nr .qn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 8px;
+  align-items: center;
+}
+.o01hm-all .nt .nr .qn u {
+  order: -1;
+  margin: 0;
+  height: 6px;
+}
+.o01hm-all .nt .nr .qn b {
+  font-size: 13px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 470px) {
+  .o01hm-all .nt.nt {
+    --cols: 28px minmax(0, 1fr) 50px 66px;
+  }
+  .o01hm-all .nt.no-dt {
+    --cols: 28px minmax(0, 1fr) 66px;
+  }
+}
+@media (max-width: 1400px) {
+  .o01hm-all .nt.nt {
+    --cols: 28px minmax(0, 1fr) 50px 66px;
+  }
+  .o01hm-all .nt.no-dt {
+    --cols: 28px minmax(0, 1fr) 66px;
+  }
+}
+.o01hm-all .nt .nr .dt small:empty {
+  display: none;
+}
+.o01hm-all .nt .nr .dt.none b {
+  color: var(--g2);
+  font-weight: 430;
+}

@@ -267,10 +267,11 @@ function Sequence({ K, p }: { K: App; p: Person }) {
       people={[p]}
       onPick={s => P.addToSequence([K.idx(p)], s)}
       button={{
-        variant: "ghost",
+        variant: "secondary",
+        className: "nd-seq",
         label: `Add ${p.short} to a sequence`,
-        icon: <Icon name="plus" />,
-        children: "Add to a sequence"
+        icon: <Icon name="plus" size={13} />,
+        children: "Add"
       }}
     />
   );

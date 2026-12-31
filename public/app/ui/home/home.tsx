@@ -25,6 +25,7 @@ import { type Item, Library } from "./library.tsx";
 import { type Page, rowsOf, run } from "./query.ts";
 import { AboutCopy, First, Steps } from "./setup.tsx";
 import { Shelf } from "./shelf.tsx";
+import { SignedOut, signedOut } from "./signed-out.tsx";
 import { teamHeight } from "./team-table.tsx";
 import { TileBody, tileName } from "./tile.tsx";
 
@@ -267,7 +268,8 @@ const Home: ScreenView = ({ K, state }) => {
     });
   };
   const parts = setup({ empty: false }),
-    missing = parts?.rows.filter(r => !r.done && r.kind !== "need").length ?? 0,
+    stopped = signedOut(K).length,
+    missing = (parts?.rows.filter(r => !r.done && r.kind !== "need").length ?? 0) + stopped,
     broken = parts?.rows.find(r => r.broken);
   const pageSays = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
@@ -316,7 +318,7 @@ const Home: ScreenView = ({ K, state }) => {
         </Head>
       ) : (
         <Head title="Home" said={pageSays}>
-          {parts ? (
+          {parts || stopped ? (
             <Button
               label="Connections"
               icon="triangle-alert"
@@ -427,17 +429,20 @@ const Home: ScreenView = ({ K, state }) => {
           body={t => <TileBody c={ctx} tile={t} />}
         />
       </div>
-      {connections && parts ? (
+      {connections && (parts || stopped) ? (
         <Window
           title="Connections"
-          width={760}
+          width={parts ? 760 : 520}
           className="o01hm-setupwin"
           onClose={() => setConnections(false)}
           footer={<Button label="Close" onClick={() => setConnections(false)} />}
         >
-          <div className="o01hm">
-            <Steps K={K} followed />
-          </div>
+          {stopped ? <SignedOut K={K} close={() => setConnections(false)} /> : null}
+          {parts ? (
+            <div className="o01hm">
+              <Steps K={K} followed />
+            </div>
+          ) : null}
         </Window>
       ) : null}
       {newOpen ? (

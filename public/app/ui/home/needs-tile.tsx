@@ -1,4 +1,5 @@
 /* The open needs by closing date. A first press narrows the whole page to one need, a second opens it. */
+import "./needs-list.css";
 import { useState } from "react";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -73,8 +74,8 @@ export function Needs({ c, tile }: { c: Ctx; tile: Tile }) {
                   {n.paused ? " · paused" : ""}
                 </small>
               </span>
-              <span className={`dt ${n.left != null && n.left < 14 ? "l" : ""}`}>
-                <b>{n.closes ? short(n.closes) : "Open"}</b>
+              <span className={`dt ${n.left != null && n.left < 14 ? "l" : ""} ${n.closes ? "" : "none"}`}>
+                <b>{n.closes ? short(n.closes) : "No date"}</b>
                 <small>
                   {n.left == null ? "" : n.left < 0 ? `${-n.left} d late` : closesIn(n.left).replace("Closes in ", "")}
                 </small>
@@ -124,7 +125,7 @@ export function Needs({ c, tile }: { c: Ctx; tile: Tile }) {
                   /* two requests may read alike: the menu tells its lines apart by their words */
                   label: `${r.title}, ${r.client}${F.requests.findIndex(o => o.title === r.title && o.client === r.client) === i ? "" : ` (${i + 1})`}`,
                   icon: "briefcase",
-                  end: r.date,
+                  end: r.date?.replace(/^Received /, ""),
                   /* the sample's requests are known by their place, the CRM's by their id */
                   run: () => (X.real ? startNeed(K, r.line) : createNeed(K, X, r.line))
                 }))}

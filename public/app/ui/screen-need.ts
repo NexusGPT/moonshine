@@ -1695,6 +1695,16 @@ function build() {
         quick: true,
         v: p => (skipOf(APP, p) ? "Skipped" : STEPS[stp(APP, p)])
       },
+      {
+        id: "seq",
+        g: "Follow-up",
+        l: "Sequence",
+        w: 132,
+        t: "enum",
+        group: true,
+        opts: ["In a sequence", "Not in a sequence"],
+        v: p => (seqOf(p) ? "In a sequence" : "Not in a sequence")
+      },
       { id: "title", g: "Profile", l: "Job", w: 172, t: "text", v: p => job(p).title || "" },
       {
         id: "company",
@@ -1723,16 +1733,6 @@ function build() {
       { id: "edu", g: "Background", l: "Education", w: 200, t: "text", v: p => education(p).join(", ") },
       { id: "lang", g: "Background", l: "Languages", w: 190, t: "list", v: p => (p.languages || []).map(l => l.name) },
       { id: "skills", g: "Background", l: "Skills", w: 250, t: "list", v: p => p.skills || [] },
-      {
-        id: "seq",
-        g: "Follow-up",
-        l: "Sequence",
-        w: 196,
-        t: "enum",
-        group: true,
-        opts: ["In a sequence", "Not in a sequence"],
-        v: p => (seqOf(p) ? "In a sequence" : "Not in a sequence")
-      },
       {
         id: "crm",
         g: "Follow-up",
@@ -1780,7 +1780,7 @@ function build() {
   }
   const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
   /* the columns a view leaves for the Columns menu: the list opens on the stage, the job, the score, the criteria and the last activity */
-  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added", "last"];
+  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "crm", "owner", "source", "added"];
   const byScore = [{ k: "score", d: -1 }];
   const T: Model<Person> = tableModel<Person>({
     id: "need",

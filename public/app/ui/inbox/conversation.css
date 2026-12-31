@@ -82,7 +82,8 @@
 /* the person and the controls share the line: each takes what its words need, and gives way only when both do not fit */
 .ib-does {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 62%;
   min-width: 0;
   align-items: center;
   gap: 7px;
@@ -338,7 +339,9 @@
   transition: box-shadow 0.15s;
 }
 .ib-cp:focus-within {
-  box-shadow: 0 12px 28px -22px #14204050;
+  box-shadow:
+    0 0 0 1px var(--blue-line),
+    0 12px 28px -22px #14204050;
 }
 .ib-dr {
   display: flex;
