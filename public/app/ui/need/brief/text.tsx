@@ -1,15 +1,16 @@
-/* The job in words, under the facts: written where it stands. The words this computer finds in it are underlined. An empty text can be
-   filled from a request of the CRM or from a file. */
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+/* The job under the facts, as one document: blocks written where they stand (need-doc/editor). The words this computer finds in it are
+   underlined. An empty document can be filled from a request of the CRM or from a file. */
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "../../../_kit/react/button.tsx";
 import { Choose } from "../../../_kit/react/choose.tsx";
-import { documentId, persist, staleHeard } from "../../need-doc/store.ts";
-import { setText, textOf, typeText } from "../../need-doc/text.ts";
+import { mountEditor } from "../../need-doc/editor/mount.ts";
+import { documentId, staleHeard } from "../../need-doc/store.ts";
+import { keptText, setText, textOf } from "../../need-doc/text.ts";
 import { marks } from "../../newneed/text.ts";
 import { O01NEEDPAGE as P } from "../../screen-need.ts";
 import type { PartOf } from "../parts.tsx";
 import { load, rows, takeRequest } from "../requests.ts";
-import { rangeOf, readLines, writeLines } from "./editor.ts";
+import { rangeOf } from "./editor.ts";
 import { fillFrom } from "./from-file.ts";
 
 const FOUND = "nd-found";
@@ -20,47 +21,61 @@ export function Words({ K, n, shut }: PartOf & { shut: boolean }) {
     file = useRef<HTMLInputElement>(null),
     [value, setValue] = useState(() => textOf(n)),
     [old, setOld] = useState(false),
+    /* counts the times the words came from elsewhere: the document is then drawn again */
+    [drawn, redrawDocument] = useReducer((x: number) => x + 1, 0),
     [, redraw] = useReducer((x: number) => x + 1, 0),
     [from, setFrom] = useState<HTMLElement | null>(null),
-    empty = !value && !shut;
-  /* the box holds its own lines: they are written again only when the words come from elsewhere */
-  const show = (text: string) => {
-    if (box.current) writeLines(box.current, text);
-    setValue(text);
-  };
-  useLayoutEffect(() => {
-    if (box.current) writeLines(box.current, textOf(n));
-  }, [n]);
+    empty = !value && !shut,
+    /* what the document on the page holds, as last drawn or typed */
+    shown = useRef(value);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a document drawn again is the reason to mount again
+  useEffect(() => {
+    if (!box.current) return;
+    const editor = mountEditor(box.current, {
+      need: n,
+      readOnly: shut,
+      typed: () => {
+        shown.current = keptText(X, n);
+        setValue(shown.current);
+      },
+      note: () => {
+        P.pickTab("notes");
+        requestAnimationFrame(() => document.querySelector<HTMLElement>("#view [data-s-notein]")?.focus());
+      }
+    });
+    shown.current = textOf(n);
+    setValue(shown.current);
+    return () => editor.destroy();
+  }, [X, n, shut, drawn]);
+  /* words that came from elsewhere (a request still on its way, a file, an undo) are drawn */
+  const told = textOf(n);
+  useEffect(() => {
+    if (told !== shown.current) redrawDocument();
+  }, [told]);
   useEffect(() => {
     if (empty && !n.boId) void load(X, redraw);
   }, [empty, X, n]);
   const open = empty && !n.boId ? rows(X, n) : [];
-  /* kept with every key (need-doc/text.ts): nothing here waits; leaving the box only sends it sooner */
-  const type = (text: string) => {
-    setValue(text);
-    typeText(X, n, text);
-  };
   useEffect(() => {
     const id = documentId(n),
       told = (of: unknown) => {
         if (of !== id) return;
-        if (box.current) writeLines(box.current, textOf(n));
-        setValue(textOf(n));
+        redrawDocument();
         setOld(true);
       };
     staleHeard.add(told);
     return () => void staleHeard.delete(told);
   }, [n]);
   /* underlined with no element of their own, so nothing moves under the caret */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the words and a new drawing move what is marked
   useEffect(() => {
-    const el = box.current;
-    if (!el || typeof Highlight === "undefined") return;
-    const found = marks(X, value)
-      .map(m => rangeOf(el, m.from, m.to))
-      .filter(r => !!r);
+    if (!box.current || typeof Highlight === "undefined") return;
+    const found = [...box.current.querySelectorAll<HTMLElement>(".ned-t")].flatMap(line =>
+      marks(X, line.textContent ?? "").flatMap(m => rangeOf(line, m.from, m.to) ?? [])
+    );
     CSS.highlights.set(FOUND, new Highlight(...found));
     return () => void CSS.highlights.delete(FOUND);
-  }, [X, value]);
+  }, [X, value, drawn]);
   return (
     <section className="nn-job">
       {old ? (
@@ -68,27 +83,7 @@ export function Words({ K, n, shut }: PartOf & { shut: boolean }) {
           Your copy is old: another tab saved this document first. Its text is shown.
         </p>
       ) : null}
-      {/* biome-ignore lint/a11y/useSemanticElements: a textarea cannot give an empty line a smaller height than a written one */}
-      {/* biome-ignore lint/a11y/useFocusableInteractive: an editable element takes the focus by itself */}
-      <div
-        ref={box}
-        className="nd-br-text"
-        role="textbox"
-        aria-multiline="true"
-        aria-label="Job description"
-        aria-readonly={shut}
-        contentEditable={!shut}
-        suppressContentEditableWarning
-        spellCheck={false}
-        data-empty={value ? undefined : shut ? "No job description" : "Describe the job"}
-        data-s-jd=""
-        onInput={e => type(readLines(e.currentTarget))}
-        onBlur={() => void persist(documentId(n))}
-        onPaste={e => {
-          e.preventDefault();
-          document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
-        }}
-      />
+      <div ref={box} className="nd-br-doc" />
       {empty ? (
         <div className="nn-starts">
           {open.length ? (
@@ -123,7 +118,7 @@ export function Words({ K, n, shut }: PartOf & { shut: boolean }) {
                 () => textOf(n),
                 text => {
                   setText(X, n, text);
-                  show(text);
+                  redraw();
                 }
               );
               if (done === "unread") K.toast(`${picked.name}: only text, PDF and Word files are read`);
@@ -141,8 +136,6 @@ export function Words({ K, n, shut }: PartOf & { shut: boolean }) {
           onChange={([i]) => {
             const r = open[Number(i)];
             const filled = () => {
-              /* the box is written again only when the words changed elsewhere: the caret stays where a person types */
-              if (box.current && readLines(box.current).trim() !== textOf(n)) show(textOf(n));
               P.again(K);
             };
             if (r) void takeRequest(K, X, n, r, filled).then(filled);

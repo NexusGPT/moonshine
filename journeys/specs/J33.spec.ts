@@ -162,8 +162,8 @@ test("J33: The words a person reads", async ({ page, app }: Fixtures) => {
     await expect(about, msg).toContainText(/CRM\s*client-brivane/);
     // Members: the sends nobody counted yet are marked as a sample
     await open("view=o01-team");
-    /* the mark stands on a member's card */
-    await expect(page.locator("[data-s-mem]").filter({ hasText: "sample" }).first(), msg).toBeVisible();
+    /* the mark stands beside the week's figures */
+    await expect(page.locator("[data-tm-figures]").filter({ hasText: "sample" }).first(), msg).toBeVisible();
     // People, whose lines cut a long name: the name carries itself whole in its tip
     await open("view=o01-people");
     const cut = page.locator("#view .pp .ms-open");

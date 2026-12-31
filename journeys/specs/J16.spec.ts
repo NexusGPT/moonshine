@@ -348,6 +348,15 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
     ).toHaveCount(2);
     // the tab Mine counts them: the two and the application nobody holds
     await expect(at(page, "turnMe"), "J16: expected: the waiting rows (Mine 3)").toContainText("3");
+    // "All" lists every conversation, whatever its turn
+    const count = async (turn: string) => {
+      await page.locator(`[data-s-turn="${turn}"]`).click();
+      return page.locator("[data-ib-list] [data-s-th]").count();
+    };
+    const parts = (await count("me")) + (await count("col")) + (await count("cand")) + (await count("done"));
+    expect(await count("all"), "J16: expected: the waiting rows (All holds every turn)").toBeGreaterThanOrEqual(parts);
+    expect(parts, "J16: expected: the waiting rows (the turns hold some)").toBeGreaterThan(3);
+    await page.locator('[data-s-turn="me"]').click();
   });
 
   await step("J16#2", async () => {
@@ -360,6 +369,9 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
     const wait = (id: string) => page.locator(`[data-s-th="${id}"] [data-ib-late]`);
     await expect(wait("dragos"), "J16: expected: how long P04 has waited").toHaveText("5 h");
     await expect(wait("esra"), "J16: expected: how long P06 has waited").toHaveText("3 h");
+    await expect(page.locator("[data-ib-next]"), "J16: expected: the conversation says its next step").toHaveText(
+      /Next step: \S.+, \S/
+    );
     // a screen reader hears whose turn it is and the last message
     await expect(page.locator('[data-s-th="dragos"]'), "J16: expected: the line's spoken name").toHaveAttribute(
       "aria-label",

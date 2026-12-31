@@ -1,4 +1,5 @@
 /* The rarer things done to a person, behind "...": their address, a file of what is shown, one more need, taking them off the list. */
+import { csvOf } from "../../table/rules.ts";
 import { useState } from "react";
 import type { App, Person } from "../../../../../src/screen-types.ts";
 import { Button } from "../../../_kit/react/button.tsx";
@@ -7,7 +8,6 @@ import { askRemove, openAdd } from "../../people/actions.ts";
 import { addressOf } from "../address.ts";
 import type { View } from "./model.ts";
 
-const csv = (cells: string[]) => cells.map(c => `"${c.replace(/"/g, '""')}"`).join(",");
 function download(name: string, text: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -48,10 +48,11 @@ export function More({ K, p, v }: { K: App; p: Person; v: View }) {
         run: () =>
           download(
             `${v.name}.csv`,
-            [
-              csv(["Name", "Title", "Company", "Place", "Email", "Phone"]),
-              csv([v.name, v.title, v.company, v.place, v.emails[0] ?? "", v.phones[0] ?? ""])
-            ].join("\r\n")
+            /* the guard of the table's exports: a cell that starts like a formula is written as words */
+            csvOf([
+              ["Name", "Title", "Company", "Place", "Email", "Phone"],
+              [v.name, v.title, v.company, v.place, v.emails[0] ?? "", v.phones[0] ?? ""]
+            ])
           )
       },
       ...(document.body.dataset.cur === "o01-people"

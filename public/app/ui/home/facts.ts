@@ -4,7 +4,9 @@ import type { App, Need, Needs, Person } from "../../../../src/screen-types.ts";
 import { daysLeft, dueOf } from "../need-dates.ts";
 import { isMine } from "../need-owner.ts";
 import { addedOf } from "../need-people.ts";
-import { byWeek } from "../needs/angles.ts";
+import { byWeek, weeksIn } from "../needs/angles.ts";
+import { O01SEQ } from "../screen-sequences.ts";
+import { figuresOf, sentByWeek } from "../sequence-figures.ts";
 import { firstTalk } from "../replies-waiting.ts";
 import { DASH } from "../screen-dash.ts";
 import * as home from "../screen-home.ts";
@@ -12,7 +14,7 @@ import { INBOX } from "../screen-inbox.ts";
 import { type CopyLine, O01NEEDPPL } from "../screen-need.ts";
 import { O01TEAM, ownsNeed } from "../screen-team.ts";
 import { selectedOn } from "../step-days.ts";
-import { APPWORDS } from "../words.ts";
+import { APPSENDING, APPWORDS } from "../words.ts";
 
 export const PALETTE = ["#2f5cf2", "#262b3a", "#7db4f5", "#8a6df0", "#27a08f", "#b7bdca"];
 export const stages = (): string[] => APPWORDS.stages;
@@ -79,6 +81,12 @@ export type Facts = {
   /** one row per person selected, with the week it happened */
   picks: { need: NeedFact; week: number; source: string; person: string }[] | null;
   weekNames: string[];
+  /** the people who joined each need in each of the last eight weeks */
+  adds: { need: NeedFact; week: number; v: number }[];
+  /** the steps of sequences that went, or are planned, on each of the last and next seven days */
+  steps: { day: string; kind: "Sent" | "Planned"; v: number }[];
+  /** what each sequence sent in the last seven days */
+  sent: { sequence: string; v: number }[];
   /** what waits on the reader, by the Inbox's own rule: the number of the menu */
   replies: Reply[];
   /** the need of every conversation that waits on anyone of the team, for the team's table */
@@ -125,6 +133,12 @@ export function readFacts(K: App): Facts {
     clients,
     people: needs.flatMap(f => peopleRows(X, f)),
     ...picks(K, X, needs),
+    adds: needs.flatMap(f =>
+      weeksIn(f.n, X.real)
+        .map((v, week) => ({ need: f, week, v }))
+        .filter(a => a.v > 0)
+    ),
+    ...sending(),
     ...waitingOn(K, needs),
     tasks: tasks(X),
     requests: (X.real ? X.crm.filter(c => !c.on) : X.crm).map(c => ({
@@ -136,6 +150,20 @@ export function readFacts(K: App): Facts {
     members: [...new Set(needs.flatMap(n => n.owners))],
     team: team(K, X),
     sample: !X.real
+  };
+}
+
+/** What the sequences sent and will send, from their own document. */
+function sending(): Pick<Facts, "steps" | "sent"> {
+  const D = O01SEQ?.kept();
+  if (!D) return { steps: [], sent: [] };
+  const f = figuresOf(D, APPSENDING.zone);
+  return {
+    steps: f.labels.flatMap((day, i) => [
+      { day, kind: "Sent" as const, v: f.sent[i] ?? 0 },
+      { day, kind: "Planned" as const, v: f.due[i] ?? 0 }
+    ]),
+    sent: D.list.map(s => ({ sequence: s.name, v: sentByWeek(D.runs[s.id] ?? {}, Date.now(), 1)[0] ?? 0 }))
   };
 }
 
@@ -333,6 +361,7 @@ export function narrow(F: Facts, who: string): Facts {
     clients,
     people: F.people.filter(r => ids.has(String(r.nid))),
     picks: F.picks?.filter(p => ids.has(p.need.key)) ?? null,
+    adds: F.adds.filter(a => ids.has(a.need.key)),
     replies: F.replies.filter(r => !r.need || ids.has(r.need.key)),
     waiting: F.waiting.filter(n => !n || ids.has(n.key)),
     /* a task names its need by title alone */

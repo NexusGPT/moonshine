@@ -22,7 +22,7 @@ import { changeStep } from "./view/act.ts";
 import { Activity, itemsOf } from "./view/activity.tsx";
 import { Career } from "./view/career.tsx";
 
-import { answer, Decide } from "./view/decide.tsx";
+import { byKey, Decide } from "./view/decide.tsx";
 import { Actions, Marks, Who } from "./view/head.tsx";
 import { OUT, PANEL } from "./view/kept.ts";
 import { Match } from "./view/match.tsx";
@@ -141,7 +141,7 @@ export function PersonPanel({ K, person, onClose, nav, need = null }: PersonPane
           if (!mayAct(e.nativeEvent)) return;
           if (k === "escape") close();
           else if (nav && (k === "j" || k === "k")) nav.by(k === "j" ? 1 : -1);
-          else if (!(decisions && row && answer(K, p, row, k, moved))) return;
+          else if (!(decisions && row && byKey(K, p, row, k, moved))) return;
           e.preventDefault();
           e.stopPropagation();
         }}

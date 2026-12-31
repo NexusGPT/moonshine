@@ -112,14 +112,17 @@ const Name = ({ m }: { m: MemberRow }) => (
 function cell(c: Col<MemberRow>, m: MemberRow) {
   if (c.id === "role")
     return (
-      <span data-ta-rolew="">
-        {m.role}
-        {m.d.access === "invited" ? <small className="ms-tag">Invited</small> : null}
-        {m.d.access === "ended" ? <small className="ms-tag grey">Invitation ended</small> : null}
-        {m.d.access !== "invited" && m.d.access !== "ended" && !m.b.active ? (
-          <small className="ms-tag grey">Inactive</small>
-        ) : null}
-      </span>
+      <>
+        <span data-ta-rolew="">
+          {m.role}
+          {m.d.access === "invited" ? <small className="ms-tag">Invited</small> : null}
+          {m.d.access === "ended" ? <small className="ms-tag grey">Invitation ended</small> : null}
+          {m.d.access !== "invited" && m.d.access !== "ended" && !m.b.active ? (
+            <small className="ms-tag grey">Inactive</small>
+          ) : null}
+        </span>
+        {m.last && (m.d.access === "invited" || m.d.access === "ended") ? <small className="z"> {m.last}</small> : null}
+      </>
     );
   if (c.id === "accounts") {
     const mine = accountsOf(m).filter(a => a.state === "ok" || a.state === "bad");

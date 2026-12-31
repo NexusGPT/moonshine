@@ -75,6 +75,11 @@ function Settle({ K, s, p }: Of & { p: Person }) {
   return (
     <span className="sq-settle">
       <b>{open.failed ? `Step ${open.i + 1} did not go` : `Did step ${open.i + 1} go?`}</b>
+      <small>
+        {open.failed
+          ? "It is not sent again by itself. Try again once the reason is out of the way."
+          : `The messaging service gave no answer, so it is not sent again by itself. Look in the ${SEQ.account(SEQ.CH[s.steps[open.i].ch].from).name} account.`}
+      </small>
       {open.failed ? null : <Button label="It went" onClick={() => SEQ.settle(K, p, "went")} />}
       <Button label={open.failed ? "Try again" : "Send it again"} onClick={() => SEQ.settle(K, p, "again")} />
     </span>

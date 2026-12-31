@@ -166,6 +166,11 @@ export const words: Words = {
     pic: tabs(rowOf(-12, GY, 100), "") + g(196, 80, tick("#0f7a4a"), an("pop9", 600)),
     text: "Marked done, or “not now”. Nothing more is owed."
   },
+  all: {
+    title: "All",
+    pic: tabs(rowOf(-12, GY, 100), "") + g(196, 80, tick("#0f7a4a"), an("pop9", 600)),
+    text: "Every conversation, whatever its turn: yours, the team's, waiting and done."
+  },
   "ch-li": channels["ch-msg"],
   "ch-rec": channels["ch-inm"],
   "ch-ol": channels["ch-out"],

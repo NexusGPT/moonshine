@@ -1,6 +1,5 @@
 /* How a person of the need reads in the table: the name, each column, and the card of a phone. */
 
-import { yearsSaid } from "../years-said.ts";
 import { Button } from "@astryxdesign/core/Button";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
@@ -8,6 +7,7 @@ import { Hit, Button as KitButton } from "../../_kit/react/button.tsx";
 import { Tag } from "../../_kit/react/chip.tsx";
 import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Menu } from "../../_kit/react/popup.tsx";
+import { yearsSaid } from "../years-said.ts";
 import "../say/index.ts";
 import { O01CO } from "../data.ts";
 import { useGone } from "../gone.ts";

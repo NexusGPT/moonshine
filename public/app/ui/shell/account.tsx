@@ -1,6 +1,7 @@
 /* The person at the foot of the menu: a button that opens the account, the settings, the demo and the way out above it. With no
    session (a test opening, the store off) there is no account and no way out. */
 
+import { show } from "./frame.ts";
 import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import { useEffect, useRef, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
@@ -118,6 +119,12 @@ export function Account({ K, wide, rail }: { K: App; wide?: boolean; rail?: bool
             label="Settings"
             onClick={() => K.go("o01-connections")}
             data-me-settings=""
+          />
+          <DropdownMenuItem
+            icon={<Icon name="keyboard" />}
+            label="Keyboard shortcuts"
+            onClick={() => show({ help: true })}
+            data-me-keys=""
           />
           <DropdownMenuItem
             icon={<Icon name="flask-conical" />}

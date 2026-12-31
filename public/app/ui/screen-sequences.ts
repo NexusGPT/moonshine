@@ -38,6 +38,8 @@ export type SeqApi = {
   all(): { id: string; name: string; need: number | null; state: string; steps: number; people: number }[];
   /** the sequences these people can still join: not archived, for a need that is open, not holding all of them; the running ones first */
   open(personIds: (string | number)[]): { id: string; name: string; steps: string; state: string }[];
+  /** the saved document as the screen reads it, for figures that count what went and what is planned */
+  kept(): Pick<SeqDoc, "list" | "enrolled" | "runs"> | null;
   /** puts people into a sequence, and says what happens to them next */
   join(sequenceId: string, personIds: (string | number)[]): string;
   /** the first message of a sequence as this person gets it, with the account it goes from */
@@ -133,6 +135,7 @@ function model() {
     return [...(X?.hideSequences?.(list) ?? list)];
   };
   O01SEQ = {
+    kept: () => doc(),
     all() {
       const D = doc();
       return D

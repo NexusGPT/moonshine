@@ -55,27 +55,9 @@
 .nd-br .nn-job {
   margin-top: 12px;
 }
-/* the text: a line is 25 px, an empty line a small gap; what is found is underlined */
-.nd-br-text {
+/* what this computer finds in the job is underlined */
+.nd-br-doc {
   min-height: 34px;
-  padding: 4px 2px;
-  outline: 0;
-  color: var(--ink);
-  font: 400 15px / 25px var(--font);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.nd-br-text > div {
-  min-height: 25px;
-}
-.nd-br-text > div:has(> br:only-child) {
-  min-height: 6px;
-  height: 6px;
-  line-height: 6px;
-}
-.nd-br-text[data-empty]:not(:focus)::before {
-  content: attr(data-empty);
-  color: #687387;
 }
 ::highlight(nd-found) {
   text-decoration: underline 2px var(--blue-line);

@@ -285,6 +285,21 @@ test("J19: Read the team dashboard", async ({ page, app, ids, plant }) => {
       "0",
       ""
     ]);
+    /* the old charts are tiles to add: the people who joined the needs in the last eight weeks (10, 3 and 4), steps per day, sent this week */
+    for (const name of ["People added", "Steps per day", "Sent this week"]) {
+      await go(page.getByRole("button", { name: `Add ${name}` }));
+      await expect(
+        page.locator("[data-hm-tile]").filter({ has: page.getByRole("heading", { name }) }),
+        MSG
+      ).toHaveCount(1);
+    }
+    await expect(
+      page
+        .locator("[data-hm-tile]")
+        .filter({ has: page.getByRole("heading", { name: "People added" }) })
+        .locator("[data-hm-num]"),
+      `${MSG} (17 joined a need)`
+    ).toHaveText("17");
     await go(at(page, "cancel"));
   });
 

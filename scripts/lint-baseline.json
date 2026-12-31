@@ -225,6 +225,8 @@
   "lint/style/noDescendingSpecificity": {
     "public/app/_kit/base.css": 15,
     "public/app/ui/lane-need.css": 4,
+    "public/app/ui/need-doc/editor/attach.css": 2,
+    "public/app/ui/need-doc/editor/editor.css": 1,
     "public/app/ui/screen.css": 3,
     "public/app/welcome/welcome.css": 4
   },

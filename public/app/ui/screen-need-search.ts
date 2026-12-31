@@ -170,8 +170,8 @@ export const O01NSX = {
 /** What this file does when the page loads: main.ts calls it once, in the page's order. */
 export function start() {
   shared.SCREENS = shared.SCREENS || {};
-  /* Searches of every need: the one list of them all; an address that names a search opens it in its need instead (old-pages.ts) */
-  shared.SCREENS["o01-searches"] = {
+  /* Searches of every need: the one list of them all */
+  shared.SCREENS["o01-every-search"] = {
     title: "Searches",
     icon: "search",
     nav: "o01-needs",

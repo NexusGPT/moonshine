@@ -24,7 +24,8 @@ const TURNS = [
   { id: "me", label: "Mine", word: "mine" },
   { id: "col", label: "Team", word: "team" },
   { id: "cand", label: "Waiting", word: "theirs" },
-  { id: "done", label: "Done", word: "done" }
+  { id: "done", label: "Done", word: "done" },
+  { id: "all", label: "All", word: "all" }
 ];
 const CHANNELS = ["li", "rec", "ol", "web", "job"];
 const short = (ch: string) => ({ rec: "Paid", web: "Website", job: "Job post" })[ch] ?? INBOX.CH[ch].name;

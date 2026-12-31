@@ -305,6 +305,7 @@
     "J35#7": "types a text that cannot be read and goes to the criteria, back and forward again, then asks to read again",
     "J35#8": "asks a need's page to draft its criteria again from the job text: Keep, Replace and a failed reading",
     "J35#9": "starts a need's job from a CRM request, then undoes it",
+    "J35#13": "edits a job document an older version wrote with titles, lists and to-dos",
     "J36#1": "opens every main screen with nothing stored",
     "J36#2": "writes a note and adds a file on a client",
     "J36#3": "opens the client again after a reload and downloads the file",

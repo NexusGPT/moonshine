@@ -54,6 +54,8 @@ export const DIM: { [id: string]: Dim } = {
   band: { n: "Score range", i: "gauge", ord: () => ["80 or more", "60 to 79", "40 to 59", "Under 40", "Not scored"] },
   person: { n: "Person", i: "user-round" },
   day: { n: "Day", i: "calendar" },
+  kind: { n: "Sent or planned", i: "send", ord: () => ["Sent", "Planned"] },
+  sequence: { n: "Sequence", i: "workflow" },
   member: { n: "Team member", i: "user-round", ord: F => F.team.map(b => b.n) }
 };
 
@@ -186,6 +188,37 @@ export const MS: { [id: string]: Measure } = {
         v: 1
       })),
     def: { by: "week", k: "tiles", per: 4, cmp: 1 }
+  },
+  added: {
+    n: "People added",
+    i: "user-plus",
+    g: "People",
+    d: ["week", "client", "need"],
+    count: true,
+    add: true,
+    time: true,
+    rows: F => F.adds.map(a => ({ ...about(a.need), week: F.weekNames[a.week], i: a.week, v: a.v })),
+    def: { by: "week", k: "cols", per: 8 }
+  },
+  steps: {
+    n: "Steps per day",
+    i: "send",
+    g: "Answers",
+    d: ["day", "kind"],
+    count: true,
+    add: true,
+    rows: F => F.steps,
+    def: { by: "day", c: "kind", k: "cols" }
+  },
+  sent: {
+    n: "Sent this week",
+    i: "send-horizontal",
+    g: "Answers",
+    d: ["sequence"],
+    count: true,
+    add: true,
+    rows: F => F.sent,
+    def: { by: "sequence", k: "bars" }
   },
   int: {
     n: "Interviews",

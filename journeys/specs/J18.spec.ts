@@ -339,7 +339,7 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
       at(page, "memberPanel"),
       "J18: expected: the member beside the list (absent before the click)"
     ).toHaveCount(0);
-    await go(at(page, "memberRows").filter({ hasText: "Ilse Marvent" }));
+    await go(at(page, "memberRows").filter({ hasText: "Ilse Marvent" }).locator("[data-s-mem]"));
     await expect(at(page, "memberPanel"), MSG).toHaveCount(1);
     await expect(at(page, "panelName"), MSG).toHaveText("Ilse Marvent");
   });

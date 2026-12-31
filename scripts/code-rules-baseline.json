@@ -21,6 +21,10 @@
   },
   "hand-made-controls": {
     "public/app/_kit/app.ts": 1,
+    "public/app/ui/need-doc/editor/attach.ts": 4,
+    "public/app/ui/need-doc/editor/grip.ts": 3,
+    "public/app/ui/need-doc/editor/lines.ts": 2,
+    "public/app/ui/need-doc/editor/slash.ts": 1,
     "public/app/ui/screen-need.ts": 8,
     "public/app/ui/screen-searches-prof.ts": 5,
     "public/app/welcome/welcome.ts": 2
@@ -67,6 +71,10 @@
     "public/app/ui/ai-badge.ts": 1,
     "public/app/ui/ai-sample-line.ts": 1,
     "public/app/ui/data.ts": 1,
+    "public/app/ui/need-doc/editor/attach.ts": 3,
+    "public/app/ui/need-doc/editor/helpers.ts": 1,
+    "public/app/ui/need-doc/editor/lines.ts": 4,
+    "public/app/ui/need-doc/editor/slash.ts": 1,
     "public/app/ui/place-pick.ts": 1,
     "public/app/ui/screen-need.ts": 3,
     "public/app/ui/screen-searches-prof.ts": 1,

@@ -10,6 +10,7 @@ import { CopyLine } from "../held.tsx";
 import { readAnew, SETUP_URL } from "../read-ahead.ts";
 import { type Card, CONN } from "../screen-connections.ts";
 import { ServiceMark } from "../service-mark.tsx";
+import "../say/index.ts";
 import { PARTS } from "../connector-row.ts";
 import { aboutService, type About } from "./about.ts";
 import { Own } from "../settings/own.tsx";
@@ -67,8 +68,18 @@ export const standIn = (c: Card) =>
       ?.options.find(o => o.name === c.name)?.idle);
 
 const PILL: { [tone: string]: string } = { success: "g", warning: "o", error: "r", neutral: "n" };
+/** what the card that explains a state is called */
+const SAID: { [word: string]: string } = {
+  Connected: "connected",
+  "Not connected": "off",
+  "Waiting for its key": "waiting",
+  "Key refused": "failed",
+  Failed: "failed"
+};
 const State = ({ tone, word }: { tone: "success" | "warning" | "error" | "neutral"; word: string }) => (
-  <Badge className={`st-pl ${PILL[tone]}`} variant={tone} label={word} />
+  <span className="st-state" data-say={SAID[word] ? `connections:${SAID[word]}` : undefined}>
+    <Badge className={`st-pl ${PILL[tone]}`} variant={tone} label={word} />
+  </span>
 );
 
 const Fact = (props: { icon: string; children: ReactNode; className?: string; title?: string }) => (
@@ -187,7 +198,11 @@ export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
       <header>
         <Mark logo={r.by ? (c.logo ?? about?.logo) : undefined} icon={r.icon} />
         <b>{name}</b>
-        {about?.first ? <span className="st-first">Preferred</span> : null}
+        {about?.first ? (
+          <span className="st-first" data-say="connections:preferred">
+            Preferred
+          </span>
+        ) : null}
         <State tone={busy ? "neutral" : r.tone} word={busy ? "Testing" : r.state} />
       </header>
       <p className="st-says">{about?.brings ?? r.does}</p>
@@ -231,7 +246,11 @@ export function Offer({ c, name, label, logo }: { c: Card; name: string; label: 
       <header>
         <Mark logo={logo ?? about?.logo} icon={PARTS[c.kind]?.[0] ?? "plug"} />
         <b>{label}</b>
-        {about?.first ? <span className="st-first">Preferred</span> : null}
+        {about?.first ? (
+          <span className="st-first" data-say="connections:preferred">
+            Preferred
+          </span>
+        ) : null}
         <State tone="neutral" word="Not connected" />
       </header>
       <p className="st-says">{about?.brings ?? CONN.rowOf(c).does}</p>
@@ -272,7 +291,7 @@ export function Line({ c }: { c: Card }) {
     <section className="st-part" data-cx-tile={k} data-state={c.state} aria-label={`${r.name}: ${r.state}`}>
       <Icon name={r.icon} size={16} />
       <b>{r.name}</b>
-      <span>
+      <span className="st-part-says">
         {about && !about.placeholder ? about.brings : r.does}
         <Says c={c} r={r} />
       </span>

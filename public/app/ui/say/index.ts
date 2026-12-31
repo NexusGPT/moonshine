@@ -7,6 +7,7 @@ export type Word = { title: string; text: string; pic: string | ((n: number) => 
 export type Words = { [id: string]: Word };
 
 const PAGES: { [page: string]: () => Promise<{ words: Words }> } = {
+  connections: () => import("./connections.ts"),
   inbox: () => import("./inbox.ts"),
   need: () => import("./need.ts"),
   newneed: () => import("./newneed.ts"),

@@ -352,7 +352,10 @@ function model() {
     if (!picked.length) return PRACTICE();
     const kinds = new Set(picked.map(x => x.kind));
     return [
-      ...picked.map(x => card0(x.kind, x.name, x.about.label, "connected", ["test"], { noAccount: true })),
+      ...picked.map(x => ({
+        ...card0(x.kind, x.name, x.about.label, "connected", ["test"], { noAccount: true }),
+        account: "Brivane Group"
+      })),
       ...PRACTICE().filter(c => !kinds.has(c.kind))
     ];
   };

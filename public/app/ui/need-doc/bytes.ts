@@ -6,6 +6,11 @@ import type { DocFile } from "./types.ts";
 export const bytesC = new Map<string, Uint8Array<ArrayBuffer>>();
 const isPiece = (c: unknown): c is { d: string } =>
   typeof c === "object" && c !== null && "d" in c && typeof c.d === "string";
+export const b64 = (u8: Uint8Array) => {
+  let s = "";
+  for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768));
+  return btoa(s);
+};
 const unb64 = (s: string) => {
   const bin = atob(s),
     u = new Uint8Array(bin.length);

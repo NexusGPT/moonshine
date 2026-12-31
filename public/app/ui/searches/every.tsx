@@ -1,4 +1,4 @@
-/* Searches of every need (view o01-searches): one list on the app's shared table, with each search's need, what it found and its plan.
+/* Searches of every need (view o01-every-search): one list on the app's shared table, with each search's need, what it found and its plan.
    A search opens in the Searches tab of its need; what is done to one (run, pause, plan, archive) is in its "..." and on a right click. */
 import { useMemo, useState } from "react";
 import type { App, ScreenView, SearchRec } from "../../../../src/screen-types.ts";

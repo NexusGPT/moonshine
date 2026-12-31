@@ -90,11 +90,14 @@ export const nextStep = () =>
 export function connect(c: Card, start?: string) {
   const k = keyOf(c);
   N.says[k] = "";
+  /* the demo has no list of services to pick from: the window is that of the service pressed */
+  const card = OFFLINE && start ? { ...c, name: start, state: "not connected" } : c;
   return connectPart(c.kind, {
-    held: { card: c, admin: !!N.me?.admin, choices: choices() },
+    held: { card, admin: !!N.me?.admin, choices: choices() },
     redraw,
     say: safeMsg,
     start,
+    demo: OFFLINE,
     async answered(a) {
       /* "Copy now" in the window: started before the page is read again, and its row says how it goes */
       if (a.copy) await COPY.start(a.told ? "first" : "manual");

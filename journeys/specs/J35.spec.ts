@@ -3,9 +3,10 @@
    text that arrives late never replaces the reading of the newer one; criteria changed or added by hand are kept until the person asks for a new
    draft; a failed reading is not tried again by itself; a need started from a CRM request keeps its link and its text, is not started twice, and
    Use / Undo of the need's Job card fill and empty them. "Draft again from the job text" of a need's page: Keep, Replace, a failed read. */
-import { openView } from "../lib/views.ts";
-import { test, expect, step } from "../lib/journey.ts";
+import { keyOf } from "../../public/app/ui/need-doc/keys.ts";
+import { expect, step, test } from "../lib/journey.ts";
 import { partsOf } from "../lib/typed.ts";
+import { openView } from "../lib/views.ts";
 
 const NO_REQUESTS = "Vardelune Works"; // sample/invented-names.json
 const WITH_REQUEST = "Tindrabel Freight";
@@ -445,4 +446,54 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     expect(errs, "J35: expected: no page error on the way").toEqual([]);
   });
   await plant.close();
+  await step("J35#13", "edits a job document an older version wrote with titles, lists and to-dos", async () => {
+    const msg = "J35: expected: a formatted job document is edited and saved with every block kept";
+    const blocks = [
+      { id: "job", t: "job", x: "Invented intro of the depot job." },
+      { id: "b1", t: "h2", x: "Missions" },
+      { id: "b2", t: "ul", x: "Plan the invented loads" },
+      { id: "b3", t: "todo", x: "Call the invented depot", c: true },
+      { id: "b4", t: "div" },
+      { id: "b5", t: "quote", x: "Invented words of the client" },
+      { id: "crit", t: "crit" },
+      { id: "notes", t: "notes" }
+    ];
+    const key = keyOf(`${NO_REQUESTS}|Depot planner`),
+      stored = async () => (await plant.sql("select value from app_state where key = $1", [key]))[0]?.value?.d?.blocks;
+    await page.goto("about:blank");
+    await plant.doc("x.needs", [
+      { need: "Depot planner", client: NO_REQUESTS, clientTeam: "Data platform", state: "running", mine: true, i: 0 }
+    ]);
+    await plant.sql("insert into app_state (key, value, updated_by) values ($1, $2::jsonb, 'journey-plant')", [
+      key,
+      JSON.stringify({ v: 1, d: { blocks, notes: [], files: [] } })
+    ]);
+    await page.goto("/app/ui/index.html?view=o01-needs");
+    await openView(page, "all");
+    await page.locator("[data-s-need]").filter({ hasText: "Depot planner" }).first().click();
+    await page.locator("[data-s-tab]").filter({ hasText: /Brief/ }).first().click();
+    const brief = page.locator("#view [data-s-brief]");
+    await expect(brief.getByText("Missions"), msg).toBeVisible();
+    await brief.getByText("Plan the invented loads").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" by rail");
+    await expect.poll(async () => (await stored())?.[2]?.x, { message: msg }).toBe("Plan the invented loads by rail");
+    expect(
+      (await stored()).map((b: { t: string }) => b.t),
+      msg
+    ).toEqual(blocks.map(b => b.t));
+    /* "/" offers the blocks, and one can be taken out again from its grip */
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/head");
+    await expect(page.locator(".ned-sm .ned-si").first(), msg).toContainText("Heading 1");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Profile");
+    await expect.poll(async () => (await stored())?.[3], { message: msg }).toMatchObject({ t: "h1", x: "Profile" });
+    await brief.locator('.ned-b[data-t="h1"]').hover();
+    await brief.locator('.ned-b[data-t="h1"] [data-ned-grip]').click();
+    await page.locator('.ned-bm [data-a="del"]').click();
+    await expect
+      .poll(async () => (await stored()).map((b: { t: string }) => b.t), { message: msg })
+      .toEqual(blocks.map(b => b.t));
+  });
 });

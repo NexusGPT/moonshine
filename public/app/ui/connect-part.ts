@@ -51,6 +51,8 @@ type Connections = { cards?: Card[]; me?: { admin?: boolean } | null; leaves?: H
 export type ConnectPage = {
   /** draws the screen again; what a box of it holds must still be there after */
   redraw: () => void;
+  /** the page draws the demo: the window may open there, for the demo itself refuses every request that writes */
+  demo?: boolean;
   /** the service to open the window on, when not the one in use */
   start?: string;
   say: (message: unknown, fallback: string) => string;
@@ -268,7 +270,7 @@ const inUse = (kind: string) => {
 
 /** Opens the connect window of a part over the page. The page hands over how to redraw and to speak; nothing here names a screen. */
 export async function connectPart(kind: string, page: ConnectPage): Promise<void> {
-  if (inDemo()) return APP?.toast("Leave the demo to connect your own services.");
+  if (inDemo() && !page.demo) return APP?.toast("Leave the demo to connect your own services.");
   page.opener?.focus({
     preventScroll: true
   }); /* some browsers do not focus a pressed button, and the window gives the focus back */

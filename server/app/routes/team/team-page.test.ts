@@ -139,14 +139,14 @@ async function teamPage(ctx, w = 1440, h = 900) {
   );
   return page;
 }
-/* a member card of the Members tab: the name (and "you"), the e-mail, the role word with the state of an invitation, and
-   the whole card's words */
+/* a member's line of the Members tab: the name (and "you"), the e-mail, the role word with the state of an invitation, and
+   the whole line's words */
 const lines = page =>
-  page.$$eval("[data-ta-row]", rows =>
+  page.$$eval("tr:has([data-ta-row])", rows =>
     rows.map(r => ({
       name: r.querySelector("[data-tm-name]").textContent.trim(),
       you: !!r.querySelector("[data-tm-you]"),
-      email: r.querySelector(".st-t > small").textContent.replace(/^you /, "").trim(),
+      email: r.querySelector("[data-ta-row] small").textContent.replace(/^you /, "").trim(),
       role: r.querySelector("[data-ta-rolew]").textContent.trim(),
       words: r.textContent
     }))
@@ -233,7 +233,7 @@ test("the full Team screen of a signed-in team lead: head, the members of the se
     await page.click("[data-ta='role'] button:last-child");
     await page.waitForFunction(
       lead =>
-        [...document.querySelectorAll("[data-ta-row]")].some(
+        [...document.querySelectorAll("tr:has([data-ta-row])")].some(
           r =>
             r.textContent.includes("Rex Recruiter") && r.querySelector("[data-ta-rolew]")?.textContent?.trim() === lead
         ),

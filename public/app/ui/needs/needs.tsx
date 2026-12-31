@@ -341,7 +341,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
         <Menu
           by={more}
           label="More"
-          items={[{ label: "Searches", icon: "search", run: () => K.go("o01-searches") }, ...exportActions(K, T)]}
+          items={[{ label: "Searches", icon: "search", run: () => K.go("o01-every-search") }, ...exportActions(K, T)]}
           onClose={() => setMore(null)}
         />
       ) : null}

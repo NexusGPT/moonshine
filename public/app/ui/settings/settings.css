@@ -306,6 +306,7 @@
 }
 .st-cd > header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 9px;
@@ -313,14 +314,10 @@
 .st-cd > header > b {
   font-weight: 600;
   font-size: 13.5px;
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
-.st-cd > header > .astryx-badge {
-  flex: none;
-}
-.st-cd > header > .astryx-badge {
+.st-state {
   margin-left: auto;
+  flex: none;
 }
 .st-first {
   font-size: 11.5px;
@@ -517,58 +514,85 @@
   flex: none;
 }
 
-/* the connector's window: its service at the left, the kit's own steps at the right */
+/* the connector's window: the kit's own steps at the left, what flows where at the right */
 [data-ck-veil] .ck-card.st-dw {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 230px;
   grid-auto-rows: min-content;
-  column-gap: 24px;
-  width: min(720px, calc(100vw - 28px));
-  max-width: 720px;
+  column-gap: 22px;
   overflow: auto;
   max-height: calc(100vh - 40px);
 }
 .st-dw > * {
-  grid-column: 2;
-}
-.st-dw > .ck-head {
-  margin-top: 20px;
-}
-.st-dw > :last-child {
-  margin-bottom: 24px;
+  grid-column: 1;
 }
 .st-dw > .st-aside {
-  margin-bottom: 0;
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1 / span 30;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 26px 24px;
-  background: linear-gradient(165deg, #e9efff, #f6f8fd 55%, #f8f9fc);
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
 }
-.st-aside .st-lg {
-  --s: 36px;
-  border-radius: 18px;
-  font-size: 22px;
-}
-.st-aside .st-lg svg {
-  width: var(--s);
-  height: var(--s);
-}
-.st-aside b {
-  font-size: 18px;
-  font-weight: 610;
-  letter-spacing: -0.027em;
-}
-.st-aside small {
+.st-aside h4 {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  font-weight: 560;
   color: #647085;
 }
+.st-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.st-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.st-node b {
+  font-size: 13px;
+  font-weight: 560;
+}
+.st-node .st-lg {
+  font-weight: 650;
+  font-size: 18px;
+}
+.st-arrow {
+  width: 2px;
+  height: 26px;
+  background: linear-gradient(var(--blue-line), var(--blue));
+  position: relative;
+}
+.st-arrow::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  bottom: -1px;
+  border: 4px solid transparent;
+  border-top-color: var(--blue);
+}
+.st-used {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.st-used i {
+  font-style: normal;
+  font-size: 12px;
+  border-radius: 7px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  padding: 3px 9px;
+}
 .st-aside p {
-  margin: 6px 0 0;
-  line-height: 19px;
-  color: #3b4356;
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: #647085;
+  text-align: center;
 }
 
 @media (max-width: 1230px) {
@@ -578,7 +602,7 @@
   .st-part {
     grid-template-columns: 18px minmax(0, 1fr) auto;
   }
-  .st-part > span:not(.st-part-do) {
+  .st-part > .st-part-says {
     grid-column: 2 / -1;
     grid-row: 2;
   }
@@ -639,12 +663,6 @@
   .st-seg > button {
     height: 34px;
   }
-  [data-ck-veil] .ck-card.st-dw {
-    display: block;
-  }
-  .st-dw > .st-aside {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .st-cd {
@@ -693,4 +711,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* a tile cuts its words with dots in a narrow column */
+.st-job * {
+  min-width: 0;
+  max-width: 100%;
 }

@@ -2,7 +2,7 @@
    too inside a need, as the page of a need had them), Escape leaves. */
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { data } from "../people/members.ts";
-import { answer } from "./view/decide.tsx";
+import { byKey } from "./view/decide.tsx";
 import { needsOf } from "./view/model.ts";
 import { inNeed, walk } from "./walk.ts";
 
@@ -19,7 +19,7 @@ export function pageKey(K: App, p: Person | null, k: string, e?: { preventDefaul
   const rows = needsOf(K, p),
     row = rows.find(n => n.n === (AT.need ?? data(K).open?.i)) ?? rows[0],
     key = inNeed() && k === "s" ? "y" : inNeed() && k === "x" ? "n" : k;
-  if (!row || row.closed || !answer(K, p, row, key)) return;
+  if (!row || row.closed || !byKey(K, p, row, key)) return;
   e?.preventDefault();
   return true;
 }

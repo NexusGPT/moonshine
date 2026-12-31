@@ -28,3 +28,14 @@ export function setText(X: Pick<Needs, "save">, n: Partial<Need>, text: string) 
   typeText(X, n, text);
   void persist(documentId(n));
 }
+
+/** a block of the document changed: the need's own text follows at once and both are marked unsaved; returns the text */
+export function keptText(X: Pick<Needs, "save">, n: Partial<Need>) {
+  const id = documentId(n),
+    text = plainText(docFor(id, n).blocks);
+  if (text) n.jobText = text;
+  else delete n.jobText;
+  X.save("needs");
+  changed(id);
+  return text;
+}

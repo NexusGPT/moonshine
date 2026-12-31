@@ -1,5 +1,6 @@
 /* The open conversation: who it is at the top, its channel and sequence, the messages, the box. And another conversation of the
    same person, read beside the open one. */
+import type { Thread } from "./types.ts";
 import { yearsSaid } from "../years-said.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useBack } from "../../_kit/react/back.ts";
@@ -155,6 +156,10 @@ function More({ K, t }: Of) {
   );
 }
 
+/** what to do next on this conversation; once it waits on the other side, today's step no longer stands */
+const nextOf = (t: Thread) =>
+  INBOX.turnOf(t) === "cand" && t.next[2] === "Today" && !t.fresh ? ["Nothing to answer", "Answered"] : t.next;
+
 function Top({ K, t }: Of) {
   const p = K.P[t.p],
     n = INBOX.needOf(t),
@@ -184,6 +189,9 @@ function Top({ K, t }: Of) {
           </b>
           <small>{p.current}</small>
           {facts ? <small className="ib-f">{facts}</small> : null}
+          <small className="ib-f" data-ib-next="">
+            Next step: {nextOf(t).slice(0, 2).join(", ")}
+          </small>
         </span>
       </Hit>
       <div className="ib-does">

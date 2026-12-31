@@ -244,7 +244,7 @@ test("two people: Lena's messaging account stops; Omar's Connections shows nothi
     await lp.click('[data-st-tab="members"]');
     await lp.waitForSelector("[data-ta-row]", { timeout: 10_000 });
     assert.equal(await lp.locator("[data-ta-row]").count(), 2);
-    const theirs = lp.locator('[data-ta-row]:has-text("Omar Recruiter")');
+    const theirs = lp.locator('tr:has([data-ta-row]):has-text("Omar Recruiter")');
     assert.match(await theirs.textContent(), /No account/);
     assert.equal(
       await theirs.getByRole("button", { name: /connect|sign in/i }).count(),

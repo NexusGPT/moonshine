@@ -419,7 +419,7 @@ function model() {
     return (wanted ? archived() : inbox()).filter(t => tagsKeep(t, Q.tags, V) && wordsKeep(says(K, t), Q.q));
   };
   const inTab = (t: Thread, turn: string) =>
-    outside() || (tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since)));
+    outside() || turn === "all" || (tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since)));
   const listed = (K: App) =>
     found(K)
       .filter(t => inTab(t, Q.turn) && (Q.ch === "all" || t.ch === Q.ch))
@@ -435,7 +435,7 @@ function model() {
   };
   /** how many stand in a tab, and on a channel of the open tab */
   const inTurn = (turn: string) =>
-    inbox().filter(t => tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since))).length;
+    inbox().filter(t => turn === "all" || (tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since)))).length;
   const onChannel = (K: App) => {
     const n: { [ch: string]: number } = {};
     for (const t of found(K)) if (inTab(t, Q.turn)) n[t.ch] = (n[t.ch] || 0) + 1;

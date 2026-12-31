@@ -40,6 +40,7 @@ const PARENT: { [screen: string]: string } = {
   "o01-need": "o01-needs",
   "o01-criteria": "o01-needs",
   "o01-searches": "o01-needs",
+  "o01-every-search": "o01-needs",
   "o01-search": "o01-needs"
 };
 /** the page of the menu the screen belongs to */
