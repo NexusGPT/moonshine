@@ -76,13 +76,14 @@ const FORMATS: { [format: string]: (s: string) => boolean } = {
 };
 const FORMAT_WORDS: { [format: string]: string } = { date: "a date (YYYY-MM-DD)" };
 
-const where = (at: string[]) => (at.length ? at.join(".") : "(root)");
+export const where = (at: string[]) => (at.length ? at.join(".") : "(root)");
 const isSchema = (s: unknown): s is Schema =>
   typeof s === "boolean" || (!!s && typeof s === "object" && !Array.isArray(s));
 const isNum = (n: unknown) => typeof n === "number" && Number.isFinite(n);
 const isCount = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0;
 
-function resolve(root: unknown, ref: unknown): Schema | undefined {
+/** The format a $ref points at, inside the format it stands in. */
+export function resolve(root: unknown, ref: unknown): Schema | undefined {
   if (typeof ref !== "string" || !ref.startsWith("#")) return undefined;
   let node: unknown = root;
   for (const part of ref.slice(1).split("/").filter(Boolean)) {
