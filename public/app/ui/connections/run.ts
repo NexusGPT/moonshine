@@ -21,8 +21,9 @@ function toRow(k: string) {
   if (b instanceof HTMLElement && !document.querySelector("[data-ck-veil]")) b.focus({ preventScroll: true });
 }
 
-/** A test of the key the server keeps; the row says how it went by its own state. */
-async function test(c: Card) {
+/** A test of the key the server keeps; the row says how it went by its own state. `quietly`: a test that passes changes nothing and writes
+    nothing (it is not the person asking), one that fails is told as any other. */
+async function test(c: Card, quietly = false) {
   const k = keyOf(c);
   if (N.busy[k]) return;
   N.busy[k] = true;
@@ -36,6 +37,7 @@ async function test(c: Card) {
   }
   const r = await post(`${API}/${encodeURIComponent(c.kind)}/${encodeURIComponent(c.name)}/test`);
   N.busy[k] = false;
+  if (quietly && r.status === 200 && r.j?.state === "connected") return redraw();
   if (r.status === 200 && r.j) await keepOwn(c, r.j.state === "connected", "test");
   else
     N.says[k] =
@@ -138,4 +140,15 @@ export async function stopUsing(kind: string) {
   if (!problem) return;
   N.leaving = { kind, problem };
   redraw();
+}
+
+/* The tests are plain reads that cost nothing: a service that refused its key since it was connected shows so when the page opens, not at
+   the next hourly check. Opened again within a minute, the answers of the last check stand. */
+const CHECK_EVERY_MS = 60_000;
+let checkedAt = 0;
+/** Opening Connections tests what is connected, one row after the other, with no toast and nothing else held: each row says how it went. */
+export async function checkOnOpen() {
+  if (OFFLINE || N.all || Date.now() - checkedAt < CHECK_EVERY_MS) return;
+  checkedAt = Date.now();
+  for (const c of (N.cards ?? []).filter(c => canTest(c) && c.state === "connected")) await test(c, true);
 }

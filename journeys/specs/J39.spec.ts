@@ -46,6 +46,8 @@ async function startPrism() {
   const prism = {
     url: "",
     signedIn: false,
+    /** the service no longer takes the key */
+    revoked: false,
     asked,
     campaigns: new Map([["cmp_1", "active"]]),
     stop: () => {}
@@ -109,7 +111,7 @@ async function startPrism() {
         res.writeHead(status, { "content-type": "application/json" });
         res.end(JSON.stringify(out));
       };
-      if (req.headers.authorization !== `Bearer ${KEY}`) return say(401, recorded("error-401.json"));
+      if (prism.revoked || req.headers.authorization !== `Bearer ${KEY}`) return say(401, recorded("error-401.json"));
       prism.asked.push({ what: `${method} ${route}`, body });
       const own = answer(method, route, body);
       if (own) return say(200, own);
@@ -455,6 +457,20 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
     await page.goto(at("o01-person&p=0"));
     await expect(page.getByRole("link", { name: "LinkedIn profile" }), network).toBeVisible();
+  });
+
+  await step("J39#14", async () => {
+    const msg = "J39: expected: a key the service no longer takes shows when Connections opens, with no button pressed";
+    await page.goto(at("o01-home"));
+    await page.goto(at("o01-connections"));
+    await expect(tile(page, "people-search"), `${msg} (still connected before)`).toHaveAttribute(
+      "data-state",
+      "connected"
+    );
+    prism.revoked = true;
+    await page.goto(at("o01-home"));
+    await page.goto(at("o01-connections"));
+    await expect(tile(page, "people-search"), msg).not.toHaveAttribute("data-state", "connected");
   });
   prism.stop();
 });

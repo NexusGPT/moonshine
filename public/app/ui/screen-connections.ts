@@ -589,6 +589,8 @@ function model() {
     const read = asked ? Promise.resolve() : load();
     asked = true;
     if (!OFFLINE && !ME.d) loadMe();
+    /* what is connected is tested in the background; the page is not kept waiting for it */
+    void read.then(() => import("./connections/run.ts")).then(run => run.checkOnOpen());
     return read;
   }
 
