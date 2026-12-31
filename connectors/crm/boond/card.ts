@@ -7,7 +7,7 @@ const card: About = {
   "label": "BoondManager",
   "brings": "Copies your candidates, companies and opportunities. Saves the people you pick as candidates.",
   "need": "Keys made by a BoondManager administrator, or a Nexus tool",
-  "does": "Reads candidates, companies, opportunities. Adds candidates, changes nothing",
+  "does": "Reads candidates, resources, companies, opportunities. Adds candidates, changes nothing",
   "logo": LOGO
 };
 

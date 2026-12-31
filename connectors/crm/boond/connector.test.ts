@@ -152,7 +152,11 @@ test("Connections says what it brings, what one needs and what it writes, beside
   assert.equal(card.logo, c.logo, "one logo, on the page and in the window");
   assert.match(card.brings, /candidates, companies and opportunities/);
   assert.match(card.need ?? "", /BoondManager administrator, or a Nexus tool/);
-  assert.match(card.does ?? "", /Reads .* Adds candidates, changes nothing/);
+  assert.match(
+    card.does ?? "",
+    /^Reads candidates, resources, companies, opportunities\. Adds candidates, changes nothing$/,
+    "every kind of record the window asks the right to read"
+  );
   assert.equal(card.rank, 3, "after HubSpot and Salesforce, which keep their places");
   assert.ok(!card.placeholder && !card.first);
 });
