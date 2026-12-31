@@ -273,9 +273,10 @@ test("a reading with no level counts as it always did: a need without levels kee
   );
 });
 
-test("a level that was read is what the verdict counts for", () => {
+test("a written level counts only when the criterion has a verdict supported by evidence", () => {
   assert.equal(pointsOf({ status: "met", level: 4 }), 4);
-  assert.equal(pointsOf({ status: "not_stated", level: 1 }), 1);
+  assert.equal(pointsOf({ status: "not_stated", level: 7 }), null);
+  assert.equal(verdictsFrom({ scores: [{ status: "not stated", level: 7 }] }, [CRIT[1]])?.n2.level, undefined);
 });
 
 test("the level of an answer is kept, one outside 1 to 10 is not", () => {

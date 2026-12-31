@@ -359,3 +359,15 @@ test("hasCriteria: a school, a degree or years alone are criteria (a connector t
     "at most 10 years bounds it"
   );
 });
+
+test("a year supplied without a month stays distinct from a job ending in January", () => {
+  const job = { title: "Analyst", company: "Example", from: "2020-01-01", to: "2022-01-01" };
+  const p = D.personOf({ positions: [{ ...job, fromYearOnly: true, toYearOnly: true }, job] }, "fixture");
+  assert.deepEqual(
+    p.experience.map(e => [e.from, e.to]),
+    [
+      ["2020", "2022"],
+      ["2020-01-01", "2022-01-01"]
+    ]
+  );
+});

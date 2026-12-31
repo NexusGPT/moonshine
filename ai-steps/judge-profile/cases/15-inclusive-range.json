@@ -1,0 +1,86 @@
+{
+  "note": "Exactly 48 months qualifies. An overlapping internship adds no months and a career break adds no work.",
+  "input": {
+    "asOf": "2026-12-09",
+    "needTitle": "Payroll Officer",
+    "criteria": [
+      {
+        "id": "p1",
+        "text": "2 to 4 years in payroll",
+        "priority": "must-have",
+        "factor": "experience"
+      },
+      {
+        "id": "p2",
+        "text": "Fluent English",
+        "priority": "must-have",
+        "factor": "languages"
+      }
+    ],
+    "profileLines": [
+      "experience: Payroll Officer, Example, 2020-01 to 2023-12",
+      "language: English (FULL_PROFESSIONAL)",
+      "language: French (fluent)",
+      "experience: Payroll Intern, Example, 2020-01 to 2020-06",
+      "experience: Sabbatical after payroll work, 2024-01 to 2024-12"
+    ]
+  },
+  "expected": {
+    "marks": [
+      {
+        "criterionId": "p1",
+        "status": "met",
+        "profileLine": "experience: Payroll Officer, Example, 2020-01 to 2023-12"
+      },
+      {
+        "criterionId": "p2",
+        "status": "met",
+        "profileLine": "language: English (FULL_PROFESSIONAL)"
+      }
+    ],
+    "traits": [],
+    "factorMarks": [
+      {
+        "factor": "experience",
+        "mark": 4,
+        "basisLine": "experience: Payroll Officer, Example, 2020-01 to 2023-12"
+      },
+      {
+        "factor": "studies",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "languages",
+        "mark": 4,
+        "basisLine": "language: English (FULL_PROFESSIONAL)"
+      },
+      {
+        "factor": "location",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "certifications",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "sector",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "seniority",
+        "mark": 4,
+        "basisLine": "experience: Payroll Officer, Example, 2020-01 to 2023-12"
+      },
+      {
+        "factor": "availability",
+        "mark": null,
+        "basisLine": null
+      }
+    ],
+    "reasonLine": "Four years in payroll. Full professional English."
+  }
+}

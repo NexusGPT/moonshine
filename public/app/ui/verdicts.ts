@@ -42,8 +42,9 @@ const STATUS: Record<string, Status> = {
 const AT_ONCE = 4;
 /** what a status counts for out of 10; null: the profile says nothing */
 const POINTS: Record<Status, number | null> = { met: 10, probable: 7, not_stated: null, not_met: 0 };
-/** a level that was read is what counts; with none, the status does */
-export const pointsOf = (v: { status: Status; level?: number }) => v.level ?? POINTS[v.status];
+/** A stored level from an older reading cannot turn silence into evidence. */
+export const pointsOf = (v: { status: Status; level?: number }) =>
+  v.status === "not_stated" ? null : (v.level ?? POINTS[v.status]);
 /** the levels that are asked about: those of a scored criterion that say something, two or more as the server takes them */
 const levelsOf = (c: Criterion) => {
   const said = c.must ? [] : (c.levels ?? []).filter(l => l.t.trim());
@@ -114,7 +115,7 @@ export function verdictsFrom(a: Answer | null | undefined, criteria: Criterion[]
     const status = STATUS[scores[i].status ?? ""];
     if (!status) return null;
     const level = scores[i].level,
-      whole = level != null && Number.isInteger(level) && level >= 1 && level <= 10;
+      whole = status !== "not_stated" && level != null && Number.isInteger(level) && level >= 1 && level <= 10;
     of[c.id] = { status, ev: short(scores[i].evidence?.[0] ?? ""), ...(whole ? { level } : {}) };
   }
   return of;

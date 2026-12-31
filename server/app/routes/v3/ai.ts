@@ -3,7 +3,7 @@
    POST /api/v3/ai/read-need     { text }                              -> { title, criteria, fields }
    POST /api/v3/ai/score-person  { person, criteria }                  -> { scores, total }
         A criterion may carry its written levels, levels: [{ s: 1 to 10, t }] (2 to 11). Then one more step runs for the
-        person, fit-application (_ai-levels.ts), and those criteria's scores gain `level`; the answer gains
+        person, fit-application (_ai-levels.ts), and criteria with evidence gain `level`; the answer gains
         levelRead: { outcome: ok | partly | late | failed | shape | no-profile, asked, given }.
    POST /api/v3/ai/write-message { person, need, step, tone }          -> { subject, text }
 
@@ -419,8 +419,9 @@ export const routes = [
         ...answer,
         scores: answer.scores.map((s, k) => {
           const got = levels.by.get(input.criteria[k].id);
-          if (!got) return s;
-          return { ...s, level: got.level, evidence: s.evidence.length || !got.line ? s.evidence : [got.line] };
+          /* The second reading can refine a verdict, never replace a missing one. */
+          if (!got?.line || s.status === "not stated") return s;
+          return { ...s, level: got.level };
         }),
         levelRead: levels.levelRead,
         sample: sample || levels.sample
