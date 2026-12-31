@@ -42,7 +42,8 @@ export function failureOf(e: unknown): ConnectTestFailed {
     state: "failed",
     code,
     reason: messageOf(e),
-    ...(retryAfter ? { retryAfter } : {}),
+    /* the window counts a wait down with its button locked. At the end of the month's calls that would be hours, and an agency can buy more */
+    ...(retryAfter && !mark ? { retryAfter } : {}),
     ...(mark ? { mark } : {})
   };
 }

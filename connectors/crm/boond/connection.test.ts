@@ -227,7 +227,10 @@ test("a full month, a wrong Nexus key and an outage are each told as what they a
     return { code: t.code, mark: t.mark, retryAfter: t.retryAfter };
   };
   const month = direct(() => [422, { errors: [{ code: 1216 }] }]);
-  assert.deepEqual(await told(month.crm), { code: "rate-limited", mark: "quota", retryAfter: 43200 });
+  /* no wait is told: the window would lock its button for twelve hours, and an agency can buy calls before that */
+  assert.deepEqual(await told(month.crm), { code: "rate-limited", mark: "quota", retryAfter: undefined });
+  const busy = direct(() => [429, {}]);
+  assert.deepEqual(await told(busy.crm), { code: "rate-limited", mark: undefined, retryAfter: undefined });
   const { crm, stand } = await nexus();
   stand.setStatus(401);
   assert.deepEqual(await told(crm), { code: "refused", mark: "nexus-key", retryAfter: undefined });
