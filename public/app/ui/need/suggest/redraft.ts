@@ -1,6 +1,6 @@
 /* "Draft again from the job text": the AI reads the text again; its criteria replace the need's only when the person says so. */
 import type { App, Need, ReadNeedAnswer } from "../../../../../src/screen-types.ts";
-import { drafted } from "../../for-call.ts";
+import { drafted, isForCall } from "../../for-call.ts";
 import { textOf } from "../../need-doc/text.ts";
 import { O01NEEDPAGE as P } from "../../screen-need.ts";
 import { AppStore } from "../../store.ts";
@@ -38,7 +38,12 @@ export async function redraft(n: Need) {
     answer = null;
   }
   const list = answer?.criteria?.filter(c => String(c?.name || "").trim()) ?? [];
-  set(list.length ? { is: "asks", of: n, list, sample: answer?.sample === true } : { is: "failed", of: n });
+  /* with nothing to read on a profile there is no list to put in the place of the need's */
+  set(
+    list.some(c => !isForCall(c))
+      ? { is: "asks", of: n, list, sample: answer?.sample === true }
+      : { is: "failed", of: n }
+  );
 }
 
 /* the old criteria leave as "remove" does, the new ones join as drafted ones, their weights made to total 100; the criteria count as

@@ -22,3 +22,12 @@ test("a new draft keeps what only a call settles out of the criteria, and adds i
   );
   assert.deepEqual(questions, ["Why do they want to leave?", "Start in March", "Must-have · Work permit"]);
 });
+
+test("a question the need has already stays as the recruiter left it, whatever mark the new draft gives it", () => {
+  const asked = ["Work permit", "Must-have · Start in March"];
+  assert.deepEqual(
+    drafted([line("work permit", { type: "hard", where: "call" }), line("Start in March", { where: "call" })], asked)
+      .questions,
+    asked
+  );
+});
