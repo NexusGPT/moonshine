@@ -35,8 +35,9 @@ test("J45: The first rules of a team from two tabs", async ({ page, app }: { pag
       await p.waitForLoadState("networkidle");
     }
     await page.evaluate(() => {
-      const s = Reflect.get(window, "moonshine").AppStore;
-      s.get("x.team").rules.lim.inv = 30;
+      const s = window.moonshine.AppStore,
+        team = s.get<{ rules: { lim: { inv: number } } }>("x.team");
+      if (team) team.rules.lim.inv = 30;
       s.save("x.team");
       return s.flush();
     });
@@ -46,8 +47,9 @@ test("J45: The first rules of a team from two tabs", async ({ page, app }: { pag
       })
       .toBe(1);
     await other.evaluate(() => {
-      const s = Reflect.get(window, "moonshine").AppStore;
-      s.get("x.team").seq = 7;
+      const s = window.moonshine.AppStore,
+        team = s.get<{ seq: number }>("x.team");
+      if (team) team.seq = 7;
       s.save("x.team");
       return s.flush();
     });
