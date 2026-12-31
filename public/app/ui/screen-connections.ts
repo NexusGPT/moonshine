@@ -590,7 +590,12 @@ function model() {
     asked = true;
     if (!OFFLINE && !ME.d) loadMe();
     /* what is connected is tested in the background; the page is not kept waiting for it */
-    void read.then(() => import("./connections/run.ts")).then(run => run.checkOnOpen());
+    read
+      .then(() => import("./connections/run.ts"))
+      .then(run => run.checkOnOpen())
+      .catch(e =>
+        console.info(`[app connections] the check on opening did not run: ${e instanceof Error ? e.message : e}`)
+      );
     return read;
   }
 
