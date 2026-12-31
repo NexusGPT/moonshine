@@ -83,7 +83,7 @@
     "public/app/ui/team-list.ts": 2,
     "public/app/ui/words.ts": 3,
     "public/app/ui/writer-wait.ts": 4,
-    "public/app/welcome/welcome.ts": 12,
+    "public/app/welcome/welcome.ts": 11,
     "scripts/lib/source-text.ts": 1,
     "scripts/scan-markers.ts": 1,
     "server/app/adapters/providers/store.ts": 3,
