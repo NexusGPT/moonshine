@@ -6,6 +6,23 @@
   gap: 8px;
   margin-bottom: 16px;
 }
+/* five in one row, for an agency with a connector of its own beside ours: a second row would push the button of the window with the most
+   steps out of sight on a laptop */
+@media (min-width: 761px) {
+  .ck-wide:not(:has(.ck-pick)) .ck-services:has(> :nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ck-wide:not(:has(.ck-pick)) .ck-services:has(> :nth-child(5)) .ck-service {
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  /* "In use" goes under the name, where there is no room beside it */
+  .ck-wide:not(:has(.ck-pick)) .ck-services:has(> :nth-child(5)) .ck-service:has(small) {
+    flex-wrap: wrap;
+  }
+}
 .ck-service {
   all: unset;
   box-sizing: border-box;
@@ -554,6 +571,10 @@
   gap: 32px;
   align-items: start;
 }
+/* a question before the steps has the window to itself */
+.ck-wide .ck-body:has(> .ck-pick) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ck-side {
   position: sticky;
   top: 0;
@@ -561,9 +582,10 @@
   gap: 12px;
 }
 /* "Stop using it" under the boxes, where there is room beside the steps: below them it would make the window scroll. It takes no
-   height of its own and grows upwards, so its question fits there too */
+   height of its own and grows upwards, so its question fits there too. Beside fewer than five steps there is no such room: it would
+   stand under the buttons, so it stays below everything */
 @media (min-width: 761px) {
-  .ck-wide:has(.ck-steps) .ck-leave {
+  .ck-wide:has(.ck-step:nth-child(5)) .ck-leave {
     width: 300px;
     height: 0;
     align-content: flex-end;
