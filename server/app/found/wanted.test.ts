@@ -195,6 +195,12 @@ test("a run read to its end asks nothing more, though a mark changed and more pe
   assert.deepEqual([b.status, asked.length], ["done", 1]);
 });
 
+test("what a recruiter emptied is not told: the line is its name alone, not what the AI had written", async () => {
+  await store("x.spec", { _add: LINES.map(c => (c.id === "a1" ? { ...c, def: "" } : c)) });
+  await run({ criteria, needId: "n1", max: 1 });
+  assert.deepEqual(asked[0].wanted, { ...WANTED, must: ["Payroll"] });
+});
+
 test("a search of no need, a need with nothing to say and a service that does not score are told nothing", async () => {
   await run({ criteria, max: 1 });
   await run({ criteria, needId: "n2", max: 1 });

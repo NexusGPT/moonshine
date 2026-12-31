@@ -19,7 +19,7 @@ export function linesOf(need: JobNeed, spec: CritSpec | null | undefined): Wante
     if (!c || !ids.has(c.id)) continue;
     const e = spec?.[c.id],
       { name, def, must } = { ...c, ...(e && !Array.isArray(e) ? e.my : null) };
-    const said = [name, def || c.what].map(str).filter(Boolean);
+    const said = [name, def ?? c.what].map(str).filter(Boolean);
     const line = [...new Set(said)].join(": ").slice(0, LONGEST);
     /* no mark reads as nice to have, as the need's page shows it (criteria/sheet.tsx) */
     if (line) lines[must ? "must" : c.importance === "important" ? "important" : "nice"].push(line);
