@@ -1,4 +1,4 @@
-/* The names of the sample's sequences, "<name>|<the ready sequence it was made from>", by id: the ones of today, then the ones an older version
+/* The names of the sample's sequences (invented data), "<name>|<the ready sequence it was made from>", by id: the ones of today, then the ones an older version
    wrote, so that a sample stored before is still known as the sample. */
 import { APPSERVICE } from "../words.ts";
 
