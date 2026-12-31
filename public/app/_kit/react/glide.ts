@@ -33,7 +33,9 @@ const frame = (s: Spot, more = {}) => ({
 export function useGlide(box: RefObject<HTMLElement | null>, chosen: string, entry: string, key: string) {
   const mark = useRef<HTMLSpanElement>(null),
     under = useRef<HTMLSpanElement>(null),
-    last = useRef<{ key: string; at: Spot } | null>(null);
+    last = useRef<{ key: string; at: Spot } | null>(null),
+    /* the entry the pointer's ground lies on */
+    pointed = useRef<HTMLElement | null>(null);
   /* every draw: the entries may have moved (a folded menu, a count that came) */
   useLayoutEffect(() => {
     const list = box.current,
@@ -46,6 +48,8 @@ export function useGlide(box: RefObject<HTMLElement | null>, chosen: string, ent
         last.current = null;
         return;
       }
+      /* the two grounds never lie on each other: the pointer's goes as the chosen one arrives */
+      if (pointed.current === on && under.current) under.current.style.opacity = "0";
       const to = spot(list, on),
         was = last.current;
       m.style.opacity = "1";
@@ -80,6 +84,11 @@ export function useGlide(box: RefObject<HTMLElement | null>, chosen: string, ent
     const over = (e: PointerEvent) => {
       const at = e.target instanceof Element ? e.target.closest<HTMLElement>(entry) : null;
       if (!at || !list.contains(at) || e.pointerType === "touch") return;
+      pointed.current = at;
+      if (at.matches(chosen)) {
+        u.style.opacity = "0";
+        return;
+      }
       /* coming in from outside, it appears where the pointer is; between entries it glides */
       const fresh = u.style.opacity !== "1";
       u.style.transitionProperty = fresh ? "opacity" : "";

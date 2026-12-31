@@ -11,7 +11,7 @@ const ABOUT: { [key: string]: About } = {
   "people-search/pdl": { says: "Finds people by job, skill and place.", tags: ["Search", "Profiles"] },
   "people-search/prism": { says: "Searches people and, with the same key, sends your messages.", tags: ["Search"] },
   "messaging/unipile": {
-    says: "Sends invitations and messages from each member's own account, and reads the replies.",
+    says: "Sends sequence steps from your own accounts. A reply stops the sequence and does not reach the Inbox.",
     tags: ["Invitations", "Messages"]
   },
   "messaging/prism": {

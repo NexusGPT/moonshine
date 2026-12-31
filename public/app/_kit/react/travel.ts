@@ -15,7 +15,7 @@ export function travel(change: () => void, page?: "down" | "up") {
   if (page) {
     change();
     if (!still())
-      document.getElementById("view")?.animate([{ opacity: 0, translate: `0 ${page === "up" ? -6 : 6}px` }, {}], {
+      document.getElementById("view")?.animate([{ opacity: 0.35, translate: `0 ${page === "up" ? -6 : 6}px` }, {}], {
         duration: 140,
         easing: "cubic-bezier(0.1, 0.9, 0.2, 1)"
       });

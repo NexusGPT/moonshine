@@ -156,11 +156,9 @@ test("J17: Connect my accounts and repair one that stopped", async ({ page, app,
     const says = (kind, state) => at(page, "tileOf", kind).and(page.locator(`[aria-label$=": ${state}"]`));
     const saysConnected = kind => says(kind, "Connected");
     await expect(at(page, "tiles"), MSG).not.toHaveCount(0);
-    // one card per connector of the settings: the "All" count is those and the services offered beside them
-    const offers = await page.locator("[data-cx-offer]").count();
-    await expect(page.locator('[data-cx-filter="all"] em'), `${MSG} (each connector once)`).toHaveText(
-      String((await at(page, "tiles").count()) + offers)
-    );
+    // one card, head or line per connector of the settings
+    const drawn = await at(page, "tiles").evaluateAll(es => es.map(e => e.getAttribute("data-cx-tile")));
+    expect(drawn.length, `${MSG} (each connector once)`).toBe(new Set(drawn).size);
     await expect(
       saysConnected("messaging"),
       "J17: expected: the cards say connected (before: messaging not connected)"

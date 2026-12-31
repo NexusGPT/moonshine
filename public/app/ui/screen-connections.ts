@@ -54,6 +54,7 @@ export type Body = {
 import { APP } from "../_kit/app.ts";
 import { connectionsDoc, ownOf, refusedCard, signInPage, signInWindow } from "./connect-part.ts";
 import { connectorChoices } from "./connector-pick.ts";
+import { described } from "./connections/about.ts";
 import { type CopyView, copyFollower, lineView } from "./crm-copy-state.ts";
 import { O01X } from "./data.ts";
 import { accountSaid, type MeData } from "./own-account.ts";
@@ -329,7 +330,7 @@ function model() {
     can: string[],
     more: { noAccount?: boolean; sample?: boolean } = {}
   ): Card => ({ kind, name, label, state, source: null, last4: null, can, ...more });
-  const SAMPLE = () => [
+  const PRACTICE = () => [
     card0("crm", "sample", "Sample clients", "waits for its key", ["test"], { sample: true }),
     card0("people-search", "sample", "Sample people search", "connected", ["test"], { noAccount: true, sample: true }),
     card0("messaging", "dry-run", "Practice, nothing is sent", "connected", ["test"], {
@@ -344,6 +345,17 @@ function model() {
     card0("ai-steps", "canned", "Sample answers, no AI yet", "connected", [], { sample: true }),
     card0("email", "off", "Email off", "switched off", [])
   ];
+  /* the demo draws an invented installation that has its services connected, as their folders describe them; without
+     those files (a test run) it draws the stand-ins above */
+  const SAMPLE = () => {
+    const picked = described().filter(x => x.about.demo);
+    if (!picked.length) return PRACTICE();
+    const kinds = new Set(picked.map(x => x.kind));
+    return [
+      ...picked.map(x => card0(x.kind, x.name, x.about.label, "connected", ["test"], { noAccount: true })),
+      ...PRACTICE().filter(c => !kinds.has(c.kind))
+    ];
+  };
   const here = () => document.body.dataset.cur === "o01-connections";
   const redraw = () => {
     if (APP && here()) APP.redraw();

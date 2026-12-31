@@ -244,3 +244,28 @@
 .lb-head .ms-bar > .copy-age {
   order: -1;
 }
+/* open or closed, the search is one line high: the head never moves under the pointer */
+.lb-search .mt-find {
+  flex-wrap: nowrap;
+  height: 31px;
+  min-height: 0;
+  overflow: hidden;
+}
+.lb-search.open .mt-find:focus-within {
+  overflow: visible;
+}
+/* a small window: the open field keeps the room for a filter and its cross */
+.lb-search.open {
+  min-width: 270px;
+}
+.lb-search .mt-find > input {
+  min-width: 40px;
+}
+.lb-search .mt-find:has(.mt-tag) .mt-help {
+  display: none;
+}
+@media (max-width: 1360px) {
+  .lb-head:has(.lb-search.open) [data-pp-open="dup"] {
+    display: none;
+  }
+}

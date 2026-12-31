@@ -7,7 +7,7 @@ import { daysTo } from "../client/days.ts";
 import { LEVELS } from "../client/levels.ts";
 import { aboutOf, data, flat } from "../client/record.ts";
 import { copy, read } from "../client/sync.ts";
-import type { ClientFound } from "../client/types.ts";
+import type { ClientAnswer, ClientFound } from "../client/types.ts";
 import { O01COPY } from "../copy.ts";
 import { O01ME } from "../data.ts";
 import { one } from "../dom.ts";
@@ -41,6 +41,7 @@ export type ClientLine = {
   domain?: string | null;
   /** a client no CRM holds: how many people its needs hold */
   people?: number;
+  crmNumber?: string | null;
 };
 type Lines = { available?: boolean; stale?: boolean; empty?: boolean; reason?: string } & {
   clients?: ClientLine[];
@@ -58,7 +59,20 @@ export const S: {
   /** a page of lines did not come */
   short: boolean;
   asks: number;
-} = { state: "", rows: [], total: 0, phase: "", reason: "", short: false, asks: 0 };
+  /** the client beside the list, and what was read of each */
+  open: string | null;
+  records: Map<string, ClientAnswer | null>;
+} = {
+  state: "",
+  rows: [],
+  total: 0,
+  phase: "",
+  reason: "",
+  short: false,
+  asks: 0,
+  open: null,
+  records: new Map()
+};
 export const shown = () => document.body.dataset.cur === "o01-clients";
 export const again = () => {
   if (shown()) APP.redraw();
@@ -83,6 +97,11 @@ export const withClient = (r: ClientLine) => needsHere(r).reduce((a, n) => a + (
 export const openCount = (r: ClientLine) => Math.max(r.openNeeds ?? 0, needsHere(r).length);
 /** the open requests of the CRM that no need of the app was made from */
 export const crmOnly = (r: ClientLine) => Math.max(0, (r.openNeeds ?? 0) - needsHere(r).length);
+/** the needs of a client by name, for the filter and the groups */
+const needNames = (r: ClientLine) => {
+  const names = needsHere(r).map(n => n.need);
+  return names.length ? names : [r.openNeeds ? "CRM only" : "No open need"];
+};
 /* ---- what a line says ---- */
 
 export const levelOf = (r: ClientLine) => r.relationship?.level ?? "";
@@ -167,6 +186,18 @@ function columns(): Col<ClientLine>[] {
       from: "The needs of the client.",
       v: r => openCount(r)
     },
+    {
+      id: "needs",
+      g: "Work",
+      l: "Needs",
+      w: 220,
+      icon: "briefcase",
+      t: "list",
+      group: true,
+      from: "The needs of the client.",
+      opts: [...new Set([...byClient.values()].flat().map(n => n.need)), "CRM only", "No open need"],
+      v: needNames
+    },
     num("with", "Work", "With the client", 140, "send", withClient),
     num("placed", "Work", "Placed", 90, "user-check", r => r.placedNow ?? 0),
     num("contacts", "Client", "Contacts", 100, "contact-round", r => r.contacts ?? 0),
@@ -186,6 +217,16 @@ function columns(): Col<ClientLine>[] {
       full: r => !!aboutOf(r.id).since,
       from: "Written on the page of the client."
     }),
+    {
+      id: "crm",
+      g: "Client",
+      l: "CRM number",
+      w: 150,
+      icon: "database",
+      t: "text",
+      from: "This comes from the CRM.",
+      v: r => r.crmNumber ?? ""
+    },
     enumOf("sector", "Client", "Sector", 150, "factory", r => r.sector ?? ""),
     enumOf("town", "Client", "Town", 130, "map-pin", r => r.town ?? ""),
     num("proposals", "Client", "Proposals", 100, "users", r => r.proposals),
@@ -201,7 +242,7 @@ function columns(): Col<ClientLine>[] {
     })
   ];
 }
-const HIDE = ["sector", "town", "lastdays", "proposals", "req12", "fil12", "acc", "mine"];
+const HIDE = ["needs", "sector", "town", "lastdays", "proposals", "req12", "fil12", "acc", "mine"];
 const view = (
   id: string,
   name: string,
@@ -291,7 +332,31 @@ const ownLine = (c: OwnClient): ClientLine => ({
 });
 const lineAt = (id: Id) => (ownOnly() ? OWN.rows.map(ownLine) : S.rows).find(r => r.id === String(id));
 /** the page of a client; a client no CRM holds is found by its name */
-export const open = (r: ClientLine) => APP.go("o01-client", `client=${encodeURIComponent(ownOnly() ? r.name : r.id)}`);
+export const openPage = (r: ClientLine) =>
+  APP.go("o01-client", `client=${encodeURIComponent(ownOnly() ? r.name : r.id)}`);
+export async function readRecord(id: string, afresh = false) {
+  if (S.records.has(id) && !afresh) return;
+  S.records.set(id, null);
+  const a: ClientAnswer | null = await O01COPY.client({ id });
+  S.records.set(id, a ?? { available: false, reason: "The copy gave no answer" });
+  if (S.open === id) again();
+}
+/** the line of the client beside the list */
+export const beside = () => (S.open == null ? undefined : S.rows.find(r => r.id === S.open));
+/** opens a client beside the list; null closes it. A client no CRM holds has its page only */
+export function open(r: ClientLine | null) {
+  if (r && ownOnly()) return openPage(r);
+  S.open = r?.id ?? null;
+  if (r) readRecord(r.id);
+  again();
+}
+export function walk(by: number) {
+  const ids = order(),
+    next = S.rows.find(r => r.id === ids[ids.indexOf(S.open ?? "") + by]);
+  if (!next) return;
+  table().state.foc = next.id;
+  open(next);
+}
 
 /* ---- reading the lines ---- */
 
@@ -326,6 +391,8 @@ async function load() {
 }
 export function reload() {
   O01COPY.forget();
+  S.records.clear();
+  if (S.open) readRecord(S.open);
   load();
   again();
 }
@@ -393,10 +460,10 @@ export function enter(K: App, state: string) {
   joinNeeds(K);
   OWN.rows = notReady("crm") ? ownClients(K) : [];
   if (state === S.state) return;
-  S.state = state;
+  Object.assign(S, { state, open: null });
   table().set(state === "find" ? { q: "grid" } : {});
   if (state === "empty") Object.assign(S, { asks: S.asks + 1, phase: "empty", rows: [], total: 0 });
-  else load();
+  else load().then(() => state === "panel" && S.rows[0] && open(S.rows.find(r => r.id === order()[0]) ?? null));
 }
 /** the page comes on screen: how old the copy is is read again */
 export function arrive() {
@@ -404,8 +471,16 @@ export function arrive() {
   LIST.open();
   if (S.phase !== "reading" && S.state !== "empty") readStatus();
 }
-export const esc = () => table().esc();
+export function esc() {
+  if (S.open == null || table().state.menu) return table().esc();
+  open(null);
+  return true;
+}
 export function key(k: string, e: KeyboardEvent) {
+  if (S.open != null && (k === "j" || k === "k")) {
+    walk(k === "j" ? 1 : -1);
+    return true;
+  }
   if (k === "/") {
     e.preventDefault();
     one(document, "#view [data-t-q]")?.focus();

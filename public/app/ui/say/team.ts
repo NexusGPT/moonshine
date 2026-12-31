@@ -236,7 +236,7 @@ export const words: Words = {
   email: word(
     "Email",
     "The address you sign in with.",
-    g(134, 56, `<g transform="scale(3)">${env}</g>`, an("pop9", 100))
+    g(134, 56, `<g transform="scale(3)">${env}</g>`, an("fly9", 500, -60, 0)) + g(184, 34, tick(), an("pop9", 1100))
   ),
   network: word(
     "Your profile account",

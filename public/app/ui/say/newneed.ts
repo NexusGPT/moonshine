@@ -1,5 +1,5 @@
 /* The words of the New need page. Each text says what the code does. */
-import { BL, IN, SK, an, box, clock, g, man, tick } from "../../_kit/react/say/draw.ts";
+import { BL, GY, IN, OR, SK, an, box, clock, g, man, tick } from "../../_kit/react/say/draw.ts";
 import type { Words } from "./index.ts";
 
 /* a white slip with a line on it: a field, a row, a rule */

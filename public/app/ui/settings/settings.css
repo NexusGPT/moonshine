@@ -241,14 +241,42 @@
   background: var(--field-on);
 }
 
-/* cards: two layers */
+/* the groups and their cards: white, one hairline */
+.st-gr {
+  margin-bottom: 22px;
+  scroll-margin-top: 8px;
+}
+.st-gr > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-height: 30px;
+  margin-bottom: 8px;
+}
+.st-gr h2 {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0;
+}
+.st-stand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #647085;
+  font-size: 12.5px;
+}
+.st-stand .st-why,
+.st-stand .st-mine {
+  margin: 0;
+}
 .st-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 .st-none {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -258,15 +286,19 @@
 .st-cd {
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
-  background: linear-gradient(#f7f8fb, #f3f5f9);
+  border-radius: 14px;
+  background: #fff;
   box-shadow: 0 0 0 1px #e7ebf2;
-  padding: 0 5px 5px;
+  padding: 13px 14px 12px;
+  min-width: 0;
   transition:
     box-shadow 0.18s,
     transform 0.18s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-.st-cd:hover {
+.st-cd[data-open] {
+  cursor: pointer;
+}
+.st-cd[data-open]:hover {
   transform: translateY(-2px);
   box-shadow:
     0 0 0 1px #d8e0ee,
@@ -275,85 +307,96 @@
 .st-cd > header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 8px 10px 8px;
-  min-height: 58px;
+  gap: 10px;
+  margin-bottom: 9px;
 }
-.st-t {
-  flex: 1;
+.st-cd > header > b {
+  font-weight: 600;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
-.st-t b {
-  display: block;
-  font-weight: 560;
-  line-height: 17px;
-  overflow-wrap: anywhere;
+.st-cd > header > .astryx-badge {
+  flex: none;
 }
-.st-kind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
+.st-cd > header > .astryx-badge {
+  margin-left: auto;
 }
-.st-t small {
-  color: #647085;
-}
-.st-pl.astryx-badge {
-  height: 20px;
-  border-radius: 8px;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 520;
+.st-first {
+  font-size: 11.5px;
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+  border-radius: 6px;
+  padding: 1px 7px;
   white-space: nowrap;
 }
-.st-pl.g {
-  background: #dff5ea;
+.st-pl.astryx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #647085;
+}
+.st-pl.astryx-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c3cad8;
+  flex: none;
+}
+.st-pl.g.astryx-badge {
   color: #14744a;
 }
-.st-pl.o {
-  background: #fdeedd;
+.st-pl.g::before {
+  background: var(--good);
+}
+.st-pl.o.astryx-badge {
   color: #96480a;
 }
-.st-pl.r {
-  background: var(--bad-soft);
+.st-pl.o::before {
+  background: var(--or);
+}
+.st-pl.r.astryx-badge {
   color: var(--bad);
 }
-.st-pl.n {
-  background: #eceff5;
-  color: #4c5667;
-}
-.st-in {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #e7ebf2;
-  padding: 13px 13px 0;
-}
-.st-in[data-open] {
-  cursor: pointer;
+.st-pl.r::before {
+  background: var(--bad);
 }
 .st-says {
   margin: 0 0 10px;
   line-height: 19px;
   color: #3b4356;
 }
-.st-acct {
+.st-facts {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-bottom: 8px;
+  flex-direction: column;
+  gap: 5px;
   font-size: 12px;
   color: #647085;
+}
+.st-facts li {
+  display: flex;
+  gap: 8px;
+  line-height: 16px;
   min-width: 0;
 }
-.st-acct .o01cx-who {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
+.st-facts svg {
+  flex: none;
+  margin-top: 2px;
+  color: #98a1b3;
+}
+.st-facts span {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .st-why {
   max-height: 72px;
@@ -388,56 +431,42 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.st-tg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 10px;
-}
-.st-tg i {
-  font-style: normal;
-  font-size: 12px;
-  border-radius: 7px;
-  background: #f1f3f7;
-  padding: 3px 9px;
-  color: #4c5667;
-}
-.st-in footer {
+.st-cd > footer {
   margin-top: auto;
   display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  min-height: 39px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* what comes with the app: one line each */
+.st-part {
+  display: grid;
+  grid-template-columns: 18px 130px minmax(0, 1fr) 110px 190px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
   border-top: 1px solid #eff2f7;
 }
-.st-in footer > small {
-  flex: 1;
+.st-part > svg {
+  color: #7a869b;
+}
+.st-part b {
+  font-weight: 540;
+}
+.st-part > span {
   color: #647085;
-}
-.st-in footer > small i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--good);
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-.st-in footer > small.w {
-  color: var(--or-ink);
-}
-.st-in footer > small.w i {
-  background: var(--or);
-}
-.st-in footer .st-do {
-  color: var(--blue-ink);
-  font-weight: 560;
-  padding: 0 4px;
-}
-.st-how {
-  font-weight: 560;
   font-size: 12.5px;
-  color: #3b4356;
+}
+.st-part > .st-part-do {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.st-part .st-why {
+  margin: 0;
 }
 
 /* the history of the checks */
@@ -546,6 +575,13 @@
   .st-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .st-part {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .st-part > span:not(.st-part-do) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
   .st-jobs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -636,4 +672,25 @@
 /* the marker of the chosen part is drawn inside the menu, which is what it is measured in */
 .st-nav .st-group > .st-tab {
   position: relative;
+}
+
+.st-job > span,
+.st-job > span > span:last-child {
+  min-width: 0;
+  max-width: 100%;
+}
+.st-job b,
+.st-job small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-jobs .st-job {
+  overflow: hidden;
+}
+/* a long account name is cut with dots: nothing under it moves */
+.st-facts li.o01cx-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

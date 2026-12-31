@@ -12,6 +12,7 @@
 }
 /* the outer span Astryx puts round what these buttons hold may shrink, so a long name is cut */
 .ib-seq > span:first-of-type,
+.ib-pk > span:first-of-type,
 .ib-wrote > span:first-of-type {
   min-width: 0;
 }
@@ -78,9 +79,11 @@
 .ib-who .ib-f {
   color: var(--g2);
 }
+/* the person and the controls share the line: each takes what its words need, and gives way only when both do not fit */
 .ib-does {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 7px;
   margin-left: auto;
@@ -101,12 +104,16 @@
 .ib-pk > span:first-of-type > span:first-of-type {
   gap: 7px;
   align-items: center;
+  min-width: 0;
 }
 .ib-pk:hover {
   background: var(--soft);
 }
+.ib-pk.ib-need {
+  flex: 0 1 auto;
+}
 .ib-need .ib-label {
-  max-width: 200px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -477,11 +484,6 @@
   padding: 16px 24px;
 }
 
-@media (max-width: 1330px) {
-  .ib-need .ib-label {
-    max-width: 130px;
-  }
-}
 /* a narrow conversation: the need and the holder keep their sign, and the box its icons */
 @media (max-width: 1150px) and (min-width: 761px) {
   .ib-need .ib-label,

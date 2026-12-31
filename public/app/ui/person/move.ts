@@ -76,6 +76,9 @@ async function step(way: "grow" | "shrink", from: string, change: () => void, to
   root.classList.remove("pp-moving", `pp-${way}`);
 }
 
+/** an object that is not a person (a client) grows from its panel into its page */
+export const growTo = (change: () => void, to: string) => void step("grow", PANEL, change, to, false);
+
 /** the page was opened out of the panel, so Back goes into it again */
 let fromPanel = false;
 for (const way of ["popstate", "click"] as const)

@@ -17,6 +17,24 @@ const LOC = {
     screen: "o01-clients",
     pre: []
   },
+  panel: {
+    sel: "aside.cls-side",
+    src: "public/app/ui/clients/panel.tsx",
+    screen: "o01-clients",
+    pre: ["key:ClickFirstRow"]
+  },
+  panelNewNeed: {
+    sel: "aside.cls-side [data-cls-newneed]",
+    src: "public/app/ui/clients/panel.tsx",
+    screen: "o01-clients",
+    pre: ["key:ClickFirstRow"]
+  },
+  panelOpenPage: {
+    sel: "aside.cls-side [data-cls-page]",
+    src: "public/app/ui/clients/panel.tsx",
+    screen: "o01-clients",
+    pre: ["key:ClickFirstRow"]
+  },
   clientName: { sel: "[data-cl2-name]", src: "public/app/ui/client/client.tsx", screen: "o01-client", pre: [] },
   idCard: {
     sel: "#view .cl-page .cl-id",
@@ -313,14 +331,25 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
       at(page, "strip"),
       "J25: expected: the client is in the list (the count equals the rows)"
     ).toContainText(String(count));
+    await expect(
+      at(page, "panel"),
+      "J25: expected: the client opens beside the list (absent before the click)"
+    ).toHaveCount(0);
+    await go(at(page, "rowName").filter({ hasText: names.a }));
+    await expect(at(page, "panel"), "J25: expected: the client opens beside the list").toHaveCount(1);
+    await expect(at(page, "panel"), "J25: expected: the client opens beside the list (its name)").toContainText(
+      names.a
+    );
   });
 
   await step("J25#2", async () => {
     MSG = "J25: expected: the Client page opens";
+    await expect(at(page, "panel"), "J25: expected: the Client page opens (sector and town)").toContainText("Ghent");
+    await expect(at(page, "panelNewNeed"), "J25: expected: the Client page opens (New need)").toBeVisible();
     await expect(at(page, "clientName"), "J25: expected: the Client page opens (absent before the click)").toHaveCount(
       0
     );
-    await go(at(page, "rowName").filter({ hasText: names.a }));
+    await go(at(page, "panelOpenPage"));
     await expect(at(page, "clientName").first(), MSG).toContainText(names.a);
     await expect(at(page, "idCard"), "J25: expected: the Client page opens (the town)").toContainText("Ghent");
   });

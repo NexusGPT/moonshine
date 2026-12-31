@@ -12,6 +12,7 @@ export function start() {
     nav: "o01-clients",
     states: [
       ["loaded", "All clients"],
+      ["panel", "A client beside the list"],
       ["find", "A find with a filter"],
       ["empty", "Before the first copy"]
     ],

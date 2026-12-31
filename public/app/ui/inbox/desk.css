@@ -191,6 +191,11 @@
 .ib-ch > :is(span) {
   gap: 7px;
 }
+/* the pointer's ground is the list's own marker (glide.ts): the button lays none of its own over the chosen one */
+.ib-rw:hover,
+.ib-ch:hover {
+  background-image: none;
+}
 .ib-ch.all {
   padding: 0 11px;
 }

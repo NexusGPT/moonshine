@@ -91,6 +91,7 @@ export function listModel(K: App, does: Doing): Model<Seq> {
       t: "enum",
       kind: "one",
       from: "Press the switch to start or pause.",
+      say: "sequences:active",
       options: () => ["Yes", "No"],
       dir: ["Paused first", "Running first"]
     }),
@@ -98,13 +99,15 @@ export function listModel(K: App, does: Doing): Model<Seq> {
       from: "Open the sequence to change its steps."
     }),
     num("ppl", "People", 172, "users-round", s => s.people, {
-      from: "The people of this sequence. Add some from its menu."
+      from: "The people of this sequence. Add some from its menu.",
+      say: "sequences:added"
     }),
     col("rate", "Reply rate", 112, "reply", s => of(s).rate, {
       t: "num",
       dir: ["Low first", "High first"],
       kind: "pct",
-      from: "People who answered, of those messaged."
+      from: "People who answered, of those messaged.",
+      say: "sequences:rate"
     }),
     num(
       "int",
@@ -117,11 +120,13 @@ export function listModel(K: App, does: Doing): Model<Seq> {
           ?.get(s.id)
           ?.reduce((a, x) => a + x.interested, 0) ?? 0,
       {
-        from: "Replies the messaging service read as interested."
+        from: "Replies the messaging service read as interested.",
+        say: "sequences:interested"
       }
     ),
     col("due", "Next", 106, "clock", s => of(s).next, {
-      from: "The next day a message leaves. See them in the queue."
+      from: "The next day a message leaves. See them in the queue.",
+      say: "sequences:next"
     }),
     col("own", "Owners", 104, "user-check", s => ownerNames(K, s), {
       t: "list",

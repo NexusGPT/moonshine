@@ -15,12 +15,13 @@ import { SaidBlock } from "../missing.tsx";
 import { Cover, NewTile } from "../needs/cover.tsx";
 import { notReady } from "../not-connected.ts";
 import { many } from "../people/said.ts";
+import { FilterPill } from "../table/barline.tsx";
 import { exportActions, saveCsv } from "../table/files.ts";
 import type { Col } from "../table/model.ts";
-import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import {
   arrive,
+  beside,
   type ClientLine,
   enter,
   LIST,
@@ -39,6 +40,7 @@ import {
 } from "./list.ts";
 import { NewClient, useCompany } from "./new.tsx";
 import { OWN } from "./own.ts";
+import { ClientPanel } from "./panel.tsx";
 import "../needs/needs.css";
 import "./clients.css";
 
@@ -165,6 +167,7 @@ const ClientsPage: ScreenView = ({ K, state }) => {
     [more, setMore] = useState<HTMLElement | null>(null),
     [slot, setSlot] = useState<HTMLDivElement | null>(null),
     total = own ? OWN.rows.length : S.total,
+    side = beside(),
     add = company ? () => setAdding(true) : null;
   return (
     <div className="ms-screen o01nl cls">
@@ -216,6 +219,7 @@ const ClientsPage: ScreenView = ({ K, state }) => {
             K={K}
             T={T}
             bar={slot}
+            open={S.open}
             pilled={["owner"]}
             pills={<FilterPill T={T} col="owner" all="All owners" />}
             draw={{ name: r => <Name K={K} r={r} />, cell }}
@@ -231,6 +235,7 @@ const ClientsPage: ScreenView = ({ K, state }) => {
           />
         )}
       </div>
+      {side ? <ClientPanel key={side.id} K={K} r={side} /> : null}
       {adding ? <NewClient K={K} onClose={() => setAdding(false)} /> : null}
     </div>
   );

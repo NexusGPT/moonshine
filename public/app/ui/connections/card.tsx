@@ -1,16 +1,17 @@
-/* One service on its card: the logo and the state on the grey frame, what it does on the white sheet inside, and the one thing
-   to do next, which opens the connector's own window. The copy of a CRM is on its card. */
+/* One service on its card: its logo, name and state, the one line of what it brings, what one needs (once connected: how it
+   stands) and the one thing to do next, which opens the connector's own window. What a part of the app needs no card: a line. */
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
+import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "../../_kit/react/kit.tsx";
-import type { Option } from "../connector-pick.ts";
 import { copySaid } from "../crm-copy-state.ts";
 import { CopyLine } from "../held.tsx";
 import { readAnew, SETUP_URL } from "../read-ahead.ts";
 import { type Card, CONN } from "../screen-connections.ts";
 import { ServiceMark } from "../service-mark.tsx";
-import { aboutOf, kindWord } from "../settings/catalog.ts";
+import { PARTS } from "../connector-row.ts";
+import { aboutService, type About } from "./about.ts";
 import { Own } from "../settings/own.tsx";
 import { connect, leave, stopUsing, tryAgain } from "./run.ts";
 
@@ -57,33 +58,106 @@ export const builtIn = (c: Card) =>
   c.state === "connected" &&
   ["file-reading/builtin", "company-logos/site", "sign-in/local", "scheduled-jobs/timer"].includes(CONN.keyOf(c));
 
-const PILL: { [tone: string]: string } = { success: "g", warning: "o", error: "r", neutral: "n" };
+/** a stand-in of the sample, or "off": no service a person connects */
+export const standIn = (c: Card) =>
+  !c.account /* one that reached an account is a connection, whatever its folder is */ &&
+  (!!aboutService(c.kind, c.name)?.placeholder ||
+    !!CONN.choices()
+      .of(c.kind)
+      ?.options.find(o => o.name === c.name)?.idle);
 
-/** what the service is told about itself by its account: the permission it lacks, or the account and the group it copies */
-function Account({ r }: { r: ReturnType<typeof CONN.rowOf> }) {
-  const [lacks, ...more] = r.lacks;
-  if (!lacks && !r.who && !r.group && !r.testAccount) return null;
+const PILL: { [tone: string]: string } = { success: "g", warning: "o", error: "r", neutral: "n" };
+const State = ({ tone, word }: { tone: "success" | "warning" | "error" | "neutral"; word: string }) => (
+  <Badge className={`st-pl ${PILL[tone]}`} variant={tone} label={word} />
+);
+
+const Fact = (props: { icon: string; children: ReactNode; className?: string; title?: string }) => (
+  <li className={props.className} title={props.title}>
+    <Icon name={props.icon} size={13} />
+    <span>{props.children}</span>
+  </li>
+);
+
+/** before it is connected: what one needs, what it reads or writes, what it costs */
+const Needs = ({ about }: { about?: About }) =>
+  about ? (
+    <ul className="st-facts">
+      {about.need ? <Fact icon="key-round">{about.need}</Fact> : null}
+      {about.does ? <Fact icon="arrow-left-right">{about.does}</Fact> : null}
+      {about.price ? <Fact icon="coins">{about.price}</Fact> : null}
+    </ul>
+  ) : null;
+
+/** once connected: the account it reached, the group it copies, the permission it lacks, the last test */
+function Living({ c, r }: { c: Card; r: ReturnType<typeof CONN.rowOf> }) {
+  const [lacks, ...more] = r.lacks,
+    demo = CONN.OFFLINE ? aboutService(c.kind, c.name)?.demo : undefined;
   return (
-    <span className="st-acct">
+    <ul className="st-facts">
+      {demo?.map(line => (
+        <Fact key={line} icon="circle-check">
+          {line}
+        </Fact>
+      ))}
       {lacks ? (
-        <span className="o01cx-who">
+        <Fact icon="lock" className="o01cx-who">
           Missing <code>{lacks}</code>
           {more.length ? ` and ${more.length} more` : ""}
-        </span>
+        </Fact>
       ) : r.who ? (
-        <span className="o01cx-who" title={r.who}>
+        <Fact icon="user-round" className="o01cx-who" title={r.who}>
           {r.who}
-        </span>
+        </Fact>
       ) : null}
       {r.group ? (
-        <span className="o01cx-who" title={r.group}>
+        <Fact icon="users-round" className="o01cx-who">
           {r.group}
-        </span>
+        </Fact>
       ) : null}
-      {r.testAccount ? <span className="o01cx-who">Test account</span> : null}
-    </span>
+      {r.testAccount ? <Fact icon="flask-conical">Test account</Fact> : null}
+      {c.testedAt && !demo ? <Fact icon="clock">Tested {CONN.when(c.testedAt)}</Fact> : null}
+      {r.fixed ? <Fact icon="server">Set on the server</Fact> : null}
+    </ul>
   );
 }
+
+const press = (c: Card, tries: boolean) => (tries ? tryAgain(c) : connect(c));
+
+/** the one button of the connector in use */
+function Act({ c, r, quiet }: { c: Card; r: ReturnType<typeof CONN.rowOf>; quiet?: boolean }) {
+  if (!r.action) return null;
+  const k = CONN.keyOf(c);
+  return (
+    <Button
+      size="sm"
+      variant={r.main ? (quiet ? "secondary" : "primary") : "secondary"}
+      label={r.label}
+      isDisabled={!!N.busy[k]}
+      onClick={() => void press(c, r.tries)}
+      data-cx-open={r.tries ? undefined : k}
+      data-cx-try={r.tries ? k : undefined}
+    >
+      {r.action === "Change" ? "Open" : r.action}
+    </Button>
+  );
+}
+
+/** what the row says beyond its state, and what it offers about it */
+function Says({ c, r }: { c: Card; r: ReturnType<typeof CONN.rowOf> }) {
+  const k = CONN.keyOf(c),
+    says = [r.why, CONN.refusedCopy(c), N.says[k]].filter(Boolean);
+  return says.map(t => (
+    <p key={t} role="status" className="st-why">
+      {t}
+    </p>
+  ));
+}
+
+/** the whole card takes the click; its button takes the keyboard */
+const open = (e: MouseEvent, run: () => unknown) => {
+  if (e.target instanceof Element && e.target.closest("button, a, input, [data-cx-copy]")) return;
+  run();
+};
 
 /** A connector of the settings, as it is now. */
 export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
@@ -94,148 +168,120 @@ export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
   };
   const r = CONN.rowOf(c),
     k = CONN.keyOf(c),
-    about = aboutOf(r.by ? k : "", r.does) /* a service nobody chose is not described */,
-    says = [r.why, CONN.refusedCopy(c), N.says[k]].filter(Boolean),
+    about = r.by ? aboutService(c.kind, c.name) : undefined,
     copy = CONN.copyOf(c),
-    built = builtIn(c),
-    on = c.state === "connected" || c.state === "failed" || c.state === "stopped",
+    works = c.state === "connected",
     busy = !!N.busy[k],
-    press = () => (r.tries ? tryAgain(c) : connect(c)),
-    name = r.by || r.name,
-    button = r.action ? (
-      <Button
-        size="sm"
-        variant={r.main ? (quiet ? "secondary" : "primary") : r.tries ? "secondary" : "ghost"}
-        label={r.label}
-        className={on ? "st-do" : ""}
-        isDisabled={busy}
-        onClick={press}
-        data-cx-open={r.tries ? undefined : k}
-        data-cx-try={r.tries ? k : undefined}
-      >
-        {r.action}
-      </Button>
-    ) : null;
+    name = r.by || r.name;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a connector and its controls are one group, not a set of form fields
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the button in the card does the same by key
     <article
-      role="group"
-      className={`st-cd ${on ? "on" : ""}`}
+      className="st-cd"
       data-cx-tile={k}
       data-state={c.state}
       data-kind={c.kind}
+      data-open={r.action ? "" : undefined}
       aria-label={`${r.name}: ${busy ? "Testing" : r.state}`}
+      onClick={e => open(e, () => r.action && !busy && void press(c, r.tries))}
     >
       <header>
-        <Mark logo={r.by ? c.logo : undefined} icon={r.icon} />
-        <span className="st-t">
-          <b>{name}</b>
-          {/* the state stands under the name, so that the name is whole */}
-          <span className="st-kind">
-            <small>{r.by && r.name !== name ? r.name : kindWord(c.kind)}</small>
-            {busy || r.state !== "Not connected" || on ? (
-              <Badge
-                className={`st-pl ${busy ? "n" : PILL[r.tone]}`}
-                variant={busy ? "neutral" : r.tone}
-                label={busy ? "Testing" : built ? "Built in" : r.state}
-              />
-            ) : null}
-          </span>
-        </span>
-        {on ? null : button}
+        <Mark logo={r.by ? (c.logo ?? about?.logo) : undefined} icon={r.icon} />
+        <b>{name}</b>
+        {about?.first ? <span className="st-first">Preferred</span> : null}
+        <State tone={busy ? "neutral" : r.tone} word={busy ? "Testing" : r.state} />
       </header>
-      {/* the sheet takes the click, the button of the card takes the keyboard */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the card's button does the same */}
-      <div
-        className="st-in"
-        data-open={r.action ? "" : undefined}
-        onClick={e => {
-          if (e.target instanceof Element && e.target.closest("button, a, input, [data-cx-copy]")) return;
-          if (r.action && !busy) void press();
-        }}
-      >
-        <p className="st-says">{about.says}</p>
-        <Account r={r} />
-        {says.map(t => (
-          <p key={t} role="status" className="st-why">
-            {t}
-          </p>
-        ))}
-        {c.kind === "messaging" ? <Own /> : null}
+      <p className="st-says">{about?.brings ?? r.does}</p>
+      {works ? <Living c={c} r={r} /> : <Needs about={about} />}
+      <Says c={c} r={r} />
+      {c.kind === "messaging" ? <Own /> : null}
+      {copy ? (
+        <div data-cx-copy="">
+          <CopyLine
+            said={copySaid(copy, !!N.me?.admin, {
+              start: () => void COPY.start(),
+              again: COPY.again,
+              change: () => void connect(c)
+            })}
+            done={again}
+            place="[data-cx-copy]"
+          />
+        </div>
+      ) : null}
+      <footer>
         {r.broken ? <Leave c={c} /> : null}
-        {copy ? (
-          <div data-cx-copy="">
-            <CopyLine
-              said={copySaid(copy, !!N.me?.admin, {
-                start: () => void COPY.start(),
-                again: COPY.again,
-                change: () => void connect(c)
-              })}
-              done={again}
-              place="[data-cx-copy]"
-            />
-          </div>
-        ) : null}
-        {says.length || copy ? null : (
-          <span className="st-tg">
-            {about.tags.map(t => (
-              <i key={t}>{t}</i>
-            ))}
-          </span>
-        )}
-        <footer>
-          {r.fixed ? (
-            <small>Set on the server</small>
-          ) : on && !built && !CONN.isSample(c) ? (
-            <small className={c.state === "connected" ? "" : "w"}>
-              <i />
-              {c.testedAt ? `Tested ${CONN.when(c.testedAt)}` : "Not tested yet"}
-            </small>
-          ) : built ? (
-            <small>
-              <i />
-              Always on
-            </small>
-          ) : (
-            <small>{CONN.isSample(c) ? "Invented" : "Nothing runs until it is connected"}</small>
-          )}
-          {on ? button : null}
-        </footer>
-      </div>
+        <Act c={c} r={r} quiet={quiet} />
+      </footer>
     </article>
   );
 }
 
 /** Another service of the same part, which its window tests before it takes the place of the one in use. */
-export function Offer({ c, o }: { c: Card; o: Option }) {
-  const about = aboutOf(`${c.kind}/${o.name}`, CONN.rowOf(c).does),
-    start = () => void connect(c, o.name);
+export function Offer({ c, name, label, logo }: { c: Card; name: string; label: string; logo?: Card["logo"] }) {
+  const about = aboutService(c.kind, name),
+    start = () => void connect(c, name);
   return (
-    <article className="st-cd" data-cx-offer={`${c.kind}/${o.name}`} data-kind={c.kind}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the button in the card does the same by key
+    <article
+      className="st-cd"
+      data-cx-offer={`${c.kind}/${name}`}
+      data-kind={c.kind}
+      data-open=""
+      onClick={e => open(e, start)}
+    >
       <header>
-        <Mark logo={o.logo} icon={CONN.rowOf(c).icon} />
-        <span className="st-t">
-          <b>{o.label}</b>
-          <small>{kindWord(c.kind)}</small>
-        </span>
-        <Button size="sm" variant="secondary" label={`Connect ${o.label}`} onClick={start}>
+        <Mark logo={logo ?? about?.logo} icon={PARTS[c.kind]?.[0] ?? "plug"} />
+        <b>{label}</b>
+        {about?.first ? <span className="st-first">Preferred</span> : null}
+        <State tone="neutral" word="Not connected" />
+      </header>
+      <p className="st-says">{about?.brings ?? CONN.rowOf(c).does}</p>
+      <Needs about={about} />
+      <footer>
+        <Button size="sm" variant="secondary" label={`Connect ${label}`} onClick={start}>
           Connect
         </Button>
-      </header>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the card's button does the same */}
-      <div className="st-in" data-open="" onClick={start}>
-        <p className="st-says">{about.says}</p>
-        <span className="st-tg">
-          {about.tags.map(t => (
-            <i key={t}>{t}</i>
-          ))}
-        </span>
-        <footer>
-          <small>Not connected</small>
-          <span className="st-how">How to connect</span>
-        </footer>
-      </div>
+      </footer>
     </article>
+  );
+}
+
+/** The head of a group whose part runs on a stand-in: what it runs on, in a few words. */
+export function Stand({ c }: { c: Card }) {
+  const r = CONN.rowOf(c),
+    k = CONN.keyOf(c);
+  return (
+    <section className="st-stand" data-cx-tile={k} data-state={c.state} aria-label={`${r.name}: ${r.state}`}>
+      <span>{r.state === "Sample data" ? "Sample data until one is connected" : r.state}</span>
+      <Says c={c} r={r} />
+      {c.kind === "messaging" ? <Own /> : null}
+      {r.action ? (
+        <Button size="sm" variant="ghost" label={r.label} onClick={() => void press(c, r.tries)} data-cx-open={k}>
+          {r.action}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+/** A part that comes with the app: one quiet line. */
+export function Line({ c }: { c: Card }) {
+  const r = CONN.rowOf(c),
+    k = CONN.keyOf(c),
+    about = aboutService(c.kind, c.name);
+  return (
+    <section className="st-part" data-cx-tile={k} data-state={c.state} aria-label={`${r.name}: ${r.state}`}>
+      <Icon name={r.icon} size={16} />
+      <b>{r.name}</b>
+      <span>
+        {about && !about.placeholder ? about.brings : r.does}
+        <Says c={c} r={r} />
+      </span>
+      <State tone={r.tone} word={builtIn(c) ? "On" : r.state} />
+      <span className="st-part-do">
+        {r.fixed ? <small>Set on the server</small> : null}
+        <Act c={c} r={r} quiet />
+      </span>
+    </section>
   );
 }
 
