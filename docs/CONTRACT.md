@@ -27,7 +27,7 @@ Check: no other document of `docs/` defines them (a line `- open needs:`, `- peo
 ## Rule: word-crm
 
 The app says "CRM", never the name of a CRM product. The name of a product stays inside its connector folder
-`connectors/crm/<name>/`. Labels of connectors come from the connector (`label`), never from the core.
+`connectors/crm/<name>/`. The documents, the settings file and the tests may say it, `server/`, `public/` and `src/` never. Labels of connectors come from the connector (`label`), never from the core.
 Check: the class "CRM product word outside connectors/crm/<crm>" of `scripts/scan-markers.ts` counts 0.
 
 ## Rule: sample-line

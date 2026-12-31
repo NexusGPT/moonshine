@@ -44,22 +44,30 @@ for (const f of [
   "sample/invented-names.json"
 ])
   keep(f);
-put("README.md", "Invented public copy for the scan's test.\n");
+put("README.md", "Invented public copy for the scan's test, with its Tellvane connector.\n");
 put("connectors/crm/sample/index.ts", "// Invented: the sample CRM connector.\n");
 put(
   "connectors/crm/tellvane/index.mjs",
   "// Invented: the Tellvane connector, its word is allowed in its own folder.\n"
 );
-put("docs/guide.md", "Invented guide: choose Tellvane in the settings.\n");
+/* where a reader looks for the product by its name */
+const MAY_SAY = ["docs/guide.md", "moonshine.settings.yaml", "server/settings/invented.test.ts"];
+for (const f of MAY_SAY) put(f, "// Invented: choose Tellvane in the settings.\n");
+/* and where the app speaks */
+const MAY_NOT = ["public/a.ts", "server/a.ts", "src/a.ts"];
+for (const f of MAY_NOT) put(f, "// Invented: Tellvane is a word of its connector.\n");
 git("init", "-q");
 git("add", "-A");
 
-test("in a public copy with no scripts/cut/, the scan runs, finds the CRM word by its folder, and names what it did not check", () => {
+test("in a public copy with no scripts/cut/, the scan runs, finds the CRM word by its folder where the app speaks, not in the documents, the settings and the tests, and names what it did not check", () => {
   const r = scan(TMP, "--classes", "all", "--list");
   assert.equal(r.code, 1, r.lines.join("\n"));
   const crm = r.lines.findIndex(l => l.startsWith("CRM product word outside connectors/crm/<crm>"));
-  assert.match(r.lines[crm], /\s1\s+zero at rename$/);
-  assert.equal(r.lines[crm + 1].trim(), "docs/guide.md");
+  assert.match(r.lines[crm], /\s3\s+zero at rename$/);
+  assert.deepEqual(
+    r.lines.slice(crm + 1, crm + 4).map(l => l.trim()),
+    MAY_NOT
+  );
   assert.match(
     r.lines.at(-1) ?? "",
     /^files read \d+; not checked: the cut's mapped files \(no scripts\/cut\/ in this copy\)$/
@@ -67,7 +75,7 @@ test("in a public copy with no scripts/cut/, the scan runs, finds the CRM word b
 });
 
 test("in a public copy with nothing to find, the scan exits 0 and its last line still names what it did not check", () => {
-  git("rm", "-q", "--cached", "docs/guide.md");
+  git("rm", "-q", "--cached", ...MAY_NOT);
   const r = scan(TMP, "--classes", "all");
   assert.equal(r.code, 0, r.lines.join("\n"));
   assert.ok(

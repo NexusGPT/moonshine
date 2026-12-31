@@ -52,7 +52,7 @@ The names to set on the server instead, in `.env` for the containers or `.env.lo
 | `crm/hubspot` | `MOONSHINE_KEY_CRM_HUBSPOT` |
 | `crm/salesforce` | `MOONSHINE_KEY_CRM_SALESFORCE` (`<consumer key>\|<consumer secret>`), `MOONSHINE_SALESFORCE_URL` |
 | `crm/folio` | `MOONSHINE_KEY_CRM_FOLIO`, `MOONSHINE_FOLIO_URL` |
-| the example CRM connector | `CRM_RELAY_API_KEY`, `CRM_RELAY_BASE_URL`, `CRM_TOOL_ID`, `CRM_CREDENTIAL_ID` |
+| `crm/boond` | `MOONSHINE_KEY_CRM_BOOND`: `direct\|<client token>\|<user token>\|<client key>`, or `nexus\|<tool id>\|<credential id>\|<Nexus key>`. Or the four of a Nexus tool: `CRM_RELAY_API_KEY`, `CRM_RELAY_BASE_URL`, `CRM_TOOL_ID`, `CRM_CREDENTIAL_ID`, with the state codes in [its README](../../connectors/crm/boond/README.md) |
 | `people-search/prism` and `messaging/prism` | `APP_PRISM_API_KEY`, one key for both |
 | `people-search/pdl` | `APP_PDL_KEY` |
 | `people-search/renidly` | `APP_RENIDLY_API_KEY` |
