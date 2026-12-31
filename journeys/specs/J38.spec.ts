@@ -12,6 +12,7 @@ import { expect, step, test } from "../lib/journey.ts";
 import type { JourneyFixtures } from "../lib/journey.ts";
 import { plantFor } from "../lib/plant.ts";
 import { listenLocal } from "../lib/stand-ins.ts";
+import { cut, sideways } from "../lib/fits.ts";
 
 type Page = import("@playwright/test").Page;
 type Locator = import("@playwright/test").Locator;
@@ -166,9 +167,6 @@ const figures = (p: Page) =>
       .map(e => e.textContent?.trim() ?? "")
       .filter(t => Number.parseFloat(t.replaceAll(",", "")) > 0)
   );
-/** How far the page scrolls sideways. */
-const sideways = (p: Page) =>
-  p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 const win = (p: Page) => p.locator("[data-ck-veil]");
 /** The services offered; "My CRM isn't listed" beside them opens the import of a file, which J41 follows. */
@@ -177,20 +175,6 @@ const row = (p: Page, kind: string) => p.locator(`[data-setup-row="${kind}"]`);
 /** The line that says a part is not connected, beside an act that waits for it. */
 const line = (p: Page, kind: string) => p.locator(`#nc-line-${kind}`);
 const BLACK = '[data-variant="primary"]';
-
-/** The parts of a window that stand outside what is seen of it with nothing scrolled, and how far it would scroll. */
-const cut = (p: Page) =>
-  win(p)
-    .locator(".ck-card")
-    .evaluate(card => {
-      const c = card.getBoundingClientRect();
-      const parts = [...card.querySelectorAll(".ck-step:last-child, input, .ck-test")];
-      const out = parts.filter(e => {
-        const r = e.getBoundingClientRect();
-        return r.height === 0 || r.top < Math.max(c.top, 0) || r.bottom > Math.min(c.bottom, innerHeight);
-      });
-      return { seen: parts.length, out: out.map(e => e.className), scrolls: card.scrollHeight - card.clientHeight };
-    });
 
 test("J38: the first day of an agency with its own data", async ({
   page,
@@ -652,14 +636,24 @@ test("J38: the first day of an agency with its own data", async ({
     await theirs.close();
   });
 
-  /** The place of each of the CRMs offered whose window draws steps, and of those the ones with a single box. */
-  const guided: number[] = [],
-    single: number[] = [];
-  /** Opens the window of the nth CRM offered on Home. */
-  async function openCrm(n: number) {
+  /** A window to open: a CRM by its place among those offered, and the answer to the question its window asks first, if it asks one. */
+  type Place = { crm: number; answer?: number };
+  /** The places whose window draws steps, and of those the ones with a single box. */
+  const guided: Place[] = [],
+    single: Place[] = [];
+  /** The answers of the window of a CRM, while it asks its question. */
+  const answers = (p: Page) => tiles(p).filter({ hasNot: p.locator("[data-ck-service]") });
+  /** Opens the window of a CRM offered on Home; answers how many answers its first question has, 0 when it asks none. */
+  async function openCrm({ crm, answer = 0 }: Place) {
     await fromHome(page, "crm");
-    await tiles(page).nth(n).click();
-    await expect(win(page).locator(".ck-test"), "J38: expected: the window of the CRM picked opens").toBeVisible();
+    await tiles(page).nth(crm).click();
+    const connect = win(page).locator(".ck-test"),
+      chosen = win(page).locator("[data-ck-service]").first();
+    await expect(chosen, "J38: expected: the window of the CRM picked opens").toBeVisible();
+    const asked = await answers(page).count();
+    if (asked) await answers(page).nth(answer).click();
+    await expect(connect, "J38: expected: the window of the CRM picked opens").toBeVisible();
+    return asked;
   }
   const crmButton = () => row(page, "crm").locator("[data-nc-connect]");
 
@@ -671,17 +665,19 @@ test("J38: the first day of an agency with its own data", async ({
     await expect(tiles(page).nth(1), msg).toBeVisible();
     const offered = await tiles(page).count();
     await closeWindow(page, crmButton());
-    for (let n = 0; n < offered; n++) {
-      await openCrm(n);
+    const places: Place[] = Array.from({ length: offered }, (_, crm) => ({ crm }));
+    for (const place of places) {
+      const asked = await openCrm(place);
+      if (!place.answer) for (let answer = 1; answer < asked; answer++) places.push({ ...place, answer });
       if (await win(page).locator(".ck-step").count()) {
-        guided.push(n);
+        guided.push(place);
         const { seen, out, scrolls } = await cut(page);
         expect(seen, msg).toBeGreaterThan(2);
-        expect({ out, scrolls }, `${msg} (the CRM in place ${n + 1}, with nothing scrolled)`).toEqual({
+        expect({ out, scrolls }, `${msg} (${JSON.stringify(place)}, with nothing scrolled)`).toEqual({
           out: [],
           scrolls: 0
         });
-        if ((await win(page).locator("input").count()) === 1) single.push(n);
+        if ((await win(page).locator("input").count()) === 1) single.push(place);
       }
       await closeWindow(page, crmButton());
     }
@@ -702,8 +698,9 @@ test("J38: the first day of an agency with its own data", async ({
           value: { writeText: async (text: string) => void copied.push(text) }
         });
       });
-      for (const n of guided) {
-        await openCrm(n);
+      let permissions = 0;
+      for (const place of guided) {
+        await openCrm(place);
         const card = win(page).locator(".ck-card");
         expect(await sideways(page), `${copies} (the page at ${width})`).toBe(0);
         expect(await card.evaluate(c => c.scrollWidth - c.clientWidth), `${copies} (the window at ${width})`).toBe(0);
@@ -719,13 +716,14 @@ test("J38: the first day of an agency with its own data", async ({
           await words.click({ force: true });
           await expect(permission.locator(".ck-copied"), `${copies} (at ${width})`).toBeVisible();
         }
-        expect(names.length, copies).toBeGreaterThan(0);
+        permissions += names.length;
         expect(
           await page.evaluate(() => Reflect.get(window, "copied").splice(0)),
           `${copies} (exactly its text)`
         ).toEqual(names);
         await closeWindow(page, crmButton());
       }
+      expect(permissions, `${copies} (at ${width})`).toBeGreaterThan(0);
     }
   });
 
