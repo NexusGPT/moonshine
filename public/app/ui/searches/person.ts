@@ -197,7 +197,10 @@ export const shortName = (p: Partial<Person>) => {
     .filter(Boolean);
   return w.length > 1 ? `${w[0]} ${w[w.length - 1][0].toUpperCase()}.` : w[0] || "this person";
 };
-export const spanOf = (a: unknown, b: unknown) => [str(a), str(b) || (a ? "now" : "")].filter(Boolean).join(" to ");
+/* The compact profile shows years. Only the assessment needs the full dates. */
+const displayYear = (v: unknown) => str(v).replace(/^(\d{4})-\d{2}$/, "$1");
+export const spanOf = (a: unknown, b: unknown) =>
+  [displayYear(a), displayYear(b) || (a ? "now" : "")].filter(Boolean).join(" to ");
 export function profOf(p: Person) {
   const ps = Array.isArray(p.positions) ? p.positions.filter(x => x && (x.title || x.company)) : [],
     ed = Array.isArray(p.education) ? p.education.filter(x => x && (x.school || x.degree)) : [];

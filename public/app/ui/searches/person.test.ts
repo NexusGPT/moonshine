@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { signature } from "../verdicts.ts";
-import { pdlPerson, recent } from "./person.ts";
+import { pdlPerson, recent, spanOf } from "./person.ts";
 
 test("a job that goes on comes first, whether its end is empty or says now", () => {
   const jobs = [
@@ -51,6 +51,8 @@ test("a search keeps months and declared levels in the profile that determines w
       [2020, "unknown"]
     ]
   );
+  const job = person.positions.find(p => p.title === "Analyst");
+  assert.equal(spanOf(job?.from, job?.to), "2024 to 2025");
   const sig = signature(person, []);
   assert.notEqual(sig, signature(found("2024-11-01", "FULL_PROFESSIONAL"), []));
   assert.notEqual(sig, signature(found("2024-11-01", null), []));
