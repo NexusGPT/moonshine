@@ -130,7 +130,7 @@ export const CRITERIA = z
     fields: z.record(z.string(), criteriaField).optional()
   })
   .strict();
-/** What a need asks for, line by line, under the marks a recruiter gives it (the card "What matters for this hire?"). A question for the
+/** What a need asks for, line by line, under the marks a recruiter gives it (the assessment criteria of the need). A question for the
     first call is no line of it. */
 export const WANTED = z.object({ must: words, important: words, nice: words }).strict();
 const pageOut = {

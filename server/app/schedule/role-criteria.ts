@@ -1,5 +1,5 @@
-/* What a need asks for, as an outside service that searches or writes to people for it is told: its lines under the marks of the card "What
-   matters for this hire?", and its client. The need keeps the ids of its criteria (cr.ids); their words are in x.spec, as the Criteria
+/* What a need asks for, as an outside service that searches or writes to people for it is told: its lines under the marks of its
+   assessment criteria, and its client. The need keeps the ids of its criteria (cr.ids); their words are in x.spec, as the Criteria
    screen writes them: _add holds each criterion, and <id>.my what a person changed in it. */
 
 import type { Queryable, Rows } from "../db/database.ts";
