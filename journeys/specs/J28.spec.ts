@@ -36,6 +36,7 @@ test("J28: Start a need from a client", async ({
   await step("J28#2", async () => {
     const m = "J28: expected: the page of the client offers New need";
     await view.locator("tr[data-t-row]").filter({ hasText: CLIENT }).locator(".ms-open").click();
+    await page.locator("aside.cls-side [data-cls-page]").click();
     await expect(view.locator("[data-cl2-name]"), m).toHaveText(CLIENT);
     await expect(view.locator("[data-cl2-newneed]").first(), m).toBeVisible();
   });

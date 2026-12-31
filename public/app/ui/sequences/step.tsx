@@ -21,6 +21,9 @@ import type { Seq } from "./types.ts";
 /** a message with no text cannot be sent; an invitation can go without a note */
 const unwritten = (x: Seq["steps"][number]) => x.ch !== "inv" && !x.b.trim();
 
+/** the preview takes the focus when it opens, so that the arrows step through people instead of going back to "Text" */
+const take = (el: HTMLDivElement | null) => el?.focus({ preventScroll: true });
+
 export function StepSide({ K, s }: { K: App; s: Seq }) {
   const { Q } = SEQ,
     i = Q.step,
@@ -115,7 +118,7 @@ export function StepSide({ K, s }: { K: App; s: Seq }) {
       </div>
       {locked ? <p className="sq-lock">{SEQ.LOCKED}.</p> : null}
       {Q.show ? (
-        <div className="sq-pv" data-sq-preview="">
+        <div className="sq-pv" data-sq-preview="" tabIndex={-1} ref={take}>
           <header>
             <Html html={p ? K.av(p, 28) : ""} />
             <span>

@@ -155,6 +155,14 @@ const HELP = (): [string, [string, string][]][] => [
     ]
   ],
   [
+    "On a sequence",
+    [
+      ["↑ ↓", "Next and previous step"],
+      ["← →  J K", "In the preview, next and previous person"]
+    ]
+  ],
+  ["On a client", [["J K", "Next and previous client, or person when one is open"]]],
+  [
     "In the Inbox",
     [
       ["J K", "Next and previous conversation"],

@@ -56,7 +56,7 @@ import { person as personShape, client as clientShape, need as needShape } from 
 import { ConnectorError } from "../../connectors/errors.ts";
 import { faultOf } from "../db/database.ts";
 import { loadRun } from "./run-state.ts";
-import { ensureCrmCopy, ensureState, countOf, countsOf, employersSql } from "./schema.ts";
+import { ensureCrmCopy, ensureState, countOf, countsOf } from "./schema.ts";
 import { IN_PLACE, lastNightly, nextTry } from "./due.ts";
 import { makeLog, consoleLog } from "./log.ts";
 import { isObject, plain } from "./common.ts";
@@ -309,7 +309,6 @@ const personSearch = (s: string) =>
     first: `${s}.first_name`,
     last: `${s}.last_name`,
     title: `${s}.title`,
-    company: employersSql(`${s}.raw_technical`, `${s}.raw_list`),
     skills: `${s}.skills`,
     tools: `${s}.tools`,
     town: `${s}.town`,

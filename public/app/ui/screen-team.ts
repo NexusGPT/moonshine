@@ -576,6 +576,23 @@ function model() {
       return a + interviewedThisWeek(O01NEEDPPL.of(n).people, key, APPSENDING.zone);
     }, 0);
   }
+  /** what the team did this week: each need once, since two members can share one */
+  function figures(K: App, ms: MemberRow[]) {
+    const needs = data(K)
+        .openNeeds()
+        .map(o => o.n),
+      all = sumCounts(K, needs);
+    return {
+      sends: ms.reduce((a, m) => a + m.sends, 0),
+      replies: all[3],
+      interviews: interviews(K, needs, all[4]),
+      target: ms.reduce((a, m) => a + (m.b.active && !m.b.partner ? m.b.target : 0), 0),
+      seats: ms.reduce((a, m) => a + seats(m), 0),
+      bad: ms.reduce((a, m) => a + accBad(m), 0),
+      out: atClient(K, notFrom(K)).filter(x => !isBack(K, x.i)).length
+    };
+  }
+
   /** Whether the signed-in person runs the team on the server. */
   const leads = () => {
     const d = serverTeam();
@@ -758,6 +775,7 @@ function model() {
     leads,
     meName,
     head,
+    figures,
     seats,
     accBad,
     newInvite,

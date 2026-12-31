@@ -3,6 +3,7 @@
    draws these parts of New search and of the page of a search with a kit of their own, whose state, redraw and moves stay in the need.
    The address keeps view=o01-need and tab=searches; an open search adds s=<its place in the list of searches>, so a reload opens it again. */
 
+import { shared } from "./shared.ts";
 import type { App, Need, Needs, Search } from "../../../src/screen-types.ts";
 import { APP } from "../_kit/app.ts";
 import { one, oneOf } from "./dom.ts";
@@ -167,4 +168,14 @@ export const O01NSX = {
 };
 
 /** What this file does when the page loads: main.ts calls it once, in the page's order. */
-export function start() {}
+export function start() {
+  shared.SCREENS = shared.SCREENS || {};
+  /* Searches of every need: the one list of them all; an address that names a search opens it in its need instead (old-pages.ts) */
+  shared.SCREENS["o01-searches"] = {
+    title: "Searches",
+    icon: "search",
+    nav: "o01-needs",
+    states: [["loaded", "Every search"]],
+    view: () => import("./searches/every.tsx")
+  };
+}

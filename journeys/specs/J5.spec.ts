@@ -233,7 +233,10 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     expect(typeof app.startCopy, `J5#7: needs the runner part L2: ${L2}`).toBe("function");
     // the person's row [data-ta-row] with its role word [data-ta-rolew] (screen-team.ts, line()); tab "Rules of contact" [data-s-tab="rules"] (:119); the rule card [data-rule="wait"] "Wait before a second contact" (:232) and the
     // line "Second contact after N days" (:186, :291) hold the days.
-    const row = page.locator("[data-ta-row]").filter({ hasText: account.name });
+    const row = page
+      .locator("tr")
+      .filter({ has: page.locator("[data-ta-row]") })
+      .filter({ hasText: account.name });
     await expect(row, msg).toContainText(WANT.lead);
     await expect(page.locator('[data-rule="wait"]'), msg).toHaveCount(0);
     await page.locator('[data-s-tab="rules"]').first().click();

@@ -1,6 +1,6 @@
 # The HubSpot CRM connector (connectors/crm/hubspot/)
 
-A CRM connector (docs/connectors/crm.md) that reads HubSpot's CRM API, version `2026-09`, at `https://api.hubapi.com` with a key of the HubSpot account. It has the five functions of the contract, `groups()` for the contact lists, `writeCandidate()`, which makes a contact of a person saved from Moonshine, and `createCompany()`, which makes a company (`company.ts`; it needs `crm.objects.companies.write`, and puts the sector in `industry`, or in the property the setting `client_sector` names). That is all it writes: it changes and deletes nothing.
+A CRM connector (docs/connectors/crm.md) that reads HubSpot's CRM API, version `2026-09`, at `https://api.hubapi.com` with a key of the HubSpot account. It has the five functions of the contract, `groups()` for the contact lists, and `writeCandidate()`, which makes a contact of a person saved from Moonshine. That is all it writes: it changes and deletes nothing.
 
 Choose it in `moonshine.settings.yaml`, under `connectors:`:
 

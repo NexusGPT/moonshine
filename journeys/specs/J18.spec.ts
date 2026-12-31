@@ -20,7 +20,7 @@ const LOC = {
     pre: []
   },
   memberRows: {
-    sel: "[data-s-mem], [data-tm-invited]",
+    sel: "tr:has([data-s-mem]), [data-tm-invited]",
     src: "journeys/seed-drives/drive-team.mjs:29",
     screen: "o01-team",
     pre: []
@@ -502,7 +502,7 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
   await step("J18#7", async () => {
     await go(at(page, "tabMembers"));
     await expect(
-      at(page, "memberRows").and(page.locator("[data-ta-row]")),
+      at(page, "memberRows").filter({ has: page.locator("[data-ta-row]") }),
       "J18: expected: one card per member, the invited one too"
     ).toHaveCount(5);
     const card = at(page, "memberRows").filter({ hasText: "Jodie Varn" });

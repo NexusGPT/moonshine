@@ -11,7 +11,7 @@ import type { Hs, Mark, Names } from "./index.ts";
 
 type Candidate = z.output<typeof contract.functions.writeCandidate.input>;
 type Written = z.output<typeof contract.functions.writeCandidate.output>;
-export type Call = (
+type Call = (
   method: string,
   route: string,
   given: { query?: { [name: string]: string | undefined }; body?: object; mark?: Mark; scope: string }

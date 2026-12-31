@@ -95,6 +95,7 @@ test("J23: Reach a need from its client", async ({
   await step("J23#2", async () => {
     const m = "J23: expected: the page of the client with its open needs";
     await rows.filter({ hasText: CLIENT }).locator(".ms-open").click();
+    await page.locator("aside.cls-side [data-cls-page]").click(); // the client beside the list, then its page
     await expect(view.locator("[data-cl2-name]"), m).toHaveText(CLIENT);
     await expect(needs, m).toContainText("Data engineer");
     await expect(needs, m).toContainText("Backend developer");

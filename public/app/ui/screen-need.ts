@@ -2206,8 +2206,7 @@ function build() {
     if (new URLSearchParams(location.search).get("filter") === "review") {
       keepInAddress("filter", null);
       Object.assign(Q, { tab: "people", step: null, person: null });
-      T.state.f = [{ c: "status", op: "in", v: [STEPS[0]] }];
-      T.state.q = "";
+      Object.assign(T.state, { f: [{ c: "status", op: "in", v: [STEPS[0]] }], q: "" });
     }
     keepInAddress("need", navigationKey(n));
     keepInAddress("tab", Q.tab);
@@ -2357,6 +2356,7 @@ function build() {
     setNeutral,
     peopleCount,
     searchesOf: (n: Need) => searchesOf(data(APP), n),
+    running: { runOf, stopRun, seen: UIP },
     runs: () =>
       REAL()
         ? []

@@ -7,7 +7,7 @@ const card: About = {
   "label": "HubSpot",
   "brings": "Copies your clients, contacts and deals. Saves the people you pick as contacts.",
   "need": "A service key, made by a HubSpot super admin",
-  "does": "Reads contacts, companies, deals, owners. Writes contacts and companies",
+  "does": "Reads contacts, companies, deals, owners. Writes contacts",
   "logo": {
     "box": "0 0 24 24",
     "paths": [

@@ -18,12 +18,14 @@ const searchOf = (X: Needs, q: URLSearchParams) => {
 };
 
 /** the Searches tab of the need of the search named, else of the open need; the list of needs when there is neither */
-function searches(X: Needs, q: URLSearchParams): Address {
-  const found = searchOf(X, q),
-    own = found ? X.needs[found.item.need == null ? 0 : Number(found.item.need)] : undefined,
+function searches(X: Needs, q: URLSearchParams): Address | null {
+  const found = searchOf(X, q);
+  /* no search named: the list of the searches of every need is what stands here; with no need at all, the needs */
+  if (!found) return X.open ? null : ["o01-needs", ""];
+  const own = X.needs[found.item.need == null ? 0 : Number(found.item.need)],
     need = own ?? X.open;
   if (!need) return ["o01-needs", ""];
-  return ["o01-need", `${needArg(need)}&tab=searches${found && own ? `&s=${found.at}` : ""}`];
+  return ["o01-need", `${needArg(need)}&tab=searches${own ? `&s=${found.at}` : ""}`];
 }
 
 /** the ways of the search window an address of New search can name; any other state opens it on the fields */
@@ -53,6 +55,7 @@ export function moved(K: App, view: string, q: URLSearchParams): Address | null 
   if (!page || !shared.O01) return null;
   const to = page(shared.O01(K), q),
     tab = view === "o01-criteria" ? "assessment" : "searches";
+  if (!to) return null;
   /* from the need's own page the tab does not change with the address: it is said here */
   if (to[0] === "o01-need") Object.assign(O01NEEDPAGE.Q, { tab, tabAuto: false });
   return to;

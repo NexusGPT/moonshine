@@ -87,7 +87,9 @@ export function SearchBox(p: { words: string; told: boolean; clear: () => void; 
       opener.current();
     };
     const away = (e: PointerEvent) => {
-      if (e.target instanceof Node && !box.current?.contains(e.target)) setAsked(false);
+      /* a press on the same line keeps the field: closing it would move the button away from the pointer */
+      const line = box.current?.closest(".ms-head") ?? box.current;
+      if (e.target instanceof Node && !line?.contains(e.target)) setAsked(false);
     };
     addEventListener("keydown", key, true);
     addEventListener("pointerdown", away, true);

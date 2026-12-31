@@ -29,7 +29,6 @@ import { ConnectorError, codeOf, messageOf } from "../../../server/connectors/er
 import contract from "../../../server/connectors/contracts/crm.ts";
 import { hubspotLists } from "./lists.ts";
 import { hubspotWriter } from "./write.ts";
-import { hubspotCompanies } from "./company.ts";
 import type { ConnectTestFailed, ConnectTestOutput } from "../../../server/connectors/contracts/_shapes.ts";
 
 /* the shape of its logo, from Simple Icons (CC0) */
@@ -51,8 +50,7 @@ const SCOPE = {
   companies: "crm.objects.companies.read",
   deals: "crm.objects.deals.read",
   owners: "crm.objects.owners.read",
-  newContact: "crm.objects.contacts.write",
-  newCompany: "crm.objects.companies.write"
+  newContact: "crm.objects.contacts.write"
 };
 const TIMEOUT_MS = 10000;
 /** How long the names of companies and owners and the stages of deals are kept. The connector lives as long as the server, and a
@@ -103,7 +101,6 @@ export const NAMES = {
   person_skills: "" /* a multiple checkboxes property of skills (values joined by ;), none when empty */,
   client_name: "name",
   client_site: "domain",
-  client_sector: "industry" /* where a new company's sector goes; empty: nowhere */,
   need_title: "dealname",
   need_pipeline: "pipeline",
   need_stage: "dealstage",
@@ -538,13 +535,6 @@ export function createHubspot({
     readScope: SCOPE.contacts,
     writeScope: SCOPE.newContact
   });
-  const makeCompany = hubspotCompanies({
-    call,
-    names: N,
-    companies: route(N.object_client),
-    readScope: SCOPE.companies,
-    writeScope: SCOPE.newCompany
-  });
 
   /* What the copy reads, one record of each with the copy's own fields, in the order the steps show the permissions. */
   const READS: { scope: string; route: string; query: { [name: string]: string | number } }[] = [
@@ -702,9 +692,6 @@ export function createHubspot({
     writeFields: writer.fields,
     async writeCandidate(args: unknown) {
       return writer.write(input("writeCandidate", F.writeCandidate.input, args));
-    },
-    async createCompany(args: unknown) {
-      return makeCompany(input("createCompany", F.createCompany.input, args));
     },
 
     /* The mode in use: "live" (a key is set) or "recorded". */

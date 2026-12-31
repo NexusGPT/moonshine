@@ -352,6 +352,12 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
     await go(at(page, "panelOpenPage"));
     await expect(at(page, "clientName").first(), MSG).toContainText(names.a);
     await expect(at(page, "idCard"), "J25: expected: the Client page opens (the town)").toContainText("Ghent");
+    // J and K go to the next and the previous client of the list
+    const title = at(page, "clientName").first();
+    await page.keyboard.press("j");
+    await expect(title, "J25: expected: the Client page opens (J: the next client)").not.toContainText(names.a);
+    await page.keyboard.press("k");
+    await expect(title, "J25: expected: the Client page opens (K: back)").toContainText(names.a);
   });
 
   await step("J25#3", async () => {

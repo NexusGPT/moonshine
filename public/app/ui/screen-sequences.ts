@@ -848,6 +848,12 @@ function model() {
       }
       const s = whole();
       if (!s || Q.over || Q.tab !== "path") return;
+      /* in the preview of a message, the keys step through the people it goes to */
+      const who = k === "ArrowRight" || k === "j" ? 1 : k === "ArrowLeft" || k === "k" ? -1 : 0;
+      if (who && Q.show) {
+        does.reader(K, who);
+        return true;
+      }
       const by = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
       if (by) {
         set(K, { step: Math.max(0, Math.min(s.steps.length - 1, Q.step + by)) });

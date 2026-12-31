@@ -337,7 +337,14 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
         <Button kind="icon" icon="ellipsis" label="More" aria-haspopup="menu" onClick={e => setMore(e.currentTarget)} />
         <Button kind="dark" icon="plus" label="New need" data-go="o01-newneed" />
       </Head>
-      {more ? <Menu by={more} label="More" items={exportActions(K, T)} onClose={() => setMore(null)} /> : null}
+      {more ? (
+        <Menu
+          by={more}
+          label="More"
+          items={[{ label: "Searches", icon: "search", run: () => K.go("o01-searches") }, ...exportActions(K, T)]}
+          onClose={() => setMore(null)}
+        />
+      ) : null}
       {asked ? (
         <Popup by={asked} label="Requests in the CRM" onClose={() => setAsked(null)} className="o01nl-asked">
           <div className="o01nl-rq">

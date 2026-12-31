@@ -1226,21 +1226,6 @@
         "results": [],
         "total": 0
       }
-    },
-    "POST /crm/objects/2026-09/companies/search?query=invented-company.example": {
-      "status": 200,
-      "body": { "total": 0, "results": [] }
-    },
-    "POST /crm/objects/2026-09/companies/search?query=Invented+Company": {
-      "status": 200,
-      "body": { "total": 0, "results": [] }
-    },
-    "POST /crm/objects/2026-09/companies": {
-      "status": 201,
-      "body": {
-        "id": "31990",
-        "properties": { "name": "Invented Company", "domain": "invented-company.example", "industry": "UTILITIES" }
-      }
     }
   }
 }

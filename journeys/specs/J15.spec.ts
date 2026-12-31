@@ -609,6 +609,20 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
       (await app.journal?.calls("messaging"))?.length,
       "J15: expected: the step marked checked (no send in the journal)"
     ).toBe(0);
+    // the arrows and J, K step through the people the message goes to, as the old preview did
+    const whose = () => at(page, "preview").locator("header small");
+    await expect(whose(), "J15: expected: the step marked checked (the first person)").toHaveText(/^1 of /);
+    for (const [key, at_] of [
+      ["ArrowRight", "2"],
+      ["j", "3"],
+      ["k", "2"],
+      ["ArrowLeft", "1"]
+    ]) {
+      await page.keyboard.press(key);
+      await expect(whose(), `J15: expected: the step marked checked (after ${key})`).toHaveText(
+        new RegExp(`^${at_} of `)
+      );
+    }
     await go(at(page, "looksRight"));
     await expect(at(page, "stepChecked"), "J15: expected: the step marked checked").toHaveCount(1);
   });

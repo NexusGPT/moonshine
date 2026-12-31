@@ -823,11 +823,17 @@ span.sx-rt.go {
 .sx.wide > .sx-li {
   display: none;
 }
+.sx-it.ms-flat:hover {
+  background-image: none;
+}
 .sx-rt.ms-flat:hover:not(:disabled) {
   background: #f5f7fb;
 }
 .sx.wide .sx-bk.ms-btn {
   display: flex;
+}
+.sx-it.ms-flat.on:hover {
+  background-image: none;
 }
 @keyframes sx-busy {
   from {

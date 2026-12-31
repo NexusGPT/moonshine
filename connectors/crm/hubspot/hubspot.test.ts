@@ -515,8 +515,7 @@ test("every address carries the current API version, in its place of each family
     getPerson: [() => c.getPerson({ id: "51001" })],
     listClients: [() => c.listClients({})],
     groups: [() => c.groups(), () => c.listPeople({ group: "31001" })],
-    writeCandidate: [() => c.writeCandidate({ personId: "web-1", name: "Maelis", fields: {} }).catch(() => null)],
-    createCompany: [() => c.createCompany({ name: "Invented Works" }).catch(() => null)]
+    writeCandidate: [() => c.writeCandidate({ personId: "web-1", name: "Maelis", fields: {} }).catch(() => null)]
   };
   assert.deepEqual(
     Object.keys(walk).sort(),

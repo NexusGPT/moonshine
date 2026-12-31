@@ -19,6 +19,7 @@ import { Notes } from "./notes.tsx";
 import { noteCount } from "./notes-of.ts";
 import type { PartOf } from "./parts.tsx";
 import { People } from "./people.tsx";
+import { RunLine } from "./running.tsx";
 import { stepPerson, walkOrder } from "./walk.ts";
 import "./need.css";
 import "./head.css";
@@ -75,6 +76,7 @@ const NeedPage: ScreenView = ({ K, state }) => {
         key={tab}
         onAnimationEnd={() => setOpened(false)}
       >
+        {tab === "brief" || tab === "people" || tab === "searches" ? <RunLine K={K} n={n} /> : null}
         {tab === "brief" ? (
           <Brief {...part} />
         ) : tab === "people" ? (

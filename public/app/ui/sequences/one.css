@@ -655,6 +655,11 @@
 .sq-rsb em {
   white-space: nowrap;
 }
+
+.sq-pv:focus {
+  outline: none;
+}
+
 /* what was changed in a text the AI wrote, so that it fits everyone */
 .sq-changed {
   list-style: none;

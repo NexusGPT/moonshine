@@ -15,6 +15,7 @@ import { Logo } from "../need-parts.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { O01TLIST } from "../team-list.ts";
 import { APPBRAND, APPWORDS } from "../words.ts";
+import { MembersTable } from "./table.tsx";
 import { accountsOf, drop, failed, forgetCode, join, rights } from "./edits.ts";
 import { AccountMark, Sample } from "./parts.tsx";
 
@@ -102,7 +103,7 @@ function More({ m }: { m: MemberRow }) {
   );
 }
 
-function Member({ K, m }: { K: App; m: MemberRow }) {
+export function Member({ K, m }: { K: App; m: MemberRow }) {
   const invited = m.d.access === "invited",
     lead = APPWORDS.roleKey(m.d.role) === "lead",
     open = () => CREW.open(m.i),
@@ -169,7 +170,7 @@ function Member({ K, m }: { K: App; m: MemberRow }) {
 }
 
 /** an invitation of the team document: nobody was written to, so a team lead adds the member here */
-const Invited = ({ K }: { K: App }) =>
+export const Invited = ({ K }: { K: App }) =>
   CREW.DOC.invites.map((v, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: two invitations can go to one address, and an invitation has no id
     <article key={i} className="st-mb inv" data-tm-invited="">
@@ -310,12 +311,7 @@ export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
     <div className="st-stack">
       {S.err ? <Banner status="error" title={S.err} data-ta-err="" /> : null}
       <Code />
-      <div className="st-mg" data-tm-members="">
-        {ms.map(m => (
-          <Member key={m.d.id} K={K} m={m} />
-        ))}
-        {CREW.signedIn() ? null : <Invited K={K} />}
-      </div>
+      <MembersTable K={K} ms={ms} />
       <Roles />
     </div>
   );

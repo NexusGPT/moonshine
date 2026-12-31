@@ -55,6 +55,7 @@ function always(K: App, q: string): Found[] {
         row(PAGE, `go:${v}`, SC[v].title, SC[v].icon || "square", `G ${l.toUpperCase()}`, () => K.go(v))
       ),
       row(ACT, "do:new", "New need", "plus", "N", () => K.go("o01-newneed")),
+      row(ACT, "do:searches", "Searches of every need", "search", "", () => K.go("o01-searches")),
       row(ACT, "do:help", "Keyboard shortcuts", "keyboard", "?", () => show({ help: true })),
       ...K.P.map((person, i) => ({
         ...row(PEOPLE, `p:${i}`, person.short, "user", "", () => K.go("o01-person", addressOf(person))),
