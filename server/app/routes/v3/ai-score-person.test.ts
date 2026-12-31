@@ -247,18 +247,18 @@ test("with no written level there is one call and the answer is as before", asyn
   assert.ok(!JSON.stringify(plain.body).includes("level"));
 });
 
-test("a criterion with levels gets its level, and the line as evidence when judge-profile gave none", async () => {
+test("a second reading cannot award a level or supply evidence when the profile verdict is missing", async () => {
   fake.reply = both();
   const r = await call(routes, NAME, LEVELLED);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const [first, second] = r.body.scores;
   assert.equal(first.level, undefined);
   assert.equal(second.status, "not stated", "judge-profile gives the status");
-  assert.equal(second.level, 7);
+  assert.equal(second.level, undefined);
   assert.equal(fake.seen.length, 2);
   const { input } = fitCalls()[0],
     lines = fake.seen.find(s => s.step === STEPS[NAME])?.input.profileLines;
-  assert.deepEqual(second.evidence, [Object(lines)[0]]);
+  assert.deepEqual(second.evidence, []);
   assert.deepEqual(Object(input).lines[0], `1. ${Object(lines)[0]}`);
   const [need] = Object(input).needs;
   assert.deepEqual(
@@ -283,7 +283,7 @@ test("the same question asked again is not paid again", async () => {
   fake.reply = both();
   await call(routes, NAME, LEVELLED);
   const again = await call(routes, NAME, LEVELLED);
-  assert.equal(again.body.scores[1].level, 7);
+  assert.equal(again.body.scores[1].level, undefined);
   assert.equal(fake.seen.length, 2);
 });
 
@@ -360,7 +360,7 @@ test("a canned sample of another request is shaped to this one and marked as a s
           output: { need_id: "n1", marks: [{ criterion_id: "x", answer: true, level: 4, line: 1 }], reason: "x" },
           sample: true
         }
-      : both()(req);
+      : { output: outputFor(req.input) };
   const r = await call(routes, NAME, LEVELLED);
   assert.deepEqual([r.body.scores[1].level, r.body.sample, r.body.levelRead.outcome], [4, true, "ok"]);
 });
@@ -380,4 +380,17 @@ test("more levelled criteria than one call takes: the first eleven get a level, 
     r.body.scores.map(s => s.level !== undefined),
     [...Array(11).fill(true), false, false]
   );
+});
+
+test("a level without a supporting line cannot override a supported verdict", async () => {
+  fake.reply = both(input => ({
+    ...fitFor(input),
+    marks: fitFor(input).marks.map(m =>
+      m.criterion_id === "anchor" ? m : { ...m, answer: false, level: 1, line: null }
+    )
+  }));
+  const r = await call(routes, NAME, { person: PERSON, criteria: [{ ...CRITERIA[0], levels: LEVELS }, CRITERIA[1]] });
+  assert.equal(r.body.levelRead.outcome, "ok");
+  assert.equal(r.body.scores[0].status, "met");
+  assert.equal(r.body.scores[0].level, undefined);
 });

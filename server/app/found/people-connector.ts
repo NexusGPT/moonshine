@@ -306,8 +306,8 @@ export function personOf(raw: Partial<RawPerson> | null | undefined, source: str
     experience: positions.map(p => ({
       title: p.title,
       company: p.company ?? null,
-      from: p.from ?? null,
-      to: p.to ?? null,
+      from: p.fromYearOnly && p.from ? p.from.slice(0, 4) : (p.from ?? null),
+      to: p.toYearOnly && p.to ? p.to.slice(0, 4) : (p.to ?? null),
       current: isCurrent(p),
       ...(holds(D, p.description) ? { summary: p.description } : {})
     })),

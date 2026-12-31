@@ -872,6 +872,7 @@ export interface ServicePerson {
   education?: Education[];
   skills?: string[];
   languages?: string[];
+  languagesLevel?: { name: string; level?: string | null }[];
   summary?: string;
   openToWork?: boolean;
   open_to_work?: boolean;

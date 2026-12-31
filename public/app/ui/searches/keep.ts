@@ -66,7 +66,7 @@ const listLine = (p: Person) => {
         to: p0.to == null ? null : p0.to
       }
     ],
-    languages: (p.languages || []).map(l => ({ name: l?.name })).filter(l => l.name),
+    languages: (p.languages || []).map(l => ({ name: l?.name, level: l?.level })).filter(l => l.name),
     rawKey: p.rawKey || null,
     open_to_work: p.open_to_work === true ? true : null,
     skills: (p.skills || []).slice(0, 12),

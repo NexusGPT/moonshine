@@ -2,8 +2,27 @@ import type { Person, Position, ServicePerson } from "../../../../src/screen-typ
 import { rnContact } from "./contact.ts";
 import { PRIV, str, yr } from "./base.ts";
 
+/* Keep the precision the service supplied. A year alone still displays as a year. */
+function jobDate(value: string | number | null | undefined) {
+  return /^(\d{4}-(?:0[1-9]|1[0-2]))(?:-\d{2})?$/.exec(str(value))?.[1] ?? yr(value);
+}
+
+function languagesOf(x: ServicePerson) {
+  const details = Array.isArray(x.languagesLevel) ? x.languagesLevel : [];
+  const levels = new Map(details.map(l => [str(l?.name).toLowerCase(), str(l?.level)]));
+  const names = Array.isArray(x.languages) && x.languages.length ? x.languages : details.map(l => l?.name);
+  return names
+    .map(str)
+    .filter(Boolean)
+    .map(name => {
+      const level = levels.get(name.toLowerCase());
+      return level ? { name, level } : { name };
+    });
+}
+
 export function pdlPerson(x: ServicePerson, k: number | string): Person {
-  const name = str(x.name) || "Name not given",
+  const years = Number(x.years),
+    name = str(x.name) || "Name not given",
     ini =
       name
         .split(/\s+/)
@@ -17,9 +36,9 @@ export function pdlPerson(x: ServicePerson, k: number | string): Person {
     ex = (now ? [now, ...all.filter(e => e !== now)] : all).map(e => ({
       title: str(e?.title),
       company: str(e?.company),
-      from: yr(e?.from),
+      from: jobDate(e?.from),
       /* a past job with no end date: no year is not "until now" */
-      to: yr(e?.to) || (e?.current === false ? "unknown" : null),
+      to: jobDate(e?.to) || (e?.current === false ? "unknown" : null),
       description: str(e?.summary),
       location: str(e?.location)
     }));
@@ -50,9 +69,9 @@ export function pdlPerson(x: ServicePerson, k: number | string): Person {
     location: str(x.location),
     linkedin: link,
     /* a service that has no dates to count from may answer 0 */
-    years_total: Math.round(Number(x.years)) || null,
+    years_total: Number.isFinite(years) && years > 0 ? years : null,
     positions: [pos0, ...ex.slice(1)],
-    languages: (Array.isArray(x.languages) ? x.languages : []).map(n => ({ name: str(n) })).filter(l => l.name),
+    languages: languagesOf(x),
     skills: (Array.isArray(x.skills) ? x.skills : []).map(str).filter(Boolean),
     summary: str(x.summary),
     education: Array.isArray(x.education) ? x.education : [],

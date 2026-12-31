@@ -61,7 +61,10 @@ export const rawPerson = z
     positions: z.array(
       position.extend({
         description: upTo(LIMITS.description).nullable().optional(),
-        current: z.boolean().optional()
+        current: z.boolean().optional(),
+        /** The contract stores a day even when the service only supplied the year. */
+        fromYearOnly: z.boolean().optional(),
+        toYearOnly: z.boolean().optional()
       })
     ),
     education: z.array(z.object({ school: z.string(), degree: maybeText, field: maybeText }).strict()),
