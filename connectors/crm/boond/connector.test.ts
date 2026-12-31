@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import card from "./card.ts";
 import create from "./index.ts";
 import contract from "../../../server/connectors/contracts/crm.ts";
 import { guardExecute } from "./lib/connector/guard.ts";
@@ -143,6 +144,17 @@ test("the label is the product's name, as a person who looks for it knows it", a
     "BoondManager's own mark, in its own colours"
   );
   assert.ok(!Object.hasOwn(c, "example"), "a CRM an agency can connect, no example of how one is written");
+});
+
+test("Connections says what it brings, what one needs and what it writes, beside the other CRMs", () => {
+  const c = create({ env: {} });
+  assert.equal(card.label, c.label);
+  assert.equal(card.logo, c.logo, "one logo, on the page and in the window");
+  assert.match(card.brings, /candidates, companies and opportunities/);
+  assert.match(card.need ?? "", /BoondManager administrator, or a Nexus tool/);
+  assert.match(card.does ?? "", /Reads .* Adds candidates, changes nothing/);
+  assert.equal(card.rank, 3, "after HubSpot and Salesforce, which keep their places");
+  assert.ok(!card.placeholder && !card.first);
 });
 
 test("the writes switch: off by default, a write action is refused before any call; on, it passes; a send is always refused", async () => {
