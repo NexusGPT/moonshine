@@ -44,6 +44,7 @@ const F = JSON.parse(
     clients: ["Harbour", "Lune"],
     people: [person("1"), person("2")],
     picks: null,
+    adds: [],
     weekNames: [],
     replies: [],
     waiting: [],
