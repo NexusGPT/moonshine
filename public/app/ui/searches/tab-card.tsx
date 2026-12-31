@@ -332,7 +332,7 @@ function Confirm({ K, S, i }: { K: App; S: SearchRec; i: number }) {
 }
 
 /** the window of the criteria of a saved search */
-function Window(props: { K: App; S: SearchRec; i: number; field: string; close: () => void }) {
+export function Window(props: { K: App; S: SearchRec; i: number; field: string; close: () => void }) {
   const { K, S, i, field, close } = props;
   const X = data(K),
     [made] = useState(() => madeWith(itemOf(K, S), needOfS(K, S))),

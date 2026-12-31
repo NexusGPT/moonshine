@@ -295,7 +295,7 @@
   height: 22px;
   margin-top: 4px;
 }
-.pg .pg-y button {
+.pg-y button.ms-flat {
   position: absolute;
   top: 0;
   height: 100%;
@@ -309,10 +309,10 @@
   overflow: hidden;
   padding: 0;
 }
-.pg .pg-y button.odd {
+.pg-y button.ms-flat.odd {
   background: color-mix(in srgb, var(--blue-line) 65%, #fff);
 }
-.pg .pg-y button.now {
+.pg-y button.ms-flat.now {
   background: var(--blue);
 }
 .pg-yl {
@@ -333,4 +333,21 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* a narrow window: the job stands on two lines, a long value ends in dots, and the four acts make two rows of two */
+@media (min-width: 761px) and (max-width: 1360px) {
+  .pg-l .pr-who p {
+    white-space: normal;
+  }
+  .pg-l .pr-f dd > :is(a, span):not(:has(*)) {
+    display: inline-block;
+    vertical-align: bottom;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pg .pg-l .pr-ac {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }

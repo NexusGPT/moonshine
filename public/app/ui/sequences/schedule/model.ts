@@ -24,6 +24,8 @@ export type Draft = {
   newPerDay: number | null;
   skipDays: number | null;
   daysOff: string[];
+  /** the old "Weekdays only" (rules[1]): while the team's hours apply, Saturday and Sunday are closed */
+  weekdays: boolean;
   /** "Ask me before each send" (rules[3]) */
   ask: boolean;
 };
@@ -39,6 +41,7 @@ export function draftOf(s: Scheduled, team: TeamHours): Draft {
     newPerDay: own?.newPerDay ?? null,
     skipDays: own?.skipDays !== undefined ? own.skipDays : skipByRule(s),
     daysOff: [...(own?.daysOff ?? [])].sort(),
+    weekdays: s.rules?.[1] ?? true,
     ask: s.rules?.[3] ?? false
   };
 }
@@ -57,7 +60,17 @@ export function scheduleFrom(d: Draft, s: Scheduled, team: TeamHours): SendingSc
 }
 
 export const windowFor = (d: Draft, s: Scheduled, team: TeamHours) =>
-  windowOf({ rules: s.rules, schedule: scheduleFrom(d, s, team) }, team);
+  windowOf({ rules: rulesOf(d, s), schedule: scheduleFrom(d, s, team) }, team);
+
+/** the sequence's rules as a save of this draft writes them (screen-sequences.ts setSending): stop on a reply, weekdays only, skip
+    the contacted, ask first; skipDays of the schedule stands over the third */
+export const rulesOf = (d: Draft, s: Scheduled) => [s.rules?.[0] ?? true, d.weekdays, s.rules?.[2] ?? true, d.ask];
+
+/** what the old switch did: Saturday and Sunday closed, the hours of the other days as they are */
+export const weekdaysOnly = (d: Draft): Partial<Draft> => ({
+  weekdays: true,
+  week: d.week ? d.week.map((day, i) => (i < 5 ? day : [])) : null
+});
 
 const quarter = (m: number) => Math.min(1440, Math.max(0, Math.round(m / 15) * 15));
 /** the window's stretches as they can be edited: to the quarter hour */

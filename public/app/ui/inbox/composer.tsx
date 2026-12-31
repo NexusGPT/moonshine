@@ -12,6 +12,7 @@ import { INBOX } from "../screen-inbox.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { ChannelSign, type Of } from "./parts.tsx";
 import { byMail } from "./said.ts";
+import "../say/index.ts";
 
 /** why the reader cannot answer in it: a colleague holds it, or it is on the account of a colleague or of somebody who left */
 const readOnly = ({ K, t }: Of) => {
@@ -213,7 +214,13 @@ export function Composer({ K, t }: Of) {
             ))}
           </>
         ) : text || t.draft ? null : (
-          <Hit label="Draft with AI" className="ib-tn ai" data-s-draft="" onClick={() => INBOX.draft(K, t, true)}>
+          <Hit
+            label="Draft with AI"
+            className="ib-tn ai"
+            data-s-draft=""
+            data-say="inbox:draftai"
+            onClick={() => INBOX.draft(K, t, true)}
+          >
             <Icon name="sparkles" size={13} />
             <span>Draft with AI</span>
           </Hit>

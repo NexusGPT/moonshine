@@ -150,7 +150,7 @@ export function Member({ K, m }: { K: App; m: MemberRow }) {
               <Ring n={m.today.inv ?? 0} max={lim.inv} name="Invitations" kind="inv" />
               <Ring n={m.today.msg ?? 0} max={lim.msg} name="Messages" kind="msg" />
               <Sample />
-              <span className="st-acs" data-tm-accounts="" data-say="team:accounts">
+              <span className="st-acs" data-tm-accounts="">
                 {mine.length ? (
                   mine.map(a => (
                     <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
@@ -213,8 +213,8 @@ const CAN: [string, boolean, boolean][] = [
 ];
 function Roles() {
   return (
-    <section className="st-bx st-ro">
-      <h2 data-say="team:role">What each role can do</h2>
+    <details className="st-ro">
+      <summary data-say="team:role">What each role can do</summary>
       <table>
         <thead>
           <tr>
@@ -244,7 +244,7 @@ function Roles() {
         </tbody>
       </table>
       <small>Services are connected by the administrator of this installation.</small>
-    </section>
+    </details>
   );
 }
 
@@ -295,7 +295,7 @@ function Code() {
   );
 }
 
-export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
+export function Members({ K, ms, bar }: { K: App; ms: MemberRow[]; bar: HTMLElement | null }) {
   const S = O01TLIST.state;
   if (CREW.signedIn() && !S.data)
     return S.failed ? (
@@ -311,7 +311,7 @@ export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
     <div className="st-stack">
       {S.err ? <Banner status="error" title={S.err} data-ta-err="" /> : null}
       <Code />
-      <MembersTable K={K} ms={ms} />
+      <MembersTable K={K} ms={ms} bar={bar} />
       <Roles />
     </div>
   );

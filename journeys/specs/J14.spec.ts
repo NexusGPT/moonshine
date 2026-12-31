@@ -378,6 +378,13 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     await expect(page.locator("#toast"), m).toContainText(name4.split(" ")[0]);
     await page.locator('#toast [data-act="undo"]').click();
     await expect(L("panel"), m).toContainText(name4);
+    /* a second yes does nothing: P04 is past "Selected" and stays where they are, and the panel stays on them */
+    const stood = await stages();
+    await L("panel").locator("[data-pf-select]").click();
+    await expect(page.locator("#toast"), m).toContainText("already");
+    await page.evaluate(() => window.moonshine.AppStore.flush());
+    await expect(L("panel"), m).toContainText(name4);
+    expect(await stages(), m).toEqual(stood);
     await page.keyboard.press("Escape");
     await page.locator('.side a[data-go="o01-people"]').click();
     await expect(face(".pp [data-t-row]"), m + " (their picture on the list of People)").toBeVisible();

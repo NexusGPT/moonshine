@@ -15,7 +15,7 @@ import { BigTable } from "../table/table.tsx";
 import { CountsLost } from "./counts-lost.tsx";
 import { readsOf, stampOf, useFigures } from "./figures.ts";
 import { type Counts, funnelOf } from "./funnel.ts";
-import { channelsOf, figure, listModel, shown } from "./list-model.ts";
+import { channelsOf, figure, listModel, ownerNames, shown } from "./list-model.ts";
 import { More } from "./more.tsx";
 import { Ci, Mark, Path, subOf } from "./signs.tsx";
 import { Strip } from "./strip.tsx";
@@ -163,7 +163,11 @@ export function Listed({ K }: { K: App }) {
           <span />
         );
       case "own":
-        return <Faces who={SEQ.owners(K, s)} size={20} />;
+        return (
+          <span data-say="sequences:owners" data-say-line={ownerNames(K, s).join(", ")}>
+            <Faces who={SEQ.owners(K, s)} size={20} />
+          </span>
+        );
       case "chn":
         return (
           <span className="sq-chips">
@@ -206,14 +210,16 @@ export function Listed({ K }: { K: App }) {
         pilled={["cln"]}
         pills={
           <>
-            <FilterPill T={T} col="cln" all="All clients" />
+            <span data-say="sequences:clientfilter">
+              <FilterPill T={T} col="cln" all="All clients" />
+            </span>
             <Segment
               label="Period"
               value={String(shown.period)}
               items={[
-                { id: "7", label: "7 days" },
-                { id: "30", label: "30 days" },
-                { id: "0", label: "All" }
+                { id: "7", label: "7 days", hooks: { "data-say": "sequences:period" } },
+                { id: "30", label: "30 days", hooks: { "data-say": "sequences:period" } },
+                { id: "0", label: "All", hooks: { "data-say": "sequences:period" } }
               ]}
               onChange={v => {
                 shown.period = v === "7" ? 7 : v === "30" ? 30 : 0;

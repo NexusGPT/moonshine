@@ -668,3 +668,9 @@
   color: #5f6a7e;
   font-size: 12.5px;
 }
+/* over the button that covers a person's line, so that their marks and where they stand can be pointed at */
+.sq-pline .sq-dots [data-say],
+.sq-pline .sq-state {
+  position: relative;
+  z-index: 2;
+}

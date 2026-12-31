@@ -8,6 +8,7 @@ import { Button, Hit } from "../../../_kit/react/button.tsx";
 import { Icon } from "../../../_kit/react/kit.tsx";
 import { Menu } from "../../../_kit/react/popup.tsx";
 import { type Drag, dragged, setDay, spanText, toWeekdays } from "./model.ts";
+import "../../say/index.ts";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 /* what a bar needs to hold "08:00 to 12:00" between its two ends */
@@ -98,7 +99,7 @@ export function Days({
       <div className="sqr-day-line sqr-scale" aria-hidden="true">
         {onChange ? <span /> : null}
         <span />
-        <span ref={scale}>
+        <span ref={scale} data-say="sequences:hours">
           {marks.map(h => (
             <i key={h} style={{ left: at(h * 60) }}>
               {String(h).padStart(2, "0")}
@@ -136,7 +137,9 @@ export function Days({
                 {name.slice(0, 3)}
               </Hit>
             ) : (
-              <span className="sqr-name">{name.slice(0, 3)}</span>
+              <span className="sqr-name" data-say="sequences:day">
+                {name.slice(0, 3)}
+              </span>
             )}
             <div
               className="sqr-track"
@@ -195,12 +198,16 @@ export function Days({
                   </div>
                 ) : (
                   <div key={key} className="sqr-bar" style={place} title={words}>
-                    <span className="sqr-times">{times(span)}</span>
+                    <span className="sqr-times" data-say="sequences:day">
+                      {times(span)}
+                    </span>
                   </div>
                 );
               })}
             </div>
-            <span className="sqr-sum">{hours ? hoursText(hours) : "Closed"}</span>
+            <span className="sqr-sum" data-say="sequences:dayhours">
+              {hours ? hoursText(hours) : "Closed"}
+            </span>
           </div>
         );
       })}

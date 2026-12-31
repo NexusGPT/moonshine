@@ -75,7 +75,185 @@ export const channels: { [id: string]: Word } = {
   }
 };
 
+/* The families: a table with one column lit, the tabs with one lit, a list cut down, a form's line. Only the detail changes. */
+const bars = (x: number, y: number, w: number[], c = "#d5dceb") =>
+  w.map((v, i) => bar(x, y + i * 16, v, c, an("growx9", 150 + i * 110))).join("");
+const column = (detail: string) =>
+  g(134, 56, frame(196, 90)) +
+  bars(48, 40, [44, 38, 48, 34]) +
+  `<rect x="112" y="16" width="46" height="80" rx="8" fill="#eaf0ff"/>` +
+  g(135, 28, detail, an("pop9", 450)) +
+  bars(118, 48, [34, 26, 30]) +
+  bars(172, 40, [44, 30, 40, 36]);
+const tabs = (lit: number, detail: string) =>
+  [0, 1, 2, 3]
+    .map(i =>
+      g(62 + i * 48, 26, `<rect x="-21" y="-10" width="42" height="20" rx="10" fill="${i === lit ? BL : "#e8ecf6"}"/>`)
+    )
+    .join("") + g(134, 72, frame(196, 56) + detail, an("up9", 200));
+const some = (keep: number[], detail: string) =>
+  [0, 1, 2, 3, 4]
+    .map(i =>
+      g(
+        108,
+        20 + i * 18,
+        `${frame(132, 14)}${bar(-56, -2.5, 60 + (i % 3) * 14, keep.includes(i) ? BL : "#e3e7f0")}`,
+        keep.includes(i) ? an("up9", i * 110) : ""
+      )
+    )
+    .join("") + g(216, 56, detail, an("pop9", 700));
+const sheet = (detail: string) =>
+  g(134, 56, frame(196, 84)) +
+  bar(52, 32, 70) +
+  bar(52, 76, 50) +
+  bar(52, 54, 90) +
+  g(188, 56, detail, an("pop9", 400));
+const word = (s: string) => tx(s, 0, 4, "sl");
+const chip = (s: string, c = "#e8eefc", w = 56) =>
+  `<rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="${c}"/>${word(s)}`;
+const col = (title: string, mark: string, text: string): Word => ({ title, pic: column(mark), text });
+const view = (title: string, keep: number[], mark: string, text: string): Word => ({
+  title,
+  pic: some(keep, mark),
+  text
+});
+const part = (title: string, lit: number, mark: string, text: string): Word => ({ title, pic: tabs(lit, mark), text });
+const set = (title: string, mark: string, text: string): Word => ({ title, pic: sheet(mark), text });
+
+const more: Words = {
+  name: col("Sequence", env, "The name of the sequence, with the need and client it writes for."),
+  path: col(
+    "Path",
+    `<path d="M-14 0H14" stroke="${BL}" stroke-width="2"/><circle cx="-14" r="4" fill="${BL}"/><circle r="4" fill="${SK}"/><circle cx="14" r="4" fill="${IN}"/>`,
+    "The steps in order, each with its channel, spread over the days they wait. Open the sequence to change them."
+  ),
+  owners: col("Owners", man(BL, 0.9), "The people of your team who last changed what it sends."),
+  chans: col(
+    "Channels",
+    link.replace(/28/g, "20").replace(/-14/g, "-10"),
+    "Every channel any of its steps goes out by."
+  ),
+  client: col("Client", box("C", IN, 18), "The client of the need this sequence writes for."),
+  need: col("Need", box("N", BL, 18), "The need this sequence was made for. Its people are offered to add."),
+  statecol: col(
+    "State",
+    `<circle r="7" fill="#0f7a4a"/>`,
+    "Running, paused, draft or archived. Only a running one sends."
+  ),
+  sentcol: col("Messages sent", env, "All messages that left, over all steps and people. A practice run is not in it."),
+  steps: col("Steps", word("1·2·3"), "How many messages the sequence can send to one person."),
+  length: col("Length", word("7 d"), "Days from the first message to the last one."),
+  language: col("Language", word("EN"), "The language its messages are written in."),
+  period: set(
+    "Period",
+    chip("30 days"),
+    "Counts only what happened in these days: messaged, replied and the reply rate."
+  ),
+  clientfilter: view("Client filter", [0, 2], box("C", IN, 26), "Shows only the sequences of the clients you pick."),
+  vall: view(
+    "In use",
+    [0, 1, 2, 3],
+    tick(),
+    "Running and paused sequences. Drafts and archived ones have their own tabs."
+  ),
+  vmine: view("Mine", [1, 3], man(BL, 2), "The sequences you last changed."),
+  vlow: view(
+    "Few replies",
+    [2, 4],
+    word("≤ 33 %"),
+    "Sequences where a third or fewer of the people written to answered."
+  ),
+  vdraft: view("Drafts", [4], chip("draft"), "Made and never started: nothing leaves from them."),
+  varchive: view("Archived", [3], box("▤", GY, 30), "Put away. Nothing goes out; restore one to use it again."),
+  qperson: col("Person", man(BL, 0.9), "Who the message goes to, with their job."),
+  qchannel: col("Channel", env, "The way this message goes out: it belongs to its step."),
+  qmessage: col("Message", say9(BL, 30), "The text as it will leave. Open the line to read it all or change it."),
+  qsequence: col("Sequence", box("S", BL, 18), "The sequence this message is a step of."),
+  qstep: col("Step", word("2/3"), "The place of this message among the steps of its sequence."),
+  qchecked: col("Checked", tick(), "Ticked once someone has read the text and finds it right."),
+  qservice: col("Service", box("in", BL, 18), "The service that carries the message: its daily limit counts there."),
+  qsender: col("Sender", man(IN, 0.9), "Who last changed what the sequence sends."),
+  qjob: col("Job", box("J", GY, 18), "What the person does now, as on their page."),
+  qday: col("Day", clock(BL), "The day it leaves. From the menu of the line it can go a day later."),
+  qall: view("All", [0, 1, 2, 3, 4], env, "Every message waiting, on every day."),
+  qtoday: view("Today", [0, 1], clock(BL), "What leaves today."),
+  qfirst: view(
+    "First messages",
+    [0, 3],
+    word("step 1"),
+    "Only the first step of each person: the message that opens the talk."
+  ),
+  qcheck: view("To check", [1, 2], tick("#0f7a4a"), "Today’s messages that nobody has ticked yet."),
+  held: set("Held", cross, "This message does not leave as it is. The line says why."),
+  tabpath: part("Path", 0, env + "", "The steps of the sequence and the text of each."),
+  tabpeople: part("People", 1, man(BL, 1.4), "Everyone in the sequence, the step each is at, and who stopped."),
+  tabresults: part("Results", 2, word("40 %"), "What each step sent and brought back."),
+  tabrules: part("Rules", 3, clock(BL), "When it sends, how fast, and who is left out."),
+  count: set("People in it", man(BL, 2), "Everyone added to this sequence, whatever step they are at."),
+  days: set("Wait", chip("4 days"), "The days between one message and the next, counted from the one before."),
+  chars: set("Length of the text", word("186 of 1,900"), "Characters used, against the most this channel takes."),
+  variable: set(
+    "Variable",
+    chip("First name", "#e8eefc", 76),
+    "Replaced by the person’s own value when the message leaves."
+  ),
+  preview: set("Text or preview", say9(BL, 44), "Edit the text with its variables, or read it as one person gets it."),
+  lang: set("Language", chip("EN · FR"), "Which language of this step you see and edit."),
+  zoom: set("Zoom", word("100 %"), "How large the path is drawn."),
+  fall: view("All", [0, 1, 2, 3, 4], man(BL, 2), "Everyone in the sequence."),
+  fdue: view("Due today", [0, 2], clock(BL), "People with a message leaving today."),
+  fwait: view("Waiting", [1, 3], clock(GY), "People whose next message is on a later day, or held."),
+  fstop: view("Stopped", [4], cross, "People who get nothing more: they answered, or someone stopped them."),
+  stands: set("Where they stand", chip("Step 2"), "The last thing that happened to this person, or what comes next."),
+  bystep: set("Step by step", box("1", BL, 30), "One line for each step: what left, what came back and who waits."),
+  stepcol: col("Step", word("1"), "The message of this step: its channel and first words."),
+  best: set(
+    "Best step",
+    tick("#0f7a4a"),
+    "The step with the highest share of answers, among those sent more than once."
+  ),
+  records: set("Records", box("≡", BL, 30), "Each send, one by one: who, which step, what happened and when."),
+  rperson: col("Person", man(BL, 0.9), "Who this send was for."),
+  rstatus: col(
+    "Status",
+    `<circle r="7" fill="${OR}"/>`,
+    "What happened to this send: it left, it was a practice run, or why not."
+  ),
+  rwhen: col("When", clock(BL), "The day and hour of the send."),
+  hours: set("Sending hours", clock(BL), "The days and hours messages may leave, in the time zone shown."),
+  zone: set("Time zone", word("Brussels"), "The hours are read on this clock."),
+  day: set(
+    "A sending day",
+    chip("09:00–17:00", "#e8eefc", 92),
+    "Messages leave inside these hours. A closed day sends nothing."
+  ),
+  dayhours: set("Hours of the day", word("8 h"), "How many hours of this day can send."),
+  nothing: set("What leaves next", env, "What the sending hours and the people waiting give for the coming days."),
+  date: set("A day ahead", chip("12"), "How many messages leave that day. Press it to see who gets what."),
+  heldpeople: set("Held", cross, "People whose next step is held back. Press to see them and why."),
+  first: set(
+    "First message",
+    `<rect x="-12" y="-12" width="24" height="24" rx="5" fill="${BL}"/>`,
+    "A person’s first step: blue in the days ahead."
+  ),
+  follow: set(
+    "Follow-up",
+    `<rect x="-12" y="-12" width="24" height="24" rx="5" fill="${SK}"/>`,
+    "A later step to someone already written to: pale blue."
+  ),
+  pace: set("Pace", chip("20 a day"), "How many messages and new people this sequence may start each day."),
+  whom: set("People", man(BL, 2), "Who is left out, who stops, and whether each send waits for a yes."),
+  from: set("Sends from", env, "The accounts the messages leave from, and what each may still send today."),
+  account: set("Account", tick("#0f7a4a"), "One account of yours: connected or not, and what it has left today."),
+  changes: set(
+    "What Save changes",
+    box("Δ", BL, 30),
+    "What will differ once you save: days, waiting messages and people."
+  )
+};
+
 export const words: Words = {
+  ...more,
   ...channels,
   added: {
     title: "Added",

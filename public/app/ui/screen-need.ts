@@ -1,6 +1,7 @@
 /* The needs: their state, their people, their searches, how one is closed, and what the page of one need holds and does. The list of needs
    is drawn by needs/, the page of one need by need/; both read and call what this file hands out.
    REAL: need 0, its four criteria, its ten people, their evidence lines. SAMPLE: weights, scores per criterion, confidence, sources, the other needs. */
+import { explained } from "./say/column.ts";
 import type {
   App,
   EvaluationStatus,
@@ -274,8 +275,7 @@ function build() {
     s.stop = true;
     if (/running/i.test(s.state || "")) s.state = "Stopped";
     if (s.run) {
-      s.run.status = "stopped";
-      s.run.running = false;
+      Object.assign(s.run, { status: "stopped", running: false });
     }
     if (O01X) O01X.save("searches");
   };
@@ -331,18 +331,17 @@ function build() {
   const lsSet = (v: string) => {
     try {
       localStorage.setItem(LS, v);
-    } catch (e) {
+    } catch {
       /* no local storage: the shared key still holds it */
     }
   };
   function keepOpen(X: Needs) {
     if (STOREOFF || !X || !X.open) return;
     const k = navigationKey(X.open);
-    if (X.ui.openKey !== k) {
-      X.ui.openKey = k;
-      X.save("ui");
-    }
     if (lsGet() !== k) lsSet(k);
+    if (X.ui.openKey === k) return;
+    X.ui.openKey = k;
+    X.save("ui");
   }
   function backOpen(X: Needs) {
     if (STOREOFF || !X || X.__openBack) return X;
@@ -1683,7 +1682,7 @@ function build() {
       M = X.model;
     return [
       /* where the person stands by score in the whole need; a skipped person has no rank */
-      { id: "rank", g: "Match", l: "Rank", w: 62, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
+      { id: "rank", g: "Match", l: "Rank", w: 54, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
       {
         id: "status",
         g: "Pipeline",
@@ -1695,6 +1694,16 @@ function build() {
         group: true,
         quick: true,
         v: p => (skipOf(APP, p) ? "Skipped" : STEPS[stp(APP, p)])
+      },
+      {
+        id: "seq",
+        g: "Follow-up",
+        l: "Sequence",
+        w: 132,
+        t: "enum",
+        group: true,
+        opts: ["In a sequence", "Not in a sequence"],
+        v: p => (seqOf(p) ? "In a sequence" : "Not in a sequence")
       },
       { id: "title", g: "Profile", l: "Job", w: 172, t: "text", v: p => job(p).title || "" },
       {
@@ -1724,16 +1733,6 @@ function build() {
       { id: "edu", g: "Background", l: "Education", w: 200, t: "text", v: p => education(p).join(", ") },
       { id: "lang", g: "Background", l: "Languages", w: 190, t: "list", v: p => (p.languages || []).map(l => l.name) },
       { id: "skills", g: "Background", l: "Skills", w: 250, t: "list", v: p => p.skills || [] },
-      {
-        id: "seq",
-        g: "Follow-up",
-        l: "Sequence",
-        w: 196,
-        t: "enum",
-        group: true,
-        opts: ["In a sequence", "Not in a sequence"],
-        v: p => (seqOf(p) ? "In a sequence" : "Not in a sequence")
-      },
       {
         id: "crm",
         g: "Follow-up",
@@ -1781,7 +1780,7 @@ function build() {
   }
   const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
   /* the columns a view leaves for the Columns menu: the list opens on the stage, the job, the score, the criteria and the last activity */
-  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added"];
+  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "crm", "owner", "source", "added"];
   const byScore = [{ k: "score", d: -1 }];
   const T: Model<Person> = tableModel<Person>({
     id: "need",
@@ -1795,8 +1794,9 @@ function build() {
     },
     noun: ["person", "people"],
     findIn: "Search people",
-    cols: columns,
+    cols: () => explained("need", columns(), ["score"]),
     name: {
+      say: "need:col-name",
       l: "Name",
       g: "Person",
       w: 250,

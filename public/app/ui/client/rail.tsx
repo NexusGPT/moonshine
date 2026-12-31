@@ -174,7 +174,7 @@ export function Rail({ v, team }: { v: Visit; team(): void }) {
         {facts.map(([icon, name, said]) =>
           said ? (
             <div key={name}>
-              <dt>
+              <dt data-say={`clients:fact-${icon}`} data-say-title={name}>
                 <Icon name={icon} />
                 {name}
               </dt>

@@ -182,8 +182,8 @@
 .ms-line.ready,
 .ms-pill.ready {
   transition:
-    transform 0.28s var(--ease),
-    width 0.28s var(--ease);
+    transform 0.18s var(--ease),
+    width 0.18s var(--ease);
 }
 
 /* chips, tags, channel signs, client marks */
@@ -364,7 +364,7 @@
   inset: auto;
   margin: 0;
   min-width: 210px;
-  max-width: 330px;
+  max-width: 420px;
   overflow: auto;
   padding: 6px;
   border: 0;
@@ -405,16 +405,23 @@
   text-align: left;
   cursor: pointer;
 }
+.ms-mi .ic.ms-blank {
+  visibility: hidden;
+}
 .ms-mi .ms-mt {
   display: grid;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ms-mi small {
   color: var(--g2);
   font-size: 11.5px;
 }
 .ms-mi em {
+  flex: none;
+  padding-left: 10px;
   font-style: normal;
   color: var(--g2);
 }
@@ -557,7 +564,7 @@
   background: var(--veil);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  transition: opacity 0.22s;
+  transition: opacity 0.16s;
 }
 .ms-panel {
   position: absolute;
@@ -573,8 +580,8 @@
   background: #fff;
   box-shadow: var(--sh-lg);
   transition:
-    translate 0.26s var(--ease),
-    opacity 0.22s;
+    translate 0.18s var(--ease),
+    opacity 0.16s;
 }
 @starting-style {
   .ms-over:popover-open .ms-panel {

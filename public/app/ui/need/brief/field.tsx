@@ -1,4 +1,5 @@
 /* One line of the facts: its name, and its value that is typed, picked or dated where it stands. */
+import "../../say/index.ts";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Hit } from "../../../_kit/react/button.tsx";
 import { Icon } from "../../../_kit/react/kit.tsx";
@@ -16,7 +17,7 @@ export const Row = ({
   children: ReactNode;
 }) => (
   <div className="nn-pr" data-s-cl={id}>
-    <span className="nn-pk">
+    <span className="nn-pk" data-say={`need:fact-${id}`} data-say-title={label}>
       <Icon name={icon} size={15} />
       {label}
     </span>

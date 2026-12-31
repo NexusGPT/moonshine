@@ -160,6 +160,11 @@ test("J33: The words a person reads", async ({ page, app }: Fixtures) => {
     await expect(about, msg).toContainText("Client since");
     await expect(about.locator('[data-cl2-set="since"]'), msg).toHaveText(/^\s*\d{4}\s*$/);
     await expect(about, msg).toContainText(/CRM\s*client-brivane/);
+    // Home warns of an account of the team that stopped, and says whose
+    await open("view=o01-home");
+    await page.locator("[data-hm-connections]").click();
+    await expect(page.locator("[data-hm-signedout]").first(), msg).toContainText("Signed out");
+    await page.keyboard.press("Escape");
     // Members: the sends nobody counted yet are marked as a sample
     await open("view=o01-team");
     /* the mark stands beside the week's figures */

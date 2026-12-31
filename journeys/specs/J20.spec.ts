@@ -408,7 +408,10 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     await expect(L("empty"), m).toContainText("of this list");
     await page.locator("[data-t-reset]").first().click();
     await expect(L("row"), m).toHaveCount(10);
-    await page.locator("[data-pp-more]").click();
+    await page
+      .locator("#view")
+      .getByRole("button", { name: /^Export/ })
+      .click();
     const [download] = await Promise.all([page.waitForEvent("download"), L("csvView").click()]);
     const lines = readFileSync(await download.path(), "utf8")
       .split(/\r?\n/)

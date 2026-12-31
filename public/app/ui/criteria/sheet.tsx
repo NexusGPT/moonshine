@@ -437,6 +437,7 @@ export function Sheet({ K, X, lead }: SheetProps) {
                   size="sm"
                   variant="secondary"
                   label="Edit"
+                  data-say="need:edit"
                   icon={<Icon name="pencil" />}
                   data-as-edit=""
                   onClick={() => {
@@ -449,6 +450,7 @@ export function Sheet({ K, X, lead }: SheetProps) {
                 size="sm"
                 variant="primary"
                 label="Add criteria"
+                data-say="need:addcrit"
                 icon={<Icon name="plus" />}
                 data-cr-add=""
                 onClick={() => {

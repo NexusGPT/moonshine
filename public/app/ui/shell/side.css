@@ -165,8 +165,8 @@
 /* open and closed in one movement: the icons never move, the words leave first and come back last */
 .side :is(.ni-t, .ni .cnt, .sf-t, .sfield kbd, .me .t, .me .me-up, .wd, .prod) {
   transition:
-    opacity 0.16s ease-out 0.11s,
-    translate 0.26s cubic-bezier(0.2, 0.9, 0.2, 1) 0.06s;
+    opacity 0.12s ease-out 0.05s,
+    translate 0.14s cubic-bezier(0.2, 0.9, 0.2, 1) 0.04s;
 }
 .collapsed .side :is(.ni-t, .ni .cnt, .sf-t, .sfield kbd, .me .t, .me .me-up, .wd, .prod) {
   opacity: 0;
@@ -231,9 +231,7 @@
   padding: 7px 8px;
   border-radius: 12px;
   text-align: left;
-  transition:
-    padding 0.3s var(--ease-menu),
-    background 0.15s;
+  transition: background 0.15s;
 }
 .side .me:hover,
 .side .me[aria-expanded="true"] {

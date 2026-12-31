@@ -104,3 +104,11 @@ test("a person of the first search keeps the run that found them, so their detai
   await person(JSON.parse('{ "P": [] }'), X, { id: "inv-9", name: "Invented Person" }, "Search", "run-invented");
   assert.equal(kept[0]?.runId, "run-invented");
 });
+
+test("the first search that stops for credits is kept as that, so the need says it after a reload", () => {
+  const s = JSON.parse('{ "found": 0, "f": { "rep": "once" } }'),
+    X = JSON.parse("{}");
+  X.save = () => {};
+  noteRun(X, s, { runId: "run-invented", status: "failed", error: "no credits", outOfCredits: true });
+  assert.equal(s.pdlMiss?.t, "credits");
+});

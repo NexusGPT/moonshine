@@ -936,3 +936,19 @@ html[data-keys] .sf-scale input:focus-visible::-webkit-slider-thumb {
 .sw-head .sw-extra > * {
   flex: none;
 }
+/* a word of a group is changed by pressing it */
+.sf-chip button.sf-said {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: text;
+}
+.sf-gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+}

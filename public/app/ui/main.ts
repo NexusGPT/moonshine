@@ -3,6 +3,7 @@
 import { shared } from "./shared.ts";
 import "./lists.ts";
 import * as dataData from "../_data/data.ts";
+import * as dataContacts from "../_data/contacts.ts";
 import * as store from "./store.ts";
 import * as words from "./words.ts";
 import * as kitBrand from "../_kit/brand.ts";
@@ -99,6 +100,7 @@ window.moonshine = new Proxy(Object.create(null), {
 const [bootRead, stateRead] = store.startAddresses();
 if (bootRead && (await readAhead(bootRead)).status !== 200) await readAhead(stateRead);
 dataData.start();
+dataContacts.start();
 store.start();
 keepDemoLocal();
 /* Welcome: a visitor with no session (the start read of store.ts answered 401) goes to the Welcome page, public/app/welcome/; the one

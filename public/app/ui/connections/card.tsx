@@ -171,7 +171,7 @@ const open = (e: MouseEvent, run: () => unknown) => {
 };
 
 /** A connector of the settings, as it is now. */
-export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
+export function Service({ c, tag, quiet }: { c: Card; tag: string; quiet?: boolean }) {
   const again = () => {
     COPY.leave(); /* asked about again at the next draw */
     void readAnew(SETUP_URL); /* Home draws what was read last while it asks */
@@ -223,6 +223,7 @@ export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
         </div>
       ) : null}
       <footer>
+        <span className="st-tag">{tag}</span>
         {r.broken ? <Leave c={c} /> : null}
         <Act c={c} r={r} quiet={quiet} />
       </footer>
@@ -231,7 +232,19 @@ export function Service({ c, quiet }: { c: Card; quiet?: boolean }) {
 }
 
 /** Another service of the same part, which its window tests before it takes the place of the one in use. */
-export function Offer({ c, name, label, logo }: { c: Card; name: string; label: string; logo?: Card["logo"] }) {
+export function Offer({
+  c,
+  tag,
+  name,
+  label,
+  logo
+}: {
+  c: Card;
+  tag: string;
+  name: string;
+  label: string;
+  logo?: Card["logo"];
+}) {
   const about = aboutService(c.kind, name),
     start = () => void connect(c, name);
   return (
@@ -256,6 +269,7 @@ export function Offer({ c, name, label, logo }: { c: Card; name: string; label: 
       <p className="st-says">{about?.brings ?? CONN.rowOf(c).does}</p>
       <Needs about={about} />
       <footer>
+        <span className="st-tag">{tag}</span>
         <Button size="sm" variant="secondary" label={`Connect ${label}`} onClick={start}>
           Connect
         </Button>
@@ -265,11 +279,12 @@ export function Offer({ c, name, label, logo }: { c: Card; name: string; label: 
 }
 
 /** The head of a group whose part runs on a stand-in: what it runs on, in a few words. */
-export function Stand({ c }: { c: Card }) {
+export function Stand({ c, tag }: { c: Card; tag: string }) {
   const r = CONN.rowOf(c),
     k = CONN.keyOf(c);
   return (
     <section className="st-stand" data-cx-tile={k} data-state={c.state} aria-label={`${r.name}: ${r.state}`}>
+      <span className="st-tag">{tag}</span>
       <span>{r.state === "Sample data" ? "Sample data until one is connected" : r.state}</span>
       <Says c={c} r={r} />
       {c.kind === "messaging" ? <Own /> : null}

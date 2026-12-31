@@ -1,0 +1,35 @@
+.pp-reach {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  color: var(--g1);
+}
+.pp-reach > * {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.pp-reach > a {
+  color: inherit;
+  transition: background 0.12s;
+}
+.pp-reach > a:hover {
+  background: #e8eeff;
+  color: #2f5cf0;
+}
+.pp-reach > .off {
+  opacity: 0.25;
+}
+/* beside a person's name */
+.pr-nm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pr-nm h2 {
+  min-width: 0;
+}

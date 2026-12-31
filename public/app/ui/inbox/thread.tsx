@@ -18,6 +18,7 @@ import { useCross } from "./move.ts";
 import { Contacts } from "./contacts.tsx";
 import { ChannelSign, Letters, Mate, Meaning, type Of } from "./parts.tsx";
 import { asleep, inAWeek, mondayAt9, tomorrowAt9 } from "./times.ts";
+import "../say/index.ts";
 
 const phone = () => matchMedia("(max-width: 760px)").matches;
 
@@ -35,6 +36,8 @@ function HeldBy({ K, t }: Of) {
         className="ib-pk"
         aria-haspopup={who == null ? undefined : "menu"}
         data-ib-held=""
+        data-say="inbox:holder"
+        data-say-line={said}
         onClick={e => (who == null && me != null ? void INBOX.handOver(K, t, String(me)) : setBy(e.currentTarget))}
       >
         {who == null ? <Icon name="user-plus" size={13} /> : <Mate K={K} who={who} size={20} />}
@@ -188,9 +191,16 @@ function Top({ K, t }: Of) {
             <Icon name="panel-right-open" className="ib-open" />
           </b>
           <small>{p.current}</small>
-          {facts ? <small className="ib-f">{facts}</small> : null}
-          <small className="ib-f" data-ib-next="">
-            Next step: {nextOf(t).slice(0, 2).join(", ")}
+          <small className="ib-f">
+            {facts ? (
+              <>
+                <span data-say="inbox:facts">{facts}</span>
+                {" · "}
+              </>
+            ) : null}
+            <span data-ib-next="" data-say="inbox:nextstep">
+              Next step: {nextOf(t).slice(0, 2).join(", ")}
+            </span>
           </small>
         </span>
       </Hit>
@@ -199,7 +209,8 @@ function Top({ K, t }: Of) {
           label={n ? `${n.need}, ${n.client}` : "Add to a need"}
           className="ib-pk ib-need"
           data-ib-chip={n ? "need" : "none"}
-          data-tip={n ? "Open the need" : undefined}
+          data-say={n ? "inbox:need" : "inbox:noneed"}
+          data-say-line={n ? `${n.need}, ${n.client}` : undefined}
           onClick={() => (n ? void O01NEED.open(n.i) : INBOX.addTo(K))}
         >
           {n ? <Logo K={K} n={n} size="xs" /> : <Icon name="plus" size={13} />}
@@ -242,9 +253,14 @@ function Bar({ K, t }: Of) {
       <span data-ib-channel="">
         <ChannelSign ch={t.ch} />
       </span>
-      <b>{c.name}</b>
+      <b data-say={`inbox:ch-${t.ch}`}>{c.name}</b>
       {seq ? (
-        <Hit label={seq.name} className="ib-seq" onClick={() => K.go("o01-sequences", `seq=${seq.id}`)}>
+        <Hit
+          label={seq.name}
+          data-say="inbox:sequence"
+          className="ib-seq"
+          onClick={() => K.go("o01-sequences", `seq=${seq.id}`)}
+        >
           <span className="ib-cut">{seq.name}</span>
           <Icon name="arrow-up-right" size={11} />
         </Hit>

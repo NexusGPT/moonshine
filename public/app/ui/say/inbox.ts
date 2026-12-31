@@ -38,7 +38,72 @@ const rowOf = (y: number, who: string, d: number) =>
     an("up9", d)
   );
 
+/** one thing marked on a person's line or card: the line with the thing lit */
+const marked = (title: string, mark: string, text: string) => ({
+  title,
+  pic:
+    g(134, 56, `${frame(208, 60)}<g transform="translate(-76 0)">${man(PL, 1.4)}</g>`) +
+    `<rect x="88" y="44" width="78" height="6" rx="3" fill="#d5dceb"/><rect x="88" y="62" width="52" height="6" rx="3" fill="#e6ebf6"/>` +
+    g(204, 56, mark, an("pop9", 450)),
+  text
+});
+const word = (s: string) => `<rect x="-26" y="-12" width="52" height="24" rx="12" fill="#e8eefc"/>${tx(s, 0, 4, "sl")}`;
+const facet = (title: string, mark: string, text: string) => ({
+  title,
+  pic:
+    g(134, 30, `${frame(196, 24)}<rect x="-84" y="-2.5" width="60" height="5" rx="2.5" fill="#d5dceb"/>`) +
+    g(62, 30, `<g transform="scale(.7)">${mark}</g>`, an("pop9", 150)) +
+    g(
+      134,
+      68,
+      `${frame(170, 20)}<rect x="-70" y="-2.5" width="90" height="5" rx="2.5" fill="${BL}"/>`,
+      an("up9", 350)
+    ) +
+    g(
+      134,
+      94,
+      `${frame(170, 20)}<rect x="-70" y="-2.5" width="60" height="5" rx="2.5" fill="#d5dceb"/>`,
+      an("up9", 480)
+    ),
+  text
+});
+
 export const words: Words = {
+  day: marked("Day", word("Tue"), "Conversations are grouped by the day of their last message."),
+  need: marked(
+    "Need",
+    box("N", BL, 26),
+    "The job this person is in. A press on it in the open conversation shows the need."
+  ),
+  noneed: marked(
+    "No need yet",
+    box("+", GY, 26),
+    "This person is in no job. Add them to one from the open conversation."
+  ),
+  holder: marked(
+    "Held by",
+    man(BL, 1.3),
+    "The colleague who answers this conversation. Press to take it or hand it over."
+  ),
+  unread: marked("Unread", `<circle r="7" fill="${BL}"/>`, "They wrote since someone last opened it."),
+  stamp: marked(
+    "Last message",
+    `<g transform="scale(1.6)">${clock(GY)}</g>`,
+    "When the last message of this conversation was written."
+  ),
+  facts: marked("About them", word("10 y"), "Where they are and how long they have worked, as their profile says."),
+  nextstep: marked("Next step", tick(BL), "What their place in the need asks for next."),
+  sequence: marked("Sequence", box("S", IN, 26), "The sequence that wrote this message. Press to open it."),
+  msgday: marked("Day", word("26 Dec"), "The messages under it were written that day."),
+  sent: marked("Who and when", word("09:00"), "Who wrote this message, when, and by which way."),
+  draftai: marked("Draft with AI", box("✦", BL, 26), "The AI writes a first answer. Nothing leaves until you send it."),
+  "ch-all": marked("All channels", env, "Every conversation of this tab, whatever channel it came by."),
+  "f-need": facet("Need", box("N", BL, 24), "Keeps the conversations of one job."),
+  "f-mean": facet("Answer", disc("#0f7a4a", ""), "Keeps those whose last reply was read this way."),
+  "f-own": facet("Held by", man(BL, 1.2), "Keeps the conversations one person holds."),
+  "f-chan": facet("Channel", env, "Keeps one way of writing."),
+  "f-seq": facet("Sequence", box("S", IN, 24), "Keeps the conversations one sequence started."),
+  "f-is": facet("State", `<circle r="9" fill="${OR}"/>`, "Keeps those waiting, done, snoozed or unread."),
   interested: {
     title: "Interested",
     pic: said(disc("#0f7a4a", line("M-9 1-3 7 9-6"))),

@@ -4,6 +4,7 @@ import "../newneed/newneed.css";
 import "./brief/brief.css";
 import { useEffect } from "react";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { Best } from "./brief/best.tsx";
 import { Facts } from "./brief/facts.tsx";
 import { Calls, Terms } from "./brief/more.tsx";
 import { Words } from "./brief/text.tsx";
@@ -24,6 +25,7 @@ export function Brief(part: PartOf) {
       <div className="nn-page">
         <Facts {...part} shut={shut} />
         <Words key={n.uid ?? n.i} {...part} shut={shut} />
+        <Best {...part} />
         <Calls {...part} shut={shut} />
         <Terms {...part} shut={shut} />
       </div>

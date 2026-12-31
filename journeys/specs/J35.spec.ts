@@ -438,11 +438,11 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     await page.locator('[data-s-view="calibrate"]').click();
     await expect.poll(() => late.length, { message: msg }).toBe(1);
     await expect(page.locator("[data-cal-wait]"), msg).toBeVisible();
-    await expect(page.getByText("Nobody to review yet"), msg).toHaveCount(0);
+    await expect(page.getByText("One more criterion to weigh"), msg).toHaveCount(0);
     await late[0]();
     await expect.poll(() => late.length, { message: msg + " (asked once more, without a CV)" }).toBe(2);
     await late[1]();
-    await expect(page.getByRole("heading", { name: "Nobody to review yet" }), msg).toBeVisible();
+    await expect(page.getByRole("heading", { name: "One more criterion to weigh" }), msg).toBeVisible();
     expect(errs, "J35: expected: no page error on the way").toEqual([]);
   });
   await plant.close();
@@ -474,6 +474,8 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     await page.locator("[data-s-tab]").filter({ hasText: /Brief/ }).first().click();
     const brief = page.locator("#view [data-s-brief]");
     await expect(brief.getByText("Missions"), msg).toBeVisible();
+    /* the best people stand under the text: none for a need nobody searched yet */
+    await expect(brief.locator("[data-s-best]"), msg).toContainText("No one yet.");
     await brief.getByText("Plan the invented loads").click();
     await page.keyboard.press("End");
     await page.keyboard.type(" by rail");

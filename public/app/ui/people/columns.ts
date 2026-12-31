@@ -321,6 +321,12 @@ const ownViews = (): [TSaved, ...TSaved[]] => {
   ];
 };
 
+/** a list of the CRM is explained by one word, whatever it is called */
+const explained = ([first, ...rest]: [TSaved, ...TSaved[]]): [TSaved, ...TSaved[]] => {
+  const word = (v: TSaved): TSaved => ({ ...v, say: `people:view-${v.id.startsWith("crm:") ? "crm" : v.id}` });
+  return [word(first), ...rest.map(word)];
+};
+
 type Shape = Pick<
   Spec<Row>,
   | "id"
@@ -344,11 +350,13 @@ export const shape = (K: App, copy: boolean, group: () => string | null): Shape 
   file: "app-people",
   noun: ["person", "people"],
   findIn: copy ? "Search names, titles and skills" : undefined,
-  cols: () => (copy ? copyColumns(K) : ownColumns(K)),
+  /* each head and each view opens its word of say/people.ts */
+  cols: () => (copy ? copyColumns(K) : ownColumns(K)).map(c => ({ ...c, say: `people:col-${c.id}` })),
   name: {
     l: "Name",
     g: "Name",
     w: copy ? 236 : 280,
+    say: "people:col-name",
     v: about.short,
     /* the letters found are marked in the name, so a new word draws the line again */
     q: r => `${about.name(r)} ${about.short(r)} ${about.city(K, r)} ${CP.words.join(" ")}${r.p ? "\u00a0" : ""}`
@@ -356,7 +364,7 @@ export const shape = (K: App, copy: boolean, group: () => string | null): Shape 
   rows: () => rows(K, group()),
   key: r => r.id,
   tie: copy ? undefined : (a, b) => (about.best(K, b).sc ?? -1) - (about.best(K, a).sc ?? -1),
-  views: copy ? copyViews() : ownViews(),
+  views: explained(copy ? copyViews() : ownViews()),
   cells: true,
   fields: { of: "person", key: r => String(r.p?.id ?? r.id) },
   remote: copy ? remote : undefined

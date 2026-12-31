@@ -23,11 +23,13 @@ function Past({ v, lines }: { v: Visit; lines: NeedLine[] }) {
     <table className="ms-table cl-table cl-past-t" aria-label="Past needs">
       <thead>
         <tr>
-          <th>Asked before</th>
-          <th>Team</th>
-          <th>When</th>
-          <th>Result</th>
-          <th className="r">Time</th>
+          <th data-say="clients:past-need">Asked before</th>
+          <th data-say="clients:past-team">Team</th>
+          <th data-say="clients:past-when">When</th>
+          <th data-say="clients:past-result">Result</th>
+          <th className="r" data-say="clients:past-time">
+            Time
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -85,7 +87,7 @@ export function Needs({ v }: { v: Visit }) {
       </section>
       {requests.length ? (
         <section data-cl-needs="requests">
-          <Small title="Requests in the CRM" said={requests.length} />
+          <Small title="Requests in the CRM" say="clients:card-crm" said={requests.length} />
           <ul className="cl-list">
             {requests.map(l => (
               <li key={l.key} data-cl-need={l.title}>

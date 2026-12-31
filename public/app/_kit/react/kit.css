@@ -50,9 +50,13 @@
   background: none;
 }
 /* its icon, or a client's logo, whose box (Html) has no margin of its own */
-.astryx-token:not(button, :has(button)) > :first-child:not(:last-child),
-.astryx-token:not(button, :has(button)) > .ms-html > * {
-  margin-inline-end: 6px;
+/* the space is handed down as a value: a `:has()` with a child rule after it makes every change of the page restyle it all */
+.astryx-token:not(button, :has(button)) {
+  --token-gap: 6px;
+}
+.astryx-token > :first-child:not(:last-child),
+.astryx-token > .ms-html > * {
+  margin-inline-end: var(--token-gap, 0);
 }
 .astryx-token:not(button, :has(button)):has(+ .astryx-token)::after {
   content: ",";

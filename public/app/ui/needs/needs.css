@@ -343,7 +343,7 @@
 .o01nl-who .o01nl-dots {
   opacity: 0;
 }
-.mt tr:hover .o01nl-who .o01nl-dots,
+.o01nl .mt tr:hover .o01nl-who .o01nl-dots,
 .o01nl-who .o01nl-dots:focus-visible,
 .o01nl-who .o01nl-dots[aria-expanded="true"] {
   opacity: 1;
@@ -356,7 +356,13 @@
 
 /* the requests of the CRM */
 .o01nl-crm {
-  margin-top: 26px;
+  margin: 26px 6px 0;
+}
+/* the requests start and end where the cards of the list do */
+@media (min-width: 761px) {
+  .o01nl-crm {
+    margin-inline: 6px;
+  }
 }
 .o01nl-crm .ms-h h2 {
   font-size: 14px;
@@ -429,4 +435,13 @@
   .o01nl:not(.cls) .ms-head .ms-bar {
     justify-content: flex-end;
   }
+}
+
+/* an explained part of a card stands over the card's own press, so the pointer and a finger reach it (cover.tsx passes a press on) */
+.o01nl-cv {
+  isolation: isolate;
+}
+.o01nl-cv [data-say] {
+  position: relative;
+  z-index: 2;
 }

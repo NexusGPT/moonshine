@@ -25,7 +25,7 @@ export function Years({ jobs, onPick }: { jobs: Job[]; onPick?: () => void }) {
             label={[j.title, j.company || j.at].filter(Boolean).join(", ")}
             onClick={onPick}
           >
-            {null}
+            <i aria-hidden="true" />
           </Hit>
         ))}
       </div>

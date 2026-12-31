@@ -16,7 +16,8 @@ import { LeftCrm, Marks, NoContact, None, PersonMarks, Pill, StepPill, Text, Tok
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { openAdd, personOf } from "./actions.ts";
-import { about, crmSaid, HERE, network, reachOf } from "./columns.ts";
+import { about, crmSaid, HERE } from "./columns.ts";
+import { Reach } from "./reach.tsx";
 import { CP } from "./copy.ts";
 import {
   best,
@@ -197,28 +198,8 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
     }
     case "needs":
       return <InNeeds K={K} r={r} />;
-    case "reach": {
-      const have = p ? reachOf(p) : [];
-      return (
-        <span
-          className="pp-reach"
-          data-say="people:col-reach"
-          data-say-line={have.length ? `This person: ${have.join(", ")}` : "No way to reach them yet"}
-        >
-          {(
-            [
-              ["Email", "mail"],
-              ["Phone", "phone"],
-              [network(), "linkedin"]
-            ] as const
-          ).map(([name, icon]) => (
-            <span key={name} className={have.includes(name) ? "" : "off"}>
-              <Icon name={icon} />
-            </span>
-          ))}
-        </span>
-      );
-    }
+    case "reach":
+      return <Reach K={K} p={p} />;
     case "best":
       return <Points of={about.best(K, r)} />;
     case "status": {

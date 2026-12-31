@@ -195,7 +195,7 @@
     "public/app/ui/crm-write.ts": 2,
     "public/app/ui/data.ts": 8,
     "public/app/ui/screen-connections.ts": 3,
-    "public/app/ui/screen-need.ts": 7,
+    "public/app/ui/screen-need.ts": 6,
     "public/app/ui/screen-team.ts": 1,
     "public/app/ui/shell.ts": 2,
     "public/app/ui/store.ts": 13,

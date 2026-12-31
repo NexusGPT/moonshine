@@ -182,7 +182,7 @@ export function PersonPanel({ K, person, onClose, nav, need = null }: PersonPane
           <Picture K={K} p={p} size={76} />
           {row ? <StepPick v={row.step} off={row.closed} onPick={s => changeStep(K, p, row, s)} /> : null}
         </div>
-        <Who v={v} />
+        <Who K={K} p={p} v={v} />
         <Actions K={K} p={p} v={v} to={to} />
         <div className="pr-tabs" role="tablist" aria-label="Parts of the person">
           {tabsOf(v, itemsOf(K, p, v).length).map(([id, label, n]) => (

@@ -5,8 +5,8 @@ import type { App, Need, Person } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Count, Html, Icon } from "../../_kit/react/kit.tsx";
 import "../say/index.ts";
-import { APPSERVICE } from "../words.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { APPSERVICE } from "../words.ts";
 
 const FACES = 5;
 

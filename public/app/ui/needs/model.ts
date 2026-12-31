@@ -52,6 +52,20 @@ export function pause(ns: Need[], on: boolean) {
 const members = () => here().K.T.members;
 const save = () => here().X.save("needs");
 
+/** today's figure of a column, over the open needs */
+function lineOf(id: string) {
+  const open = here().X.needs.filter((n, i) => !need.shut(n) && !here().X.isHidden(here().X.needs, i)),
+    sum = (f: (n: Need) => number) => `${open.reduce((a, n) => a + f(n), 0)} across the open needs`,
+    step = (i: number) => sum(n => counts(n)[i] ?? 0);
+  if (id === "rev") return sum(review);
+  if (id === "rep") return step(3);
+  if (id === "sub") return step(5);
+  if (id === "sel") return step(1);
+  if (id === "con") return step(2);
+  if (id === "wks") return sum(n => weeks(n).at(-1) ?? 0) + " this week";
+  return undefined;
+}
+
 function columns(): Col<Need>[] {
   const read = (id: string, l: string, w: number, more: Partial<Col<Need>>, g = "Need"): Col<Need> => ({
     id,
@@ -59,6 +73,8 @@ function columns(): Col<Need>[] {
     w,
     g,
     v: () => "",
+    say: `needs:col-${id}`,
+    sayLine: lineOf(id),
     ...more
   });
   const num = (id: string, l: string, w: number, icon: string, v: (n: Need) => number, from: string): Col<Need> =>
@@ -181,6 +197,7 @@ const HIDE = ["tm", "sel", "con", "days", "st", "on", "mine", "team", "srch", "r
 const view = (id: string, name: string, f: TView["f"], sort: TView["sort"] = [{ k: "end", d: 1 }]): TSaved => ({
   id,
   name,
+  say: `needs:view-${id}`,
   st: { f, sort, group: null, hide: HIDE, calc: { rev: "sum", rep: "sum", sub: "sum" } }
 });
 const open = { c: "on", op: "in", v: ["Open"] };
@@ -201,6 +218,7 @@ const model = () =>
     steps: true,
     layouts: "cards",
     name: {
+      say: "needs:col-name",
       l: "Need",
       g: "Need",
       w: 244,

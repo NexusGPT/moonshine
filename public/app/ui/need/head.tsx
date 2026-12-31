@@ -77,7 +77,8 @@ function Actions({ K, n }: { K: App; n: Need }) {
         kind="quiet"
         icon={paused ? "play" : "pause"}
         label={paused ? "Resume" : "Pause"}
-        data-tip={paused ? "Resume the searches" : "Pause the searches"}
+        data-say="need:pause"
+        data-say-title={paused ? "Resume" : "Pause"}
         data-s-nst={paused ? "running" : "paused"}
         onClick={() => P.setState(n, paused ? "running" : "paused")}
       />
@@ -87,6 +88,7 @@ function Actions({ K, n }: { K: App; n: Need }) {
         label="Close"
         aria-label="Close need"
         data-nx-close=""
+        data-say="need:close"
         onClick={e => P.closeNeed(n, e.currentTarget)}
       />
       <Button
@@ -94,6 +96,7 @@ function Actions({ K, n }: { K: App; n: Need }) {
         icon={first ? "rotate-cw" : "search"}
         label={first ? "Run now" : "New search"}
         data-nd-run=""
+        data-say={first ? "need:runnow" : "need:newsearch"}
         isDisabled={paused}
         onClick={() => (first ? P.runNow(n, first) : K.go("o01-search"))}
       />
@@ -210,7 +213,7 @@ export function NeedTabs({ K, n, counts }: { K: App; n: Need; counts: { [tab: st
           id: t.id,
           label: t.l,
           count: t.id === "brief" ? undefined : counts[t.id],
-          hooks: { "data-s-tab": t.id }
+          hooks: { "data-s-tab": t.id, "data-say": `need:tab-${t.id}` }
         }))}
       />
       <Facts K={K} n={n} />
