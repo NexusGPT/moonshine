@@ -10,7 +10,11 @@ import { VIEWS as SAMPLE_VIEWS } from "../sample/views.ts";
 
 const F = contract.functions;
 const TODAY = new Date("2026-12-10T12:00:00Z");
-const connector = () => create({ env: {}, now: () => TODAY });
+const connector = () => {
+  const { views, viewPeople } = create({ env: {}, now: () => TODAY });
+  assert.ok(views && viewPeople, "offered where the ids of the tool are the server's");
+  return { views, viewPeople };
+};
 
 const namesOf = async (c, id) => {
   const page = await c.viewPeople({ id });

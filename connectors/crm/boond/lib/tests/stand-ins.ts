@@ -1,7 +1,9 @@
-/* A stand-in of BoondManager's own API for the tests: it answers each address with the recorded, invented reply of its action, so a
-   reader can be run on the direct way as on the recorded one. No call leaves this machine. */
+/* The two ways to BoondManager for the tests, each answered with the recorded, invented replies: its own API (recordedFetch), and a
+   Nexus tool on 127.0.0.1 (nexusStandIn). No call leaves this machine. */
 
+import http from "node:http";
 import { codeOf } from "../../../../../server/connectors/errors.ts";
+import { portOf } from "../../../../../server/port-of.ts";
 import { recordedExecute } from "../connector/recorded.ts";
 import type { Fetch } from "../direct.ts";
 
@@ -54,4 +56,51 @@ export function recordedFetch({ instead = () => null }: { instead?: Instead } = 
     }
   };
   return { fetch, asked };
+}
+
+/** The Nexus tool route (POST /api/public/v1/tools/<tool id>/execute). It answers in the Nexus envelope; `instead` gives the status and
+    the body of the tool's own answer; setStatus makes Nexus itself refuse. */
+export async function nexusStandIn({ instead = () => null }: { instead?: Instead } = {}) {
+  const seen: {
+    method: string | undefined;
+    url: string | undefined;
+    key: string | string[] | undefined;
+    body: { credentialId?: string; action?: string; input?: Asked["input"] };
+  }[] = [];
+  let status = 200;
+  const server = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const parsed = JSON.parse(body || "{}");
+    seen.push({ method: req.method, url: req.url, key: req.headers["api-key"], body: parsed });
+    res.setHeader("content-type", "application/json");
+    const end = (code: number, answer: object) => {
+      res.statusCode = code;
+      res.end(JSON.stringify(answer));
+    };
+    if (status !== 200)
+      return end(status, { success: false, error: { code: "UNAUTHORIZED", message: "invented refusal" } });
+    const refused = (tool: number) =>
+      end(502, {
+        success: false,
+        error: { code: "EXTERNAL_TOOL_EXECUTION_FAILED", message: `Tool endpoint responded with HTTP ${tool}` }
+      });
+    const given = instead(parsed.action, parsed.input);
+    if (given && given[0] >= 300) return refused(given[0]);
+    try {
+      const result = given ? given[1] : await recordedExecute(parsed.action, parsed.input);
+      end(200, { success: true, data: { success: true, result } });
+    } catch (e) {
+      refused(codeOf(e) === "not-found" ? 404 : 500);
+    }
+  });
+  await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+  return {
+    seen,
+    server,
+    base: `http://127.0.0.1:${portOf(server)}`,
+    setStatus: (s: number) => {
+      status = s;
+    }
+  };
 }

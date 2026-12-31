@@ -1,39 +1,69 @@
-/* The example CRM connector (kind crm, docs/connectors/crm.md): the five functions of the contract on the seed's
-   reads of lib/, calling the CRM through a Nexus tool.
+/* The BoondManager CRM connector (kind crm, docs/connectors/crm.md): candidates are the people, companies the clients, opportunities the
+   needs. It reads them, and saves one thing: a new candidate (lib/write.ts). README.md says what is read, and what it costs.
 
-   It also offers the People page's saved views: views() and viewPeople({ id, after? }) (lib/connector/views.ts).
-   create({ env, key?, now? }) answers the connector (now: the clock of the views, a test's fixed day). From the environment (names only; a value is never logged or answered):
+   Everything it asks goes through one function, execute(action, input), which has two ways to BoondManager; an agency picks one in the
+   Connect window, and the key that is kept says which (lib/link.ts):
+     directly        its own API, with the agency's keys (lib/direct.ts)
+     through Nexus   a Nexus tool that covers that API (lib/nexus/window-execute.ts)
+   What a state means is read from the agency's own list (lib/states.ts); connector_settings.crm.boond may name it instead.
+
+   An older installation holds the ids of its Nexus tool on the server, and keeps what it had: the state codes it was written for, the
+   saved views of the People page (lib/connector/views.ts), and a switch for the writes. From the environment (names only; a value is
+   never logged or answered):
      CRM_TOOL_ID, CRM_CREDENTIAL_ID   the Nexus tool and the credential that reach the CRM (lib/nexus/crm-wiring.ts)
      CRM_RELAY_API_KEY (or the file CRM_RELAY_KEY_FILE), CRM_RELAY_BASE_URL   the Nexus key and address, read at call
                                       time (lib/nexus/tool-client.ts); a key typed on Connections wins
      CRM_WRITES                       "1" turns the connector's writes on; off by default (lib/connector/guard.ts)
-   With both ids set the connector calls the tool ("live"). Without them, loaded alone, it answers its hand-written
-   recorded replies (lib/connector/recorded/, invented data) and connect.test answers failed, naming the missing variables
-   ("recorded"). connect.needsKey says that it waits while an id or the key is missing: a running server refuses it then,
-   so no invented person is shown as the agency's own.
-   Every call goes through the writes switch: a read passes, a change of the CRM only with the switch on, a send never.
-   The product's name stays in this folder: the label says "CRM". */
+   Without any of it the connector, loaded alone, answers its hand-written recorded replies (lib/connector/recorded/, invented data) and
+   connect.test answers failed, naming the missing variables ("recorded"). connect.needsKey says that it waits: a running server refuses
+   it then, so no invented person is shown as the agency's own.
+   create({ env, key?, own?, now?, fetch? }) answers the connector (now: the clock, fetch: the direct way's; a test gives its own). */
 
-import { NEXUS_LOGO } from "../../_lib/logos.ts";
-import type { Signal } from "./lib/connector/reads.ts";
-import { crmExecuteFromEnv } from "./lib/nexus/crm-wiring.ts";
+import contract from "../../../server/connectors/contracts/crm.ts";
+import type { ConnectTestOutput } from "../../../server/connectors/contracts/_shapes.ts";
+import { codeOf, ConnectorError } from "../../../server/connectors/errors.ts";
 import { FIRM_KEY_VAR, firmKey } from "../../_lib/nexus-client/config.ts";
-import { callCrm } from "./lib/call.ts";
 import { isRecord } from "../../_lib/outside.ts";
-import { codeOf } from "../../../server/connectors/errors.ts";
-import { guardExecute, writesOn } from "./lib/connector/guard.ts";
+import { callCrm } from "./lib/call.ts";
+import { testLink } from "./lib/connection-test.ts";
+import { DETAIL_CALLS, LIST_CALLS } from "./lib/connector/copy-calls.ts";
+import { guardExecute, onlyCreates, writesOn } from "./lib/connector/guard.ts";
+import {
+  connectorError,
+  COPY_ROWS,
+  type Deps,
+  getNeed,
+  getPerson,
+  listClients,
+  listNeeds,
+  listPeople,
+  type Signal
+} from "./lib/connector/reads.ts";
 import { recordedExecute } from "./lib/connector/recorded.ts";
-import { listNeeds, getNeed, listPeople, getPerson, listClients } from "./lib/connector/reads.ts";
-import { LIST_CALLS, DETAIL_CALLS } from "./lib/connector/copy-calls.ts";
-import { views, viewPeople } from "./lib/connector/views.ts";
-import { SERVER_CODES } from "./lib/states.ts";
+import { viewPeople, views } from "./lib/connector/views.ts";
+import { directExecute, type Fetch, type Run } from "./lib/direct.ts";
+import { type Link, linkOf } from "./lib/link.ts";
+import { crmExecuteFromEnv } from "./lib/nexus/crm-wiring.ts";
+import { nexusExecute } from "./lib/nexus/window-execute.ts";
+import { agencyCodes, type Codes, type Own, SERVER_CODES } from "./lib/states.ts";
+import { boondWriter, WRITE_FIELDS } from "./lib/write.ts";
 
-export const LABEL = "Example CRM, through a Nexus tool";
+export const LABEL = "BoondManager";
+/* a mark of our own, two people behind a card: BoondManager's logo waits for its leave */
+const LOGO = {
+  box: "0 0 24 24",
+  paths: [
+    ["currentColor", "M8 3a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 8 3Z"],
+    ["currentColor", "M16 3a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 16 3Z"],
+    ["currentColor", "M4 11h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z"]
+  ]
+};
 const NOT_SET_UP_RE = /not set up/i;
+type Env = { [name: string]: string | undefined };
 
 /** execute that notes, for the call it serves, a pace refusal and a missing setting (so the error word is right). */
-function noting(execute: (action: string, input: { [name: string]: unknown }) => Promise<unknown>, signal: Signal) {
-  return async (action: string, input: { [name: string]: unknown }) => {
+function noting(execute: Run, signal: Signal): Run {
+  return async (action, input) => {
     try {
       return await execute(action, input);
     } catch (e) {
@@ -48,45 +78,75 @@ function noting(execute: (action: string, input: { [name: string]: unknown }) =>
 export default function create({
   env = process.env,
   key: kept = null,
-  now = () => new Date()
+  own = {},
+  now = () => new Date(),
+  fetch
 }: {
-  env?: { [name: string]: string | undefined };
+  env?: Env;
   key?: string | null;
+  own?: Own;
   now?: () => Date;
+  fetch?: Fetch;
 } = {}) {
   const writes = writesOn(env);
   const envWith = (key: string | null) => (key ? { ...env, [FIRM_KEY_VAR]: key } : env);
   const toolFor = (key: string | null) => crmExecuteFromEnv(envWith(key));
-  const { missing, execute: liveExecute } = toolFor(kept);
-  const mode = missing.length ? "recorded" : "live";
-  const execute = guardExecute(mode === "live" ? liveExecute : recordedExecute, { writes });
+
+  /** How a link reaches BoondManager, and what its states mean. */
+  function wayOf(link: Link): { execute: Run; codes: (first?: boolean) => Promise<Codes> } {
+    switch (link.kind) {
+      case "direct": {
+        const { clientToken, userToken, clientKey } = link;
+        const execute = onlyCreates(directExecute({ clientToken, userToken, clientKey, fetch }));
+        return { execute, codes: agencyCodes({ execute, own, now }) };
+      }
+      case "nexus": {
+        const { toolId, credentialId, key } = link;
+        const execute = onlyCreates(nexusExecute({ toolId, credentialId, key, env }));
+        return { execute, codes: agencyCodes({ execute, own, now }) };
+      }
+      case "server": {
+        const { missing, execute } = toolFor(link.key);
+        const run = guardExecute(missing.length ? recordedExecute : execute, { writes });
+        return { execute: run, codes: async () => SERVER_CODES };
+      }
+      case "broken": {
+        const refuse = async () => {
+          throw new ConnectorError("refused", "the key is not complete: type its values again");
+        };
+        return { execute: refuse, codes: refuse };
+      }
+    }
+  }
+
+  const link = linkOf(kept);
+  const way = wayOf(link);
+  const { missing } = toolFor(null);
   /** deps of one function call: its own signal. */
-  const deps = (run = execute) => {
+  const deps = ({ execute, codes } = way): Deps & { signal: Signal } => {
     const signal: Signal = {};
-    return { execute: noting(run, signal), now, signal, codes: async () => SERVER_CODES };
+    return { execute: noting(execute, signal), now, signal, codes };
   };
 
-  /** Whether a Nexus key can be read now, where a call reads it: typed, in the environment or in its file. */
+  /** Whether a Nexus key can be read now, where a call of the server's own tool reads it: typed, in the environment or in its file. */
   const hasKey = () => {
     try {
-      return firmKey(envWith(kept)) !== "";
+      return firmKey(envWith(link.kind === "server" ? link.key : null)) !== "";
     } catch {
       return false;
     }
   };
 
-  async function test({ key }: { key?: string } = {}) {
-    if (missing.length) {
+  /** The test of the tool whose ids are on the server. */
+  async function testServer(typed: string | null): Promise<ConnectTestOutput> {
+    if (missing.length)
       return {
         state: "failed",
         reason: `the CRM tool is not set up on the server: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not set; until then the connector answers its recorded invented replies`
       };
-    }
-    const typed = typeof key === "string" && key.trim() ? key.trim() : null;
-    const run = typed ? guardExecute(toolFor(typed).execute, { writes: false }) : execute;
-    const d = deps(run);
+    const d = deps(typed ? { ...way, execute: guardExecute(toolFor(typed).execute, { writes: false }) } : way);
     try {
-      await callCrm(d, "searchCompanies", { sort: "creationDate", order: "desc", page: 1, maxResults: 1 });
+      await callCrm(d, "searchCompanies", { sort: "name", order: "asc", page: 1, maxResults: 1 });
       return { state: "connected" };
     } catch {
       if (d.signal.rateLimited)
@@ -103,39 +163,56 @@ export default function create({
     }
   }
 
+  async function test({ key }: { key?: string } = {}): Promise<ConnectTestOutput> {
+    const typed = key?.trim() || null;
+    const tried = typed ? linkOf(typed) : link;
+    if (tried.kind === "server") return testServer(typed);
+    const { execute, codes } = typed ? wayOf(tried) : way;
+    return testLink({ ask: (action, input) => callCrm({ execute }, action, input), codes });
+  }
+
+  /** One action for a save, with the contract's error word. */
+  async function ask(action: string, input: { [name: string]: unknown }) {
+    const d = deps();
+    try {
+      return await callCrm(d, action, input, COPY_ROWS);
+    } catch (e) {
+      throw connectorError(e, d.signal);
+    }
+  }
+  const write = boondWriter({ ask });
+  const saves = {
+    writeFields: WRITE_FIELDS,
+    writeCandidate: async (given: unknown) => {
+      const who = contract.functions.writeCandidate.input.safeParse(given);
+      if (!who.success) throw new ConnectorError("invalid", "writeCandidate() was not given a person");
+      return write(who.data);
+    }
+  };
+  const viewed = {
+    views: async () => views(),
+    viewPeople: (input: Parameters<typeof viewPeople>[1]) => viewPeople(deps(), input)
+  };
+
   return {
     label: LABEL,
-    logo: NEXUS_LOGO,
-    example: true,
-    mode,
+    logo: LOGO,
+    mode: link.kind === "server" && missing.length ? "recorded" : "live",
     writes,
-    execute,
+    execute: way.execute,
     copy: { lists: LIST_CALLS, details: DETAIL_CALLS },
-    connect: { needsKey: async () => missing.length > 0 || !hasKey(), test },
-    listNeeds: (input: Parameters<typeof listNeeds>[1]) => {
-      const d = deps();
-      return listNeeds(d, input);
+    connect: {
+      needsKey: async () => link.kind === "server" && (missing.length > 0 || !hasKey()),
+      test,
+      /** Which boxes the window draws: the kind of the key it is asked with, else of the kept one. */
+      way: async ({ key }: { key?: string } = {}) => ({ state: key ? linkOf(key).kind : link.kind })
     },
-    getNeed: (input: Parameters<typeof getNeed>[1]) => {
-      const d = deps();
-      return getNeed(d, input);
-    },
-    listPeople: (input: Parameters<typeof listPeople>[1]) => {
-      const d = deps();
-      return listPeople(d, input);
-    },
-    getPerson: (input: Parameters<typeof getPerson>[1]) => {
-      const d = deps();
-      return getPerson(d, input);
-    },
-    listClients: (input: Parameters<typeof listClients>[1]) => {
-      const d = deps();
-      return listClients(d, input);
-    },
-    views: async () => views(),
-    viewPeople: (input: Parameters<typeof viewPeople>[1]) => {
-      const d = deps();
-      return viewPeople(d, input);
-    }
+    listNeeds: (input: Parameters<typeof listNeeds>[1]) => listNeeds(deps(), input),
+    getNeed: (input: Parameters<typeof getNeed>[1]) => getNeed(deps(), input),
+    listPeople: (input: Parameters<typeof listPeople>[1]) => listPeople(deps(), input),
+    getPerson: (input: Parameters<typeof getPerson>[1]) => getPerson(deps(), input),
+    listClients: (input: Parameters<typeof listClients>[1]) => listClients(deps(), input),
+    ...(link.kind === "server" ? viewed : {}),
+    ...(link.kind === "direct" || link.kind === "nexus" || (link.kind === "server" && writes) ? saves : {})
   };
 }

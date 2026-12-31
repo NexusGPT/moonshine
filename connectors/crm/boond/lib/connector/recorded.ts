@@ -29,7 +29,8 @@ function fileOf(action: string) {
 const words = (s: unknown) =>
   String(s ?? "")
     .toLowerCase()
-    .split(/\s+/)
+    /* a search of BoondManager parts the last and the first name with a # */
+    .split(/[\s#]+/)
     .filter(Boolean);
 
 function search(result: { data?: unknown; meta?: object }, input: { [name: string]: unknown }) {
