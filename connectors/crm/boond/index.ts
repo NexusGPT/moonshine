@@ -46,6 +46,7 @@ import { type Link, linkOf } from "./lib/link.ts";
 import { crmExecuteFromEnv } from "./lib/nexus/crm-wiring.ts";
 import { nexusExecute } from "./lib/nexus/window-execute.ts";
 import { agencyCodes, type Codes, type Own, SERVER_CODES } from "./lib/states.ts";
+import { detailCache } from "./lib/v3/cache.ts";
 import { boondWriter, WRITE_FIELDS } from "./lib/write.ts";
 
 export const LABEL = "BoondManager";
@@ -88,6 +89,9 @@ export default function create({
   now?: () => Date;
   fetch?: Fetch;
 } = {}) {
+  /* the two are kept for the whole process by the number of the record, and another key may open another account */
+  detailCache.person.clear();
+  detailCache.need.clear();
   const writes = writesOn(env);
   const envWith = (key: string | null) => (key ? { ...env, [FIRM_KEY_VAR]: key } : env);
   const toolFor = (key: string | null) => crmExecuteFromEnv(envWith(key));
@@ -101,8 +105,8 @@ export default function create({
         return { execute, codes: agencyCodes({ execute, own, now }) };
       }
       case "nexus": {
-        const { toolId, credentialId, key } = link;
-        const execute = onlyCreates(nexusExecute({ toolId, credentialId, key, env }));
+        const { address, toolId, credentialId, key } = link;
+        const execute = onlyCreates(nexusExecute({ address, toolId, credentialId, key, env }));
         return { execute, codes: agencyCodes({ execute, own, now }) };
       }
       case "server": {
@@ -142,6 +146,8 @@ export default function create({
     if (missing.length)
       return {
         state: "failed",
+        code: "not-connected",
+        mark: "server-ids",
         reason: `the CRM tool is not set up on the server: ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not set; until then the connector answers its recorded invented replies`
       };
     const d = deps(typed ? { ...way, execute: guardExecute(toolFor(typed).execute, { writes: false }) } : way);
@@ -150,21 +156,30 @@ export default function create({
       return { state: "connected" };
     } catch {
       if (d.signal.rateLimited)
-        return { state: "failed", reason: "the CRM tool asks to wait before the next call: test again in a minute" };
+        return {
+          state: "failed",
+          code: "rate-limited",
+          reason: "the CRM tool asks to wait before the next call: test again in a minute"
+        };
       if (d.signal.notSetUp)
         return {
           state: "failed",
+          code: "not-connected",
+          mark: "server-key",
           reason: "the Nexus key of the CRM tool is not set: type it here or set it on the server"
         };
       return {
         state: "failed",
+        code: "unavailable",
         reason: "the CRM tool did not answer the test: check the key and the tool on the server"
       };
     }
   }
 
   async function test({ key }: { key?: string } = {}): Promise<ConnectTestOutput> {
-    const typed = key?.trim() || null;
+    /* the core gives the kept key too, for the test after each copy: its way knows the agency's states already */
+    const given = key?.trim() || null,
+      typed = given === kept?.trim() ? null : given;
     const tried = typed ? linkOf(typed) : link;
     if (tried.kind === "server") return testServer(typed);
     const { execute, codes } = typed ? wayOf(tried) : way;

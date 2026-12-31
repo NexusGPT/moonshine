@@ -4,16 +4,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ConnectorError } from "../../../../../../server/connectors/errors.ts";
 import { MONTH_WAIT } from "../../direct.ts";
-import { NEXUS_ADDRESS, nexusExecute } from "../window-execute.ts";
+import { nexusExecute } from "../window-execute.ts";
 
 const IDS = { toolId: "tool-invented-7", credentialId: "cred-invented-9", key: "invented-typed-key-1111" };
 type Env = { [name: string]: string | undefined };
 
 /** The way, with what its tool was asked and the environment it was asked with. `fault` is thrown in place of an answer. */
-function nexus(env: Env = {}, fault?: object) {
+function nexus(env: Env = {}, fault?: object, address: string | null = "https://nexus.example.test") {
   const asked: { given: object | undefined; env: Env | undefined }[] = [];
   const run = nexusExecute({
     ...IDS,
+    address,
     env,
     run: async (given, _options, used) => {
       asked.push({ given, env: used });
@@ -37,19 +38,28 @@ test("the tool is asked with the ids and the key of the window, whatever the ser
   assert.equal(asked[0].env?.CRM_RELAY_KEY_FILE, undefined, "the server's key file is not read");
 });
 
-test("the address is the server's when it has one, else that of Nexus", async () => {
-  const at = async (env: Env) => {
-    const { run, asked } = nexus(env);
+test("the address is the one typed, else the server's; it is asked at its root", async () => {
+  const at = async (address: string | null, env: Env) => {
+    const { run, asked } = nexus(env, undefined, address);
     await run("searchCompanies", {});
     return asked[0].env?.CRM_RELAY_BASE_URL;
   };
-  assert.equal(await at({}), "https://api.nexusgpt.io");
-  assert.equal(NEXUS_ADDRESS, "https://api.nexusgpt.io");
-  assert.equal(await at({ NEXUS_BASE_URL: "https://b.example.test" }), "https://b.example.test");
-  assert.equal(
-    await at({ CRM_RELAY_BASE_URL: "https://a.example.test", NEXUS_BASE_URL: "https://b.example.test" }),
-    "https://a.example.test"
-  );
+  const [a, b, typed] = ["https://a.example.test", "https://b.example.test", "https://typed.example.test"];
+  assert.equal(await at(typed, { CRM_RELAY_BASE_URL: a }), typed);
+  assert.equal(await at(`${typed}/api/public/v1/`, {}), typed);
+  assert.equal(await at(null, { NEXUS_BASE_URL: b }), b);
+  assert.equal(await at(null, { CRM_RELAY_BASE_URL: a, NEXUS_BASE_URL: b }), a);
+});
+
+test("with no address, or one that is not https, nothing is asked: the key would go nowhere, or in the clear", async () => {
+  for (const address of [null, "http://typed.example.test", "typed.example.test", "ftp://typed.example.test"]) {
+    const { run, asked } = nexus({}, undefined, address);
+    const e = await run("searchCompanies", {}).then(
+      () => assert.fail("it answered"),
+      err => err
+    );
+    assert.deepEqual([e.code, e.mark, asked.length], ["refused", "address", 0], String(address));
+  }
 });
 
 test("a wrong key, a wrong tool, wrong keys kept in Nexus, a missing right and a full month are told apart", async () => {
@@ -67,6 +77,8 @@ test("a wrong key, a wrong tool, wrong keys kept in Nexus, a missing right and a
     ["createCandidate", { toolStatus: 422 }, "invalid", {}],
     ["searchCompanies", { toolStatus: 500 }, "unavailable", {}],
     ["searchCompanies", { nexusStatus: 502 }, "unavailable", {}],
+    ["searchCompanies", { nexusStatus: 429 }, "rate-limited", {}],
+    ["searchCompanies", { nexusStatus: 408 }, "unavailable", {}],
     ["searchCompanies", { code: "unavailable", nexusStatus: null }, "unavailable", {}]
   ];
   for (const [action, fault, code, facts] of cases) {

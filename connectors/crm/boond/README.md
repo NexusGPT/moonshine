@@ -20,12 +20,12 @@ The Connect window makes one key of its three boxes. On the server it is `MOONSH
 | Way | The key |
 |---|---|
 | Directly | `direct\|<client token>\|<user token>\|<client key>` |
-| Through Nexus | `nexus\|<tool id>\|<credential id>\|<Nexus key>` |
+| Through Nexus | `nexus\|<address>\|<tool id>\|<credential id>\|<Nexus key>` |
 
 - Directly, each call carries the header `X-Jwt-Client-Boondmanager`: a token of the client token and the user token, signed (HS256) with the client key. BoondManager shows a key what its user may see, so a user made for Moonshine is best: an integration tied to a colleague loses data when their role changes.
-- Through Nexus, the address is `CRM_RELAY_BASE_URL`, else `NEXUS_BASE_URL`, else `https://api.nexusgpt.io`.
+- Through Nexus, the address is that of its API, https only. It may stay empty (`nexus\|\|<tool id>...`) where the server names one: `CRM_RELAY_BASE_URL`, else `NEXUS_BASE_URL`.
 
-**With the ids on the server.** An installation may hold `CRM_TOOL_ID` and `CRM_CREDENTIAL_ID` on the server, and its Nexus key in `CRM_RELAY_API_KEY`, or typed. It keeps what it had: the state codes 0 and 5 for an open need and 5 for "do not contact", the saved views of the People page, and `CRM_WRITES=1` before anything can be written.
+**With the ids on the server.** An installation may hold `CRM_TOOL_ID` and `CRM_CREDENTIAL_ID` on the server, and its Nexus key in `CRM_RELAY_API_KEY`, or typed. It keeps what it had: the state codes 0 and 5 for an open need and 5 for "do not contact", the saved views of the People page, and `CRM_WRITES=1` before anything can be written. Its window shows one box, for the Nexus key alone.
 
 ## What it reads
 
@@ -36,7 +36,7 @@ The Connect window makes one key of its three boxes. On the server it is `MOONSH
 | clients | `/companies`: name, web site |
 | needs | `/opportunities`: title, company, manager, date; the text from `/opportunities/<id>/information` |
 
-- A list is read 500 records a page, the most BoondManager gives, oldest first (companies by name). A page that holds fewer records than its own total says is an error: taken for the last one, it would mark everybody after it as removed.
+- A list is read 500 records a page, the most BoondManager gives, oldest first (companies by name). A page that holds fewer records than its own total says, or tells no total, is an error: taken for the last one, it would mark everybody after it as removed.
 - The reference lists no job title in a candidate's record, though its search can sort by one. The title is shown when it comes.
 - Consultants, client contacts, notes and phone numbers are not copied.
 
@@ -55,6 +55,7 @@ Each agency names its own states in BoondManager, so their numbers mean nothing 
           open_states: "3, 4"
           do_not_contact_states: 9
 
+- A setting that names a state the agency does not have is refused, by the test and by the copy.
 - No state says "do not contact": nobody's mark is known, and the window says so. It is never told as "no".
 - No opportunity state is active: the test fails and names the setting. An empty list would close every need.
 - The list does not say which state is won or lost, so a need that is not open is "closed".
@@ -74,7 +75,7 @@ BoondManager counts an agency's calls by the month, and a call that fails counts
 
 | | Calls |
 |---|---|
-| one test | 5: the user, one candidate, one company, one opportunity, the states |
+| one test | 5: the user, one candidate, one company, one opportunity, the states; 4 right after a copy, which read the states |
 | one night | a page for each 500 candidates and each 500 companies, a page for each open state of the needs, the states, one test |
 | one person opened | up to 3 |
 | one save | 3 to 13, then 3 to read the person back |

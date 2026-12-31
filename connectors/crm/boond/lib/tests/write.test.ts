@@ -94,6 +94,18 @@ test("somebody BoondManager does not have is looked for by name and by e-mail, a
   assert.deepEqual([...WRITE_FIELDS], ["first", "last", "email", "town", "linkedin"]);
 });
 
+test("a LinkedIn address is written without what follows the profile: BoondManager refuses a long one, and the person with it", async () => {
+  const { save, asked } = account();
+  const linkedin = `${LINKEDIN}/?miniProfileUrn=${"invented".repeat(40)}#about`;
+  await save({ linkedin, fields: { first: "Ada", last: "Quill", linkedin } });
+  assert.deepEqual(asked.at(-1)?.input, {
+    data: {
+      type: "candidate",
+      attributes: { firstName: "Ada", lastName: "Quill", ...onLinkedin(`${LINKEDIN}/`) }
+    }
+  });
+});
+
 test("a field the recruiter left out is not written, and the person is still looked for by it", async () => {
   const { save, asked } = account();
   await save({ fields: { first: "Ada", last: "Quill" } });

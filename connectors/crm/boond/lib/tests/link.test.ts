@@ -14,8 +14,16 @@ test("the key of the window says which way it goes, with its values", () => {
     userToken: "ut-1",
     clientKey: "ck-1"
   });
-  assert.deepEqual(linkOf(pack("nexus", "tool-1", "cred-1", "key-1")), {
+  assert.deepEqual(linkOf(pack("nexus", "https://nexus.example.test", "tool-1", "cred-1", "key-1")), {
     kind: "nexus",
+    address: "https://nexus.example.test",
+    toolId: "tool-1",
+    credentialId: "cred-1",
+    key: "key-1"
+  });
+  assert.deepEqual(linkOf(pack("nexus", "", "tool-1", "cred-1", "key-1")), {
+    kind: "nexus",
+    address: null,
     toolId: "tool-1",
     credentialId: "cred-1",
     key: "key-1"
@@ -37,6 +45,12 @@ test("a plain key is a Nexus key whose ids are the server's; no key is none", ()
 });
 
 test("a key that is there and does not hold is broken, never read as another kind of key", () => {
-  for (const bad of ["direct|a|b", pack("direct", "a", "", "c"), pack("other", "a", "b", "c"), "direct|%|b|c"])
+  for (const bad of [
+    "direct|a|b",
+    pack("direct", "a", "", "c"),
+    pack("other", "a", "b", "c"),
+    pack("nexus", "tool", "cred", "key"),
+    "direct|%|b|c"
+  ])
     assert.deepEqual(linkOf(bad), { kind: "broken" }, bad);
 });

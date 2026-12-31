@@ -27,6 +27,8 @@ const KINDS = [
   { search: "searchCandidates", idOf: (id: string) => id },
   { search: "searchResources", idOf: (id: string) => `resource-${id}` }
 ];
+/** The address without what a page adds after the profile: BoondManager takes 250 characters, and refuses the person with a longer one. */
+const profileOf = (address: string) => address.replace(/[?#].*$/, "");
 const flat = (mail: unknown) => (asText(mail) ?? "").trim().toLowerCase();
 
 export function boondWriter({ ask }: { ask: Ask }) {
@@ -72,7 +74,7 @@ export function boondWriter({ ask }: { ask: Ask }) {
           lastName: last,
           ...(fields.email ? { email1: fields.email } : {}),
           ...(fields.town ? { town: fields.town } : {}),
-          ...(fields.linkedin ? { socialNetworks: [{ network: "linkedin", url: fields.linkedin }] } : {})
+          ...(fields.linkedin ? { socialNetworks: [{ network: "linkedin", url: profileOf(fields.linkedin) }] } : {})
         }
       }
     });

@@ -11,8 +11,14 @@
  *   marks: { [mark: string]: Mark } }} Way */
 
 const TITLE = "Connect your CRM";
-const OPEN_STATES = {
-  words: "BoondManager marks no opportunity state as active. Name yours in the setting open_states."
+/* what the test says of the agency's states, whichever way it reached them */
+const STATES = {
+  "open-states": {
+    words: "BoondManager marks no opportunity state as active. Name yours in the setting open_states."
+  },
+  "states-setting": {
+    words: "A setting names a state BoondManager does not have. Check open_states and do_not_contact_states."
+  }
 };
 /** @type {Way} */
 const DIRECT = {
@@ -56,7 +62,7 @@ const DIRECT = {
       words: "BoondManager refused these keys. Copy the three again, and check that API calls are allowed."
     },
     "quota": { words: "BoondManager's monthly limit of API calls is reached." },
-    "open-states": OPEN_STATES
+    ...STATES
   }
 };
 /** @type {Way} */
@@ -68,7 +74,9 @@ const NEXUS = {
     title: TITLE,
     who: "For an administrator of your Nexus organization",
     list: [
-      { acts: [{ open: "Open Nexus", url: "https://gpt.nexus" }, { say: "copy an API key" }] },
+      {
+        acts: [{ open: "Open Nexus", url: "https://gpt.nexus" }, { say: "copy an API key, and the address of its API" }]
+      },
       {
         acts: [{ go: ["My tools", "BoondManager"] }, { say: "copy the tool's id: the page's address ends with it" }]
       },
@@ -77,27 +85,43 @@ const NEXUS = {
   },
   fields: [
     { name: "key", label: "Nexus key", type: "secret", step: 1 },
+    /* empty where the server names one (CRM_RELAY_BASE_URL) */
+    { name: "address", label: "Nexus address", type: "url", placeholder: "https://", optional: true, step: 1 },
     { name: "tool", label: "Tool id", type: "text", step: 2 },
     { name: "credential", label: "Credential id", type: "text", step: 3 }
   ],
-  order: ["tool", "credential", "key"],
+  order: ["address", "tool", "credential", "key"],
   marks: {
     "nexus-key": { box: "key", words: "Nexus refused this key." },
+    "address": { box: "address", words: "Type the https address of the Nexus API: this server names none." },
     "tool": { box: "tool", words: "Nexus has no tool with this id for this key." },
     "credential": { box: "credential", words: "BoondManager refused the keys kept in Nexus under this id." },
     "nexus-ids": { words: "Nexus refused the call. Check the tool id and the credential id." },
     "quota-or-keys": {
       words: "BoondManager refused the call: its monthly limit is reached, or its keys in Nexus are wrong."
     },
-    "open-states": OPEN_STATES
+    ...STATES
   }
 };
-/* a plain key is a Nexus key whose ids are on the server */
-const WAYS = new Map([
-  ["direct", DIRECT],
-  ["nexus", NEXUS],
-  ["server", NEXUS]
-]);
+/** An older installation, whose server holds the ids of its Nexus tool. It is not offered: its key alone can be changed here, and
+ *  what it had stays (index.ts). @type {Way} */
+const SERVER = {
+  name: "server",
+  label: "Through Nexus",
+  logo: NEXUS.logo,
+  steps: {
+    title: TITLE,
+    who: "For an administrator of your Nexus organization",
+    list: [{ acts: [{ open: "Open Nexus", url: "https://gpt.nexus" }, { say: "copy an API key" }] }]
+  },
+  fields: [{ name: "key", label: "Nexus key", type: "secret", step: 1 }],
+  order: ["key"],
+  marks: {
+    "server-ids": { words: "The server names no tool. Set CRM_TOOL_ID and CRM_CREDENTIAL_ID there." },
+    "server-key": { box: "key", words: "The Nexus key is not set." }
+  }
+};
+const WAYS = new Map([DIRECT, NEXUS, SERVER].map(way => [way.name, way]));
 const BOTH_WAYS =
   'Moonshine copies from BoondManager every night. It adds a person there only when someone presses "Add to the CRM", and never changes an existing record.';
 /* What it costs that no state of the agency says it, by the name lib/connection-test.ts gives it. */
@@ -116,7 +140,7 @@ export default function mount(kit, ctx) {
   });
   /** @param {Parameters<typeof kit.connected>[0]} answer */
   function reached(answer) {
-    const panel = kit.connected(answer, { again: () => ask(), hidden: HIDDEN });
+    const panel = kit.connected(answer, { again: start, hidden: HIDDEN });
     frame.body.replaceChildren(panel.el);
     panel.focus();
   }
@@ -143,12 +167,27 @@ export default function mount(kit, ctx) {
     const failed = kit.failed({ service: "BoondManager", steps, boxes, marks: way.marks });
     const test = connect(failed, () => {
       const values = boxes.values();
-      return boxes.typed() ? { key: kit.pack([way.name, ...way.order.map(name => values[name].trim())]) } : {};
+      const typed = way.order.map(name => values[name].trim());
+      if (!boxes.typed()) return {};
+      return { key: way === SERVER ? typed[0] : kit.pack([way.name, ...typed]) };
     });
     const other = kit.action("Connect another way", () => ask(kept ? way.name : undefined));
-    frame.side.replaceChildren(boxes.el, kit.cost(BOTH_WAYS).el, failed.el, kit.row(test.el, other.el).el);
+    /* the server of an older installation says whether anything is written */
+    const both = way === SERVER ? [] : [kit.cost(BOTH_WAYS).el];
+    frame.side.replaceChildren(boxes.el, ...both, failed.el, kit.row(test.el, other.el).el);
     frame.body.replaceChildren(steps.el, frame.side);
     return { focus: boxes.focus, failed };
+  }
+
+  /** The question; on a service that is set up, the way in use as soon as the server said which, with the failure the window opened on. */
+  function start() {
+    ask();
+    if (ctx.kept)
+      ctx.call("way", {}).then(({ state }) => {
+        const way = WAYS.get(state);
+        /* somebody who picked one meanwhile goes on with it */
+        if (way && !frame.side.isConnected) draw(way, true).failed.set(ctx.state);
+      });
   }
 
   if (ctx.mayType === false) {
@@ -156,13 +195,8 @@ export default function mount(kit, ctx) {
     const failed = kit.failed({ service: "BoondManager", boxes: { el: frame.side } });
     frame.side.append(failed.el, connect(failed, () => ({})).el);
     failed.set(ctx.state);
-  } else ask();
+  }
   if (ctx.state.state === "connected") reached(ctx.state);
-  else if (ctx.kept && ctx.mayType !== false)
-    ctx.call("way", {}).then(({ state }) => {
-      const way = WAYS.get(state);
-      /* somebody who picked one meanwhile goes on with it */
-      if (way && !frame.side.isConnected) draw(way, true).failed.set(ctx.state);
-    });
+  else if (ctx.mayType !== false) start();
   return frame;
 }

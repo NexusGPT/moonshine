@@ -15,7 +15,7 @@ const KIT = ["connect-kit.js", "connect-kit-answers.js"].map(f => read(`../../..
 const BOTH_WAYS =
   'Moonshine copies from BoondManager every night. It adds a person there only when someone presses "Add to the CRM", and never changes an existing record.';
 const DIRECT = ["ct-invented-1", "ck-invented-1", "ut-invented-1"];
-const NEXUS = ["invented-nexus-key", "tool-invented-7", "cred-invented-9"];
+const NEXUS = ["invented-nexus-key", "https://nexus.example.test", "tool-invented-7", "cred-invented-9"];
 const CONNECTED = { state: "connected", account: "Kadenwyck" };
 const wait = () => new Promise(r => setTimeout(r, 20));
 
@@ -86,7 +86,7 @@ test("the window asks first which way, and draws no box before it knows", async 
 test("each way has its steps, its boxes, and the line that it goes both ways, above Connect", async () => {
   for (const [way, names, steps] of [
     ["Directly", ["Client token", "Client key", "User token"], 4],
-    ["Through Nexus", ["Nexus key", "Tool id", "Credential id"], 3]
+    ["Through Nexus", ["Nexus key", "Nexus address", "Tool id", "Credential id"], 3]
   ] as const) {
     const w = await open();
     await w.press(way);
@@ -118,9 +118,26 @@ test("what is typed goes as one key, which says the way; spaces around a value a
 
   const n = await open([CONNECTED]);
   await n.press("Through Nexus");
-  n.type([" invented-nexus-key ", "tool-invented-7\t", " cred-invented-9"]);
+  n.type([" invented-nexus-key ", " https://nexus.example.test ", "tool-invented-7\t", " cred-invented-9"]);
   await n.press("Connect");
-  assert.equal(n.sent()[0][1].key, ["nexus", "tool-invented-7", "cred-invented-9", "invented-nexus-key"].join("|"));
+  assert.deepEqual(linkOf(n.sent()[0][1].key), {
+    kind: "nexus",
+    address: "https://nexus.example.test",
+    toolId: "tool-invented-7",
+    credentialId: "cred-invented-9",
+    key: "invented-nexus-key"
+  });
+  assert.ok(n.sent()[0][1].key.endsWith("invented-nexus-key"));
+});
+
+test("the address of Nexus may stay empty, where the server names one", async () => {
+  const w = await open([CONNECTED]);
+  await w.press("Through Nexus");
+  w.type(["invented-nexus-key", "", "tool-invented-7", "cred-invented-9"]);
+  await w.press("Connect");
+  const link = linkOf(w.sent()[0][1].key);
+  assert.ok(link.kind === "nexus");
+  assert.equal(link.address, null);
 });
 
 test("a box left empty is marked, and nothing is sent", async () => {
@@ -137,7 +154,7 @@ test("another way can be picked after all", async () => {
   await w.press("Connect another way");
   assert.deepEqual([w.boxes().length, w.texts("[data-ck-pick]").length], [0, 2]);
   await w.press("Through Nexus");
-  assert.deepEqual(w.names(), ["Nexus key", "Tool id", "Credential id"]);
+  assert.deepEqual(w.names(), ["Nexus key", "Nexus address", "Tool id", "Credential id"]);
 });
 
 test("a test that failed says what is wrong, on the box it is about", async () => {
@@ -156,14 +173,21 @@ test("a test that failed says what is wrong, on the box it is about", async () =
       []
     ],
     [
+      "Directly",
+      "states-setting",
+      "A setting names a state BoondManager does not have. Check open_states and do_not_contact_states.",
+      []
+    ],
+    [
       "Through Nexus",
       "quota-or-keys",
       "BoondManager refused the call: its monthly limit is reached, or its keys in Nexus are wrong.",
       []
     ],
     ["Through Nexus", "nexus-key", "Nexus refused this key.", [0]],
-    ["Through Nexus", "tool", "Nexus has no tool with this id for this key.", [1]],
-    ["Through Nexus", "credential", "BoondManager refused the keys kept in Nexus under this id.", [2]],
+    ["Through Nexus", "address", "Type the https address of the Nexus API: this server names none.", [1]],
+    ["Through Nexus", "tool", "Nexus has no tool with this id for this key.", [2]],
+    ["Through Nexus", "credential", "BoondManager refused the keys kept in Nexus under this id.", [3]],
     ["Through Nexus", "nexus-ids", "Nexus refused the call. Check the tool id and the credential id.", []]
   ];
   for (const [way, mark, words, wrong] of cases) {
@@ -214,8 +238,7 @@ test("opened on a kept key that fails, it draws that way with its failure, and t
   const state = { state: "failed", code: "unavailable" as const, last4: "ed-1" };
   for (const [way, names] of [
     ["direct", ["Client token", "Client key", "User token"]],
-    ["nexus", ["Nexus key", "Tool id", "Credential id"]],
-    ["server", ["Nexus key", "Tool id", "Credential id"]]
+    ["nexus", ["Nexus key", "Nexus address", "Tool id", "Credential id"]]
   ] as const) {
     const w = await open([{ state: way }, CONNECTED], { state, keyed: true });
     assert.deepEqual(w.names(), names, way);
@@ -244,11 +267,35 @@ test("the way that is not the kept one asks for its three values: an empty box n
   assert.deepEqual(w.sent(), [["way", {}]]);
 });
 
-test("opened on a connection in use, the account shows at once; another key starts from the question", async () => {
-  const w = await open([], { state: CONNECTED, keyed: true });
+test("the older installation, with the ids on the server, keeps its one box: a new key changes nothing else", async () => {
+  const state = { state: "failed", code: "unavailable" as const };
+  const w = await open([{ state: "server" }, CONNECTED], { state, keyed: true });
+  assert.deepEqual(w.names(), ["Nexus key"]);
+  assert.deepEqual(w.texts(".ck-cost"), [], "it writes only when the server says so");
+  w.type([" invented-nexus-key "]);
+  el(w.doc, ".ck-test").click();
+  await wait();
+  assert.deepEqual(w.sent().at(-1), ["test", { key: "invented-nexus-key" }]);
+  for (const [mark, words] of [
+    ["server-ids", "The server names no tool. Set CRM_TOOL_ID and CRM_CREDENTIAL_ID there."],
+    ["server-key", "The Nexus key is not set."]
+  ]) {
+    const f = await open([{ state: "server" }], {
+      state: { state: "failed", code: "not-connected", mark },
+      keyed: true
+    });
+    assert.equal(f.says(), words);
+  }
+});
+
+test("opened on a connection in use, the account shows at once; another key is asked for on the way in use", async () => {
+  const w = await open([{ state: "nexus" }], { state: CONNECTED, keyed: true });
   assert.ok((el(w.doc, ".ck-card").textContent ?? "").includes("Kadenwyck"));
   assert.deepEqual(w.calls, []);
   await w.press("Use another key");
+  assert.deepEqual([w.sent(), w.names()], [[["way", {}]], ["Nexus key", "Nexus address", "Tool id", "Credential id"]]);
+  assert.equal(w.says(), "", "nothing failed");
+  await w.press("Connect another way");
   assert.equal(w.texts("[data-ck-pick]").length, 2);
 });
 

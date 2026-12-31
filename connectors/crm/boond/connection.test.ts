@@ -15,7 +15,7 @@ import { detailCache } from "./lib/v3/cache.ts";
 const F = contract.functions;
 const pack = (...values: string[]) => values.map(encodeURIComponent).join("|");
 const DIRECT = pack("direct", "ct-invented-1", "ut-invented-1", "ck-invented-1");
-const NEXUS = pack("nexus", "tool-invented-7", "cred-invented-9", "invented-typed-key-1111");
+const NEXUS = pack("nexus", "", "tool-invented-7", "cred-invented-9", "invented-typed-key-1111");
 const NOW = () => new Date("2026-12-10T12:00:00Z");
 const MADE: Instead = action => (action === "createCandidate" ? [200, { data: { id: "900" } }] : null);
 const codeIn = (answer: Promise<unknown>) =>
@@ -194,7 +194,7 @@ test("the test says when no state means do not contact, and fails when none is o
   assert.ok(told.state === "failed");
   assert.deepEqual([told.code, told.mark], ["invalid", "open-states"]);
   const own = { open_states: 3, do_not_contact_states: "1" };
-  const set = direct(dictionary([{ ...OPEN, active: false }], []), { own });
+  const set = direct(dictionary([{ ...OPEN, active: false }], [{ id: 1, value: "Vivier" }]), { own });
   assert.deepEqual(await set.crm.connect.test({}), { state: "connected", account: "Kadenwyck" });
 });
 
@@ -236,6 +236,39 @@ test("a full month, a wrong Nexus key and an outage are each told as what they a
   assert.deepEqual(await told(crm), { code: "refused", mark: "nexus-key", retryAfter: undefined });
   stand.setStatus(503);
   assert.deepEqual(await told(crm), { code: "unavailable", mark: undefined, retryAfter: undefined });
+});
+
+test("the test after a copy, made with the kept key, does not read the states again: calls are counted by the month", async () => {
+  const { crm, asked } = direct();
+  await crm.listPeople({});
+  const before = asked().length;
+  assert.equal((await crm.connect.test({ key: DIRECT })).state, "connected");
+  assert.equal(asked().length - before, 4);
+});
+
+test("a person of the account before is not shown for the new one's person of the same number", async () => {
+  const one = direct();
+  assert.equal((await one.crm.getPerson({ id: "801" })).name, "Ysolde Vantreck");
+  const other = direct(action =>
+    action.startsWith("getCandidate") && !action.endsWith("Actions")
+      ? [200, { data: { id: "801", attributes: { firstName: "Saskia", lastName: "Ondervel" } } }]
+      : null
+  );
+  assert.equal((await other.crm.getPerson({ id: "801" })).name, "Saskia Ondervel");
+});
+
+test("the installation with the ids on the server says why its test failed, in a form the window can show", async () => {
+  const IDS = { CRM_TOOL_ID: "tool-invented-7", CRM_CREDENTIAL_ID: "cred-invented-9" };
+  const told = async (env: { [name: string]: string }, key?: string) => {
+    const t = await create({ env }).connect.test({ key });
+    assert.ok(t.state === "failed" && connectTestOutput.safeParse(t).success);
+    return [t.code, t.mark];
+  };
+  const { stand } = await nexus();
+  assert.deepEqual(await told({}), ["not-connected", "server-ids"]);
+  assert.deepEqual(await told({ ...IDS, CRM_RELAY_BASE_URL: stand.base }), ["not-connected", "server-key"]);
+  stand.setStatus(401);
+  assert.deepEqual(await told({ ...IDS, CRM_RELAY_BASE_URL: stand.base }, "invented"), ["unavailable", undefined]);
 });
 
 test("way says which boxes to draw, and never a value of the key", async () => {

@@ -18,7 +18,7 @@ async function run(instead?: Instead) {
 }
 
 test("without a direct key it calls nothing and says so", async () => {
-  for (const key of [undefined, "", "plain-nexus-key", "nexus|tool|cred|key", "direct|cut"]) {
+  for (const key of [undefined, "", "plain-nexus-key", "nexus||tool|cred|key", "direct|cut"]) {
     const { fetch, asked } = recordedFetch();
     const said: string[] = [];
     const answer = await checkShapes({ env: { MOONSHINE_KEY_CRM_BOOND: key }, fetch, say: l => said.push(l) });
