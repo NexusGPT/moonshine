@@ -353,6 +353,28 @@ test("T-pace-12 end to end: the import's caller turns the firm tool's 422 into t
   assert.deepEqual(codes, ["refused", "rate-limited"]);
 });
 
+test("a refusal of Nexus itself keeps its code and its words, and says its status", async () => {
+  for (const status of [401, 403, 404]) {
+    fake.reply = () => ({
+      status,
+      body: { success: false, error: { code: "UNAUTHORIZED", message: "invented refusal" } }
+    });
+    const e = await executeFirmTool({
+      toolId: TOOL,
+      action: "searchCandidates",
+      input: INPUT,
+      credentialId: CRED
+    }).then(
+      () => assert.fail("it answered"),
+      err => err
+    );
+    assert.equal(e.code, "unavailable");
+    assert.equal(e.message, "The firm's tool did not answer the action searchCandidates (envelope-not-success)");
+    assert.equal(e.nexusStatus, status);
+    assert.equal(e.toolStatus, undefined);
+  }
+});
+
 test("nothing is logged on success, and no input, body or result on any outcome", async () => {
   try {
     await run();

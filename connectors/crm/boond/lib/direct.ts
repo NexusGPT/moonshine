@@ -45,6 +45,8 @@ const ACTIONS: { [action: string]: Action } = {
   createCandidate: { ...list("/candidates", "Candidates"), creates: true }
 };
 const actionOf = (name: string) => (Object.hasOwn(ACTIONS, name) ? ACTIONS[name] : undefined);
+/** The module of BoondManager a user needs for this action, as its screens name it. */
+export const rightOf = (name: string) => actionOf(name)?.right;
 
 const base64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 function signed({ clientToken, userToken, clientKey }: { clientToken: string; userToken: string; clientKey: string }) {
