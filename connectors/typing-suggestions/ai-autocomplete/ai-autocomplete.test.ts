@@ -287,6 +287,8 @@ test("connect.test(): a typed key is tried (public: one suggest call; secret: on
   const r = await c.connect.test({ key: FAKE_KEY });
   assert.equal(r.state, "failed");
   assert.ok(!JSON.stringify(r).includes(FAKE_KEY));
+  assert.match(r.reason ?? "", /refused the key\. Check that it is copied whole and still in use/);
+  assert.ok(!/401|AUTH/.test(r.reason ?? ""), "no status or code for a person to read");
 });
 
 test("the Connect window: a key box showing only the last 4, Test sends the typed key, then connected; failed with a reason; closed", async () => {

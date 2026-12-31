@@ -60,6 +60,9 @@ function render(app: Boot | null = APP) {
   const w = dom.window;
   if (app) w.APPBOOT = { app };
   w.lucide = { icons: {} };
+  /* what the kit asks at its start and has no part here: the addresses of old pages, the mark of the keyboard */
+  w.moved = () => null;
+  w.markKeys = () => undefined;
   for (const f of [
     "_data/data.ts",
     "ui/words.ts",

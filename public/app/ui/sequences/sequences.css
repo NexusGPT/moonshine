@@ -1,633 +1,662 @@
-/* The Sequences screen (view o01-sequences). In no layer, so it wins over the app's older CSS and over Astryx; every class
-   starts with o01sq. The page, its tables and its side panel are in _kit/react. */
-.o01sq-find {
-  width: 220px;
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules of one part stand together */
+/* The list of sequences and the queue. The table itself is the app's own (table/grid.css). */
+.sq {
+  padding-bottom: 24px;
 }
-:where(.o01sq-does) > .ms-end {
-  margin-left: auto;
+.sq-ls > :not(header):not(.ms-over):not(dialog),
+.sq-qu > :not(header):not(.ms-over):not(dialog) {
+  margin-left: 24px;
+  margin-right: 24px;
 }
-/* things of one line, side by side */
-.o01sq-does {
+.kl {
+  --k: #0a66c2;
+}
+.kp {
+  --k: #8a5be0;
+}
+.ke {
+  --k: #c9700f;
+}
+.sq-titles {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.o01sq-ask {
-  margin-top: 10px;
-}
-.o01sq-ok {
-  color: var(--good);
-}
-.o01sq-bad {
-  color: var(--bad);
-}
-.o01sq-first {
-  padding: 14px 8px 4px;
-  text-align: left;
-}
-
-/* ---- the list ---- */
-.o01sq-ov {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 24px 40px;
-}
-:where(.o01sq-ov) > .ms-figs {
-  grid-column: 1 / -1;
-}
-.o01sq-leg {
-  display: flex;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--sub);
-}
-:where(.o01sq-leg) i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
+  /* the ground of a hover reaches 8 px past its word: the tag beside the title stays 8 px clear of it */
   margin-right: 6px;
-  border-radius: 2px;
-  background: var(--c0);
+  gap: 17px;
+  align-items: baseline;
 }
-/* what is planned is a pale bar, what went a full one */
-:where(.o01sq-leg) i:where(.f) {
-  background: color-mix(in srgb, var(--c0) 30%, #fff);
+.sq-titles button.ms-flat {
+  font: 610 19px / 26px var(--font, inherit);
+  letter-spacing: -0.031em;
+  color: #98a3b6;
+  height: auto;
+  /* the ground of a hover has the same room on both sides, and moves nothing */
+  padding: 1px 8px;
+  margin: -1px -8px;
 }
-.o01sq-days {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  height: 156px;
+.sq-titles button.ms-flat:hover {
+  color: #4c5667;
 }
-:where(.o01sq-days) li {
-  display: grid;
-  grid-template-rows: 16px minmax(0, 1fr) 18px;
-  text-align: center;
-}
-:where(.o01sq-days) b {
-  font-size: 11.5px;
-  font-weight: 500;
-}
-:where(.o01sq-days) i {
-  align-self: end;
-  min-height: 2px;
-  border-radius: 4px 4px 0 0;
-  background: var(--c0);
-}
-/* what is still planned, over what went */
-:where(.o01sq-days) u {
-  display: block;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--c0) 30%, #fff);
-}
-/* a day with nothing */
-:where(.o01sq-days li:has(b:empty)) i {
-  background: var(--line);
-}
-:where(.o01sq-days) small {
-  align-self: end;
-  font-size: 11.5px;
-}
-:where(.o01sq-days .on) small {
-  font-weight: 600;
+.sq-titles button.ms-flat[aria-current] {
   color: var(--ink);
 }
-.o01sq-lim {
-  display: grid;
-  align-content: start;
-  gap: 10px;
+.sq-titles small {
+  display: inline-block;
+  margin-left: 7px;
+  min-width: 21px;
+  height: 20px;
+  line-height: 20px;
+  border-radius: 7px;
+  padding: 0 6px;
+  background: var(--blue-soft, #e9efff);
+  color: var(--blue-ink, #1e3fae);
+  font-size: 12.5px;
+  font-weight: 580;
+  letter-spacing: 0;
+  vertical-align: 2px;
 }
-:where(.o01sq-lim) .ms-h {
-  margin-bottom: 0;
-}
-:where(.o01sq-list) td:first-child {
-  max-width: 320px;
-}
-:where(.o01sq-list .c-steps) small {
-  display: block;
-}
-:where(.o01sq-list .c-state) > * {
-  margin: 2px 0;
-}
-.o01sq-rate {
+.sq-ls,
+.sq-qu {
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-:where(.o01sq-rate) i {
-  width: 64px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--line-2);
-}
-.o01sq-rate.w {
-  font-weight: 500;
-  color: var(--warn);
-}
-:where(.o01sq-rate.w) u {
-  background: currentcolor;
-}
-:where(.o01sq-list) .c-pace {
-  padding-left: 24px;
-}
-:where(.o01sq-rate) u {
-  display: block;
-  height: 100%;
-  background: var(--c0);
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* ---- a step's channel, and steps on a line ---- */
-.o01sq-ch {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  color: var(--sub);
-}
-.o01sq-chain {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
-:where(.o01sq-chain) > span {
-  display: inline-flex;
-  align-items: center;
-}
-:where(.o01sq-chain) em {
-  margin: 0 5px;
-  font-size: 11.5px;
-  font-style: normal;
-  color: var(--sub);
-}
-.o01sq-line {
-  display: grid;
-}
-:where(.o01sq-line) > li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 10px;
-  padding-bottom: 14px;
-}
-:where(.o01sq-line) > li:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 26px;
-  bottom: 0;
-  left: 12.5px;
-  width: 1px;
-  background: var(--line);
-}
-:where(.o01sq-line) > li:last-child {
-  padding-bottom: 0;
-}
-:where(.o01sq-line) .o01sq-ch {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-}
-:where(.o01sq-line .done) .o01sq-ch {
-  color: var(--good);
-}
-:where(.o01sq-line .now) .o01sq-ch {
-  border-color: var(--c0);
-  color: var(--c0);
-}
-:where(.o01sq-line) b {
-  display: block;
-  font-size: 13px;
-}
-:where(.o01sq-line) small {
-  display: block;
-  font-size: 12px;
-  color: var(--sub);
-  overflow-wrap: anywhere;
-}
-/* what a step says, two lines of it */
-:where(.o01sq-line.short) small {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.o01sq-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-:where(.o01sq-stats) span {
-  display: grid;
-}
-:where(.o01sq-stats) b {
-  font-size: 16px;
-}
-.o01sq-next {
-  padding: 6px 0;
-}
-:where(.o01sq-next) > :nth-child(2) {
-  display: grid;
-}
-:where(.o01sq-next) > .num {
-  margin-left: auto;
-  font-size: 13px;
-}
-
-/* a variable in a text, and what it was filled with */
-.o01sq-var {
-  font-weight: 500;
-  color: var(--c0);
-}
-.o01sq-val {
-  border-bottom: 1px solid color-mix(in srgb, var(--c0) 45%, #fff);
-}
-.o01sq-val.miss {
-  border-color: var(--warn);
-  color: var(--warn);
-}
-
-/* ---- one sequence ---- */
-:where(.o01sq-head) .ms-bar {
-  align-items: center;
-}
-.o01sq-name {
-  font-weight: inherit;
-  white-space: normal;
-  color: inherit;
-}
-.o01sq-guide {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-}
-:where(.o01sq-guide) > * {
-  width: 100%;
-}
-:where(.o01sq-guide) > button {
-  width: auto;
-}
-.o01sq-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-.o01sq-two {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  align-items: start;
-  gap: 40px;
-}
-.o01sq-steps > li {
-  position: relative;
-  padding: 0 0 20px 42px;
-}
-.o01sq-steps > li:not(.end)::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 14.5px;
-  width: 1px;
-  background: var(--line);
-}
-:where(.o01sq-steps > li) > .o01sq-ch {
-  position: absolute;
-  bottom: auto;
-  left: 0;
+/* channel signs */
+.sq-ci {
   width: 30px;
   height: 30px;
-  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font-style: normal;
+  color: var(--k, #2347cf);
+  background: color-mix(in srgb, var(--k, #2347cf) 12%, #fff);
+}
+.sq-ci b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sq-ci.s {
+  width: 20px;
+  height: 20px;
+  border-radius: 6.5px;
+}
+.sq-ci.s b {
+  font-size: 10.5px;
+}
+.sq-pool {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 30%;
+  background: #eceff5;
+  color: #5f6a7e;
+  flex: none;
+}
+.sq-mk {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.sq-mk > * > span {
+  width: 100%;
+  height: 100%;
+}
+.sq-mk > * {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* the strip */
+.sq-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  height: 98px;
+  flex: none;
+  border-radius: 18px;
+  background: #fff;
+  /* one edge: a shadow under it read as a second one at the lower corners */
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sq-flow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  width: 100%;
+  height: 36px;
+  pointer-events: none;
+}
+.sq-strip button.sq-stage {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0;
+  border-radius: 18px;
+  opacity: 1;
+}
+.sq-stage > span,
+.sq-stage > span > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sq-stin {
+  position: absolute;
+  inset: 0;
+  padding: 9px 0 0 18px;
+  text-align: left;
+}
+.sq-stin > small {
+  display: block;
+  color: #5f6a7e;
+  line-height: 16px;
+}
+.sq-stin > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sq-strip .sq-stage + .sq-stage:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  height: 28px;
+  width: 1px;
+  background: #e9edf4;
+}
+.sq-strip button.sq-stage:not(:disabled):hover {
+  background: linear-gradient(#f3f6fd, #f3f6fd00 54%);
+}
+/* the explanation of a stage hangs under the strip: over the search and the table that come after it */
+.sq-strip:has(.sq-stage:hover) {
+  z-index: 45;
+}
+.sq-stage b.num {
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.034em;
+  line-height: 26px;
+}
+.sq-stage em {
+  font-style: normal;
+  color: #7a869b;
+}
+
+/* a popup of people */
+.sq-who {
+  width: 300px;
+  padding: 6px;
+}
+.sq-who h3 {
+  margin: 4px 8px 6px;
+  font-size: 13px;
+  font-weight: 570;
+}
+.sq-who h3 span {
+  margin-left: 8px;
+  color: #6d778a;
+  font-weight: 430;
+}
+.sq-who > div {
+  max-height: min(380px, 52vh);
+  overflow: auto;
+}
+.sq-who button.sq-mi,
+.sq-who a.sq-mi {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 6px 8px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.sq-mi span span {
+  display: block;
+}
+.sq-mi small {
+  display: block;
+  color: #6d778a;
+}
+
+/* cells */
+.mt td.mt-nm > span > button.sq-nm.ms-flat {
+  display: block;
+  height: auto;
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+  opacity: 1;
+}
+.sq-nm > span,
+.sq-nm > span > span:not(.sq-nmi) {
+  display: block;
+  width: 100%;
+}
+.sq-nmi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.sq-nmi > span:last-child {
+  display: block;
+  min-width: 0;
+}
+.sq-nmi b,
+.sq-nmi small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 17px;
+}
+.sq-nmi b {
+  font-weight: 570;
+}
+.sq-nmi small {
+  color: #5f6a7e;
+  font-weight: 400;
+}
+.sq button.sq-sw.ms-flat {
+  width: 32px;
+  height: 19px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: #d5dbe7;
+  font-size: 0;
+  position: relative;
+  transition: background 0.18s;
+}
+.sq button.sq-sw.ms-flat * {
+  display: none;
+}
+.sq button.sq-sw.ms-flat:after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 3px #14204040;
+  transition: transform 0.18s cubic-bezier(0.3, 0.9, 0.25, 1);
 }
-/* the wait stands above the step it leads to, on the line between the two */
-.o01sq-wait {
+.sq button.sq-sw.ms-flat.on {
+  background: var(--blue);
+}
+.sq button.sq-sw.ms-flat.on:after {
+  transform: translateX(13px);
+}
+.sq-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: #eceff5;
+  color: #4c5667;
+}
+.sq-path {
+  position: relative;
+  display: block;
+  height: 24px;
+}
+.sq-path u {
+  position: absolute;
+  left: 11px;
+  top: 11.25px;
+  height: 1.5px;
+  background: #d6deec;
+}
+.sq-at {
+  position: absolute;
+  top: 2px;
+  font-style: normal;
+  background: #fff;
+  border-radius: 7px;
+}
+.sq-prog {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+}
+.sq-prog > span {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #e8ecf4;
+}
+.sq-prog i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: #a9bdf6;
+  transition: width 0.35s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.sq-prog i.r {
+  background: var(--blue);
+}
+.sq-prog b {
+  min-width: 18px;
+  text-align: right;
+  font-weight: 540;
+}
+.sq-rate {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sq-rate b {
+  font-weight: 580;
+}
+.sq-rate small {
+  color: #6d778a;
+}
+.sq-rate.lo b {
+  color: #a4520a;
+}
+.sq button.sq-today.ms-flat {
+  height: auto;
+  padding: 0;
+  color: var(--blue-ink, #2347cf);
+  font-weight: 530;
+}
+.sq-q {
+  color: #4c5667;
+}
+.sq-chips {
+  display: inline-flex;
+  gap: 4px;
+}
+.sq-chan {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sq-chan b {
+  font-weight: 540;
+  color: color-mix(in srgb, var(--k) 78%, #000);
+}
+.sq-msg {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #3d4757;
+}
+.sq-msg.w {
+  color: var(--or-ink, #a4520a);
+}
+.sq button.sq-ql.ms-flat {
+  height: auto;
+  padding: 0;
+  justify-content: flex-start;
+  max-width: 100%;
+}
+.sq-ql span span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sq button.sq-box.ms-flat {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px #c3ccdc;
+  color: transparent;
+}
+.sq button.sq-box.ms-flat.on {
+  background: var(--blue);
+  box-shadow: none;
+  color: #fff;
+}
+.sq-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+}
+.sq-card > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.sq-card b,
+.sq-card small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sq-card small {
+  color: #5f6a7e;
+}
+.sq-fail {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* limits of the day */
+.sq-lim {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  flex: none;
+}
+.sq .sq-lim button.ms-flat {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 64px;
+  padding: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh);
+  text-align: left;
+}
+.sq-lim button > span,
+.sq-lim button > span > span:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sq-limi {
+  position: absolute;
+  inset: 0;
+  padding: 0 16px 0 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-items: center;
+  height: 100%;
+  text-align: left;
+}
+.sq-lim .sq-ci {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+.sq-lim b {
+  display: block;
+  font-weight: 570;
+}
+.sq-lim small {
+  color: #5f6a7e;
+  display: block;
+}
+.sq-lim em {
+  font-style: normal;
+  font-size: 19px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sq-lim em small {
+  font-size: 13px;
+  font-weight: 430;
+  letter-spacing: 0;
+}
+.sq-lim button i:not(.sq-ci) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: #eef1f6;
+}
+.sq-lim button i:not(.sq-ci) u {
+  display: block;
+  height: 100%;
+  background: var(--k);
+}
+
+/* the message at the side */
+.sq-panel .sq-when {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--k) 9%, #fff);
+}
+.sq-when b {
+  display: block;
+  font-weight: 580;
+}
+.sq-when small {
+  color: #4c5667;
+}
+.sq-bubble {
+  white-space: pre-wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #eef2f9;
+  line-height: 20px;
+}
+.sq-bubble b {
+  display: block;
+  margin-bottom: 6px;
+}
+.sq-why {
+  color: var(--or-ink, #a4520a);
+  margin: 0;
+}
+.sq-ol h4 {
+  font-size: 13px;
+  font-weight: 570;
+  margin: 8px 0 4px;
+}
+.sq-ol ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sq-ol li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  color: #5f6a7e;
+}
+.sq-ol li + li {
+  border-top: 1px solid #f0f3f8;
+}
+.sq-ol li b {
+  flex: 1;
+  font-weight: 450;
+}
+.sq-ol li:not(.done):not(.now) .sq-ci {
+  opacity: 0.45;
+}
+.sq-ol li.now b {
+  color: var(--ink);
+  font-weight: 570;
+}
+.sq-ol li.now small {
+  color: var(--blue-ink, #2347cf);
+  font-weight: 540;
+}
+.sq-panel footer {
+  display: flex;
+  gap: 6px;
+}
+.sq-panel footer .sq-right {
+  margin-left: auto;
+}
+.sq-of {
+  white-space: nowrap;
+  color: #6d778a;
+}
+.sq-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  min-height: 28px;
-  margin-bottom: 14px;
-  font-size: 13px;
-  color: var(--sub);
-}
-:where(.o01sq-wait) b {
-  color: var(--ink);
-}
-:where(.o01sq-wait) em {
-  font-style: normal;
-}
-:where(.o01sq-steps > li:has(> .o01sq-wait)) > .o01sq-ch {
-  top: 42px;
-}
-:where(.o01sq-steps) h3 {
-  font-size: 14px;
-  line-height: 30px;
-}
-.o01sq-text {
-  max-width: 68ch;
-  font-size: 13px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-:where(.o01sq-steps) .o01sq-text {
-  cursor: pointer;
-}
-.o01sq-subject {
-  margin-bottom: 6px;
-}
-:where(.o01sq-subject) small {
-  margin-right: 6px;
-}
-.o01sq-rail {
-  display: grid;
-  gap: 24px;
-}
-:where(.o01sq-rail) > section {
-  display: grid;
-  gap: 12px;
-}
-:where(.o01sq-rail) .ms-h {
-  margin-bottom: 0;
-}
-:where(.o01sq-acc) small {
-  white-space: normal;
-}
-
-/* ---- the editor of a step ---- */
-.o01sq-edit {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: start;
-  gap: 32px;
-}
-.o01sq-nav {
-  display: grid;
-  justify-items: start;
   gap: 8px;
-}
-:where(.o01sq-nav) > :not(button) {
-  width: 100%;
-}
-.o01sq-ed {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  max-width: 760px;
-}
-:where(.o01sq-ed) > .ms-h {
-  margin-bottom: 0;
-}
-.o01sq-row {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  align-items: center;
-  font-size: 13px;
-}
-.o01sq-daysin {
-  width: 116px;
-}
-.o01sq-field {
-  min-height: 190px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.o01sq-field:focus {
-  border-color: var(--c0);
-  outline: 2px solid color-mix(in srgb, var(--c0) 25%, transparent);
-}
-:where(.o01sq-ed) > footer {
-  padding-top: 14px;
-  border-top: 1px solid var(--line-2);
-}
-
-/* ---- the people ---- */
-.o01sq-tools {
-  margin-bottom: 14px;
-}
-.o01sq-dots {
-  display: flex;
-  gap: 4px;
-}
-:where(.o01sq-dots) i {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-}
-:where(.o01sq-dots .done) .o01sq-ch {
-  color: var(--good);
-}
-:where(.o01sq-dots) .now {
-  border-color: var(--c0);
-}
-:where(.o01sq-dots .now) .o01sq-ch {
-  color: var(--c0);
-}
-:where(.o01sq-people td) small {
-  display: block;
-}
-.o01sq-bubble {
-  padding: 12px 14px;
-  border-radius: 14px;
-  font-size: 13px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  background: var(--inset);
-}
-.o01sq-dry {
-  display: block;
-  margin-top: 8px;
-}
-
-/* ---- the windows ---- */
-.o01sq-reader {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 14px;
-}
-:where(.o01sq-reader) > :nth-child(2) {
-  display: grid;
-  margin-right: auto;
-}
-.o01sq-pvb {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 32px;
-}
-:where(.o01sq-pvb) > aside {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-:where(.o01sq-ticks li) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  border-top: 1px solid var(--line-2);
-}
-:where(.o01sq-ticks) .ms-who {
-  flex: 1;
-  cursor: pointer;
-}
-:where(.o01sq-ticks) .z {
-  opacity: 0.6;
-}
-.o01sq-ways {
-  padding-bottom: 14px;
-}
-.o01sq-nb {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 24px;
-}
-.o01sq-nb.one {
-  display: block;
-}
-.o01sq-starts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  align-content: start;
-  gap: 10px;
-}
-.o01sq-start {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-}
-:where(.o01sq-start) :is(b, small) {
-  display: block;
-}
-:where(.o01sq-start) small:where(.num) {
-  display: flex;
-  justify-content: space-between;
-}
-:where(.o01sq-nb) > aside {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-}
-
-@container (max-width: 1080px) {
-  :where(.o01sq-list) :is(.c-own, .c-sent, .c-pace) {
-    display: none;
-  }
-}
-@container (max-width: 860px) {
-  .o01sq-ov {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .o01sq-lim {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px 24px;
-  }
-  :where(.o01sq-lim) > .ms-h {
-    grid-column: 1 / -1;
-  }
-  :where(.o01sq-list) :is(.c-steps, .c-rate) {
-    display: none;
-  }
-  .o01sq-two,
-  .o01sq-edit {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  :where(.o01sq-people) :is(.c-own) {
-    display: none;
-  }
 }
 @media (max-width: 760px) {
-  .o01sq-find {
-    width: 100%;
+  .sq-strip {
+    overflow-x: auto;
+    grid-template-columns: repeat(var(--n), minmax(108px, 1fr));
   }
-  :where(.o01sq-list) .c-rep {
-    display: none;
+  .sq-lim {
+    grid-template-columns: 1fr;
   }
-  /* a person takes two lines: who and how it stands, then the step and its hour */
-  .o01sq-people thead {
-    display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-prog i,
+  .sq button.sq-sw.ms-flat:after {
+    transition: none;
   }
-  .o01sq-people tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 8px 0;
-    border-top: 1px solid var(--line-2);
-  }
-  .o01sq-people td {
-    height: auto;
-    padding: 2px 0;
-    border: 0;
-  }
-  .o01sq-people .c-at {
-    grid-area: 2 / 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-left: 40px;
-  }
-  :where(.o01sq-people) .o01sq-dots {
-    display: none;
-  }
-  .o01sq-people .c-next {
-    grid-area: 2 / 2;
-    display: flex;
-    gap: 6px;
-    justify-self: end;
-    font-size: 12px;
-  }
-  .o01sq-pvb,
-  .o01sq-nb {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* the word Today is wider than its bar */
-  :where(.o01sq-days :is(.on + li, li:has(+ .on))) small {
-    visibility: hidden;
-  }
-  .o01sq-lim {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .o01sq-days {
-    height: 120px;
-  }
-  :where(.o01sq-kinds) :has(> .ic) {
-    display: none;
-  }
-  :where(.o01sq-first li) span {
-    white-space: normal;
-  }
-  /* the steps are one tap back: the step itself comes first */
-  :where(.o01sq-nav) > :not([data-sq-back]) {
-    display: none;
-  }
-  .o01sq-kinds [role="radio"] {
-    padding-inline: 8px;
-  }
-  /* where the person stands takes its own line */
-  :where(.o01sq-ticks li) {
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    padding: 8px 0;
-  }
-  :where(.o01sq-ticks) .ms-who {
-    flex: 1 0 60%;
-  }
-  :where(.o01sq-ticks .ms-who + *) {
-    margin-left: 70px;
-  }
+}
+.mt-card .sq-strip,
+.mt-card .sq-lim {
+  margin: 13px 0 1px;
+}
+.sq-held {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sq-held .sq-msg {
+  flex: 1;
+  min-width: 0;
+}
+/* the count of lines stands once, under the table */
+.sq .mt-head > small {
+  display: none;
+}
+.sq-tag.w {
+  flex: 0 1 auto;
+  max-width: 55%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--or-soft, #fdeedd);
+  color: var(--or-ink, #a4520a);
+}
+
+/* the head's one place: the tabs at 50 as on every list, and what follows 14 under their line */
+.sq-ls > .ms-head,
+.sq-qu > .ms-head {
+  margin-bottom: -12px;
+}
+.sq .mt-head {
+  margin-bottom: 13px;
 }

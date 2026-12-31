@@ -1,13 +1,12 @@
 /* What the steps of a new need share: a client's logo, a line that says something, and the open requests of the CRM. */
-import type { ReactNode } from "react";
+
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { FileInput } from "@astryxdesign/core/FileInput";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { Token } from "@astryxdesign/core/Token";
+import type { ReactNode } from "react";
 import type { App, Needs } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { SaidLine } from "../missing.tsx";
@@ -21,14 +20,12 @@ import {
   noRequests,
   pickRequest,
   pickSample,
-  readRequest,
   reading,
-  requests,
-  textOf
+  readRequest,
+  requests
 } from "./copy.ts";
-import { S, asked, clientOf, request } from "./state.ts";
 import { type Listed, listed } from "./listed.ts";
-import type { Brief } from "./types.ts";
+import { clientOf, request, S } from "./state.ts";
 
 export function ClientLogo({ K, X, name, size }: { K: App; X: Needs; name: string; size: string }) {
   const picture = X.real ? crmClients.list.find(c => c.name === name)?.picture : null,
@@ -192,36 +189,4 @@ export function RequestText({ X }: { X: Needs }) {
       </Line>
     );
   return null;
-}
-/** the words of the job description behind values, each once */
-export const Quotes = ({ of }: { of: string[] }) => {
-  const said = [...new Set(of.map(t => t.trim()).filter(Boolean))];
-  return said.length ? <small data-s-quote="">{said.map(t => `“${t}”`).join(" ")}</small> : null;
-};
-/** the brief of a client beside a sentence: a text file is read on this computer and goes with the words */
-export function BriefFile({ of, keep, hook }: { of: Brief | null; keep: (b: Brief | null) => void; hook: string }) {
-  if (of)
-    return (
-      <span className="nn-row">
-        <Token size="sm" label={of.name} icon={<Icon name="paperclip" size={12} />} onRemove={() => keep(null)} />
-        {of.text ? null : <small>Not read: only text files are read today.</small>}
-      </span>
-    );
-  return (
-    <FileInput
-      size="sm"
-      label="Attach a client brief"
-      isLabelHidden
-      placeholder="Attach a client brief (.txt or .md)"
-      accept=".txt,.md,.text"
-      value={null}
-      onChange={async f => {
-        if (!(f instanceof File)) return;
-        const mine = asked(),
-          text = await textOf(f);
-        if (mine()) keep({ name: f.name, text });
-      }}
-      {...{ [hook]: "" }}
-    />
-  );
 }

@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 import { timersEndWithTests } from "../../../../scripts/lib/page-timers.ts";
 
 /** answers: what the server says at each address, to change as the test goes. sent: the last body sent to each. */
-export async function openPage(docs: { [key: string]: { v: number | string; d: unknown } }) {
+export async function openPage(docs: { [key: string]: { v: number | string; d: unknown } }, query = "") {
   timersEndWithTests();
   const answers: { [address: string]: object } = {
     "/api/v3/boot": {
@@ -33,7 +33,7 @@ export async function openPage(docs: { [key: string]: { v: number | string; d: u
   /** what a colleague saved meanwhile: the next save of that document is refused with it, once */
   const newer: { [address: string]: object } = {};
   const { window } = new JSDOM(`<!doctype html><body><div id="app"></div></body>`, {
-    url: "http://127.0.0.1/app/ui/index.html",
+    url: `http://127.0.0.1/app/ui/index.html${query}`,
     pretendToBeVisual: true
   });
   const set = (name: string, value: unknown) =>
@@ -55,7 +55,7 @@ export async function openPage(docs: { [key: string]: { v: number | string; d: u
     return Response.json(a ?? {}, { status: a ? 200 : 404 });
   };
   set("fetch", fetch);
-  Object.defineProperty(window, "fetch", { value: fetch });
+  Object.defineProperty(window, "fetch", { value: fetch, writable: true, configurable: true });
   /* the window that asks for a reason hands its question to the kit it was opened with */
   const DRAWING =
     "data:text/javascript,export const mount = () => {}; export const openAsk = async (K, q) => K.hear(q); export default () => null;";

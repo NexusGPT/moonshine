@@ -2,7 +2,6 @@
    of the keyboard shortcuts. It is drawn again after every move, click and key, as the screens change what it shows. */
 import "@astryxdesign/core/astryx.css";
 import "./side.css";
-import "./tree.css";
 import { lazy, Suspense } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";

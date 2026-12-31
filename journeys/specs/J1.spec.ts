@@ -3,12 +3,12 @@
    Runner parts this journey waits for: L2 (start an app from a copy).
    Written before the parts exist: a missing part shows as its own message, never as an exception. */
 
-import { test, expect, step } from "../lib/journey.ts";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, step, test } from "../lib/journey.ts";
 import { plantFor } from "../lib/plant.ts";
 import { productName } from "../lib/product-name.ts";
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
 
 const L2_WORDS =
   "start an app from a repoCopy() with that copy's settings file and its own empty scratch database, give its address to the step and stop it at the end (app.startCopy)";
@@ -156,7 +156,11 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
       page.getByText(account.name, { exact: true }).first(),
       "J1: expected: Home opens, signed in as the administrator"
     ).toBeVisible();
-    await expect(page.getByText("Setup"), "J1: expected: Home opens, signed in as the administrator").toBeVisible();
+    // what is left to set up stands on Home (it was the menu's "Setup")
+    await expect(
+      page.getByText("Get set up"),
+      "J1: expected: Home opens, signed in as the administrator"
+    ).toBeVisible();
     state.keyBoxes += await keyBoxCount();
     await page.reload();
     await expect(
@@ -255,28 +259,22 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
 
   await step("J1#4", async () => {
     expect(typeof app.startCopy, `J1#4: needs the runner part L2: ${L2_WORDS}`).toBe("function");
-    // HOME words: "Open needs" and "People to review" tiles: public/app/ui/screen.ts:28-29; "Replies waiting": public/app/_kit/app.ts:157; "Recent needs": screen.ts:90.
-    const tile = page.getByText("Open needs", { exact: true }).locator("xpath=..");
-    // the tile draws its label and its number side by side ("Open needs" then "1"): the number right after the label, and no other digit
-    await expect(tile, "J1: expected: New need opens").toContainText(/^\s*Open needs\s*1(?!\d)/);
-    // the words are read on Home's own page (the head of the page, banner, and what follows it), not in the side menu, which shows the need and its replies too
-    const home = page.getByRole("banner").locator("xpath=..");
-    await expect(home.getByText(/people to review/i), "J1: expected: New need opens").toBeVisible();
-    await expect(home.getByText(/replies waiting/i), "J1: expected: New need opens").toBeVisible();
-    await expect(home.getByText("Recent needs"), "J1: expected: New need opens").toBeVisible();
-    // the sample need under "Recent needs": the box of that heading (the heading's row, then its box)
+    // Home's own words (public/app/ui/home/): the tiles "Open needs", "To review" and "Replies waiting". The menu shows none of these words.
+    for (const words of ["Open needs", "To review", "Replies waiting"])
+      await expect(page.getByText(words, { exact: true }).first(), "J1: expected: New need opens").toBeVisible();
+    // "Create" button [data-s-new] and its menu item "Need" (data-go=o01-newneed): public/app/ui/home/home.tsx. New need is one page, its job text box [data-s-jd].
+    // the sample is named where the set-up card stands now, behind "Connections"
+    await page.locator("[data-hm-connections]").click();
     await expect(
-      home
-        .getByRole("heading", { name: "Recent needs" })
-        .locator("xpath=../..")
-        .getByText(/Data engineer/),
+      page.getByText("The Data engineer need and its people are a sample").first(),
       "J1: expected: New need opens"
     ).toBeVisible();
-    // "Create new" button [data-s-new] and its menu item "Need" (data-go=o01-newneed): public/app/ui/home/home.tsx. New need opens with the client search box [data-s-cq]: screen-newneed.ts:360.
-    await expect(page.locator("[data-s-cq]"), "J1: expected: New need opens").toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-setup]"), "J1: expected: New need opens").toHaveCount(0);
+    await expect(page.locator("[data-s-jd]"), "J1: expected: New need opens").toHaveCount(0);
     await page.locator("[data-s-new]").click();
     await page.locator("[role=menuitem][data-go=o01-newneed]").click();
-    await expect(page.locator("[data-s-cq]"), "J1: expected: New need opens").toBeVisible();
+    await expect(page.locator("[data-s-jd]"), "J1: expected: New need opens").toBeVisible();
     state.keyBoxes += await keyBoxCount();
   });
 
@@ -301,25 +299,20 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
     } catch {
       /* a plain text case */
     }
-    // NEW NEED (public/app/ui/screen-newneed.ts): client card [data-s-client="<name>"] :350; "Next" button [data-s-next] labelled "Next: job description" :344; tab Paste [data-s-tab="paste"] :402;
-    // job text box [data-s-jd] :406; found fields are <mark> inside [data-s-hl] :284 and :406; name box [data-s-title] ("Name of the need") :404.
-    // The sample clients of today's sample mode are the seed's (probe: out/probe-results.json), not the invented names: the card "Brivane Group" waits for the sample data lane.
-    const card = page.locator('[data-s-client="Brivane Group"]');
-    await expect(card, "J1: expected: the found fields marked in the text; the name of the need filled").toBeVisible();
-    await expect(
-      page.locator("[data-s-hl] mark"),
-      "J1: expected: the found fields marked in the text; the name of the need filled"
-    ).toHaveCount(0);
-    // the open requests of the sample CRM (sample/crm/requests.json, written by the start into the CRM copy): one line [data-s-req] each (screen-newneed.ts reqRows)
+    // New need is one page. The client window holds the client cards [data-s-client="<name>"], the request window the open requests of the
+    // sample CRM [data-s-req] ("A request" [data-s-tab="crm"]); the job text box [data-s-jd] and the title [data-s-title] are on the page.
+    const msg5 = "J1: expected: the found fields marked in the text; the name of the need filled";
+    await expect(page.locator("[data-s-hl] mark"), msg5).toHaveCount(0);
+    await page.locator('[data-s-tab="crm"]').click();
     for (const title of ["Data engineer", "Site works manager"]) {
-      await expect(
-        page.locator("[data-s-req]").filter({ hasText: title }),
-        "J1: expected: the found fields marked in the text; the name of the need filled"
-      ).toBeVisible();
+      await expect(page.locator("[data-s-req]").filter({ hasText: title }), msg5).toBeVisible();
     }
+    await page.locator("[data-s-done]").click();
+    await page.locator('[data-s-pick="client"]').click();
+    const card = page.locator('[data-s-client="Brivane Group"]');
+    await expect(card, msg5).toBeVisible();
     await card.click();
-    await page.locator("[data-s-next]").click();
-    await page.locator('[data-s-tab="paste"]').click();
+    await page.locator("[data-s-done]").click();
     await page.locator("[data-s-jd]").fill(jobText);
     await expect(
       page.locator("[data-s-hl] mark").first(),
@@ -355,27 +348,30 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
     const runsBefore = (
       await dbOf().sql("select count(*)::int as n from app_state where key ~ '^@server/people-run\\.[a-z0-9-]+$'")
     )[0].n;
-    // Criteria step: "Next" [data-s-next] (screen-newneed.ts:344). The sample line today reads "Sample answer: no AI model is set for this step. ..." (public/app/ui/ai-badge.ts:11);
-    // The row and this test take the screen's words since the signature. Weights are the sliders [data-s-w] (newneed/criteria.tsx), their total in [data-s-wsum] (:693).
-    // Criteria are drawn once "Read the text" is clicked (the signed step starts with it).
-    // J1.6: "Read the text" first ([data-s-reread], screen-newneed.ts:535), then "Next"; the sample line in the screen's words (ai-badge.ts:11)
+    // The criteria are in their windows. "Read the text" first; the sample line in the screen's words (ai-badge.ts:11).
     await page.getByRole("button", { name: "Read the text" }).click();
-    await page.locator("[data-s-next]").click();
+    await page.locator('[data-s-open="assess"]').click();
     await expect(
       page.getByText(/^Sample answer/).first(),
       `J1: expected: "The need is created"; the first search runs on the sample people search`
     ).toBeVisible();
     // Canned answers describe a different job. Choose the criteria as a recruiter would.
     await expect(page.locator("[data-s-w]")).toHaveCount(0);
-    for (const [text, how] of [
-      ["Project delivery", "Important"],
-      ["Mentoring colleagues", "Nice-to-have"],
-      ["Notice period", "Must-have · ask on call"]
+    // the "+" of a group opens the window of criteria; a question of the call is written on its own line of the list
+    for (const [group, text] of [
+      ["Important", "Project delivery"],
+      ["Nice to have", "Mentoring colleagues"]
     ]) {
-      await page.locator("[data-clarify-name]").fill(text);
-      await page.locator('[data-clarify="new"]').click();
-      await page.getByRole("option", { name: how, exact: true }).click();
+      await page.getByRole("button", { name: `Add to ${group}` }).click();
+      await page.locator("[data-owntop]").click();
+      await page.locator('[data-cr-win] [data-fid="name"]').fill(text);
+      await page.locator("[data-cr-save]").click();
     }
+    await page.getByRole("button", { name: "Add to Ask on a call" }).click();
+    await page.locator("[data-s-cname]").filter({ hasText: "New question" }).click();
+    await page.getByRole("textbox", { name: "Criterion" }).fill("Notice period");
+    await page.keyboard.press("Tab");
+    await page.getByRole("checkbox", { name: /a no fails/ }).check();
     await expect(page.locator("[data-s-w]")).toHaveCount(2);
     const weights = await page
       .locator("[data-s-w]")
@@ -384,20 +380,33 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
       weights.reduce((a, b) => a + b, 0),
       `J1: expected: "The need is created"; the first search runs on the sample people search`
     ).toBe(100);
-    // calibrate "Later": the button "Calibrate later" [data-cal-later] (public/app/ui/calib/); the last step's button reads "Create the need and run the search" [data-s-next] (screen-newneed.ts:344).
-    await page.locator("[data-s-next]").click();
-    await page.locator("[data-cal-later]").click(); // "Calibrate later"
-    await page.locator("[data-s-next]").filter({ hasText: "Create the need and run the search" }).click();
+    await page.locator("[data-s-done]").click();
+    // the sample answer writes no search: a Boolean is written by hand, then "Launch" [data-s-launch] makes the need and opens its page
+    await page.locator('[data-s-open="search"]').click();
+    await page.getByRole("dialog").getByText("Boolean", { exact: true }).click();
+    await page.locator("[data-s-bool]").fill("Manager");
+    await page.locator("[data-s-done]").click();
+    await page.locator("[data-s-launch]").click();
     await expect(
-      page.getByText("The need is created"),
-      `J1: expected: "The need is created"; the first search runs on the sample people search`
-    ).toBeVisible();
-    await expect(
-      page.getByText(/sample people search/i),
+      page.getByText(/created and saved/),
       `J1: expected: "The need is created"; the first search runs on the sample people search`
     ).toBeVisible();
     state.keyBoxes += await keyBoxCount();
+    // the page is loaded again while its first run is still read: the page of the need reads it on
     await page.reload();
+    await expect
+      .poll(
+        async () =>
+          JSON.stringify((await dbOf().sql("select value from app_state where key = 'x.searches'"))[0]?.value ?? {}),
+        { message: "J1: expected: the first search runs on the sample people search", timeout: 20_000 }
+      )
+      .toMatch(/"runIn": ?true/);
+    await page.getByRole("tab", { name: /^People/ }).click();
+    // the list of people says which search brought each one: the small mark beside the name, in its tip and to a screen reader
+    await expect(
+      page.getByRole("img", { name: /^Found by .*sample people search/i }).first(),
+      `J1: expected: "The need is created"; the first search runs on the sample people search`
+    ).toBeVisible();
     await expect
       .poll(async () => listOf(await needsNow()).length, {
         message: `J1: expected: "The need is created"; the first search runs on the sample people search`
@@ -438,20 +447,32 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
   await step("J1#7", async () => {
     expect(typeof app.startCopy, `J1#7: needs the runner part L2: ${L2_WORDS}`).toBe("function");
     const msg = "J1: expected: the people of the new need, not scored without an AI; no step asked for a key";
-    // "Open the need" button [data-s-open] (newneed/done.tsx). The Need page draws its table with one row [data-t-row] per person
+    // "Launch" opened the page of the need. It draws its table with one row [data-t-row] per person
     // (public/app/ui/table/table.tsx); the funnel text "Sourced / Selected / Contacted" is drawn above it (probe: out/probe-dumps/o01-need.json).
-    await expect(page.locator("[data-t-row]"), msg).toHaveCount(0);
-    await page.locator("[data-s-open]").click();
-    await expect(page.getByText(state.needName).first(), msg).toBeVisible();
-    await expect(page.getByText(/Sourced/).first(), msg).toBeVisible();
-    await expect(page.locator("[data-t-row]").first(), msg).toBeVisible();
+    await expect(page.getByText(state.needName).locator("visible=true").first(), msg).toBeVisible();
+    await page
+      .locator("[data-s-tab]")
+      .filter({ hasText: /People/ })
+      .first()
+      .click();
+    await expect(
+      page
+        .getByText(/Sourced/)
+        .locator("visible=true")
+        .first(),
+      msg
+    ).toBeVisible();
+    await expect(page.locator("[data-t-row]:visible").first(), msg).toBeVisible();
     const heads = await page.locator('[data-tp="people"] thead th').allTextContents();
     const col = heads.findIndex(h => /score/i.test(h));
     expect(col >= 0, msg).toBe(true);
     // a new installation has no AI connected: nobody has a score, and the cell says why; no number is made up
-    const cells = await page.locator(`[data-t-row] > td:nth-child(${col + 1})`).allTextContents();
+    const cells = await page.locator(`[data-t-row]:visible > td:nth-child(${col + 1})`).allTextContents();
     expect(cells.length > 0 && cells.every(c => c.trim() === "–"), msg).toBe(true);
-    await expect(page.locator("[data-t-row] [data-noscore]").first(), msg).toHaveAttribute("data-tip", /Connect one/);
+    await expect(page.locator("[data-t-row]:visible [data-noscore]").first(), msg).toHaveAttribute(
+      "data-tip",
+      /Connect one/
+    );
     state.keyBoxes += await keyBoxCount();
     expect(state.keyBoxes, msg).toBe(0);
     // the Searches page counts the people the first run put in the need: the search's own line, the same number as the need's table
@@ -467,12 +488,14 @@ test("J1: start it alone on my machine", async ({ page, app, ids, repoCopy }) =>
         { message: msg, timeout: 20_000 }
       )
       .toBe(1);
-    const inTable = await page.locator("[data-t-row]").count();
+    const inTable = await page.locator("[data-t-row]:visible").count();
     await page.goto(new URL("/app/ui/index.html?view=o01-searches", page.url()).href);
+    /* the old address opens the open need's Searches tab, with that need's own search */
+    await page.locator("#view [data-sx-item]").first().click();
     await expect(
-      page.locator("tr[data-sr-open]").filter({ hasText: state.needName }).locator("[data-sr-found]"),
+      page.locator("#view [data-sx-card] [data-sx-run='all'] small"),
       "J1: expected: the need's search counts its people"
-    ).toHaveText(String(inTable));
+    ).toHaveText(`${inTable} ${inTable === 1 ? "person" : "people"}`);
     await dbOf().close();
   });
 });

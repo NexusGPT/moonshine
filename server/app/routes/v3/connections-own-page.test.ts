@@ -2,8 +2,8 @@
    with a messaging service that has accounts, the local sign-in), on an empty scratch database ms_scratch_ownpage_<pid>_<hex> made from DATABASE_URL and dropped at the end.
    Lena (the team lead) has her messaging account connected; the hourly check (schedule/connections-check.ts, with a messaging
    connector whose test fails) finds it stopped. Lena's screen then shows the stop (its banner and Repair); Omar's screen shows
-   nothing connected and no stop, and no answer his browser reads holds anything of Lena's accounts. On the Team tab Lena sees
-   Omar's line "Not connected". The browser: Playwright's chromium, else a headless shell already in the Playwright cache of this
+   nothing connected and no stop, and no answer his browser reads holds anything of Lena's accounts. On the Members tab Lena sees
+   Omar's card with no account, and his panel says "Not connected". The browser: Playwright's chromium, else a headless shell already in the Playwright cache of this
    machine; with neither the test is skipped and says so. OWN_PAGE_PICS=<folder> also saves the pictures (1440x900). */
 
 import { test, before, after } from "node:test";
@@ -240,17 +240,23 @@ test("two people: Lena's messaging account stops; Omar's Connections shows nothi
     );
     await shot(op, "connections-omar-nothing-1440.png");
 
-    /* Lena's Team tab: one line per member, Omar not connected */
-    await lp.click('[data-cn-tab="team"]');
-    await lp.waitForSelector("[data-cn-row]", { timeout: 10_000 });
-    assert.equal(await lp.locator("[data-cn-row]").count(), 2);
-    assert.match(await lp.textContent('[data-cn-row]:has-text("Omar Recruiter")'), /Not connected/);
+    /* Lena's Members tab: one card per member, Omar not connected */
+    await lp.click('[data-st-tab="members"]');
+    await lp.waitForSelector("[data-ta-row]", { timeout: 10_000 });
+    assert.equal(await lp.locator("[data-ta-row]").count(), 2);
+    const theirs = lp.locator('tr:has([data-ta-row]):has-text("Omar Recruiter")');
+    assert.match(await theirs.textContent(), /No account/);
     assert.equal(
-      await lp.locator('[data-cn-row]:has-text("Omar Recruiter") button').count(),
+      await theirs.getByRole("button", { name: /connect|sign in/i }).count(),
       0,
       "Omar's accounts are Omar's to connect: nothing to press here that does nothing"
     );
-    await shot(lp, "connections-team-tab-1440.png");
+    await theirs.locator("[data-tm-name]").click();
+    const panel = lp.locator("aside.ms-panel");
+    await panel.waitFor();
+    assert.match(await panel.textContent(), /Not connected/);
+    assert.equal(await panel.getByRole("button", { name: /connect|sign in/i }).count(), 0, "nor in Omar's panel");
+    await shot(lp, "connections-members-1440.png");
   } finally {
     /* the browser's open connections first: the server ends once none is left */
     for (const c of contexts) await c.close();

@@ -1,0 +1,271 @@
+/* The one line of a list page's head (barline.tsx). Every class starts with lb-. */
+.lb-head .ms-bar {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.lb-slot {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.lb {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lb > * {
+  flex: none;
+}
+.lb > .mt-head,
+.lb > .mt-tools {
+  display: contents;
+}
+.lb .mt-head > small {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lb-view .astryx-button,
+.lb-pill .astryx-button {
+  white-space: nowrap;
+}
+.lb-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.lb-pill.on .astryx-button {
+  padding-right: 28px;
+  color: var(--ink);
+  font-weight: 560;
+}
+.lb .lb-pill > .lb-x {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  translate: 0 -50%;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  color: var(--g2);
+}
+.lb .lb-pill > .lb-x:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+/* the search opens to its left: it takes the free room, so the pills stay where they are */
+.lb-search {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--ctl);
+  max-width: none;
+}
+.lb-search .lb-field {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    width 0.18s var(--ease),
+    opacity 0.18s var(--ease),
+    visibility 0s 0.18s;
+}
+.lb-search.open .lb-field {
+  width: min(320px, 100%);
+  overflow: visible;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    width 0.18s var(--ease),
+    opacity 0.18s var(--ease);
+}
+.lb-search .mt-find {
+  width: 100%;
+  min-width: 0;
+}
+.lb-search > .ms-btn kbd {
+  margin-left: 2px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--soft);
+  font: 500 11px / 18px var(--font);
+  color: var(--g1);
+}
+.lb-search > .ms-btn {
+  padding-right: 7px;
+}
+@media (max-width: 1360px) {
+  .lb-word {
+    display: none;
+  }
+}
+/* sort, group, columns and the two looks are pictures; their names are in the tips */
+.lb .mt-tool {
+  font-size: 0;
+  gap: 0;
+  width: var(--ctl);
+  height: var(--ctl);
+  justify-content: center;
+  padding: 0;
+}
+.lb .mt-tool span {
+  font-size: 0;
+  gap: 0;
+}
+.lb .mt-tool svg {
+  width: 15px;
+  height: 15px;
+}
+.lb .mt-tool b:not(:empty) {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.lb .mt-tool {
+  position: relative;
+}
+.lb .mt-layout button,
+.lb .mt-layout button span {
+  font-size: 0;
+  gap: 0;
+}
+.lb .mt-layout button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+.lb .mt-layout button::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  -webkit-mask: var(--pic) center / contain no-repeat;
+  mask: var(--pic) center / contain no-repeat;
+}
+.lb .mt-layout [data-mt-layout="cards"] {
+  --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+}
+.lb .mt-layout [data-mt-layout="table"] {
+  --pic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M3 15h18M9 10v10'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-search .lb-field {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .lb {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lb-search.open {
+    flex-basis: 100%;
+  }
+}
+.lb-search.open [data-lb-search] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .lb-head {
+    flex-wrap: wrap;
+  }
+  .lb-head .ms-bar {
+    display: contents;
+  }
+  .lb-slot {
+    order: 9;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .lb-slot + * {
+    margin-left: auto;
+  }
+}
+/* on a phone the line scrolls, so the open field has a width of its own */
+@media (max-width: 760px) {
+  .lb-search,
+  .lb-search.open {
+    flex: none;
+  }
+  .lb-search.open .lb-field {
+    width: 250px;
+  }
+  .lb-search .mt-find {
+    flex-wrap: nowrap;
+  }
+  .lb-search .mt-find kbd {
+    display: none;
+  }
+}
+/* as high as the head of Home, so that the pages change without a step */
+.ms-screen > .ms-head.lb-head {
+  height: 50px;
+  min-height: 50px;
+  padding-top: 8px;
+}
+/* closed, the field takes no height either: folded to no width it stood three lines high */
+.lb-search:not(.open) .lb-field {
+  height: 0;
+}
+/* the two looks stand in the middle of their pill */
+.lb .mt-layout {
+  align-items: center;
+}
+.lb .mt-layout button {
+  align-content: center;
+  height: 27px;
+}
+.lb .mt-layout button span:empty,
+.lb .mt-layout button > span {
+  display: none;
+}
+/* what stands between the head and the table (a flow, the channels) keeps the distance of two cards of Home */
+.mt-wrap > * + .mt-card {
+  margin-top: 9px;
+}
+/* how old the copy of the CRM is stands beside the title, so the controls keep together at the right */
+.lb-head .ms-bar > .copy-age {
+  order: -1;
+}
+/* open or closed, the search is one line high: the head never moves under the pointer */
+.lb-search .mt-find {
+  flex-wrap: nowrap;
+  height: 31px;
+  min-height: 0;
+  overflow: hidden;
+}
+.lb-search.open .mt-find:focus-within {
+  overflow: visible;
+}
+/* a small window: the open field keeps the room for a filter and its cross */
+.lb-search.open {
+  min-width: 270px;
+}
+.lb-search .mt-find > input {
+  min-width: 40px;
+}
+.lb-search .mt-find:has(.mt-tag) .mt-help {
+  display: none;
+}
+@media (max-width: 1360px) {
+  .lb-head:has(.lb-search.open) [data-pp-open="dup"] {
+    display: none;
+  }
+}

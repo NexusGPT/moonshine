@@ -1,154 +1,31 @@
 /* The People part of a need: what its searches and its scores go by, then the table of its people. */
-import { useState } from "react";
+
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { List, ListItem } from "@astryxdesign/core/List";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
-import type { App, Need, Person } from "../../../../src/screen-types.ts";
-import { Icon, Press } from "../../_kit/react/kit.tsx";
-import { AddToSequence } from "../sequences/pick.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
-import { valuesSaid } from "../criteria/values.ts";
+import { useLayoutEffect, useState } from "react";
+import type { App, Person } from "../../../../src/screen-types.ts";
+import { Button as KitButton } from "../../_kit/react/button.tsx";
+import { Icon } from "../../_kit/react/kit.tsx";
+import { plus } from "../../_kit/react/page.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
 import { SaidLine } from "../missing.tsx";
-import { O01NEEDPAGE as P } from "../screen-need.ts";
-import { needNext, schedSaid } from "../searches/schedule.ts";
-import { cwConfirm, cwPropose } from "../search/crit.ts";
-import { saveCsv } from "../table/files.ts";
-import { BigTable } from "../table/table.tsx";
-import { PersonCard, StatusMenu, drawPeople } from "./cells.tsx";
 import { crmHere } from "../people/members.ts";
-import { isReal } from "./facts.ts";
+import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { cwConfirm, cwPropose } from "../search/crit.ts";
+import { AddToSequence } from "../sequences/pick.tsx";
+import { exportActions, saveCsv } from "../table/files.ts";
+import { FilterButton } from "../table/filter.tsx";
+import { BigTable } from "../table/table.tsx";
+import { drawPeople, PersonCard, StatusMenu } from "./cells.tsx";
 import { KnownPeople } from "./known.tsx";
 import type { PartOf } from "./parts.tsx";
 
-const Go = ({ label, to, arg }: { label: string; to: string; arg?: string }) => (
-  <Button size="sm" variant="ghost" label={label} data-go={to} data-arg={arg} />
+const Go = ({ label, to }: { label: string; to: string }) => (
+  <Button size="sm" variant="ghost" label={label} data-go={to} />
 );
-
-/** the criteria of the searches, those of the score, and when the searches run; one line until it is opened */
-function Setup({ K, n }: { K: App; n: Need }) {
-  const X = P.data(K),
-    { Q } = P,
-    searches = P.searchesOf(n),
-    groups = isReal() && !searches.length ? [] : P.criteriaOf(n),
-    crit = P.critOwn(n) ? X.model.crit : [],
-    { w, neutral } = X.model.S,
-    next = searches.length ? needNext(X, n) : "None";
-  return (
-    <section className="nd-setup">
-      <Press
-        label="Criteria and schedule"
-        className="nd-open"
-        aria-expanded={Q.open}
-        data-s-open=""
-        onClick={() => {
-          Q.open = !Q.open;
-          P.again(K);
-        }}
-      >
-        <Icon name={Q.open ? "chevron-down" : "chevron-right"} />
-        <b>Criteria and schedule</b>
-        <small>
-          {[
-            plus(groups.length, "search criterion", "search criteria"),
-            P.critOk(n) ? plus(crit.length, "assessment criterion", "assessment criteria") : "no assessment criteria",
-            plus(searches.length, "search", "searches"),
-            next === "None" ? "" : `next run ${next}`
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </small>
-      </Press>
-      {Q.open ? (
-        <div className="nd-three">
-          <div>
-            <Title
-              said="They decide who comes back"
-              end={<Go label="Edit" to="o01-search" arg="state=manual&from=need" />}
-            >
-              Search criteria
-            </Title>
-            <dl className="nd-facts">
-              {groups.map(g => (
-                <div key={g.id}>
-                  <dt>{g.l}</dt>
-                  <dd>{valuesSaid(g.inc, g.exc)}</dd>
-                </div>
-              ))}
-            </dl>
-            {groups.length ? null : <p className="z">None yet</p>}
-          </div>
-          <div>
-            <Title said="They rank and explain" end={<Go label="Calibrate" to="o01-criteria" />}>
-              Assessment criteria
-            </Title>
-            <ul className="nd-crit">
-              {crit.map(c => (
-                <li key={c.id}>
-                  <span title={c.def}>{c.name}</span>
-                  {c.must ? (
-                    <Badge className="ms-ink" label="Must-have" />
-                  ) : (
-                    <>
-                      <i style={{ "--v": w[c.id] / 100 }} />
-                      <b className="num">{w[c.id]}%</b>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {crit.length ? null : <p className="z">None yet</p>}
-            <div className="nd-unsure">
-              <span>An unsure answer counts as</span>
-              <SegmentedControl
-                size="sm"
-                label="An unsure answer counts as"
-                value={String(neutral)}
-                onChange={v => P.setNeutral(+v)}
-              >
-                <SegmentedControlItem value="0" label="Strict 0" data-s-neu="0" />
-                <SegmentedControlItem value="3" label="Cautious 3" data-s-neu="3" />
-                <SegmentedControlItem value="5" label="Middle 5" data-s-neu="5" />
-              </SegmentedControl>
-            </div>
-          </div>
-          <div>
-            <Title end={<Go label="New search" to="o01-search" />}>Schedule and runs</Title>
-            <List density="compact">
-              {searches.map(s => {
-                const { mine, fresh, st } = P.searchLine(s);
-                return (
-                  <ListItem
-                    key={X.searches.indexOf(s)}
-                    startContent={<Icon name={s.ic || "search"} />}
-                    label={P.nameOf(s)}
-                    description={[schedSaid(s), plus(mine, "person", "people")].filter(Boolean).join(" · ")}
-                    endContent={fresh ? <Badge variant="info" label={`${fresh} new`} /> : <Badge label={st.t} />}
-                  />
-                );
-              })}
-            </List>
-            {searches.length ? null : <p className="z">No search yet</p>}
-            {P.runs().length ? (
-              <dl className="nd-runs">
-                {P.runs().map(r => (
-                  <div key={r.day}>
-                    <dt>{r.day}</dt>
-                    <dd className={`num ${r.n ? "" : "z"}`}>{r.n ? `+${r.n}` : 0}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 /** nobody is scored before a criterion is confirmed: it can be written here, in one sentence */
 function FirstCriterion({ K, bump }: PartOf) {
@@ -179,7 +56,7 @@ function FirstCriterion({ K, bump }: PartOf) {
               </li>
             ))}
           </ul>
-          <Go label="Edit on the Criteria screen" to="o01-criteria" />
+          <Go label="Edit on Assessment" to="o01-criteria" />
           <Button
             size="sm"
             variant="ghost"
@@ -208,6 +85,40 @@ function FirstCriterion({ K, bump }: PartOf) {
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** the heads of the criteria: at most two lines of name, then "Must" or the share of the score, and the whole name in the tip */
+function HeadNotes({ K }: { K: App }) {
+  const { model } = P.data(K),
+    said = model.crit.map(c => {
+      const id = CSS.escape(`c-${c.id}`);
+      return `.mt th[data-mt-head="${id}"] .mt-hb :has(> svg + span)::after{content:${JSON.stringify(c.must ? "Must" : `${model.S.w[c.id]}%`)}}`;
+    });
+  useLayoutEffect(() => {
+    for (const c of model.crit)
+      document
+        .querySelector(`#view .mt th[data-mt-head="${CSS.escape(`c-${c.id}`)}"]`)
+        ?.setAttribute("data-tip", c.name);
+  });
+  return <style>{said.join("")}</style>;
+}
+
+/** the files of the list, behind one icon at the end of the bar */
+function Files({ K }: { K: App }) {
+  const [by, setBy] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <KitButton
+        kind="icon"
+        icon="download"
+        label="Export"
+        aria-haspopup="menu"
+        data-t-menu="export"
+        onClick={e => setBy(e.currentTarget)}
+      />
+      {by ? <Menu by={by} label="Export" items={exportActions(K, P.T)} onClose={() => setBy(null)} /> : null}
+    </>
   );
 }
 
@@ -337,8 +248,6 @@ export function People(part: PartOf) {
     icon = <Icon name="users" size={22} />;
   return (
     <>
-      <Setup K={K} n={n} />
-      <KnownPeople K={K} n={n} draw={() => P.again(K)} />
       {P.critOk(n) || saved ? null : <FirstCriterion {...part} />}
       {saved ? (
         <EmptyState
@@ -380,12 +289,21 @@ export function People(part: PartOf) {
       ) : (
         <>
           <SaidLine said={P.data(K).scoreLine(P.ranked())} />
+          <HeadNotes K={K} />
           <BigTable
             K={K}
             T={P.T}
             draw={drawPeople(K)}
             open={P.Q.person}
             top={<Aside K={K} />}
+            tools={
+              <>
+                <span className="nd-filter">
+                  <FilterButton T={P.T} />
+                </span>
+                <Files K={K} />
+              </>
+            }
             bulk={<Bulk K={K} />}
             roll={ps => {
               const score = average(K, ps);
@@ -395,11 +313,13 @@ export function People(part: PartOf) {
                 </small>
               );
             }}
-            card={(p, rank) => <PersonCard K={K} p={p} rank={rank} />}
+            card={p => <PersonCard K={K} p={p} />}
             lineClass={p => (P.skipped(p) || P.failsGate(p) ? "nd-out" : "")}
           />
         </>
       )}
+      {/* who the agency already knows, and whom the rules of contact keep out: one quiet line under the list */}
+      <KnownPeople K={K} n={n} draw={() => P.again(K)} />
     </>
   );
 }

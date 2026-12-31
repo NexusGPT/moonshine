@@ -1,0 +1,198 @@
+/* The members as the shared table: what each one sends, gets back and holds, with the sums at the foot and the week's totals over
+   it. The cards of members.tsx are its other layout. */
+import { useState } from "react";
+import type { App } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
+import { Hit } from "../../_kit/react/button.tsx";
+import { Face } from "../../_kit/react/kit.tsx";
+import { CREW, type MemberRow } from "../screen-team.ts";
+import { type Col, type Model, tableModel } from "../table/model.ts";
+import { BigTable } from "../table/table.tsx";
+import { accountsOf } from "./edits.ts";
+import { Invited, Member } from "./members.tsx";
+import { AccountMark, Sample } from "./parts.tsx";
+
+/** the members of the drawing at hand: the table reads them at each look */
+let rows: MemberRow[] = [];
+/* the head of the first column; no role: a role comes from the settings */
+const GROUP = "Name";
+const NEEDS_ATTENTION = "Needs attention",
+  FINE = "All fine";
+const state = (m: MemberRow) => (CREW.accBad(m) ? NEEDS_ATTENTION : FINE);
+
+function columns(): Col<MemberRow>[] {
+  const col = (
+    id: string,
+    l: string,
+    w: number,
+    icon: string,
+    more: Omit<Col<MemberRow>, "id" | "g" | "l" | "w" | "icon">
+  ): Col<MemberRow> => ({ id, g: GROUP, l, w, icon, ...more });
+  return [
+    col("role", "Role", 150, "user-round", { t: "enum", kind: "one", group: true, v: m => m.role }),
+    col("needs", "Needs", 220, "briefcase", { t: "list", grow: true, v: m => m.needs.map(n => n.need) }),
+    col("accounts", "Accounts", 140, "plug", { t: "list", v: m => accountsOf(m).map(a => a.name) }),
+    col("state", "State", 130, "triangle-alert", {
+      t: "enum",
+      kind: "one",
+      group: true,
+      opts: [NEEDS_ATTENTION, FINE],
+      v: state
+    }),
+    col("sends", "Sends", 90, "send", { t: "num", v: m => m.sends }),
+    col("replies", "Replies", 90, "reply", { t: "num", v: m => m.b.rep || 0 }),
+    col("interviews", "Interviews", 110, "calendar", { t: "num", v: m => m.b.int }),
+    col("last", "Last active", 130, "clock", { t: "text", v: m => m.last })
+  ];
+}
+
+const view = (id: string, name: string, ic: string, f: { c: string; op: string; v: string[] }[]) => ({
+  id,
+  name,
+  ic,
+  /* a member of the server has no day of last activity */
+  st: {
+    f,
+    sort: [],
+    group: null,
+    hide: CREW.signedIn() ? ["state", "last"] : ["state"],
+    calc: { sends: "sum", replies: "sum", interviews: "sum" }
+  }
+});
+let made: Model<MemberRow> | undefined;
+const table = () =>
+  (made ??= tableModel<MemberRow>({
+    id: "members",
+    title: "Members",
+    file: "app-members",
+    noun: ["member", "members"],
+    findIn: "Search the members",
+    cells: true,
+    layouts: "table",
+    name: { l: GROUP, g: GROUP, w: 236, v: m => m.b.n, q: m => [m.b.n, m.b.email, m.role].join(" ") },
+    cols: columns,
+    rows: () => rows,
+    key: m => m.d.id,
+    views: [
+      view("all", "All members", "users", []),
+      view("attention", NEEDS_ATTENTION, "triangle-alert", [{ c: "state", op: "in", v: [NEEDS_ATTENTION] }])
+    ],
+    open: id => {
+      const m = rows.find(r => r.d.id === String(id));
+      if (m) CREW.open(m.i);
+    },
+    say: words => APP.toast(words),
+    redraw: () => {
+      if (document.body.dataset.cur === "o01-team") APP.redraw();
+    }
+  }));
+
+const Name = ({ m }: { m: MemberRow }) => (
+  // biome-ignore lint/a11y/useKeyWithClickEvents: the name's button does the same
+  // biome-ignore lint/a11y/noStaticElementInteractions: a press beside the name opens the member too
+  <span
+    className="o01nl-who"
+    data-s-mem={m.i}
+    data-ta-row={m.d.server ? m.d.id : undefined}
+    onClick={e => {
+      if (!(e.target instanceof Element && e.target.closest("button"))) CREW.open(m.i);
+    }}
+  >
+    <Face who={{ n: m.b.n, i: m.b.i, me: m.b.me }} size={28} />
+    <span>
+      <Hit label={m.b.n} className="ms-open" data-tm-name="" data-tip={m.b.n} onClick={() => CREW.open(m.i)} />
+      <small>
+        {m.b.me ? <span data-tm-you="">you </span> : null}
+        {m.d.server ? m.b.email : m.b.ind.join(" · ")}
+      </small>
+    </span>
+  </span>
+);
+
+function cell(c: Col<MemberRow>, m: MemberRow) {
+  if (c.id === "role")
+    return (
+      <>
+        <span data-ta-rolew="">
+          {m.role}
+          {m.d.access === "invited" ? <small className="ms-tag">Invited</small> : null}
+          {m.d.access === "ended" ? <small className="ms-tag grey">Invitation ended</small> : null}
+          {m.d.access !== "invited" && m.d.access !== "ended" && !m.b.active ? (
+            <small className="ms-tag grey">Inactive</small>
+          ) : null}
+        </span>
+        {m.last && (m.d.access === "invited" || m.d.access === "ended") ? <small className="z"> {m.last}</small> : null}
+      </>
+    );
+  if (c.id === "accounts") {
+    const mine = accountsOf(m).filter(a => a.state === "ok" || a.state === "bad");
+    return (
+      <span className="st-acs" data-tm-accounts="">
+        {mine.length ? (
+          mine.map(a => (
+            <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
+              <AccountMark of={a} size={16} />
+            </span>
+          ))
+        ) : (
+          <small className="w">No account</small>
+        )}
+      </span>
+    );
+  }
+  if (c.id === "interviews" && !m.b.partner && m.b.target)
+    return <span className="num">{`${m.b.int} of ${m.b.target}`}</span>;
+  if (c.id === "sends" || c.id === "replies" || c.id === "interviews") {
+    const n = Number(c.v(m));
+    return <span className={`num ${n ? "" : "z"}`}>{n}</span>;
+  }
+  return undefined;
+}
+
+/** what the team did this week, over the lines */
+function Totals({ K, ms }: { K: App; ms: MemberRow[] }) {
+  const f = CREW.figures(K, ms),
+    all: [string, string][] = [
+      ["Sends this week", String(f.sends)],
+      ["Replies", String(f.replies)],
+      ["Interviews this week", f.target ? `${f.interviews} of ${f.target}` : String(f.interviews)],
+      ["Accounts connected", `${f.seats - f.bad} of ${f.seats}`],
+      ["Ruled out now", String(f.out)]
+    ];
+  return (
+    <dl className="st-tot" data-tm-figures="">
+      {all.map(([term, n]) => (
+        <div key={term}>
+          <dt>{term}</dt>
+          <dd className="num">{n}</dd>
+        </div>
+      ))}
+      <Sample />
+    </dl>
+  );
+}
+
+export function MembersTable({ K, ms }: { K: App; ms: MemberRow[] }) {
+  rows = ms;
+  const T = table(),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  return (
+    <div data-tm-members="">
+      <Totals K={K} ms={ms} />
+      <div className="lb-slot" ref={setSlot} />
+      <BigTable
+        K={K}
+        T={T}
+        bar={slot}
+        draw={{ name: m => <Name m={m} />, cell }}
+        bulk={null}
+        card={m => <Member K={K} m={m} />}
+      />
+      {CREW.signedIn() ? null : (
+        <div className="st-mg">
+          <Invited K={K} />
+        </div>
+      )}
+    </div>
+  );
+}

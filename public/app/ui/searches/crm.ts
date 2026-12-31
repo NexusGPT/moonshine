@@ -2,8 +2,9 @@
    at a time (two CRM calls each); any other is searched in its copy. Nothing is written to the CRM. */
 import type { App, CrmLine, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { O01COPY } from "../copy.ts";
+import { personOf } from "../people/actions.ts";
 import { closed } from "../search-asked.ts";
-import { R, again, clock, data, shown } from "./base.ts";
+import { again, clock, data, isLine, itemOf, per, pid, R, shown } from "./base.ts";
 import { put } from "./keep.ts";
 import { best, runBest } from "./own.ts";
 import { endState } from "./run.ts";
@@ -27,14 +28,32 @@ const soon = (K: App) => {
 };
 export const peopleOf = (K: App, lines: CrmLine[]) =>
   lines.map(l => K.P.find(p => p?.bo && p.bo.id === l.id) || data(K).crm.toPerson(l));
+/** The place of a person once the app holds them: a line of the CRM copy joins the people first (people/actions.ts personOf), and takes the
+    line's place in its search. Any other place stays as it is. */
+export function keptPlace(K: App, S: SearchRec, i: number): number {
+  const p = isLine(i) ? per(K, i) : null,
+    id = p?.bo?.id;
+  if (!p || !id) return i;
+  const lines = [...(itemOf(K, S)?.blines ?? []), ...(S.blines ?? []), ...(S.olines ?? [])],
+    made = personOf(
+      K,
+      String(id),
+      lines.find(l => String(l.id) === String(id))
+    );
+  if (!made) return i;
+  S.people = S.people.map(x => (x.bo?.id === id ? made : x));
+  return pid(K, made);
+}
 /** the person is being read in full */
 export const isReading = (p: Person) => !!p.bo?.id && reads.has(p.bo.id);
 export const noContact = (K: App, p: Person) => data(K).canContact?.(p) === false;
 
+/** the searches whose CRM question is out: each has its own */
+export const ASKING = new Set<string>();
 export async function runWords(K: App, S: SearchRec, page = 1) {
-  if (R.bAsk) return;
+  if (ASKING.has(S.k)) return;
   R.bErr = "";
-  R.bAsk = true;
+  ASKING.add(S.k);
   soon(K);
   const { crm } = data(K),
     q = wordsOf(S);
@@ -42,7 +61,7 @@ export async function runWords(K: App, S: SearchRec, page = 1) {
     ? crm.people({ kind: S.bkind || "candidates", q, page, withinDays: S.bdays || undefined })
     : O01COPY.people({ q, kind: "candidate", limit: PAGE, offset: (page - 1) * PAGE }, "search-words")
   ).catch(() => null);
-  R.bAsk = false;
+  ASKING.delete(S.k);
   if (!a || a.available === false || !Array.isArray(a.people)) {
     R.bErr = a?.reason || "The CRM did not answer";
     R.bRetry = page;

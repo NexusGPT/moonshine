@@ -1,39 +1,344 @@
 /* New need (newneed.tsx). In no layer, so it wins over the app's older CSS and over Astryx; every class starts with nn-. */
 .nn {
-  --foot: 57px;
-  display: flex;
-  flex-direction: column;
+  min-height: 100%;
+  overflow-x: clip;
 }
-.nn > .ms-page {
-  flex: 1;
-  align-content: start;
-}
-.nn-title,
 :where(.nn-weights) li {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
-.nn-foot {
-  position: sticky;
-  bottom: var(--o01bb-h, 0px);
-  z-index: 5;
+
+/* the head: where you are, what is missing, and the schedule beside "Launch" */
+.nn-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.nn-crumb a {
+  color: var(--g2);
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: normal;
+  text-decoration: none;
+}
+:where(.nn-crumb > .ic) {
+  color: #b0b7c6;
+}
+.nn-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:where(.nn-saved .ic) {
+  color: #1c9a62;
+}
+.nn-go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nn-go .ms-flat:not(.icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  font-weight: 520;
+  white-space: nowrap;
+}
+.nn-go .nn-miss {
+  border-radius: 99px;
+  box-shadow: 0 0 0 1px #e3e8f0;
+  color: #9a5b06;
+}
+:where(.nn-miss) b {
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #fdf0da;
+}
+.nn-launch {
+  display: inline-flex;
+  border-radius: 99px;
+  background: #2f5cf2;
+  color: #fff;
+}
+.nn-launch.no {
+  background: #eceff7;
+  color: #5c6575;
+}
+.nn-launch .ms-flat {
+  color: inherit;
+}
+.nn-launch .nn-sch {
+  border-radius: 99px 0 0 99px;
+  border-right: 1px solid rgb(120 130 160 / 0.25);
+}
+.nn-launch .nn-play {
+  border-radius: 0 99px 99px 0;
+  padding: 0 20px;
+}
+
+/* Astryx wraps what a button says: the picture and the words stay on one line */
+:where(.nn) :is(.nn-pv, .nn-miss, .nn-sch, .nn-play, .nn-starts .ms-btn) > span > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+:where(.nn-pv) .ms-html {
+  display: flex;
+}
+/* the shell's head says where this is: the page does not say it twice */
+.nn-top nav :is(a, h1, :not(.nn-saved) > .ic) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* the document */
+.nn-page {
+  width: min(700px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 26px 0 100px;
+}
+@media (min-width: 1400px) {
+  .nn-page {
+    width: 760px;
+  }
+}
+.nn-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-left: -4px;
+  overflow: hidden;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #c3cede, #8593ad 68%);
+  color: #fff;
+  box-shadow: 0 6px 14px -9px rgb(20 32 64 / 0.5);
+}
+.nn-mark :is(img, .nn-logo, .ms-html > *) {
+  width: 60px;
+  height: 60px;
+}
+.nn-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: var(--foot);
-  padding: 10px 18px;
-  border-top: 1px solid var(--line);
-  background: var(--canvas);
+  margin: 14px 0 8px;
 }
-:where(.nn-foot) > :last-child {
-  margin-left: auto;
-}
-:where(.nn-foot) > small {
+.nn-tt {
+  flex: 1;
   min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #14171e;
+  font: 640 36px / 44px var(--font);
+  letter-spacing: -0.042em;
+  text-overflow: ellipsis;
+}
+.nn-tt::placeholder {
+  color: #a9b2c0;
+}
+.nn-req,
+.nn-pv.need span.nn-need {
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: #fdf0da;
+  color: #8a5206;
+  font-weight: 560;
+}
+.nn-ps {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  column-gap: 22px;
+  margin: 0 -8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eceff4;
+}
+.nn-pr {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+}
+.nn-pk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  color: #5f6b80;
+  white-space: nowrap;
+}
+:where(.nn-pk .ic) {
+  color: #96a0b2;
+}
+.nn-ps .nn-pv {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 30px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #687387;
+  font: inherit;
+  font-weight: 450;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.nn-ps :is(button, input).nn-pv:hover,
+.nn-ps input.nn-pv:focus {
+  background: #f1f3f7;
+}
+.nn-ps .nn-pv.full,
+.nn-ps input.nn-pv {
+  color: var(--ink);
+}
+.nn-ps input.nn-pv::placeholder {
+  color: #687387;
+}
+.nn-unset {
+  grid-column: 2;
+  justify-self: start;
 }
 
-/* a step: its work, and beside it what helps */
+/* the two sets of criteria: amber until set */
+.nn-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 6px;
+}
+.nn-card {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  box-sizing: border-box;
+  height: 54px;
+  padding: 0 10px;
+  border-radius: 12px;
+  line-height: 17px;
+  box-shadow: 0 0 0 1px #e5e9f0;
+}
+:where(.nn-card > i) {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e4f6ec;
+  color: #0c6239;
+}
+:where(.nn-card) b {
+  display: block;
+  font-weight: 580;
+}
+:where(.nn-card) small {
+  display: block;
+  overflow: hidden;
+  color: #687387;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nn-card.unset,
+.nn-card.check {
+  background: #fffaf0;
+  box-shadow: 0 0 0 1px #f3ddb0;
+}
+:where(.nn-card:is(.unset, .check) > i) {
+  background: #fdf0da;
+  color: #b4710b;
+}
+:where(.nn-card:is(.unset, .check) small) {
+  color: #9a5b06;
+}
+
+/* the job in words */
+.nn-job {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+}
+.nn-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.nn-starts .ms-btn {
+  height: 34px;
+  border-radius: 99px;
+}
+.nn-starts .ms-btn .ic {
+  color: #2f5cf2;
+}
+.nn-found {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #eef0f4;
+  color: #434d5f;
+}
+.nn-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  color: #687387;
+}
+:where(.nn-under) p {
+  margin: 0;
+}
+.nn-door {
+  display: grid;
+  gap: 24px;
+}
+@media (max-width: 760px) {
+  .nn-go {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .nn-launch {
+    order: 2;
+    width: 100%;
+  }
+  .nn-launch .ms-flat {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+  }
+  .nn-page {
+    padding-top: 8px;
+  }
+  .nn-tt {
+    font-size: 26px;
+  }
+  .nn-ps,
+  .nn-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nn-pr {
+    min-height: 40px;
+  }
+}
+
 .nn-two {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
@@ -165,21 +470,15 @@
 /* 2. the job description: the marks lie under the letters */
 .nn-text {
   display: grid;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--canvas);
-}
-.nn-text:focus-within {
-  border-color: var(--ink);
 }
 .nn-text > * {
   grid-area: 1 / 1;
   min-width: 0;
-  min-height: 320px;
+  min-height: 34px;
   margin: 0;
-  padding: 14px 16px;
+  padding: 4px 2px;
   border: 0;
-  font: 400 14px / 1.6 var(--font);
+  font: 400 15px / 25px var(--font);
   letter-spacing: normal;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -200,27 +499,11 @@
   border-radius: 4px;
   color: transparent;
 }
-:where(.nn-text, .nn-key) mark {
-  background: var(--blue-soft);
-  box-shadow: 0 0 0 2px var(--blue-soft);
+:where(.nn-text) mark {
+  background: color-mix(in srgb, var(--pale) 30%, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pale) 30%, #fff);
 }
-.nn-key {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-:where(.nn-key) mark {
-  border-radius: 4px;
-  color: inherit;
-}
-:is(.nn-text, .nn-key) mark[data-f="deg"] {
-  background: var(--line);
-  box-shadow: 0 0 0 2px var(--line);
-}
-:is(.nn-text, .nn-key) mark[data-f="client"] {
-  background: none;
-  box-shadow: 0 2px 0 var(--blue);
-}
+
 .nn-text mark[data-lit] {
   background: var(--blue-line);
   box-shadow: 0 0 0 2px var(--blue-line);
@@ -310,7 +593,7 @@
 :where(.nn-band) b {
   font-weight: 600;
 }
-:where(.nn-band, .nn-gline, .nn-made) .ms-end {
+:where(.nn-band, .nn-gline) .ms-end {
   margin-left: auto;
 }
 :where(.nn) .ms-table td {
@@ -364,20 +647,6 @@
 }
 
 /* 6. it is made */
-.nn-made {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-:where(.nn-made) h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-:where(.nn-made) .ms-end {
-  display: flex;
-  gap: 8px;
-}
 
 @media (max-width: 1100px) {
   .nn-two {
@@ -397,14 +666,7 @@
   .nn > .ms-page {
     padding-bottom: 24px;
   }
-  .nn-foot {
-    flex-wrap: wrap;
-    padding-inline: 16px;
-  }
-  .nn-foot > small {
-    order: -1;
-    flex-basis: 100%;
-  }
+
   .nn-line {
     flex-wrap: wrap;
   }
@@ -429,5 +691,75 @@
   }
   .nn-acts {
     text-align: left;
+  }
+}
+
+/* what is missing: one line each, the sign and the name at the left */
+:where(.nn-missing .ms-mi) {
+  justify-content: flex-start;
+}
+:where(.nn-missing .ms-mi > span > span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* on a phone the bar above already names the page */
+@media (max-width: 760px) {
+  .nn-crumb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* the window of the assessment: the sheet alone, as tall as its window is */
+.nn-assess {
+  overflow: auto;
+}
+.nn-assess .as,
+:where(.nn-assess) > div > .nn-two {
+  padding: 16px 24px 0;
+}
+.nn-assess .as {
+  min-height: 500px;
+}
+:where(.nn-assess) .as-row::after {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #fdf0da;
+  color: #8a5206;
+  font-size: 11.5px;
+  font-weight: 560;
+}
+.nn-assess .sw-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.nn-foot-lines {
+  display: grid;
+  gap: 4px;
+  padding: 10px 24px 14px;
+  color: #687387;
+}
+.nn-foot-lines .nn-sample {
+  margin: 0;
+}
+
+/* under the card of a question for the call, in its column */
+.nn-answer {
+  padding: 10px 24px 0 284px;
+}
+.nn-assess:has(.nn-answer) .as {
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .nn-answer {
+    padding-left: 24px;
   }
 }

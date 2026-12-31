@@ -1,4 +1,5 @@
 /* The full profile of a person of a search, over the page: everything the search holds, and how the score is made. */
+import { yearsSaid } from "../years-said.ts";
 import { useState, type ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
@@ -83,7 +84,7 @@ export function FullProfile({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
     jobs = recent(f.ps),
     facts: [string, ReactNode][] = [
       ["Place", p.location || K.city(p) || "Not stated"],
-      ["Experience", p.years_total == null ? "Not stated" : `${p.years_total} years`],
+      ["Experience", yearsSaid(p.years_total) || "Not stated"],
       ["Languages", f.lg.length ? <Languages key="lang" of={f.lg} /> : "Not stated"],
       [
         "Person",

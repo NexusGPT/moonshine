@@ -1,11 +1,9 @@
-/* The Files tab: what is kept for the client in the app. A file opens in the viewer of the need's documents, beside the list. */
-import { useEffect, useRef, useState } from "react";
+/* The Files tab: what is kept for the client in the app. A file opens in the viewer's window. */
+
 import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
-import { FileInput } from "@astryxdesign/core/FileInput";
-import { List, ListItem } from "@astryxdesign/core/List";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
+import { Button, Hit } from "../../_kit/react/button.tsx";
 import { O01NEEDDOC } from "../need-doc.ts";
 import { APPBRAND } from "../words.ts";
 import { addFiles, bytesOf, download, filesOf, removeFile, sizeSaid, whenAt } from "./files.ts";
@@ -15,7 +13,6 @@ import type { Visit } from "./types.ts";
 
 export function Files({ v }: { v: Visit }) {
   const { id } = v.rec.client,
-    slot = useRef<HTMLDivElement>(null),
     viewer = useRef<ReturnType<typeof O01NEEDDOC.openFiles>>(null),
     [on, setOn] = useState(""),
     [wrong, setWrong] = useState(""),
@@ -28,14 +25,12 @@ export function Files({ v }: { v: Visit }) {
       now?.destroy();
     },
     open = (key: string) => {
-      if (!slot.current) return;
       setOn(key);
       if (viewer.current) return viewer.current.open(key);
       viewer.current = O01NEEDDOC.openFiles({
         id: keyOf(id, 40),
         files: files.map(f => ({ ...f, read: () => bytesOf(id, f) })),
         key,
-        slot: slot.current,
         K: v.K,
         onChange: (kind, what) => {
           if (kind === "viewer-open" && typeof what?.key === "string" && what.key) setOn(what.key);
@@ -58,67 +53,71 @@ export function Files({ v }: { v: Visit }) {
     },
     []
   );
+  const tip = `Files stay in ${APPBRAND.name}, up to 5 MB each`;
   return (
     <div className="cl-files">
       <section data-cl2-card="files-tab">
-        <Title said={files.length || null}>Files</Title>
         {wrong ? <Banner status="warning" title={wrong} data-cl2r-fnotice="" onDismiss={() => setWrong("")} /> : null}
-        {files.length ? (
-          <List>
-            {files.map(f => (
-              <ListItem
-                key={f.id}
-                data-cl2r-file={f.id}
-                isSelected={on === f.id}
-                startContent={<Icon name="file-text" />}
-                label={f.name}
-                description={`${sizeSaid(f.size)} · added by ${f.by || "someone"} · ${whenAt(f.at)}`}
-                onClick={() => open(f.id)}
-                endContent={
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      label={`Download ${f.name}`}
-                      icon={<Icon name="download" />}
-                      data-tip="Download"
-                      data-cl2r-dl=""
-                      onClick={async () => setWrong(await download(id, f))}
-                    />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      label={`Remove ${f.name}`}
-                      icon={<Icon name="trash-2" />}
-                      data-tip={`Remove from ${APPBRAND.name}`}
-                      data-cl2r-rm=""
-                      onClick={() => {
-                        close();
-                        removeFile(id, f);
-                        again();
-                      }}
-                    />
-                  </>
-                }
+        <ul className="cl-tiles">
+          {files.map(f => (
+            <li key={f.id} data-cl2r-file={f.id} className={on === f.id ? "on" : ""}>
+              <Hit label={`Open ${f.name}`} className="cl-open" onClick={() => open(f.id)}>
+                <span className="cl-tile-ic">
+                  <Icon name="file-text" />
+                </span>
+                <span className="cl-grow">
+                  <b title={f.name}>{f.name}</b>
+                  <small>{`${sizeSaid(f.size)}, ${whenAt(f.at)}, by ${f.by || "someone"}`}</small>
+                </span>
+              </Hit>
+              <Button
+                kind="icon"
+                small
+                icon="download"
+                label={`Download ${f.name}`}
+                data-tip="Download"
+                data-cl2r-dl=""
+                onClick={async () => setWrong(await download(id, f))}
               />
-            ))}
-          </List>
-        ) : null}
-        <FileInput
-          label="Add files"
-          isLabelHidden
-          mode="dropzone"
-          isMultiple
-          isLoading={adding}
-          placeholder="Drop files here, or choose them from this computer"
-          value={null}
-          onChange={add}
-        />
-        <small>Files stay in {APPBRAND.name}, up to 5 MB each</small>
+              <Button
+                kind="icon"
+                small
+                icon="trash-2"
+                label={`Remove ${f.name}`}
+                data-tip={`Remove from ${APPBRAND.name}`}
+                data-cl2r-rm=""
+                onClick={() => {
+                  close();
+                  removeFile(id, f);
+                  again();
+                }}
+              />
+            </li>
+          ))}
+          <li className="cl-add">
+            <label
+              data-tip={tip}
+              onDragOver={e => e.preventDefault()}
+              onDrop={e => {
+                e.preventDefault();
+                add([...e.dataTransfer.files]);
+              }}
+            >
+              <Icon name="file-plus" />
+              <b>{adding ? "Adding" : "Add a file"}</b>
+              <small>Contract, rates, brief</small>
+              <input
+                type="file"
+                multiple
+                onChange={e => {
+                  add([...(e.target.files ?? [])]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </li>
+        </ul>
       </section>
-      <div className="cl-slot" ref={slot} />
     </div>
   );
 }

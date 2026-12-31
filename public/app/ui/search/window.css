@@ -1,0 +1,938 @@
+/* The search window (window.tsx, ways.tsx). In no layer, so it wins over the app's older CSS
+   and over Astryx; every class starts with sw-. */
+.sw-dialog {
+  height: min(728px, 92dvh);
+  overflow: hidden;
+  font-size: 13px;
+}
+.sw-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.sw-dialog > :not(header, .sw-body, [role="status"]) {
+  display: contents;
+}
+.sw-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  font-size: 13px;
+}
+.sw-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line-2);
+}
+.sw-head .sw-cancel span:has(> svg),
+.sw-head .sw-narrow {
+  display: none;
+}
+.sw-extra {
+  display: contents;
+}
+/* a quiet line at the foot of the part it speaks about */
+.sw-said {
+  margin-top: 10px;
+  color: var(--sub);
+}
+.sw-said:empty {
+  display: none;
+}
+.sw-head h2 {
+  font-size: 14.5px;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.sw-head > small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sw-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: auto hidden;
+}
+:where(.sw-tabs) .ms-press:focus-visible {
+  outline: 2px solid var(--blue-line);
+  outline-offset: -2px;
+}
+:where(.sw-tabs) .ms-press {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+:where(.sw-tabs) [aria-selected="true"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+.sw-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  min-height: 0;
+}
+.sw-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 10px 16px 14px;
+  scrollbar-width: thin;
+}
+.sw-main > * {
+  flex: none;
+}
+.sw-main > .astryx-button {
+  align-self: flex-start;
+}
+.sw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 14px;
+  border-left: 1px solid var(--line-2);
+  background: #f9fafc;
+  scrollbar-width: thin;
+}
+.sw-side .ms-h h2,
+.sw-scored h3 {
+  font-size: 12px;
+  font-weight: 560;
+}
+.sw-scored h3 {
+  color: var(--sub);
+}
+.sw-scored .sw-names {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: calc(100% + 12px);
+  height: 26px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: 8px;
+}
+.sw-names > span span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sw-names:hover {
+  background: var(--soft);
+}
+
+/* every field on one sheet */
+.sw-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 26px;
+}
+.sw-sheet section {
+  padding: 4px 0 6px;
+}
+.sw-sheet section + section {
+  border-top: 1px solid var(--line-2);
+}
+.sw-sheet h4 {
+  height: 25px;
+  font-size: 13px;
+  font-weight: 570;
+  line-height: 25px;
+}
+.sw-line.ms-press,
+.sw-line {
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch;
+  width: calc(100% + 16px);
+  height: auto;
+  min-height: 26px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 9px;
+  text-align: left;
+}
+.sw-line.ms-press > span {
+  display: contents;
+}
+.sw-line.ms-press:hover,
+.sw-line.ms-press.open {
+  background: var(--soft);
+}
+.sw-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--g1);
+  font-weight: 430;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sw-key .ic {
+  flex: none;
+  color: var(--faint);
+}
+.sw-any {
+  color: var(--faint);
+  font-weight: 430;
+}
+.sw-vals {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.sw-chip {
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sw-chip.out {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.sw-src .sw-vals {
+  flex-wrap: wrap;
+  padding: 2px 0;
+}
+.sw-sheet .sw-src .sw-chip.ms-press {
+  flex: none;
+  padding: 0 6px;
+  height: 21px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.sw-sheet .sw-src .sw-chip.ms-press.off {
+  background: #fff;
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.sw-more {
+  flex: none;
+  color: var(--sub);
+  font-size: 12px;
+}
+.sw-need {
+  justify-self: start;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: var(--or-soft);
+  color: var(--or-ink);
+  font-weight: 520;
+}
+.sw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the editor of one field */
+.ms-pop.sw-pop {
+  width: min(340px, calc(100vw - 16px));
+  padding: 0;
+  border-radius: 16px;
+  font-size: 12.5px;
+}
+.sw-ph {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 12px;
+  background: #fff;
+}
+.sw-ph b {
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sw-clear.ms-flat {
+  color: var(--g2);
+}
+.sw-when {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-2);
+  background: #fff;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.sw-when .ms-seg button {
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+.sw-when .ms-seg {
+  width: max-content;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.sf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+.sf > :not(.sf-scroll, .sf-list, .sf-in, .sf-entry) {
+  margin: 0 12px;
+}
+.sf .ms-h h2 {
+  font-size: 12px;
+  font-weight: 560;
+}
+.sf h5 {
+  margin: 0 0 4px;
+  color: var(--g2);
+  font-size: 11.5px;
+  font-weight: 560;
+}
+.sf small {
+  color: var(--g2);
+  font-size: 12px;
+}
+.sf-in {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  max-height: 112px;
+  margin: 0 10px;
+  padding: 5px 7px;
+  overflow: auto;
+  border-radius: 11px;
+  background: var(--soft);
+  cursor: text;
+}
+.sf-in:focus-within {
+  background: var(--blue-soft);
+}
+.sf-in input {
+  flex: 1;
+  min-width: 90px;
+  height: 26px;
+  padding: 0 5px;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.sf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 25px;
+  padding: 0 3px 0 9px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--sh-xs);
+}
+.sf-said {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sf-chip.exc {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.sf-x.ms-flat,
+.sf-pin.ms-flat {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--faint);
+}
+.sf-pin.ms-flat[aria-pressed="true"] {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.sf-scroll {
+  max-height: 214px;
+  margin: 0 6px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.sf-scroll:has(+ .sf-level) {
+  max-height: 150px;
+}
+.sf-scroll > small {
+  display: block;
+  padding: 4px 8px;
+}
+.sf-scroll h5 {
+  margin: 6px 8px 2px;
+}
+.sf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf > .sf-list {
+  margin: 0 6px;
+}
+.sf-list li {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.sf-list li:hover,
+.sf-list li.on {
+  background: var(--soft);
+}
+.sf-row.ms-flat {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 30px;
+  height: auto;
+  padding: 0 8px;
+  font-weight: 430;
+  text-align: left;
+}
+.sf-v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sf-v small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sf-row[aria-checked="false"] .ic {
+  color: var(--faint);
+}
+.sf-row[aria-checked="true"] {
+  color: var(--blue-ink);
+  font-weight: 530;
+}
+.sf-out.ms-flat {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--faint);
+}
+.sf-out.ms-flat:hover {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.sf-from {
+  display: block;
+}
+.sf-entry.ms-flat {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 32px;
+  margin: 0 6px -4px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--g1);
+}
+.sf-entry.ms-flat:hover {
+  background: var(--soft);
+}
+.sf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sf-preset.ms-flat {
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--g1);
+  white-space: nowrap;
+}
+.sf-preset.ms-flat[aria-pressed="true"],
+.sf-preset.ms-flat[aria-checked="true"] {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+
+/* one scale that is pulled, two typed ends */
+.sf-range {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sf-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 56px;
+  margin: 0 8px -10px;
+}
+.sf-hist i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--line);
+}
+.sf-hist i.on {
+  background: linear-gradient(var(--pale), var(--blue));
+}
+.sf-scale {
+  position: relative;
+  height: 18px;
+}
+.sf-scale::before,
+.sf-scale s {
+  position: absolute;
+  top: 8px;
+  height: 3px;
+  border-radius: 2px;
+}
+.sf-scale::before {
+  content: "";
+  right: 0;
+  left: 0;
+  background: var(--line);
+}
+.sf-scale s {
+  background: var(--blue);
+}
+.sf-scale input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.sf-scale input::-webkit-slider-thumb {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  appearance: none;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sh);
+  cursor: grab;
+  pointer-events: auto;
+}
+.sf-scale input::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sh);
+  pointer-events: auto;
+}
+html[data-keys] .sf-scale input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--blue-line);
+}
+.sf-ends {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--g2);
+}
+.sf-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sf-end input {
+  width: 62px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  background: var(--soft);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sf-end input:focus {
+  background: var(--blue-soft);
+}
+.sf-expr {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sf-expr textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 11px;
+  outline: 0;
+  resize: vertical;
+  background: var(--soft);
+}
+.sf-expr textarea:focus {
+  background: var(--blue-soft);
+}
+
+/* the ways to search: 34 px high, equal parts */
+.sw-ways {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  align-self: flex-start;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--soft);
+}
+.sw-ways .ms-flat {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--g1);
+  font-weight: 470;
+  white-space: nowrap;
+}
+.sw-ways .ms-flat .ic {
+  display: block;
+  color: var(--faint);
+}
+.sw-ways .ms-flat span {
+  line-height: 16px;
+}
+.sw-ways .ms-flat[aria-checked="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--sh-xs);
+}
+.sw-ways .ms-flat[aria-checked="true"] .ic {
+  color: var(--blue);
+}
+
+/* a description and a Boolean of a draft */
+.sw-read {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sw-read textarea,
+.sw-sentence {
+  border-radius: 11px;
+  background: var(--soft);
+}
+.sw-read textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  font-size: 13.5px;
+  line-height: 21px;
+}
+.sw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the older parts of a way take the window's own small headings */
+.sw-main .ms-h h2 {
+  font-size: 13px;
+  font-weight: 570;
+}
+.sw-main input[type="range"] {
+  accent-color: var(--blue);
+}
+
+/* what a description fills */
+.sw-understood h4 {
+  margin: 0 0 4px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 560;
+}
+.sw-understood p {
+  color: var(--faint);
+}
+.sw-sheet.only {
+  gap: 0 26px;
+}
+
+/* who it finds */
+.sw-who h3 {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 560;
+}
+.sw-n {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sw-n b {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.sw-unit,
+.sw-none {
+  color: var(--sub);
+}
+.sw-split {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin-top: 6px;
+  color: var(--g1);
+}
+.sw-split dd {
+  font-weight: 560;
+}
+
+/* the sentence over a need, and what stands under the fields */
+.sw-sentence {
+  padding: 10px 13px;
+}
+.sw-sentence textarea {
+  min-height: 88px;
+}
+.sw-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: -14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding: 6px 0 2px;
+  border-top: 1px solid var(--line-2);
+  background: #fff;
+}
+.sw-say {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--faint);
+}
+.sw-say input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+}
+.sw-diff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--g1);
+}
+.sw-diff ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sw-diff .add b {
+  color: var(--good);
+}
+.sw-diff .out b {
+  color: var(--bad);
+}
+.sw-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.sw-tag {
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--soft);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* the groups of keywords */
+.sf-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sf-group header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sf-name {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-weight: 560;
+}
+.sf-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 11px;
+  background: var(--soft);
+}
+.sf-add {
+  flex: 1;
+  min-width: 70px;
+  height: 25px;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.sf-groups .sf-new {
+  align-self: flex-start;
+}
+
+.sw-page > .sw-body {
+  border-top: 1px solid var(--line-2);
+}
+
+@media (max-width: 760px) {
+  .sw-head .sw-cancel {
+    width: 32px;
+    padding: 0;
+    font-size: 0;
+  }
+  .sw-head .sw-cancel span:has(> svg) {
+    display: block;
+  }
+  .sw-head > small {
+    display: none;
+  }
+  .sw-head .sw-wide {
+    display: none;
+  }
+  .sw-head .sw-narrow {
+    display: inline-flex;
+  }
+  .sw-extra {
+    display: block;
+    order: 9;
+    flex-basis: 100%;
+  }
+
+  .ms-win.sw-dialog.sw {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .sw-head {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px;
+  }
+  .sw-body {
+    display: block;
+    overflow: hidden auto;
+  }
+  .sw-main,
+  .sw-side {
+    overflow: visible;
+  }
+  .sw-side {
+    border-left: 0;
+    border-top: 1px solid var(--line-2);
+  }
+  .sw-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sw-line,
+  .sw-line.ms-press {
+    min-height: 38px;
+  }
+  .sw-ways .ms-flat {
+    padding: 0 7px;
+  }
+  .sw-ways .ms-flat .ic {
+    display: none;
+  }
+}
+
+/* a long name gives way, never the buttons */
+.sw-head > h2:first-child,
+.sw-head > small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-head > :not(h2, small, .sw-tabs, .sp, .sw-extra),
+.sw-head .sw-extra > * {
+  flex: none;
+}

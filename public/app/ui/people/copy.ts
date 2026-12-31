@@ -1,17 +1,19 @@
 /* The People table over the server's copy of the CRM: what the table asks as a question of the copy, the pages of its answer, and the
    status of the copy. The app's own people who are not in the CRM come before the lines of the copy. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App, CrmLine, Person } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { O01COPY } from "../copy.ts";
 import { LINKS } from "../crm-links.ts";
+import { fold } from "../fold.ts";
 import { listCopy } from "../list-empty.ts";
+import { isMaybe } from "../person/view/maybe.ts";
 import { answerOf } from "../read-ahead.ts";
 import { APPBOOT } from "../store.ts";
 import type { Question, Remote } from "../table/model.ts";
 import type { TFilter } from "../table/rules.ts";
 import { APPBRAND } from "../words.ts";
 import {
-  Q,
   again,
   data,
   furthest,
@@ -22,14 +24,15 @@ import {
   openNeeds,
   ownerOf,
   page,
+  Q,
   replaced,
-  shown,
   type Source,
+  shown,
   sourceOf,
-  sources
+  sources,
+  standsInNeed
 } from "./members.ts";
 import type { CopyAnswer, CopyQuestion, CopyStatus, Facet, Row } from "./types.ts";
-import { fold } from "../fold.ts";
 
 const PAGE = 50;
 export const CP: {
@@ -49,6 +52,8 @@ export const CP: {
   /** the app's own people of this question, then the lines of the copy read so far */
   own: Person[];
   lines: CrmLine[];
+  /** lines a search found by what the app holds of them (alsoShown), after the copy's own */
+  also: CrmLine[];
   total: number;
   reading: boolean;
   /** every line read, whatever the question was */
@@ -72,6 +77,7 @@ export const CP: {
   words: [],
   own: [],
   lines: [],
+  also: [],
   total: 0,
   reading: false,
   byId: new Map(),
@@ -89,7 +95,13 @@ let linked: { P: Person[]; n: number; v: number; by: Map<string, Person> } | nul
 export function byRecord(K: App) {
   if (linked && linked.P === K.P && linked.n === K.P.length && linked.v === LINKS.v) return linked.by;
   const by = new Map<string, Person>();
-  for (const p of K.P) if (p?.bo?.id) by.set(String(p.bo.id), p);
+  for (const p of K.P)
+    if (p?.bo?.id) {
+      const id = String(p.bo.id);
+      by.set(id, p);
+      /* a record just made from here is kept by the CRM's own number: its line in the copy is named by its kind too */
+      if (!id.includes(":") && p.bo.kind) by.set(`${p.bo.kind}:${id}`, p);
+    }
   for (const [ref, l] of LINKS.of) {
     const p = K.P.find(x => x?.id === ref),
       own = by.get(l.id);
@@ -140,10 +152,30 @@ const KNOWN: { [id: string]: [string, string] } = {
   free60: ["free60", "calendar-clock"]
 };
 export const GENERAL: [id: string, name: string, icon: string][] = [
-  ["all", "All people", "users"],
+  ["all", "All", "users"],
   ["inneed", "In a need", "layers"],
-  ["notcontacted", "Not contacted", "send"]
+  ["answer", "To answer", "reply"],
+  ["notcontacted", "Not contacted", "send"],
+  ["best", "Best fits", "sparkles"],
+  ["free", "In no need", "user-minus"],
+  ["two", "In two needs or more", "layers"],
+  ["nocrm", "Not in the CRM", "cloud-off"]
 ];
+/** the views that stand in the menu beside the tabs, after the first six */
+export const IN_MENU = ["two", "nocrm"];
+/** whom a view that the copy does not know itself holds, by what the app holds of them */
+const HELD: { [view: string]: (K: App, p: Person) => boolean } = {
+  inneed: standsInNeed,
+  answer: (K, p) => furthest(K, p) === 3,
+  best: (K, p) => ms(K, p).some(m => (m.sc ?? 0) >= 70),
+  two: (K, p) => ms(K, p).length > 1,
+  /* nobody of the copy: the app's own people who have no record there */
+  nocrm: (_, p) => !p.bo?.id && !LINKS.of.has(p.id)
+};
+/** whoever is marked "maybe" in a need: the copy does not know the mark, the app asks it for those people by their record */
+const maybe = (K: App, p: Person) => ms(K, p).some(m => isMaybe(p, m.n));
+/** everyone of the app and of the copy who is in one of those views */
+const heldIn = (K: App, view: string) => [...only(K), ...new Set(byRecord(K).values())].filter(p => HELD[view]?.(K, p));
 /** the saved views the connector offers: with the start of the page, else asked once */
 export function crmViews(): [id: string, name: string, icon: string][] {
   type V = { id: string; label: string };
@@ -156,16 +188,19 @@ export function crmViews(): [id: string, name: string, icon: string][] {
       views = [];
     }
   }
-  const ours = GENERAL.map(([, name]) => name.toLowerCase());
+  const ours = [...GENERAL.map(([, name]) => name.toLowerCase()), "all people"];
   return (views ?? [])
     .filter(
       v => typeof v?.id === "string" && typeof v.label === "string" && !ours.includes(v.label.trim().toLowerCase())
     )
     .map(v => (KNOWN[v.id] ? [KNOWN[v.id][0], v.label, KNOWN[v.id][1]] : [`crm:${v.id}`, v.label, "briefcase"]));
 }
-/** the people of a view only the connector knows, read page after page; null while they are read */
+/** the people of a view only the connector knows, read page after page; null while they are read, and until all of them came */
 const viewIds: { [view: string]: string[] | null } = {};
-async function readView(view: string) {
+/** the views whose last read failed, with how many tries in a row: each is asked again by itself, later each time */
+const failed = new Map<string, number>();
+export const viewFailed = (view: string) => failed.has(view);
+export async function readView(view: string) {
   viewIds[view] = null;
   const ids: string[] = [];
   let after = "";
@@ -177,16 +212,26 @@ async function readView(view: string) {
     const T = page.T;
     if (r?.status === 404 && T) {
       /* the connector dropped the view */
+      failed.delete(view);
       T.state.saved = T.state.saved.filter(v => v.id !== view);
       if (T.state.view === view) T.view("all");
       return;
     }
-    if (!r?.ok) break;
-    const j: { people?: { id?: string | number }[]; next?: string } = await r.json();
+    const j: { people?: { id?: string | number }[]; next?: string } | null = r?.ok
+      ? await r.json().catch(() => null)
+      : null;
+    if (!j) {
+      /* half a view is not the view: nothing is kept, the page says so and it is asked again */
+      const tries = (failed.get(view) ?? 0) + 1;
+      failed.set(view, tries);
+      setTimeout(() => void readView(view), Math.min(60_000, 5000 * tries));
+      return again();
+    }
     for (const p of j.people ?? []) if (p?.id != null) ids.push(String(p.id));
     after = j.next ?? "";
     if (!after) break;
   }
+  failed.delete(view);
   viewIds[view] = ids;
   if (page.T?.state.view === view) page.T.ask(true);
   again();
@@ -235,7 +280,9 @@ function questionOf(K: App, s: Question): CopyQuestion {
     if (s.view === "free60") q.withinDays = 60;
     if (!s.sort.length) Object.assign(q, { sort: "availability", dir: "asc" });
   }
-  if (s.view === "inneed") q.ids = recordsOf(K, p => ms(K, p).length > 0).slice(0, 200);
+  const held = HELD[s.view];
+  if (held) q.ids = recordsOf(K, p => held(K, p)).slice(0, 200);
+  if (s.view === "free") q.exceptIds = recordsOf(K, p => standsInNeed(K, p)).slice(0, 500);
   if (s.view.startsWith("crm:")) q.ids = idsOfView(s.view).slice(0, 200);
   if (s.view === "notcontacted")
     Object.assign(q, { view: s.view, exceptIds: recordsOf(K, p => furthest(K, p) >= 2).slice(0, 500) });
@@ -257,7 +304,8 @@ function questionOf(K: App, s: Question): CopyQuestion {
     else if (f.c === "avail") {
       const free = FREE.find(([l]) => l === vs[0]);
       if (free) Object.assign(q, { view: free[1], withinDays: free[2] || undefined });
-    } else if (f.c === "needs")
+    } else if (f.c === "decision") q.ids = recordsOf(K, p => maybe(K, p)).slice(0, 200);
+    else if (f.c === "needs")
       q.ids = recordsOf(K, p => ms(K, p).some(m => vs.includes(data(K).needs[m.n].need))).slice(0, 200);
   }
   const from = picked(s);
@@ -275,16 +323,48 @@ function questionOf(K: App, s: Question): CopyQuestion {
   return q;
 }
 
+/** everything a line of an app's own person shows that a search may name */
+const shownOf = (K: App, p: Person) =>
+  fold(
+    [
+      p.name,
+      p.short,
+      p.positions?.[0]?.title,
+      p.positions?.[0]?.company,
+      p.location,
+      K.city(p),
+      ...(p.skills || []),
+      ...ms(K, p).flatMap(m => [data(K).needs[m.n].need, data(K).needs[m.n].client])
+    ].join(" ")
+  );
+/** the copy searches names, titles and skills: whoever the app holds with these words in a company, a need, a client or a place is asked
+    for by their record, in the same view and filters, and stands after the lines the copy found */
+async function alsoShown(K: App, q: CopyQuestion, words: string[], lines: CrmLine[]) {
+  const had = new Set(lines.map(l => l.id)),
+    ids = recordsOf(K, p => words.every(w => shownOf(K, p).includes(w))).filter(
+      id => !had.has(id) && (!q.ids || q.ids.includes(id))
+    );
+  if (!ids.length) return [];
+  const a: CopyAnswer = await O01COPY.people(
+    { ...q, q: undefined, ids: ids.slice(0, 200), offset: 0, limit: PAGE },
+    "pp-also"
+  );
+  return a.available === false ? [] : taken(a.people);
+}
+
 /** the app's own people of a question: the same rules, for what is known of them */
 function ownOf(K: App, s: Question, words: string[]) {
   const needs = s.f.filter(f => f.c === "needs").flatMap(f => f.v),
     exp = s.f.filter(f => f.c === "exp"),
     from = picked(s);
-  if (s.f.some(f => !["needs", "exp", "src"].includes(f.c)) || !GENERAL.some(([id]) => id === s.view)) return [];
+  const marked = s.f.some(f => f.c === "decision");
+  if (s.f.some(f => !["needs", "exp", "src", "decision"].includes(f.c)) || !GENERAL.some(([id]) => id === s.view))
+    return [];
   const inView = (p: Person) =>
-      s.view === "inneed" ? ms(K, p).length > 0 : s.view === "notcontacted" ? furthest(K, p) < 2 : true,
+      HELD[s.view]?.(K, p) ??
+      (s.view === "notcontacted" ? furthest(K, p) < 2 : s.view === "free" ? !standsInNeed(K, p) : true),
     has = (p: Person) => {
-      const text = fold([p.name, p.short, p.positions?.[0]?.title, ...(p.skills || [])].join(" "));
+      const text = shownOf(K, p);
       return words.every(w => text.includes(w));
     },
     inYears = (p: Person, f: TFilter) => {
@@ -295,6 +375,7 @@ function ownOf(K: App, s: Question, words: string[]) {
     found = only(K).filter(
       p =>
         inView(p) &&
+        (!marked || maybe(K, p)) &&
         (!from || from.has(sourceOf(K, p))) &&
         (!needs.length || ms(K, p).some(m => needs.includes(data(K).needs[m.n].need))) &&
         exp.every(f => inYears(p, f)) &&
@@ -334,6 +415,10 @@ async function learn(K: App, s: Question) {
   if (missing("state", CP.states)) await facet(K, "state", "", s);
   if (missing("owner", CP.owners)) await facet(K, "owner", "", s);
 }
+/** the total of each view as its own list was last read, with nothing typed and the view's own filters */
+const counted: { [view: string]: number } = {};
+const asSaved = (s: Question) =>
+  !s.q && JSON.stringify(s.f) === JSON.stringify(page.T?.state.saved.find(v => v.id === s.view)?.st.f ?? []);
 async function ask(s: Question) {
   const K = APP,
     mine = ++CP.asks;
@@ -344,12 +429,16 @@ async function ask(s: Question) {
     a: CopyAnswer & { stale?: boolean } = await O01COPY.people({ ...q, offset: 0, limit: PAGE }, "pp");
   /* a newer question went out: the lines on screen stay until its answer */
   if (mine !== CP.asks || a.stale) return;
-  const off = a.available === false;
+  const off = a.available === false,
+    words = fold(s.q).split(/\s+/).filter(Boolean),
+    also = off || !words.length ? [] : await alsoShown(K, q, words, a.people);
+  if (mine !== CP.asks) return;
   Object.assign(CP, {
     fail: off && !a.empty ? a.reason || "The copy did not answer" : "",
     said: s,
     q,
-    words: fold(s.q).split(/\s+/).filter(Boolean),
+    words,
+    also,
     ready: true,
     reading: false,
     shown: CP.shown + 1,
@@ -358,6 +447,7 @@ async function ask(s: Question) {
     own: []
   });
   if (!off) CP.own = ownOf(K, s, CP.words);
+  if (!off && asSaved(s)) counted[s.view] = CP.own.length + CP.total;
   again();
 }
 async function more() {
@@ -411,6 +501,8 @@ async function facet(K: App, col: string, word: string, s: Question) {
 async function values(col: string, word: string, s: Question) {
   const K = APP,
     has = (v: string) => fold(v).includes(fold(word));
+  if (col === "decision")
+    return [{ v: "Maybe", n: [...only(K), ...new Set(byRecord(K).values())].filter(p => maybe(K, p)).length }];
   if (col === "needs")
     return openNeeds(K)
       .filter(n => has(n.need))
@@ -442,6 +534,14 @@ async function values(col: string, word: string, s: Question) {
   return FACETS[col] ? facet(K, col, word, s) : [];
 }
 
+/** the need a line stands under when the list is grouped by need: the first of theirs */
+const needOf = (r: Row) => {
+  const m = r.p && ms(APP, r.p)[0];
+  return m ? data(APP).needs[m.n].need : "In no need";
+};
+/** every line of the answer is here, so a group counts all of it */
+export const wholeList = () => CP.ready && CP.lines.length >= CP.total;
+
 /** the lines of the copy as a part of the table: they are sorted together, whoever brought them */
 const copied = () => {
   const [one, both] = CP.q.sources ?? [];
@@ -451,16 +551,23 @@ const copied = () => {
 const rowOf = (l: CrmLine): Row => ({ id: l.id ?? "", line: l, p: byRecord(APP).get(l.id ?? "") });
 const ownRow = (p: Person): Row => ({ id: idx(APP, p), p });
 export const remote: Remote<Row> = {
-  rows: () => [...CP.own.map(ownRow), ...CP.lines.map(rowOf)],
-  found: () => (CP.ready ? CP.own.length + CP.total : null),
+  rows: () => [
+    ...CP.own.map(ownRow),
+    ...CP.lines.map(rowOf),
+    ...CP.also.filter(l => !CP.lines.some(x => x.id === l.id)).map(rowOf)
+  ],
+  found: () => (CP.ready ? CP.own.length + CP.total + CP.also.length : null),
   all: () => all(APP),
   viewCount(id) {
-    if (id === "inneed") return inNeed(APP).length;
+    if (HELD[id]) return heldIn(APP, id).length;
     const v = CP.views;
     if (!v) return null;
     if (id === "all") return (v.all || 0) + only(APP).length;
+    /* whoever is not in a need: the two tabs add up to "All" */
+    if (id === "free") return Math.max(0, (v.all || 0) + only(APP).length - heldIn(APP, "inneed").length);
     if (id === "notcontacted") return (v.notcontacted || 0) + only(APP).filter(p => furthest(APP, p) < 2).length;
-    return id.startsWith("crm:") ? idsOfView(id).length : v[id] || 0;
+    /* a view a person saved is counted by no one but its own list, once read */
+    return id.startsWith("crm:") ? idsOfView(id).length : (v[id] ?? counted[id] ?? null);
   },
   failed: () => CP.fail,
   ask,
@@ -481,16 +588,22 @@ export const remote: Remote<Row> = {
     }
     return remote.rows();
   },
-  filter: ["state", "skills", "loc", "owner", "needs", "avail", "exp", "src"],
+  filter: ["state", "skills", "loc", "owner", "needs", "avail", "exp", "src", "decision"],
   sort: ["state", "exp", "loc", "owner", "avail", "upd"],
   /* the copy sorts its own lines, so the app's people are sorted apart */
+  grouped: () => (wholeList() ? ["needs"] : []),
   parts: () =>
-    CP.said.sort.length && CP.own.length && CP.total
+    page.T?.state.group === "needs"
       ? {
-          of: r => (r.line ? copied() : `In ${APPBRAND.name} only`),
-          size: part => (part === copied() ? CP.total : CP.own.length)
+          of: needOf,
+          size: part => remote.rows().filter(r => needOf(r) === part).length
         }
-      : null
+      : CP.said.sort.length && CP.own.length && CP.total
+        ? {
+            of: r => (r.line ? copied() : `In ${APPBRAND.name} only`),
+            size: part => (part === copied() ? CP.total : CP.own.length)
+          }
+        : null
 };
 
 /* ---- the status of the copy ---- */

@@ -1,125 +1,251 @@
-/* The Connections page as React draws it: the signed-in person's own account, the connectors (what needs attention, what is
-   sample data, what is off, what works) with their history beside them, and the team's accounts.
+/* The Connections and Account tabs of Settings. Connections: the five jobs the app needs and who does each one now, then every
+   service as a card (the one in use with its state, the others a press away), and what the hourly checks found.
    screen-connections.ts holds the state and run.ts what the buttons do. */
-import { useEffect } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
+
 import { Button } from "@astryxdesign/core/Button";
-import { Item } from "@astryxdesign/core/Item";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { useEffect, useRef, useState } from "react";
 import type { ScreenView } from "../../../../src/screen-types.ts";
+import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { Head, Title } from "../../_kit/react/page.tsx";
-import { brokeSaid } from "../connector-row.ts";
-import { CONN, type Card } from "../screen-connections.ts";
-import { APPSERVICE } from "../words.ts";
-import { builtIn, Failed, Mark, Row } from "./card.tsx";
+import { Head } from "../../_kit/react/page.tsx";
+import { type Card, CONN } from "../screen-connections.ts";
+import { Account } from "../settings/account.tsx";
+import { APPBRAND } from "../words.ts";
+import { aboutService, described } from "./about.ts";
+import { Settings } from "../settings/shell.tsx";
+import { Failed, Line, Mark, Offer, Service, Stand, standIn } from "./card.tsx";
 import { History } from "./history.tsx";
-import { nextStep, readAgain } from "./run.ts";
-import { Team } from "./team.tsx";
-import "./connections.css";
+import { nextStep, readAgain, testAll } from "./run.ts";
+import { Sending } from "./sending.tsx";
 
-const { N, ME, OFFLINE, nameOf, keyOf, when } = CONN;
+const { N, ME, OFFLINE, keyOf } = CONN;
 
-/** the signed-in person's own account: messages go out from it */
-function Own() {
-  const own = CONN.own(),
-    title = `Your ${APPSERVICE.networkHead} account`;
-  if (OFFLINE || (ME.d && N.cards && !own)) return null;
-  if (!own)
-    return (
-      <section data-cx-me-card="">
-        {ME.failed ? (
-          <Failed title={`${title} could not be read here.`} again={CONN.loadMe} data-cx-me-again="" />
-        ) : (
-          <Skeleton height={64} />
-        )}
-      </section>
-    );
-  if ("waits" in own)
-    return (
-      <section data-cx-me-card="">
-        <p className="o01cx-top">{own.waits}</p>
-      </section>
-    );
+/** the groups of the services, in the order a person sets them up; the other kinds are parts that come with the app */
+const GROUPS: [kind: string, title: string, chip: string, job: string][] = [
+  ["crm", "CRM", "CRM", "Clients"],
+  ["people-search", "People search", "People search", "People"],
+  ["messaging", "Messages", "Messages", "Messages"],
+  ["email", "Email", "Email", "Email"],
+  ["ai-steps", "AI", "AI", "AI"]
+];
+
+/** one service of a kind: the connector in use (`c` alone), or another one that can take its place */
+type Item = { c: Card; name: string; label: string; logo?: Card["logo"]; own: boolean };
+
+/** the services of a part that a person knows: the one in use unless it is a stand-in, and those that can take its place */
+function servicesOf(c: Card): Item[] {
+  const out: Item[] = [];
+  if (!standIn(c)) out.push({ c, name: c.name, label: `${c.label ?? c.name}`, own: true });
+  const others = OFFLINE
+    ? described()
+        .filter(x => x.kind === c.kind && !x.about.placeholder)
+        .map(x => ({ name: x.name, label: x.about.label, logo: x.about.logo }))
+    : (CONN.choices().of(c.kind)?.options ?? []).filter(
+        o => o.loads && !o.idle && (!o.example || o.keyed || aboutService(c.kind, o.name))
+      );
+  for (const o of others)
+    if (o.name !== c.name && !aboutService(c.kind, o.name)?.placeholder)
+      out.push({ c, name: o.name, label: o.label, logo: o.logo, own: false });
+  const rank = (x: Item) => aboutService(c.kind, x.name)?.rank ?? 99;
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+
+const wordsOf = ({ c, name, label }: Item, title: string) => {
+  const about = aboutService(c.kind, name);
+  return `${label} ${title} ${about?.brings ?? CONN.rowOf(c).does} ${about?.need ?? ""}`.toLowerCase();
+};
+
+/** a service the agency uses: connected for real, or broken */
+const uses = (c: Card) => !standIn(c) && !CONN.isSample(c) && /^(connected|failed|stopped)$/.test(c.state);
+
+/** who does each of the five jobs now; a press goes to that group */
+function Jobs({ go }: { go: (kind: string) => void }) {
   return (
-    <section data-cx-me-card="">
-      <div className="o01cx-top">
-        <Item
-          className="o01cx-item"
-          startContent={<Mark logo={APPSERVICE.networkLogo} icon="share-2" />}
-          label={<b>{title}</b>}
-          description={own.line}
-          endContent={own.does ? null : <Badge variant={own.tone} label={own.state} />}
-        />
-        {own.does ? (
-          <div className="o01cx-key">
-            <Button
-              variant="secondary"
-              label={own.does}
-              isLoading={ME.busy}
-              onClick={() => CONN.signIn()}
-              data-cx-me=""
-            />
-            {ME.link ? (
-              <Button variant="secondary" label="Open the sign-in page" href={ME.link} target="_blank" rel="noopener" />
-            ) : null}
-          </div>
+    <div className="st-jobs">
+      {GROUPS.map(([kind, , , job]) => {
+        const c = CONN.cards().find(x => x.kind === kind);
+        if (!c) return null;
+        const r = CONN.rowOf(c),
+          used = uses(c),
+          bad = c.state === "failed" || c.state === "stopped",
+          demo = OFFLINE ? aboutService(c.kind, c.name)?.demo : undefined,
+          said = !used
+            ? `Choose ${kind === "crm" ? "a CRM" : "one"}`
+            : bad
+              ? r.state
+              : demo
+                ? (demo.at(-1) ?? "Connected")
+                : c.testedAt
+                  ? `Tested ${CONN.when(c.testedAt)}`
+                  : "Connected";
+        return (
+          <Hit key={kind} label={`${job}: ${used ? r.by : said}`} className="st-job" onClick={() => go(kind)}>
+            <Mark logo={used ? (c.logo ?? aboutService(c.kind, c.name)?.logo) : undefined} icon={r.icon} size={16} />
+            <span>
+              <b>{used ? `${job}: ${r.by}` : job}</b>
+              <small className={bad ? "w" : ""}>{said}</small>
+            </span>
+          </Hit>
+        );
+      })}
+    </div>
+  );
+}
+
+function Connections() {
+  const [filter, setFilter] = useState("all"),
+    [find, setFind] = useState(""),
+    cards = CONN.cards(),
+    q = find.trim().toLowerCase(),
+    groups = GROUPS.map(([kind, title, chip]) => {
+      const c = cards.find(x => x.kind === kind),
+        all = c ? servicesOf(c) : [];
+      return {
+        kind,
+        title,
+        chip,
+        c,
+        all,
+        shown: all.filter(
+          x =>
+            (filter === "all" || (filter === "on" ? x.own && uses(x.c) : kind === filter)) &&
+            (!q || wordsOf(x, title).includes(q))
+        )
+      };
+    }),
+    parts = cards.filter(
+      c =>
+        !GROUPS.some(g => g[0] === c.kind) &&
+        filter === "all" &&
+        (!q || `${CONN.rowOf(c).name} ${CONN.rowOf(c).does}`.toLowerCase().includes(q))
+    ),
+    on = groups.reduce((n, g) => n + g.all.filter(x => x.own && uses(x.c)).length, 0),
+    last = cards.reduce((a, c) => (c.testedAt && c.testedAt > a ? c.testedAt : a), ""),
+    /* the first thing to connect is the next step; none is while a service is broken */
+    broken = CONN.groups().attention.length > 0,
+    next = cards.find(c => !standIn(c) && CONN.rowOf(c).main),
+    empty = !parts.length && groups.every(g => !g.shown.length);
+  const chips: [string, string, number?][] = [
+    ["all", "All", groups.reduce((n, g) => n + g.all.length, 0)],
+    ["on", "Connected", on],
+    ...groups.map((g): [string, string] => [g.kind, g.chip])
+  ];
+  const go = (kind: string) => {
+    setFilter("all");
+    setFind("");
+    document.querySelector(`[data-cx-group="${kind}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  return (
+    <>
+      <Head className="st-h" title="Connections" said={last ? `Last test ${CONN.when(last)}` : null}>
+        {N.sending ? <Sending /> : null}
+        {N.cards ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            label={N.all ? `Testing ${N.all.done} of ${N.all.of}` : "Test all"}
+            icon={<Icon name="refresh-cw" />}
+            isDisabled={!!N.all}
+            onClick={() => APPK && testAll(APPK)}
+            data-cx-all=""
+          />
         ) : null}
-      </div>
-      {ME.msg ? (
-        <div className="o01cx-body">
-          <p role="status" className={ME.msg.ok ? "" : "o01cx-no"}>
-            {ME.msg.t}
-          </p>
-        </div>
-      ) : null}
-    </section>
+      </Head>
+      {N.err ? <Failed title={N.err} again={CONN.load} /> : null}
+      {!N.cards ? (
+        <Skeleton height={320} />
+      ) : (
+        <>
+          <Jobs go={go} />
+          <div className="st-tools">
+            <fieldset className="st-seg" aria-label="Services shown">
+              {chips.map(([id, label, n]) => (
+                <Hit
+                  key={id}
+                  label={n == null ? label : `${label} ${n}`}
+                  className={filter === id ? "on" : ""}
+                  aria-pressed={filter === id}
+                  data-cx-filter={id}
+                  onClick={() => setFilter(id)}
+                >
+                  {label}
+                  {n == null ? null : <em>{n}</em>}
+                </Hit>
+              ))}
+            </fieldset>
+            <label className="st-find">
+              <Icon name="search" />
+              <input
+                type="search"
+                aria-label="Find a service"
+                placeholder="Find a service"
+                value={find}
+                onChange={e => setFind(e.target.value)}
+              />
+            </label>
+          </div>
+          {groups.map(g => {
+            const stand = g.c && standIn(g.c) && (filter === "all" || filter === g.kind) && !q;
+            return g.shown.length || stand ? (
+              <section key={g.kind} className="st-gr" data-cx-group={g.kind} aria-label={g.title}>
+                <header>
+                  <h2>{g.title}</h2>
+                  {stand && g.c ? <Stand c={g.c} /> : null}
+                </header>
+                <div className="st-grid">
+                  {g.shown.map(x =>
+                    x.own ? (
+                      <Service key={keyOf(x.c)} c={x.c} quiet={broken || x.c !== next} />
+                    ) : (
+                      <Offer key={`${g.kind}/${x.name}`} c={x.c} name={x.name} label={x.label} logo={x.logo} />
+                    )
+                  )}
+                </div>
+              </section>
+            ) : null;
+          })}
+          {parts.length ? (
+            <section className="st-gr st-parts" aria-label="Part of the app">
+              <header>
+                <h2>Part of {APPBRAND.name}</h2>
+              </header>
+              {parts.map(c => (
+                <Line key={keyOf(c)} c={c} />
+              ))}
+            </section>
+          ) : null}
+          {empty ? (
+            <div className="st-none">
+              <b>No service matches</b>
+              <Button
+                size="sm"
+                variant="secondary"
+                label="Clear the search"
+                onClick={() => {
+                  setFind("");
+                  setFilter("all");
+                }}
+              />
+            </div>
+          ) : null}
+          <History />
+        </>
+      )}
+    </>
   );
 }
 
-const Count = ({ n }: { n: number }) => <span data-cx-n="">{n}</span>;
+let APPK: Parameters<typeof testAll>[0] | null = null;
 
-/** @param first only the first row is the next step: a page of black buttons has no next step
-    @param quiet none is: a service that broke comes first */
-function Group(props: {
-  title: string;
-  list: Card[];
-  words?: string;
-  first?: boolean;
-  quiet?: boolean;
-  said?: boolean;
-}) {
-  const { title, list, words, first, quiet, said } = props;
-  if (!list.length && !words) return null;
-  return (
-    <section>
-      <Title said={<Count n={list.length} />}>{title}</Title>
-      {words ? <small>{words}</small> : null}
-      {list.map((c, i) => (
-        <Row key={keyOf(c)} c={c} quiet={quiet || (first && i > 0)} said={said} />
-      ))}
-    </section>
-  );
-}
-
-/** what matters now, in one line */
-function headline({ attention, never, sample }: ReturnType<typeof CONN.groups>) {
-  const [a, b, ...more] = attention;
-  if (N.tab === "team") return "Accounts of the team";
-  if (!N.cards || (!OFFLINE && !ME.d && !ME.failed)) return "Reading your connections";
-  if (N.err) return "The connections could not be read";
-  if (b)
-    return `${nameOf(a)}${more.length ? "," : " and"} ${nameOf(b)}${more.length ? ` and ${more.length} more` : ""} need attention`;
-  if (a) return brokeSaid(a, nameOf(a), when);
-  const own = CONN.own();
-  if (sample.length || never.length) return "Connect your own services";
-  return own && "does" in own && own.does
-    ? `Connect your ${APPSERVICE.networkHead} account`
-    : "Everything is connected";
-}
-
-const Connections: ScreenView = () => {
+const View: ScreenView = ({ K, state }) => {
+  APPK = K;
+  const seen = useRef("");
+  /* the address can name the tab */
+  if (seen.current !== state) {
+    seen.current = state;
+    if (state === "account") N.tab = "account";
+  }
   useEffect(() => {
     /* messaging connected just before a reload: the person's own sign-in is offered now */
     if (!OFFLINE) CONN.open().then(nextStep);
@@ -131,68 +257,14 @@ const Connections: ScreenView = () => {
   useEffect(() => {
     if (!OFFLINE && N.cards?.some(CONN.hasCopy)) CONN.COPY.follow();
   });
-  const list = CONN.groups(),
-    team = N.tab === "team",
-    last = (N.cards || []).reduce((a, c) => (c.testedAt && c.testedAt > a ? c.testedAt : a), "");
+  useEffect(() => {
+    if (N.tab === "account" && !OFFLINE && !ME.d) CONN.loadMe();
+  });
   return (
-    <div className="ms-screen o01cx">
-      <Head title={headline(list)} said={last && !team ? `Last test ${when(last)}` : null}>
-        <SegmentedControl
-          label="Connections"
-          value={team ? "team" : "connectors"}
-          onChange={tab => {
-            N.tab = tab;
-            CONN.redraw();
-          }}
-        >
-          <SegmentedControlItem
-            value="connectors"
-            label="Connectors"
-            icon={<Icon name="plug" />}
-            data-cn-tab="connectors"
-          />
-          <SegmentedControlItem value="team" label="Team" icon={<Icon name="users-round" />} data-cn-tab="team" />
-        </SegmentedControl>
-      </Head>
-      {team ? (
-        <Team />
-      ) : (
-        <div className="ms-page o01cx-page">
-          <div className="ms-page o01cx-main">
-            {N.err ? <Failed title={N.err} again={CONN.load} /> : null}
-            <Own />
-            {N.cards ? (
-              <>
-                <Group title="Needs attention" list={list.attention} said />
-                <Group
-                  title="Not connected"
-                  list={[...list.never, ...list.off]}
-                  first
-                  quiet={list.attention.length > 0}
-                />
-                <Group
-                  title="Sample data"
-                  list={list.sample}
-                  words={
-                    list.sample.length ? "Invented, so you can look around. Connect your own to start working." : ""
-                  }
-                />
-                <Group
-                  title="Connected"
-                  list={list.connected.filter(c => !builtIn(c))}
-                  words={list.connected.length ? "" : "No connector is connected yet."}
-                />
-                <Group title="Part of the app" list={list.connected.filter(builtIn)} />
-              </>
-            ) : (
-              <Skeleton height={320} />
-            )}
-          </div>
-          <History />
-        </div>
-      )}
-    </div>
+    <Settings K={K} tab={N.tab === "account" ? "account" : "connections"}>
+      {N.tab === "account" ? <Account K={K} /> : <Connections />}
+    </Settings>
   );
 };
 
-export default Connections;
+export default View;

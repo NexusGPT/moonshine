@@ -91,7 +91,7 @@ export function start() {
     const toast = () => {
       const t = document.getElementById("toast");
       if (!t) return;
-      const on = t.classList.contains("on") && !!one(document, ".o01ov:popover-open");
+      const on = t.classList.contains("on") && !!one(document, ".o01ov:popover-open, .ms-over:popover-open");
       if (on) {
         t.setAttribute("popover", "manual");
         hide(t);

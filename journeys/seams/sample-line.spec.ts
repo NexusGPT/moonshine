@@ -7,10 +7,10 @@
    (its Brief tab, then its document's "Draft again from the job text"), and the New search box.
    Each click or fill of the walk has 20 s; a control not found stops the walk with the place (P1 to P6) named.
    Places it checks (5):
-     P1 New need, the job text's reading            public/app/ui/newneed/jd.tsx ([data-s-found])
-     P2 New need, the drafted assessment criteria   public/app/ui/newneed/criteria.tsx ([data-s-assess])
-     P3 New need, the search written from the text  public/app/ui/newneed/search-card.tsx ([data-s-scard])
-     P4 the need document's redraft dialog          public/app/ui/need-doc.ts:674
+     P1 New need, the job text's reading            public/app/ui/newneed/jobtext.tsx ([data-s-found])
+     P2 New need, the drafted assessment criteria   public/app/ui/newneed/assessment.tsx ([data-s-assess])
+     P3 New need, the search written from the text  public/app/ui/newneed/doors.tsx (the head of the search window)
+     P4 the need's redraft window                   public/app/ui/need/suggest/redraft.tsx
      P6 New search, the reading of a sentence       public/app/ui/screen.ts:761
    Places of the line it does not reach in one visit ( git grep "AiSampleLine" in public/app/ui):
      need-doc.ts:794 and :801 (the reasons card: five choices with reasons first), reason.ts:151 (the reason menu: a choice on a person),
@@ -78,52 +78,75 @@ async function visit(page, base, signIn) {
   const count = sel => page.locator(sel).count();
   await signIn();
   await page.goto(base + "/app/ui/index.html?view=o01-newneed", { waitUntil: "load" });
-  if (!(await page.locator("[data-s-jd]").count())) {
-    await act("P1", page.getByText("No client", { exact: true }).first(), 'New need: the choice "No client"');
-    await act("P1", page.locator("[data-s-next]"), "New need: Next");
-  }
+  /* a need without a client: the choice stands among the clients of the window the Client line opens */
+  await act("P1", page.locator('[data-s-pick="client"]'), "New need: the Client line");
+  await act("P1", page.getByText("No client", { exact: true }).last(), 'New need: the choice "No client"');
+  await act("P1", page.locator("[data-s-done]"), "New need: Done of the client window");
   await act("P1", page.locator("[data-s-jd]"), "New need: the job text box", JOB);
   const read = page.waitForResponse(r => /\/api\/v3\/ai\/read-need$/.test(r.url()), { timeout: 30000 });
   await act("P1", page.locator("[data-s-read]:not([disabled])"), "New need: Read the job text");
   const ans = await read;
   at.readNeed = { status: ans.status(), sample: (await ans.json().catch(() => ({}))).sample };
   await shows("P1", page.locator("#view [data-s-said]"), "New need: the job text's reading", 15000);
-  await page.waitForTimeout(2500); // the writer's scene hands over to the cards
-  at.P1 = await count(`#view [data-s-found] ${LINE}`);
-  await act("P2", page.locator("[data-s-next]"), "New need: Next after the reading");
-  await shows("P3", page.locator("#view [data-s-scard]"), "New need: the search written from the text", 15000);
-  await page.waitForTimeout(1500);
-  at.P2 = await page.locator("#view [data-s-assess]").locator(LINE).count();
-  at.P3 = await count(`#view [data-s-scard] ${LINE}`);
+  await page.waitForTimeout(1000);
+  at.P1 = await count(`#view [data-s-found] ~ .nn-under ${LINE}, #view .nn-under ${LINE}`);
+  await act("P3", page.locator('[data-s-open="search"]'), "New need: the search window");
+  await page.waitForTimeout(1000);
+  at.P3 = await count(`dialog[open] ${LINE}`);
+  /* a Boolean stands for the search when the text gave none: "Launch" asks for one */
+  await act("P3", page.locator("dialog[open]").getByText("Boolean", { exact: true }), "New need: the way Boolean");
+  await act("P3", page.locator("[data-s-bool]"), "New need: the Boolean", "planner AND bridge");
+  await act("P3", page.locator("[data-s-done]"), "New need: Done of the search window");
+  await act("P2", page.locator('[data-s-open="assess"]'), "New need: the assessment window");
+  await shows("P2", page.locator("[data-s-assess]"), "New need: the drafted criteria", 15000);
+  at.P2 = await count(`[data-nn-door="assess"] ${LINE}`);
   if (at.readNeed?.sample) {
-    // Canned criteria belong to another job. Confirm an excerpt before editing the saved brief.
+    // Canned criteria belong to another job: a line of the text is the criterion. Give one a weight before the need is made.
     await expect(page.locator("[data-s-w]")).toHaveCount(0);
-    await page.getByRole("combobox", { name: /French and Dutch/ }).click();
-    await page.getByRole("option", { name: "Important", exact: true }).click();
+    await act(
+      "P2",
+      page.locator("[data-s-cname]").filter({ hasText: "French and Dutch" }),
+      "New need: the line of the text"
+    );
+    await act("P2", page.locator('[data-s-ctype="important"]'), "New need: Important");
     await expect(page.locator("[data-s-w]")).toHaveCount(1);
     await expect(page.locator("[data-brief-answer]")).toHaveCount(0);
   } else {
-    const first = page.locator("[data-brief-answer]").first();
+    await act("P2", page.locator('[data-as-group="ask"] [data-s-cname]').first(), "New need: a question for the call");
+    const first = page.getByRole("textbox", { name: "Answer for the brief" });
     await first.fill("A later start is possible.");
     await page.reload();
+    await act("P2", page.locator('[data-s-open="assess"]'), "New need: the assessment window after a reload");
+    await act(
+      "P2",
+      page.locator('[data-as-group="ask"] [data-s-cname]').first(),
+      "New need: the question after a reload"
+    );
     await expect(first).toHaveValue("A later start is possible.");
   }
-  for (
-    let i = 0;
-    i < 4 && /o01-newneed/.test(page.url()) && (await page.locator("[data-s-next]:not([disabled])").count());
-    i++
-  ) {
-    await act("P3", page.locator("[data-s-next]"), "New need: Next to the end");
-    await page.waitForTimeout(1500);
-  }
+  await act("P3", page.locator("[data-s-done]"), "New need: Done of the assessment window");
+  if (!(await page.locator("[data-s-title]").inputValue()).trim())
+    await act("P3", page.locator("[data-s-title]"), "New need: the title", "Invented planner");
+  await act("P3", page.locator("[data-s-launch]"), "New need: Launch");
+  await expect(page, "sample-line P3: Launch does not open the need").not.toHaveURL(/o01-newneed/);
   await page.goto(base + "/app/ui/index.html?view=o01-need", { waitUntil: "load" });
-  await act("P4", page.locator('#view [role=tab][data-s-tab="brief"]'), "the need page: the Brief tab"); // a need with people opens on People
-  if (!at.readNeed?.sample) await expect(page.getByText("A later start is possible.", { exact: false })).toBeVisible();
-  await act("P4", page.locator("[data-ned-edit]").first(), "the need page: Edit of the document");
-  await act("P4", page.locator("[data-o01cc-redraft]").first(), 'the need page: "Draft again from the job text"');
-  await shows("P4", page.locator(".o01cc-dlg"), "the need document's redraft dialog", 30000);
-  at.P4 = await count(`.o01cc-dlg ${LINE}`);
-  await act("P4", page.locator("[data-o01cc-keep]"), "the redraft dialog: Keep");
+  if (!at.readNeed?.sample) {
+    await act("P4", page.locator("[data-s-tab]").filter({ hasText: /Brief/ }).first(), "the need page: the Brief tab");
+    await expect(page.locator("#view")).toContainText("A later start is possible.");
+  }
+  await act(
+    "P4",
+    page
+      .locator("[data-s-tab]")
+      .filter({ hasText: /Assessment/ })
+      .first(),
+    "the need page: the Assessment tab"
+  );
+  await act("P4", page.locator("[data-as-more]"), 'the Assessment tab: "More"');
+  await act("P4", page.locator("[data-s-redraft]"), 'the need page: "Draft again from the job text"');
+  await shows("P4", page.locator("[data-s-draftwin]"), "the need's question before the criteria are replaced", 30000);
+  at.P4 = await count(`[data-s-draftwin] ${LINE}`);
+  await act("P4", page.locator("[data-s-draft-keep]"), "the redraft window: Keep mine");
   await page.goto(base + "/app/ui/index.html?view=o01-search", { waitUntil: "load" });
   await act("P6", page.locator("[data-s-q]"), "New search: the sentence box", SENTENCE);
   await act("P6", page.locator("#view [data-s-run]"), "New search: Run");

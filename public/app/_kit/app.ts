@@ -1,5 +1,8 @@
 /* The frame of the app: the side bar, the top bar, the search box (mod K), the keyboard shortcuts, the message at the foot, and the
    moves between the screens of shared.SCREENS. K is what each screen is handed. */
+import { mayAct } from "../ui/table/letters.ts";
+import { undoFor } from "./undo-key.ts";
+import { markKeys } from "./keys-mark.ts";
 import { hueOf } from "./mark.ts";
 import { drawIcons } from "./icons.ts";
 import type { App, AppData, AppState, Person, Screen } from "../../../src/screen-types.ts";
@@ -7,15 +10,28 @@ import { liveScreen } from "../ui/live-screen.ts";
 import { APPWORDS } from "../ui/words.ts";
 import { TEAM } from "./team.ts";
 import { collapse, FRAME, show } from "../ui/shell/frame.ts";
+import { moved } from "../ui/old-pages.ts";
 import { PAGES } from "../ui/shell/search.ts";
 import { shared } from "../ui/shared.ts";
 import { sampleTag } from "../ui/sample-tag.ts";
 import { covered, uncover } from "./cover.ts";
+import { travel } from "./react/travel.ts";
 import { must, near, one } from "../ui/dom.ts";
 
 export let APP: App;
 
 const HOME = "o01-home";
+/* the menu from top to bottom: which side the next page comes from */
+const ORDER = [
+  "o01-home",
+  "o01-needs",
+  "o01-people",
+  "o01-sequences",
+  "o01-inbox",
+  "o01-clients",
+  "o01-connections",
+  "o01-team"
+];
 
 /** The address of a screen. What a test or the demo opened the page with stays in it on every move. */
 export function address(view: string, arg = "") {
@@ -37,6 +53,7 @@ export function leaveFor(K: App, view: string, why: string) {
 
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
+  markKeys();
   (function () {
     "use strict";
     const D: AppData = shared.DATA || (shared.DATA = { criteria: [], people: [] });
@@ -144,14 +161,24 @@ export function start() {
 
     /* ---------- the top bar (the side bar and the search box are in ui/shell/) ---------- */
     const topHTML = (sc: Screen) =>
-      `<div class="crumbs">${ic(sc.icon || "square", "lead")}${sc.crumbs ? sc.crumbs(K, S.state) : `<b>${esc(sc.title)}</b>`}</div>${sampleTag()}<div class="tacts"><button class="ib" data-act="help" aria-label="Keyboard shortcuts" data-tip="Shortcuts  ?">${ic("keyboard")}</button><span class="vsep"></span>${sc.acts ? sc.acts(K, S.state) : ""}</div>`;
+      `<div class="crumbs">${sc.crumbs ? sc.crumbs(K, S.state) : `<b>${esc(sc.title)}</b>`}</div>${sampleTag()}<div class="tacts">${sc.acts ? sc.acts(K, S.state) : ""}</div>`;
     let toastT: ReturnType<typeof setTimeout> | undefined;
     function toast(t: string, undo?: unknown) {
       const el = must(document, "#toast", HTMLElement);
       el.innerHTML = `<span>${esc(t)}</span>${undo ? `<button data-act="undo">Undo${kbd("Z")}</button>` : ""}`;
+      /* a function given as `undo` is what the button does; anything else leaves the screen to hear data-act="undo" */
+      if (typeof undo === "function")
+        one(el, "button")?.addEventListener(
+          "click",
+          () => {
+            el.classList.remove("on");
+            undo();
+          },
+          { once: true }
+        );
       el.classList.add("on");
       clearTimeout(toastT);
-      toastT = setTimeout(() => el.classList.remove("on"), 2600);
+      toastT = setTimeout(() => el.classList.remove("on"), undo ? 5000 : 2600);
     }
     /* ---------- draw ---------- */
     const icons = () => drawIcons();
@@ -170,23 +197,59 @@ export function start() {
       FRAME.sheet = "";
       drawView();
     }
-    function go(v: string, arg = "") {
+    function go(view: string, asked = "") {
+      /* a page that a tab of a need replaced is read as that tab (ui/old-pages.ts) */
+      const [v, arg] = moved(K, view, new URLSearchParams(asked)) ?? [view, asked];
       if (!SC[v]) return;
       /* a move to another screen adds a step to the browser history, so Back returns to the screen before; the same screen replaces its own
          step, and another one that of the panel it is opened from */
+      keep();
       if (S.view === v) history.replaceState(history.state, "", address(v, arg));
       else history[covered() ? "replaceState" : "pushState"](null, "", address(v, arg));
       open(v, new URLSearchParams(arg), null);
     }
+    /* A person's own move to another screen, as one movement: the screen before stays until the code of the next is read, then
+       the two cross, the new one from the side its entry has in the menu. The last press wins. */
+    let moves = 0;
+    function move(view: string, asked?: string) {
+      const n = ++moves,
+        sc = SC[view],
+        order = ORDER,
+        from = order.indexOf(S.view),
+        to = order.indexOf(view),
+        side = view === S.view ? undefined : to >= 0 && from >= 0 && to < from ? "up" : "down";
+      const step = () => {
+        if (n === moves) travel(() => go(view, asked), side);
+      };
+      const wait = sc?.view ? LIVE.read(view, sc.view) : null;
+      if (wait) void wait.then(step, step);
+      else step();
+    }
+    /* where a screen was read to, for Back */
+    const places = new Map<string, number[]>(),
+      scrollers = () => [...document.querySelectorAll<HTMLElement>("#view, #view .scr, #view .mt-scroll")];
+    const keep = () =>
+      places.set(
+        location.search,
+        scrollers().map(el => el.scrollTop)
+      );
+    history.scrollRestoration = "manual";
     /* Back and Forward of the browser: draw the screen the address names, without adding a step */
     window.addEventListener("popstate", () => {
       if (uncover()) return;
-      const q = new URLSearchParams(location.search),
+      let q = new URLSearchParams(location.search),
         v = q.get("view"),
         state = q.get("state");
+      const to = v ? moved(K, v, q) : null;
+      if (to) {
+        history.replaceState(history.state, "", address(...to));
+        [v, q, state] = [to[0], new URLSearchParams(to[1]), null];
+      }
       if (!v || !SC[v]) return;
       ["view", "nostore", "nopdl", "store", "state"].forEach(k => q.delete(k));
+      const at = places.get(location.search);
       open(v, q, state);
+      if (at) for (const [i, el] of scrollers().entries()) el.scrollTop = at[i] ?? 0;
     });
     /* ---------- events ---------- */
     const ACTS: { [act: string]: () => void } = {
@@ -202,7 +265,8 @@ export function start() {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return; /* the browser opens it in its own tab or window */
         e.preventDefault();
       }
-      go(link.dataset.go ?? "", link.dataset.arg);
+      /* a person's own press on a link moves as one movement; code that calls K.go reads the page at once, so it does not */
+      move(link.dataset.go ?? "", link.dataset.arg);
     });
     let afterG = 0; /* when G was pressed: the next key names a page */
     const KEYS: { [key: string]: (e: KeyboardEvent) => void } = {
@@ -216,6 +280,20 @@ export function start() {
       "c": () => go("o01-newneed"),
       "[": () => collapse()
     };
+    /* before every screen's own keys: what Z means while a message offers "Undo" */
+    document.addEventListener(
+      "keydown",
+      e => {
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null,
+          undo = undoFor(e, active, () => one(document, '#toast.on [data-act="undo"]'));
+        if (!undo || !mayAct(e)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        undo.click();
+        one(document, "#toast")?.classList.remove("on");
+      },
+      true
+    );
     document.addEventListener("keydown", e => {
       const tg = e.target instanceof HTMLElement ? e.target : null,
         typing = /INPUT|TEXTAREA|SELECT/.test(tg?.tagName ?? "") || !!tg?.isContentEditable,
@@ -229,13 +307,16 @@ export function start() {
       if (one(document, "dialog:modal") || tg?.closest('[role="menu"]')) return;
       if (k === "Escape" && typing) return tg?.blur();
       if (typing || mod || e.altKey) return;
+      /* a letter typed in words is not a key (table/letters.ts) */
+      if (!mayAct(e)) return;
       if (Date.now() - afterG < 900) {
         afterG = 0;
         const page = PAGES.find(([, letter]) => letter === k);
-        if (page) go(page[0]);
+        if (page) move(page[0]);
         return;
       }
       if (SC[S.view]?.key?.(k, e, K) === true) return;
+      if (one(document, ".ms-over:popover-open")) return; /* the page behind a panel takes no key */
       KEYS[k]?.(e);
     });
 
@@ -272,6 +353,13 @@ export function start() {
     const app = must(document, "#app", HTMLElement);
     app.className = "app nav-side table-rows";
     app.innerHTML = `<div id="side"></div><div class="main"><div class="top" id="top"></div><div class="view" id="view"></div></div><div class="toast" id="toast"></div>`;
+    const old = moved(K, qs.get("view") ?? "", qs);
+    if (old) {
+      history.replaceState(history.state, "", address(...old));
+      Object.assign(S, { view: old[0], arg: new URLSearchParams(old[1]) });
+      S.state = stateOf(S.view, null);
+    }
     drawView();
+    requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("ready")));
   })();
 }

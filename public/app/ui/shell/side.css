@@ -1,181 +1,247 @@
-/* The side bar and the phone's bar and sheets. In no layer, so its looks win over Astryx's own. */
+/* The menu and the phone's bar and sheets. In no layer, so its looks win over Astryx's own. */
 #side {
   grid-area: side;
   min-height: 0;
-  background: #f7f8fa;
+  min-width: 0;
+  background: var(--canvas);
   border-right: 1px solid var(--line);
 }
-.side.astryx-side-nav {
-  width: calc(var(--side-w) - 1px);
-  padding: 10px 12px 8px;
-  color: var(--side-fg);
-}
-.side.astryx-side-nav > div {
-  padding-inline: 0;
-  padding-block: 0;
-  background: none;
-}
-.side.astryx-side-nav > div:first-child {
-  gap: 8px;
-  padding-bottom: 8px;
-}
-.side.astryx-side-nav > div:nth-child(2) {
-  overflow: hidden;
+
+.side {
+  position: relative;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+  padding: 15px 12px 14px;
+  overflow: clip;
+  color: var(--side-fg);
+  white-space: nowrap;
 }
-.side.astryx-side-nav > div:last-child {
-  padding-top: 8px;
+.side > * {
+  flex: none;
 }
 .side .brand {
-  flex: none;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 2px 0 6px;
+  height: 30px;
+  margin-bottom: 12px;
+  padding-left: 8px;
 }
-.side .ib {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  color: var(--sub);
+.side .brand > .ms-html {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
 }
-.side .ib:hover {
-  background: rgba(16, 24, 40, 0.06);
-  color: var(--text);
+/* the whole logo: the mark, then the word */
+.side .brand [data-brand-lockup] {
+  gap: 8px;
+  height: 30px;
 }
-.side .brand .ib {
-  margin-left: auto;
+.side .brand [data-brand-lockup] .mk {
+  width: 20px;
+  height: 21px;
+}
+.side .brand [data-brand-lockup] .wd {
+  width: 80px;
+  height: 13px;
 }
 .side .prod {
-  font-size: 11px;
-  line-height: 1;
-  color: var(--sub);
-  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: var(--ink);
+}
+.side .logo,
+.side [data-brand-mark] {
+  width: 22px;
+  height: 22px;
+}
+.side .ib {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--g2);
+  background: none;
+}
+.side .ib:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.side .ib .ic {
+  width: 14px;
+  height: 14px;
 }
 .side .sfield {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
   height: 32px;
-  padding: 0 7px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--faint);
-  font: 400 12.5px var(--font);
-  box-shadow: var(--sh-xs);
-  white-space: nowrap;
+  margin-bottom: 12px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 99px;
+  color: var(--g1);
+  font: 430 12.5px var(--font);
+  background: var(--soft);
 }
-.side .sfield:hover {
-  border-color: #d5d9e0;
+.side .sfield .ic {
+  color: var(--g1);
 }
 .side .sfield .sf-t {
   flex: 1;
+  color: var(--g2);
   text-align: left;
 }
+.side .sfield kbd {
+  height: 17px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--g1);
+}
 .side .nav {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  min-height: 0;
+  margin: -2px;
+  padding: 2px; /* room for the chosen line's edge */
+  overflow: auto;
   scrollbar-width: none;
 }
 .side .nav > * {
   flex: none;
 }
-.side .grp,
-.side .grp > div {
-  margin: 0;
-  padding: 0;
-  gap: 1px;
-}
-.side .grp > div:first-child:not(:only-child) {
-  min-height: 0;
-  padding: 14px 8px 6px;
-}
-.side .grp > div:first-child span {
-  font: 500 11px / 1 var(--font);
-  color: var(--faint);
-}
 .side .ni {
   position: relative;
-  gap: 9px;
-  height: 32px;
-  min-height: 0;
-  padding: 0 8px;
-  border-radius: 9px;
-  color: var(--side-fg);
-  font-size: var(--fs);
-  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 33px;
+  margin: 0 1px;
+  padding: 0 10px;
+  border-radius: 99px;
+  color: var(--g1);
+  font-weight: 470;
 }
 .side .ni .ic {
-  width: 16px;
-  height: 16px;
-  color: var(--side-ic, #6b7280);
+  width: 14px;
+  height: 14px;
+  color: var(--g1);
 }
 .side .ni.on {
-  --side-ic: currentColor;
-  background: var(--side-on-bg);
-  color: var(--side-on-fg);
-  box-shadow: var(--side-on-sh, none);
+  color: var(--ink);
+  font-weight: 540;
 }
-.side .ni.on .cnt {
-  color: inherit;
-  opacity: 0.8;
+.side .ni.on .ic {
+  color: var(--blue);
+}
+.side .ni .cnt {
+  margin-left: auto;
+  font-weight: 470;
+  color: var(--g2);
 }
 .side :is(button, a):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
 
+/* open and closed in one movement: the icons never move, the words leave first and come back last */
+.side :is(.ni-t, .ni .cnt, .sf-t, .sfield kbd, .me .t, .me .me-up, .wd, .prod) {
+  transition:
+    opacity 0.16s ease-out 0.11s,
+    translate 0.26s cubic-bezier(0.2, 0.9, 0.2, 1) 0.06s;
+}
+.collapsed .side :is(.ni-t, .ni .cnt, .sf-t, .sfield kbd, .me .t, .me .me-up, .wd, .prod) {
+  opacity: 0;
+  translate: -7px 0;
+  pointer-events: none;
+  transition:
+    opacity 0.09s ease-in,
+    translate 0.16s ease-in;
+}
+/* the mark gives its place to the button when the pointer or the keyboard comes */
+.collapsed .side .ib {
+  right: auto;
+  left: 4px;
+  opacity: 0;
+}
+.collapsed .side:hover .ib,
+.collapsed .side .ib:focus-visible {
+  opacity: 1;
+  background: #fff;
+}
+.collapsed .side:hover .brand > .ms-html,
+.collapsed .side .brand:has(.ib:focus-visible) > .ms-html {
+  opacity: 0;
+}
+/* what waits in the inbox stays seen as a dot */
+.side .ni[data-go="o01-inbox"]:has(.cnt)::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 19px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 2px #fff;
+  scale: 0;
+  transition: scale 0.2s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.collapsed .side .ni[data-go="o01-inbox"]:has(.cnt)::after {
+  scale: 1;
+  transition-delay: 0.14s;
+}
+
 /* the person, and the head of the menu above */
 .me-mh {
   min-width: 0;
-  padding: 6px 8px 7px;
+  padding: 6px 8px;
   font-size: 12.5px;
-  line-height: 1.35;
-  color: var(--text);
-}
-.me-mh :is(b, small) {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.me-mh b {
-  font-weight: 600;
-}
-.me-mh small {
-  font-size: 11.5px;
-  color: var(--sub);
 }
 .me-mh .ns {
   display: block;
-  padding-top: 8px;
 }
 .side .me {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 9px;
   width: 100%;
   min-width: 0;
-  padding: 6px 8px;
-  border-radius: 10px;
+  height: auto;
+  margin-top: auto;
+  padding: 7px 8px;
+  border-radius: 12px;
   text-align: left;
+  transition:
+    padding 0.3s var(--ease-menu),
+    background 0.15s;
 }
-.side button.me:hover {
-  background: var(--side-hover, rgba(16, 24, 40, 0.05));
+.side .me:hover,
+.side .me[aria-expanded="true"] {
+  background: var(--soft);
 }
 .side .me .av {
   --s: 28px;
+  flex: none;
 }
 .side .me .t {
   flex: 1;
@@ -188,15 +254,26 @@
   white-space: nowrap;
 }
 .side .me b {
-  font: 500 12px / 1.35 var(--font);
-  color: var(--text);
+  font-weight: 540;
+  line-height: 16px;
+  color: var(--ink);
 }
 .side .me small {
-  font-size: 11px;
-  color: var(--sub);
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--g2);
 }
-.side .me .ic {
-  color: var(--faint);
+.side .me .ic.me-up {
+  margin-left: auto;
+  color: var(--g2);
+}
+.collapsed .side .me {
+  padding-inline: 4px;
+}
+.me-hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 .me-menu [role="menuitem"] {
   font-size: 12.5px;
@@ -210,52 +287,21 @@
   }
 }
 
-/* folded to its icons */
-.collapsed .side.astryx-side-nav {
-  width: 61px;
-}
-.collapsed .side :is(.prod, .logo, .kbds, .sfield .sf-t, .me .t, .me .ic) {
-  display: none;
-}
-.collapsed .side .lockup {
-  width: 28px;
-  overflow: hidden;
-}
-.collapsed .side .lockup svg {
-  flex: none;
-}
-.collapsed .side :is(.brand, .nav, .nav > *, .grp > div) {
-  width: 100%;
-}
-.collapsed .side .ni {
-  justify-content: center;
-  width: 100%;
-  height: 32px;
-  padding: 0;
-}
-.collapsed .side .sfield {
-  justify-content: center;
-  padding: 0;
-}
-.collapsed .side .ni :is(.cnt, .sbt) {
-  position: absolute;
-  top: 1px;
-  right: 5px;
-  height: 15px;
-  font-size: 10.5px;
-  line-height: 13px;
-  color: var(--blue-ink);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .me-menu .spin {
     animation: none;
+  }
+  .side * {
+    transition: none;
   }
 }
 
 /* the phone: a bar of five places of equal width, an icon over its label */
 @media (max-width: 760px) {
+  /* the menu's own layer: its bar stays over the page */
   #side {
+    position: relative;
+    z-index: 30;
     border: 0;
   }
   .o01bb {
@@ -268,6 +314,10 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--canvas);
     border-top: 1px solid var(--line-2);
+  }
+  /* the bar's own mark: a pill behind the icon */
+  .o01bb-mark {
+    z-index: 0;
   }
   .o01bb .o01bb-i {
     display: flex;
@@ -284,10 +334,14 @@
     color: var(--ink);
     font-weight: 600;
   }
-  .o01bb-ic {
+  .o01bb .o01bb-ic {
     position: relative;
     display: inline-grid;
     place-items: center;
+  }
+  .o01bb .o01bb-ic {
+    min-width: 52px;
+    height: 28px;
   }
   .o01bb .ic {
     width: 22px;
@@ -296,7 +350,7 @@
   .o01bb .cnt {
     position: absolute;
     top: 2px;
-    left: 26px;
+    left: 40px;
     font-weight: 600;
   }
   .o01bb-t {
@@ -316,11 +370,18 @@
     border-radius: var(--r-md);
     color: var(--ink);
   }
+  /* the drawn face is 32 px; the finger has 44 */
   .top :is(.o01tb-main, .o01tb-more) {
+    position: relative;
     flex: none;
     min-width: 44px;
-    height: 44px;
+    height: 32px;
     font-size: 14px;
+  }
+  .top :is(.o01tb-main, .o01tb-more)::before {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
   }
   .o01tb-back .ic {
     width: 20px;
@@ -344,13 +405,12 @@
   }
   .ms-more,
   .ms-more > * {
-    background: #f7f8fa;
+    background: #fff;
   }
   .ms-sheet .side {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    color: var(--side-fg);
+    height: auto;
+    padding: 0;
+    overflow: visible;
   }
   .ms-sheet .sfield {
     height: 44px;
@@ -365,12 +425,6 @@
   .ms-sheet .ni {
     height: 44px;
     font-size: 15px;
-  }
-  .ms-sheet .o01cl-scr {
-    overflow: visible;
-  }
-  .ms-sheet :is(.o01cl-c, .o01cl-n) {
-    min-height: 44px;
   }
   .ms-sheet .me {
     min-height: 52px;
@@ -402,5 +456,12 @@
   }
   .me-menu [role="menuitem"] {
     min-height: 44px;
+  }
+}
+
+/* a field has the keyboard open: the bottom bar would cover the field and its button */
+@media (max-width: 760px) {
+  body:has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):focus) .o01bb {
+    display: none;
   }
 }

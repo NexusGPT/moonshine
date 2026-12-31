@@ -1,5 +1,5 @@
 /* What stands over a big table: its views and files, then the search, the filters, the sort, the groups and the columns. */
-import { useEffect, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { CheckboxList, CheckboxListItem } from "@astryxdesign/core/CheckboxList";
@@ -13,11 +13,12 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
 import { Tokenizer } from "@astryxdesign/core/Tokenizer";
 import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { printPdf, saveCsv } from "./files.ts";
 import type { Col, Model } from "./model.ts";
-import { OPL, countsOf, optionsOf, type TFilter } from "./rules.ts";
+import { countsOf, OPL, optionsOf, type TFilter } from "./rules.ts";
 
 type Look<R> = ReturnType<Model<R>["look"]>;
 type Of<R> = { K: App; T: Model<R>; now: Look<R> };
@@ -100,12 +101,12 @@ function SaveView<R>({ K, T }: Of<R>) {
       if (!name.trim()) return K.toast("Give the view a name");
       T.saveView(name.trim());
       setName("");
-      K.toast(`View “${name.trim()}” saved for your team`);
+      K.toast(`View “${name.trim()}” saved`);
     };
   return (
     <Menu T={T} id="save" name="Save view" label="Save view" icon="bookmark-plus" width={280}>
       <TextInput label="Name of the view" value={name} onChange={setName} onEnter={save} data-t-vname="" />
-      <small>Saved with its filters, sort, groups and columns. Your team sees it.</small>
+      <small>Saved with its filters, sort, groups and columns. Only you see it.</small>
       <Button size="sm" variant="primary" label="Save view" onClick={save} data-t-vsave="" />
     </Menu>
   );

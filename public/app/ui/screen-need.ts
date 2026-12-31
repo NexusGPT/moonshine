@@ -25,6 +25,8 @@ export type NeedPage = {
   open: boolean;
   /** the person beside the table, by place */
   person: number | null;
+  /** the list as it stood when the panel opened: its previous, next and "next to judge" go by it, however the table sorts after */
+  walk?: number[] | null;
   /** who to open beside the table at the next drawing */
   beside?: number | null;
   /** the state of the address drawn last */
@@ -36,7 +38,7 @@ export type NeedPage = {
   scroll: { [tab: string]: number };
   hideSkipped: boolean;
   skipUndo: { ids: number[]; at: number } | null;
-  uip?: { fold: boolean; cal: { [needKey: string]: boolean } };
+  uip?: { fold?: boolean; cal: { [needKey: string]: boolean } };
 };
 /** why a person was kept or skipped (reason.ts) */
 export type ReasonValue = { good: string[]; weak: string[]; new: string[]; text: string };
@@ -75,34 +77,37 @@ export type CopyBody = {
   kind?: string;
   exclude?: (string | number | null | undefined)[];
 };
-import { must, near, one, qsa } from "./dom.ts";
-import { AppStore } from "./store.ts";
-import { tellFits } from "./found-feedback.ts";
-import { APPSERVICE, APPWORDS } from "./words.ts";
-import { MUSTS } from "./verdicts.ts";
-import { O01CLOCK, O01ME, O01NEEDSHUT, O01SNAME, O01X } from "./data.ts";
-import { CW } from "./search/crit.ts";
-import { sentenceOf } from "./search/state.ts";
-import { blank, O01REASON } from "./reason.ts";
-import { O01SEQ } from "./screen-sequences.ts";
-import { O01SRGO, O01SRTAKE } from "./screen-searches.ts";
-import { O01NSX } from "./screen-need-search.ts";
-import { O01TEAM } from "./screen-team.ts";
-import { O01FIG } from "./screen-dash.ts";
+
 import { APP, leaveFor } from "../_kit/app.ts";
+import { O01CLOCK, O01ME, O01NEEDSHUT, O01SNAME, O01X } from "./data.ts";
+import { must, near, one, qsa } from "./dom.ts";
+import { tellFits } from "./found-feedback.ts";
+import { copySource, fromCrm, gradeOf, inTheCrm, isReal, requestOf, snapshot, startOf } from "./need/facts.ts";
+import { resetRequests } from "./need/requests.ts";
+import { daysLeft, lastRunAt } from "./need-dates.ts";
+import { orderRank, ranks, tieOf, tieRows } from "./need-order.ts";
+import { sayable } from "./score-of.ts";
+import { addedOf, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
-import { FRAME } from "./shell/frame.ts";
-import { shared } from "./shared.ts";
-import { reached, stageStep } from "./step-days.ts";
-import { addedOf, byFit, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
+import { blank, O01REASON } from "./reason.ts";
 import { joinedOn, lastEvent, stepSince } from "./replies-waiting.ts";
-import { daysLeft, lastRunAt } from "./need-dates.ts";
+import { O01FIG } from "./screen-dash.ts";
+import { O01NSX } from "./screen-need-search.ts";
+import { O01SRGO, O01SRTAKE } from "./screen-searches.ts";
+import { O01SEQ } from "./screen-sequences.ts";
+import { O01TEAM } from "./screen-team.ts";
+import { CW } from "./search/crit.ts";
 import { clockSaid, timeWords } from "./searches/schedule.ts";
-import { copySource, fromCrm, inTheCrm, isReal, requestOf, snapshot, startOf, gradeOf } from "./need/facts.ts";
-import { resetRequests } from "./need/requests.ts";
-import { tableModel, type Col, type Id, type Model } from "./table/model.ts";
+import { shared } from "./shared.ts";
+import { FRAME } from "./shell/frame.ts";
+import { reached, stageStep } from "./step-days.ts";
+import { AppStore } from "./store.ts";
+import { type Col, type Id, type Model, tableModel } from "./table/model.ts";
+import { MUSTS } from "./verdicts.ts";
+import { readTable } from "./views/store.ts";
+import { APPWORDS } from "./words.ts";
 
 /** the people of the open need in the order the table shows */
 export type RankSet = {
@@ -221,8 +226,6 @@ export type NeedItem = { need?: string | number | null };
 export type ItemDoc = NeedItem[] | { c?: { [id: string]: NeedItem }; list?: NeedItem[] } | null | undefined;
 
 /** what the page of one need reads and calls (need/) */
-/** how a search stands: `none` when it was never run */
-type SearchState = { t: string; tone: string; ic: string; tip?: string; prog?: string; none?: boolean };
 export type NeedPageParts = ReturnType<typeof build>;
 export let O01NEED: NeedPageApi;
 export let O01NEEDCLOSE: NeedClose;
@@ -253,48 +256,6 @@ function build() {
       return { taken: Number(g.taken) || 0, total: g.total != null ? +g.total : null, done: false };
     return !r && /running/i.test(s.state || "") && !REAL() ? { taken: null, total: null, done: false } : null;
   }; /* need-found (W7): in real mode a stored "Running" with no run was never run: not running */
-  /* need-found (W6): the TRUE state of a search, read from its run when it has one (nothing stored is rewritten at a load):
-     { t: Done | Failed | Stopped | Running | Scheduled | Not run yet | <stored state>, tone, ic, tip, prog: "n of N" }. found: the run's count. */
-  const stOfS = (s: Search) => {
-    const r = s && s.run && typeof s.run === "object" ? s.run : null,
-      n = (v: number | string | null | undefined) => (Number(v) || 0).toLocaleString("en-US");
-    if (r) {
-      const st = String(r.status || "").toLowerCase();
-      if (r.running || st === "running")
-        return {
-          t: "Running",
-          tone: "info",
-          ic: "loader",
-          prog: r.total != null ? `${n(r.taken)} of ${n(r.total)}` : `${n(r.taken)} read`
-        };
-      if (st === "failed" || st === "error") {
-        const m =
-          s.pdlMiss &&
-          (s.pdlMiss.msg ||
-            (s.pdlMiss.t === "credits"
-              ? s.pdlMiss.v === "renidly" || r.src === "renidly"
-                ? `${APPSERVICE.searchHead}, the paid people search, has no credits left`
-                : `${APPSERVICE.searchCap} has no credits left`
-              : ""));
-        return {
-          t: "Failed",
-          tone: "bad",
-          ic: "circle-alert",
-          tip: String(m || r.error || r.line || "The run did not end well; the server gave no reason")
-        };
-      }
-      if (st === "stopped" || s.stop) return { t: "Stopped", tone: "mute", ic: "square" }; /* stopped by hand */
-      return { t: "Done", tone: "mute", ic: "circle-check" };
-    }
-    if (/running/i.test(s.state || "")) return { t: "Not run yet", tone: "warn", ic: "circle-dashed", none: true };
-    if (/scheduled/i.test(s.state || "")) return { t: "Scheduled", tone: "good", ic: "clock" };
-    return {
-      t: s.state || "Not run yet",
-      tone: "mute",
-      ic: /done/i.test(s.state || "") ? "circle-check" : "circle-dashed",
-      none: !s.state
-    };
-  };
   /** a run again takes only who is new, so a search found no fewer than the people it brought */
   const foundOfS = (s: Search) => {
     const r = s && s.run && typeof s.run === "object" ? s.run : null,
@@ -426,7 +387,7 @@ function build() {
   const W = APPWORDS,
     STEPS: string[] = W.stages;
   const SIC = ["search", "bookmark", "send", "reply", "video", "file-check-2"],
-    STONE = ["mute", "ink", "sky", "warn", "good", "info"];
+    STONE = ["mute", "ink", "sky", "warn", "good", "good"];
   /* the figures of a need: a count that is absent or not a number reads 0 (never "undefined", "null" or "NaN" on a page) */
   /* Another need, made from a request and with no criteria made, shows the empty state of the criteria. Real mode: the model is the need's. */
   const critOwn = (n: Need) =>
@@ -584,17 +545,7 @@ function build() {
       ["loaded", "Cards"],
       ["table", "Table"]
     ],
-    acts: (K: App) =>
-      `<button class="btn pri" data-go="o01-newneed">${K.ic("plus")}<span class="lbl">New need</span>${K.kbd("N")}</button>`,
     view: () => import("./needs/needs.tsx"),
-    /* Escape clears the ticks of the table, after an open menu or window has closed */
-    esc(K: App) {
-      if (!ticked.size || NX.pop || document.querySelector('#view [aria-haspopup="menu"][aria-expanded="true"]'))
-        return;
-      ticked.clear();
-      K.redraw();
-      return true;
-    },
     key(k: string, _e: KeyboardEvent, K: App) {
       if (k === "n") {
         K.go("o01-newneed");
@@ -619,13 +570,9 @@ function build() {
     hideSkipped: false,
     skipUndo: null
   };
-  /* 4 Dec 12:05: the ticked people of a need survive a reload. Kept in AppStore "ui.table" under "need.ticks", per need; off with nostore=1 */
-  const TK = () => {
-    if (OFF) return null;
-    const seed: { "need.ticks"?: { [needKey: string]: (string | number)[] } } = {};
-    const db = AppStore.get("ui.table", seed, 1);
-    return (db["need.ticks"] = db["need.ticks"] && typeof db["need.ticks"] === "object" ? db["need.ticks"] : {});
-  };
+  /* the ticked people of each need, while the page is open: a reload forgets them, as the People list does */
+  const needTicks: { [needKey: string]: (string | number)[] } = {};
+  const TK = () => (OFF ? null : needTicks);
   /* lane need-people (H1): in real mode a tick is stored by identity ("bo:<CRM id>" or "id:<id>") and found again wherever the person stands; a stored place ticks nobody
      in real mode (sample mode: places, as before). The page keeps its ticks as places of the moment (the table's own keys). */
   const tickSave = (K: App) => {
@@ -639,7 +586,6 @@ function build() {
     if (JSON.stringify(m[k] || []) === JSON.stringify(v)) return;
     if (v.length) m[k] = v;
     else delete m[k];
-    AppStore.save("ui.table");
   };
   const tickLoad = (K: App) => {
     const m = TK();
@@ -1623,7 +1569,7 @@ function build() {
   /* On the need table the row shows the
      label beside the score, is greyed, ranks and sorts by score after every person who passes; the funnel counts are unchanged. */
   /* the order of the people before their score (verdicts.ts MUSTS) */
-  const mustRankOf = (K: App, p: Person) => (K && p && data(K).scoreOf(p) != null ? data(K).model.mustRank(p) : 0);
+  const mustRankOf = (K: App, p: Person) => (K && p && ranks(data(K), p) ? data(K).model.mustRank(p) : 0);
   const failsGate = (K: App, p: Person) => mustRankOf(K, p) === MUSTS.failed;
   /** The must-haves with this status, by name. */
   const mustsOf = (K: App, p: Person, status: string) => {
@@ -1670,15 +1616,17 @@ function build() {
         sum,
         skN,
         mm.length,
-        hs
+        hs,
+        /* where nothing counts the sum stays 0: a new reading changes the order all the same */
+        mm.map(p => orderRank(X, p, mustRankOf(K, p))).join("")
       ].join("|");
     if (RK.key === key && RK.n === n) return RK;
     const sk = mm.filter(p => skipOf(K, p)),
       r = mm.filter(p => !skipOf(K, p));
     const fg = new Map();
-    if (ok) r.forEach(p => fg.set(p, mustRankOf(K, p)));
+    if (ok) r.forEach(p => fg.set(p, orderRank(X, p, mustRankOf(K, p))));
     /* people of one score, or of none yet, stand by what the people search said of them */
-    r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || byFit(n, a, b));
+    r.sort((a, b) => (ok ? fg.get(a) - fg.get(b) || (b.score ?? 0) - (a.score ?? 0) : 0) || tieOf(X.model, n, a, b));
     const pos = new Map(r.map((p, i) => [p, i])),
       lp = new Map();
     r.filter((p, i) => i % 3 !== 1).forEach((p, i) => lp.set(p, i));
@@ -1734,11 +1682,13 @@ function build() {
     const X = data(APP),
       M = X.model;
     return [
+      /* where the person stands by score in the whole need; a skipped person has no rank */
+      { id: "rank", g: "Match", l: "Rank", w: 62, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
       {
         id: "status",
         g: "Pipeline",
-        l: "Status",
-        w: 138,
+        l: "Stage",
+        w: 108,
         t: "enum",
         opts: [...STEPS, "Skipped"],
         dir: ["Furthest step first", "Earliest step first"],
@@ -1746,7 +1696,7 @@ function build() {
         quick: true,
         v: p => (skipOf(APP, p) ? "Skipped" : STEPS[stp(APP, p)])
       },
-      { id: "title", g: "Profile", l: "Job title", w: 176, t: "text", v: p => job(p).title || "" },
+      { id: "title", g: "Profile", l: "Job", w: 172, t: "text", v: p => job(p).title || "" },
       {
         id: "company",
         g: "Profile",
@@ -1757,17 +1707,17 @@ function build() {
         v: p => String(job(p).company || "").trim()
       },
       ...fitCol(mine(APP), p => fitIn(X.open, p)),
-      { id: "score", g: "Match", l: "Score", w: rankOf(APP).out ? 240 : 100, t: "num", v: p => X.scoreOf(p) },
+      { id: "score", g: "Match", l: "Score", w: 78, t: "num", v: p => X.scoreOf(p) },
       ...M.crit.map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,
           g: "Match",
           l: c.name,
-          w: c.must ? 116 : 108,
+          w: 88,
           t: c.must ? "enum" : "num",
           opts: c.must ? LVS : undefined,
           group: !!c.must,
-          v: p => (X.scoreOf(p) == null ? null : (c.must ? lvl : gradeOf)(M.read(p, c)))
+          v: p => (sayable(X, p, c) ? (c.must ? lvl : gradeOf)(M.read(p, c)) : null)
         })
       ),
       { id: "exp", g: "Background", l: "Experience", w: 124, t: "num", u: "years", v: p => p.years_total ?? "" },
@@ -1826,10 +1776,12 @@ function build() {
         opts: REAL() ? undefined : [RUN0, "Yesterday 07:00", "1 December"],
         v: addedDay
       },
-      { id: "last", g: "Follow-up", l: "Last activity", w: 200, t: "text", v: lastSaid }
+      { id: "last", g: "Follow-up", l: "Last activity", w: 140, t: "text", v: lastSaid }
     ];
   }
   const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+  /* the columns a view leaves for the Columns menu: the list opens on the stage, the job, the score, the criteria and the last activity */
+  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added"];
   const byScore = [{ k: "score", d: -1 }];
   const T: Model<Person> = tableModel<Person>({
     id: "need",
@@ -1842,11 +1794,12 @@ function build() {
         .replace(/^-|-$/g, "")}`;
     },
     noun: ["person", "people"],
+    findIn: "Search people",
     cols: columns,
     name: {
       l: "Name",
       g: "Person",
-      w: 272,
+      w: 250,
       v: p => String(p.short || ""),
       q: p => [p.name, p.short, APP.city(p)].join(" ")
     },
@@ -1860,11 +1813,12 @@ function build() {
       !f.some(x => x.c === "status" && x.op === "in" && [x.v].flat().includes("Skipped")),
     key: p => APP.idx(p),
     tie: (a, b) =>
-      critOkN(data(APP)) ? mustRankOf(APP, a) - mustRankOf(APP, b) || (b.score ?? 0) - (a.score ?? 0) : 0,
+      tieRows(data(APP).model, !!critOkN(data(APP)), p => orderRank(data(APP), p, mustRankOf(APP, p)), a, b),
     /* a skipped person is last in every sort; one who fails a must-have comes after all who pass in a sort by score */
     always: p => !!skipOf(APP, p),
-    last: { col: "score", is: p => mustRankOf(APP, p) },
+    last: { col: "score", is: p => orderRank(data(APP), p, mustRankOf(APP, p)) },
     open: id => {
+      Q.walk = null;
       Q.person = Q.person === id ? null : Number(id);
       again(APP);
     },
@@ -1873,26 +1827,27 @@ function build() {
     edit: (ids, v, bulk) => setStatus(ids.map(Number), v, bulk),
     beforeEdit: (ids, v) => reasonBefore(ids.map(Number), v),
     remove: ids => drop(APP, ids.map(Number)),
+    cells: true,
     views: [
-      { id: "all", name: "All people", ic: "users", st: { f: [], sort: byScore, group: null, hide: [] } },
+      { id: "all", name: "All", ic: "users", st: { f: [], sort: byScore, group: null, hide: REST } },
+      {
+        id: "review",
+        name: "To review",
+        ic: "inbox",
+        st: { f: [{ c: "status", op: "in", v: [STEPS[0]] }], sort: byScore, group: null, hide: REST }
+      },
+      {
+        id: "answer",
+        name: "To answer",
+        ic: "reply",
+        st: { f: [{ c: "status", op: "in", v: [STEPS[3]] }], sort: byScore, group: null, hide: REST }
+      },
       {
         id: "best",
-        name: "Best matches",
+        name: "Best",
         ic: "trophy",
-        st: { f: [{ c: "score", op: "gte", v: "70" }], sort: byScore, group: null, hide: [] }
-      },
-      {
-        id: "todo",
-        name: "To contact",
-        ic: "send",
-        st: {
-          f: [{ c: "status", op: "in", v: [STEPS[0], STEPS[1]] }],
-          sort: byScore,
-          group: null,
-          hide: ["seq", "last"]
-        }
-      },
-      { id: "flow", name: "By status", ic: "rows-3", st: { f: [], sort: byScore, group: "status", hide: [] } }
+        st: { f: [{ c: "score", op: "gte", v: "70" }], sort: byScore, group: null, hide: REST }
+      }
     ]
   });
   /** the people in the order the table shows them */
@@ -2035,14 +1990,6 @@ function build() {
     again(APP);
   }
   /** the person before or after the one in the panel */
-  function stepPerson(by: number) {
-    const ids = order(),
-      i = ids.findIndex(x => x === Q.person);
-    if (!ids.length) return;
-    Q.person = ids[Math.max(0, Math.min(ids.length - 1, i + by))];
-    T.state.foc = Q.person;
-    again(APP);
-  }
   /** what the states of the address show (?state=) */
   const STATES = (K: App): { [state: string]: Parameters<typeof T.set>[0] } => {
     const id = (i: number) => K.idx(ranked(K)[i]),
@@ -2072,9 +2019,10 @@ function build() {
   /* The parts of the page. The address keeps the one that is open (?tab=), the keys 1 to 4 pick one, F folds the funnel (on People, F is
        the table's filter). */
   const TABS = [
-    { id: "brief", l: "Brief", ic: "file-text" },
     { id: "people", l: "People", ic: "users" },
+    { id: "brief", l: "Brief", ic: "file-text" },
     { id: "searches", l: "Searches", ic: "search" },
+    { id: "assessment", l: "Assessment", ic: "list-checks" },
     { id: "notes", l: "Notes", ic: "notebook-pen" }
   ];
   const isTab = (t: string | null) => TABS.some(x => x.id === t);
@@ -2085,21 +2033,24 @@ function build() {
       } catch (e) {
         return null;
       }
+    },
+    ssSet = (v: unknown) => {
+      try {
+        sessionStorage.setItem(SS, JSON.stringify(v));
+      } catch {
+        /* storage blocked: the funnel opens again at reload */
+      }
     };
   const UIP = () =>
-    OFF
-      ? (Q.uip = Q.uip || Object.assign({ fold: false, cal: {} }, ssGet() || {}))
-      : AppStore.get("ui.needpage", { fold: false, cal: {} }, 1);
-  const uipSave = () => {
-    if (!OFF) AppStore.save("ui.needpage");
-    else {
-      try {
-        sessionStorage.setItem(SS, JSON.stringify(Q.uip || {}));
-      } catch (e) {
-        /* no session storage: kept for the page only */
-      }
-    }
-  };
+    OFF ? (Q.uip = Q.uip || Object.assign({ cal: {} }, ssGet() || {})) : AppStore.get("ui.needpage", { cal: {} }, 1);
+  /* the funnel folds to one line, by its button or F, and stays so for the person */
+  const isFolded = () => !!UIP().fold;
+  function fold(on = !isFolded()) {
+    UIP().fold = on;
+    if (OFF) ssSet(UIP());
+    else AppStore.save("ui.needpage");
+    again(APP);
+  }
   const still = () =>
     document.documentElement.classList.contains("still") ||
     !!(typeof window.matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2169,17 +2120,6 @@ function build() {
       L = data(APP).needs;
     return L.filter(m => m && NKEY(m) === k).length < 2 ? k : `${k}#${n.uid ?? L.indexOf(n)}`;
   };
-  const draftOf = (n: Need) => sentenceOf(SKEY(n));
-  /** the search criteria this need has, never another need's */
-  const criteriaOf = (n: Need) =>
-    data(APP)
-      .groupsOf(n)
-      .filter(x => x.inc.length || x.exc.length);
-  const runSearch = (n: Need, text: string) => {
-    const t = text.trim();
-    if (!t && !criteriaOf(n).length) return;
-    O01NSX.run(SKEY(n), t);
-  };
   /** starts a search that was never run and opens it; the click is the person's go for its criteria */
   const runNow = (n: Need, s: Search) => {
     const X = data(APP),
@@ -2188,20 +2128,6 @@ function build() {
     O01SRGO?.(at);
     O01NSX.open(at);
   };
-  /** a line of the Searches tab: how many people it brought, how many are new, and its state */
-  const searchLine = (s: Search): { mine: number; fresh: number; found?: number; st: SearchState } => {
-    const K = APP,
-      X = data(K),
-      mine = peopleOfSearch(K, X, s);
-    if (!REAL())
-      return {
-        mine,
-        fresh: ranked(K).filter(p => srcOfP(K, X, p).name === s.name && isNew(p)).length,
-        st: { t: s.state || "Scheduled", tone: "mute", ic: "clock" }
-      };
-    return { mine, fresh: 0, found: s.run && typeof s.run === "object" ? foundOfS(s) : mine, st: stOfS(s) };
-  };
-
   /** The six figures over the page, and where their people came from. */
   function figures(n: Need) {
     const K = APP,
@@ -2233,13 +2159,6 @@ function build() {
     again(APP);
     if (box) box.scrollTop = Q.scroll[t] || 0;
   }
-  function fold(on = !UIP().fold) {
-    UIP().fold = on;
-    uipSave();
-    again(APP);
-  }
-  /** the funnel is one line: folded by the person, or while a search is open in its tab */
-  const isFolded = () => !!UIP().fold || (Q.tab === "searches" && O01NSX.fold());
   function pickStep(i: number | null) {
     Q.step = i === Q.step ? null : i;
     Q.person = null;
@@ -2277,6 +2196,8 @@ function build() {
       Q.person = st === "person" ? K.idx(ranked(K)[1]) : null;
       if (st !== "loaded") Q.tab = "people";
       T.set(table);
+      /* a choice kept by the list of before this one says nothing of these columns: it opens on the drawn ones */
+      if (!table && readTable("need") && !readTable("need")?.tabs) T.state.hide = new Set(REST);
       if (!table) tickLoad(K);
     }
     /* a page that sends a person here opens them beside the table */
@@ -2285,8 +2206,7 @@ function build() {
     if (new URLSearchParams(location.search).get("filter") === "review") {
       keepInAddress("filter", null);
       Object.assign(Q, { tab: "people", step: null, person: null });
-      T.state.f = [{ c: "status", op: "in", v: [STEPS[0]] }];
-      T.state.q = "";
+      Object.assign(T.state, { f: [{ c: "status", op: "in", v: [STEPS[0]] }], q: "" });
     }
     keepInAddress("need", navigationKey(n));
     keepInAddress("tab", Q.tab);
@@ -2311,18 +2231,6 @@ function build() {
     APP.toast(on === "paused" ? "Need paused: its searches and messages stop" : "Need open: both run again");
     again(APP);
   };
-  const stopNeed = (n: Need) => {
-    stopRun(searchesOf(data(APP), n).find(s => runOf(s)));
-    again(APP);
-  };
-  /** the calibration was offered once for this need */
-  const calibrated = (n: Need) => UIP().cal[String(data(APP).needs.indexOf(n))];
-  const calibrate = (n: Need) => {
-    UIP().cal[String(data(APP).needs.indexOf(n))] = true;
-    uipSave();
-    APP.go("o01-criteria");
-  };
-
   reg("o01-need", {
     title: "Need",
     icon: "briefcase",
@@ -2345,13 +2253,6 @@ function build() {
       ["step", "A funnel step picked"],
       ["person", "A person beside the table"]
     ],
-    crumbs: (K: App) => {
-      const n = data(K).open;
-      if (!n) return `<a data-go="o01-needs">Needs</a>`;
-      return `<a data-go="o01-needs">Needs</a>${K.ic("chevron-right")}${n.client && n.client !== "No client" ? `<a data-go="o01-client" data-arg="client=${K.esc(encodeURIComponent(n.client))}" data-tip="Open the page of the client">${K.esc(n.client)}</a>${K.ic("chevron-right")}` : ""}<b>${K.esc(n.need)}</b>`;
-    },
-    acts: (K: App) =>
-      `${data(K).open ? `<button class="btn" data-go="o01-criteria">${K.ic("sliders-horizontal")}<span class="lbl">Calibrate</span></button>` : ""}<button class="btn pri" data-go="o01-search">${K.ic("plus")}<span class="lbl">New search</span></button>`,
     view: () => import("./need/need.tsx"),
     esc(K: App) {
       if (Q.rs) {
@@ -2366,40 +2267,27 @@ function build() {
       }
       if (Q.tab === "searches" && O01NSX.esc(K)) return true;
       if (T.state.menu) return T.esc();
-      if (Q.person != null) {
-        Q.person = null;
-        again(K);
-        return true;
-      }
+      /* the person panel takes Escape itself */
+      if (Q.person != null) return true;
       return T.esc();
     },
     key(k: string, e: KeyboardEvent, K: App) {
       if (!data(K).open) return;
       if (k === "n" && e.shiftKey) {
-        /* on the Brief, the document adds the note itself */
-        if (Q.tab === "brief") return true;
         e.preventDefault();
         pickTab("notes");
         one(document, "#view [data-s-notein]")?.focus();
         return true;
       }
-      if (/^[1-4]$/.test(k) && !e.shiftKey) {
+      if (/^[1-5]$/.test(k) && !e.shiftKey) {
         pickTab(TABS[+k - 1].id);
         return true;
       }
-      if (k === "f" && Q.tab !== "people") {
-        fold();
-        return true;
-      }
       if (Q.tab !== "people") return;
-      const p = Q.person == null ? null : K.P[Q.person];
-      if (p && Q.person != null && (k === "x" || (k === "s" && stp(K, p) < 1)) && !skipOf(K, p)) {
-        e.preventDefault();
-        askReason(Q.person, k === "s" ? "yes" : "no");
-        return true;
-      }
-      if (p && (k === "j" || k === "k")) {
-        stepPerson(k === "j" ? 1 : -1);
+      /* the person panel has its own keys */
+      if (Q.person != null) return;
+      if (k === "f" && !e.shiftKey) {
+        fold();
         return true;
       }
       if (k === "/") {
@@ -2419,6 +2307,8 @@ function build() {
     enter,
     arrive,
     figures,
+    fold,
+    isFolded,
     STEPS,
     SIC,
     STONE,
@@ -2454,12 +2344,10 @@ function build() {
     addToSequence,
     addToCrm,
     takeBackSkip,
-    stepPerson,
     asMe,
     shut: SHUT,
     isDraft,
     setState,
-    stopNeed,
     closeNeed: (n: Need, back: Element) => askClose(APP, [n], back),
     reopen: (n: Need) => reopenNeeds(APP, [n]),
     critOk: (n: Need) => critOwn(n) && data(APP).critOK(),
@@ -2468,7 +2356,7 @@ function build() {
     setNeutral,
     peopleCount,
     searchesOf: (n: Need) => searchesOf(data(APP), n),
-    runOf,
+    running: { runOf, stopRun, seen: UIP },
     runs: () =>
       REAL()
         ? []
@@ -2479,16 +2367,8 @@ function build() {
             { day: "Monday 07:00", n: 3 }
           ],
     SKEY,
-    draftOf,
-    criteriaOf,
-    runSearch,
     runNow,
-    searchLine,
     pickTab,
-    fold,
-    isFolded,
-    pickStep,
-    calibrated,
-    calibrate
+    pickStep
   };
 }

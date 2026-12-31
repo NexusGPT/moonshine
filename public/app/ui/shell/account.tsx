@@ -1,9 +1,12 @@
-/* The person at the foot of the side bar. With a session in the page (the store's start read named a person) it is a button
-   that opens the account menu above it; with none (a test opening, the store off) it is plain. */
-import { useEffect, useRef, useState } from "react";
+/* The person at the foot of the menu: a button that opens the account, the settings, the demo and the way out above it. With no
+   session (a test opening, the store off) there is no account and no way out. */
+
+import { show } from "./frame.ts";
 import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
+import { useEffect, useRef, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
-import { Icon, Press } from "../../_kit/react/kit.tsx";
+import { Hit } from "../../_kit/react/button.tsx";
+import { Icon } from "../../_kit/react/kit.tsx";
 import { DEMO_URL } from "../demo.ts";
 import { data } from "../search/state.ts";
 import { AppStore } from "../store.ts";
@@ -11,7 +14,7 @@ import { MyAccount } from "./account-window.tsx";
 import { signOut } from "./sign-out.ts";
 import { who } from "./who.ts";
 
-export function Account({ K, wide }: { K: App; wide?: boolean }) {
+export function Account({ K, wide, rail }: { K: App; wide?: boolean; rail?: boolean }) {
   const { name, sub } = who(K, data(K).real),
     [open, setOpen] = useState(false),
     [step, setStep] = useState<"" | "going" | "unsaved">(""),
@@ -29,13 +32,13 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
       </span>
       <span className="t">
         <b data-me-name="">{name}</b>
-        <small data-me-sub="" title={sub}>
-          {sub}
+        {/* the role alone: the team is in the hint. Not data-me-sub, which data.ts would overwrite with role and team */}
+        <small data-me-role="" title={sub}>
+          {sub.split(" · ")[0]}
         </small>
       </span>
     </>
   );
-  if (!signedIn) return <div className="me plain">{chip}</div>;
   const leave = async (force: boolean) => {
     setStep("going");
     const how = await signOut(force);
@@ -58,21 +61,26 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
         if (!on) setStep("");
       }}
       header={
-        <div className="me-mh">
-          <b>{name}</b>
-          <small title={signedIn.email}>{signedIn.email}</small>
-          {step === "unsaved" ? (
+        step === "unsaved" ? (
+          <div className="me-mh">
             <span className="ns" role="alert">
               A change is not saved yet.
             </span>
-          ) : null}
-        </div>
+          </div>
+        ) : undefined
       }
       renderTrigger={trigger => (
-        <Press {...trigger} label={`Account of ${name}`} className="me" data-me-menu="">
+        <Hit
+          {...trigger}
+          label={`Account of ${name}`}
+          className="me"
+          data-me-menu=""
+          data-tip={rail && !open ? name : undefined}
+          data-tip-side="right"
+        >
           {chip}
-          <Icon name="chevrons-up-down" />
-        </Press>
+          <Icon name="chevrons-up-down" className="me-up" />
+        </Hit>
       )}
     >
       {step === "going" ? (
@@ -96,11 +104,27 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
         </>
       ) : (
         <>
+          {signedIn ? (
+            <DropdownMenuItem
+              icon={<Icon name="user-round" />}
+              label="Account"
+              data-tip={signedIn.email}
+              data-tip-side="right"
+              onClick={() => setMine(true)}
+              data-me-mine=""
+            />
+          ) : null}
           <DropdownMenuItem
-            icon={<Icon name="user-round" />}
-            label="Your account"
-            onClick={() => setMine(true)}
-            data-me-mine=""
+            icon={<Icon name="settings" />}
+            label="Settings"
+            onClick={() => K.go("o01-connections")}
+            data-me-settings=""
+          />
+          <DropdownMenuItem
+            icon={<Icon name="keyboard" />}
+            label="Keyboard shortcuts"
+            onClick={() => show({ help: true })}
+            data-me-keys=""
           />
           <DropdownMenuItem
             icon={<Icon name="flask-conical" />}
@@ -108,13 +132,18 @@ export function Account({ K, wide }: { K: App; wide?: boolean }) {
             href={DEMO_URL}
             data-me-demo=""
           />
-          <DropdownMenuItem
-            icon={<Icon name="log-out" />}
-            label="Sign out"
-            hasCloseOnSelect={false}
-            onClick={() => leave(false)}
-            data-me-out=""
-          />
+          {signedIn ? (
+            <>
+              <hr className="me-hr" />
+              <DropdownMenuItem
+                icon={<Icon name="log-out" />}
+                label="Sign out"
+                hasCloseOnSelect={false}
+                onClick={() => leave(false)}
+                data-me-out=""
+              />
+            </>
+          ) : null}
         </>
       )}
     </DropdownMenu>

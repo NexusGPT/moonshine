@@ -334,3 +334,56 @@ test("a save on another version answers the document without the e-mail address 
   });
   assert.equal(db.doc("x.sequences").d.runs.s1.ada.steps[0].to, "ada@example.com");
 });
+
+/* "Undo" of the list's switch: the page marks the sequence, and the server gives the owner back only as the undo of that flip */
+const running = () => dbOf({ "x.sequences": doc([{ id: "s-a", owner: "user-a", state: "active", steps: STEPS }]) });
+let saved = 0;
+async function put(db, user: string, state: string, more: object = {}) {
+  assert.ok(PUT);
+  const value = doc([{ id: "s-a", owner: user, state, steps: STEPS, ...more }]);
+  const base =
+    saved++ === 0
+      ? "v0"
+      : (await db.query("select value, updated_at::text as at from app_state where key = $1", ["x.sequences"])).rows[0]
+          .at;
+  assert.ok(PUT);
+  await PUT.handler(ctxOf(db, user, { value, base, gen: M.MIN_GEN })).catch(e =>
+    assert.equal(e.sent?.status, 200, e.message)
+  );
+}
+test("B pauses A's sequence and undoes it: it runs again as A's", async () => {
+  const db = running();
+  saved = 0;
+  await put(db, "user-b", "paused");
+  await put(db, "user-b", "active", { undo: true });
+  assert.deepEqual(owners(db), { "s-a": "user-a" });
+  assert.equal(db.doc("x.sequences").d.list[0].state, "active");
+});
+test("B pauses A's sequence and later starts it again: it sends as B", async () => {
+  const db = running();
+  saved = 0;
+  await put(db, "user-b", "paused");
+  await put(db, "user-b", "active");
+  assert.deepEqual(owners(db), { "s-a": "user-b" });
+});
+test("the mark undoes only the flip of the same member", async () => {
+  const db = running();
+  saved = 0;
+  await put(db, "user-a", "paused");
+  await put(db, "user-b", "active", { undo: true });
+  assert.deepEqual(owners(db), { "s-a": "user-b" });
+});
+test("the mark undoes nothing when what the sequence sends changed", async () => {
+  const db = running();
+  saved = 0;
+  await put(db, "user-b", "paused");
+  await put(db, "user-b", "active", { undo: true, steps: [{ ...STEPS[0], b: "Other words." }] });
+  assert.deepEqual(owners(db), { "s-a": "user-b" });
+});
+test("B starts A's paused sequence and undoes it: it is paused and A's again", async () => {
+  const db = dbOf({ "x.sequences": doc([{ id: "s-a", owner: "user-a", state: "paused", steps: STEPS }]) });
+  saved = 0;
+  await put(db, "user-b", "active");
+  await put(db, "user-b", "paused", { undo: true });
+  assert.deepEqual(owners(db), { "s-a": "user-a" });
+});

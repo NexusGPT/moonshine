@@ -5,6 +5,14 @@ import { createReview } from "./review.ts";
 import type { Config, Stand } from "./types.ts";
 
 export type Calibration = ReturnType<typeof createCalibration>;
+
+/** why there is nothing to calibrate, or "": the calibration shares weight between criteria, so it takes two that count */
+export const nothingToWeigh = (cfg: Pick<Config, "criteria">) =>
+  cfg.criteria.length === 1
+    ? "Only one criterion counts in the score, so there is nothing to weigh."
+    : cfg.criteria.length
+      ? ""
+      : "No criterion counts in the score, so there is nothing to weigh.";
 export function createCalibration(cfg: Config, redraw: () => void) {
   const one = createReview(cfg, redraw);
   let pair: Two | null = cfg.saved?.length ? createPair(cfg, redraw) : null,

@@ -8,6 +8,7 @@ import type {
   SearchRec,
   Widen
 } from "../../../../src/screen-types.ts";
+
 export type { KwState } from "./keywords.ts";
 export type Model = { L: SearchRec[]; top: Person[]; inB: (p: Person) => boolean; n: number; real: boolean };
 /** `held`: the people the search had before this run, which are not counted as read by it */
@@ -63,12 +64,10 @@ export type RState = {
   /** a search to open and run at once: by its place in the list, or in the store */
   go?: number | null;
   goAt?: number | null;
-  runGo?: boolean;
   runTok?: RunToken;
   pvSeq?: number;
   pvLast?: string | number | null;
   bErr?: string;
-  bAsk?: boolean;
   bRetry?: number;
 };
 export type AddMeta = {

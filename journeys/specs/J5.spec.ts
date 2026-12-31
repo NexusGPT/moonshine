@@ -222,7 +222,9 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     await expect(page.locator("img").first(), msg).toHaveAttribute("src", /lumenhal-logo\.svg/);
     // side menu: group "Setup" > "Team": a[data-go="o01-team"]. Signed in, the Team screen draws one row [data-ta-row] per person of the team (public/app/ui/screen-team.ts, line()).
     await expect(page.locator("[data-ta-row]"), msg).toHaveCount(0);
-    await page.locator('a[data-go="o01-team"]').click();
+    await page.locator("[data-me-menu]").click();
+    await page.locator("[data-me-settings]").click();
+    await page.locator('[data-st-tab="members"]').click();
     await expect(page.locator("[data-ta-row]").first(), msg).toBeVisible();
   });
 
@@ -231,7 +233,10 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     expect(typeof app.startCopy, `J5#7: needs the runner part L2: ${L2}`).toBe("function");
     // the person's row [data-ta-row] with its role word [data-ta-rolew] (screen-team.ts, line()); tab "Rules of contact" [data-s-tab="rules"] (:119); the rule card [data-rule="wait"] "Wait before a second contact" (:232) and the
     // line "Second contact after N days" (:186, :291) hold the days.
-    const row = page.locator("[data-ta-row]").filter({ hasText: account.name });
+    const row = page
+      .locator("tr")
+      .filter({ has: page.locator("[data-ta-row]") })
+      .filter({ hasText: account.name });
     await expect(row, msg).toContainText(WANT.lead);
     await expect(page.locator('[data-rule="wait"]'), msg).toHaveCount(0);
     await page.locator('[data-s-tab="rules"]').first().click();
@@ -250,7 +255,8 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     // side menu "Setup" > "Connections": a[data-go="o01-connections"] (routes.ts:14). The Connections screen (public/app/ui/screen-connections.ts):
     // one row per connector of the settings, [data-cx-tile="<kind>/<name>"] with aria-label "<name>: <state>"; its button [data-cx-open]
     // opens the connector's own window [data-ck-veil], where a key is typed and tested; an accepted key is kept on the server.
-    await page.locator('.side a[data-go="o01-connections"]').click();
+    await page.locator("[data-me-menu]").click();
+    await page.locator("[data-me-settings]").click();
     await expect(page.locator("[data-cx-tile]").first(), msg).toBeVisible();
     const bodies: Promise<string>[] = [];
     page.on("response", r => {

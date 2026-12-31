@@ -40,7 +40,7 @@ import { nextOf } from "./lib/answers.ts";
 import { renidlyPlan } from "./lib/plan.ts";
 import { advanceRenidly, runState, hasMore } from "./lib/run.ts";
 import { mapSearchRow } from "./lib/map.ts";
-import { pageStore } from "./lib/pages.ts";
+import { pageKey, pageStore } from "./lib/pages.ts";
 
 /* the mark of its logo, from renidly.com */
 const LOGO = {
@@ -116,7 +116,7 @@ export default async function create({
   const cursors = pageStore<{ cursor: string }>(db);
 
   async function searchOne(params: import("./lib/plan.ts").Params, page: number) {
-    const at = JSON.stringify(params);
+    const at = pageKey(params);
     const cursor = page > 1 ? (await cursors.get(`${at}#${page}`))?.cursor : null;
     if (page > 1 && !cursor)
       throw new ConnectorError(
@@ -142,7 +142,7 @@ export default async function create({
   async function searchCriteria({ criteria, page = 1 }: CriteriaInput) {
     if (typeof page !== "number" || !Number.isInteger(page) || page < 1)
       throw new ConnectorError("invalid", "page is a whole number from 1");
-    const at = JSON.stringify(criteria ?? null);
+    const at = pageKey(criteria ?? null);
     let st: Reading;
     if (page === 1) {
       const plan = renidlyPlan(criteria && typeof criteria === "object" ? criteria : {});

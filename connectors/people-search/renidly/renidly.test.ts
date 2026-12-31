@@ -98,6 +98,7 @@ test("the key: from the environment, a key typed in the window wins; none: not-c
   const r = await c.connect.test({});
   assert.equal(r.state, "failed");
   assert.equal(r.reason.includes(KEY), false);
+  assert.match(r.reason, /copied whole and still in use/, "the person is told what to do");
   S.script.push({ status: 401, file: "error-401.json" });
   await assert.rejects(
     c.search({ sections: {}, keywords: "planner" }),

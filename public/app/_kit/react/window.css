@@ -21,3 +21,9 @@
 .ms-win-side {
   max-width: calc(100vw - 16px);
 }
+/* the app's window: round, a soft deep shadow, the page behind it dark and blurred (base.css) */
+.ms-win {
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+}

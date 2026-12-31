@@ -1,10 +1,10 @@
 /* One client: its record in the CRM copy joined with the needs, the conversations and the notes the app keeps of it. */
 import type { App, InboxDoc, Need, Needs, Shared } from "../../../../src/screen-types.ts";
+import { fold } from "../fold.ts";
 import { O01INBOX } from "../screen-inbox.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
-import type { ClientDoc, ClientFound, Request, Talk, Visit } from "./types.ts";
-import { fold } from "../fold.ts";
+import type { ClientDoc, ClientFacts, ClientFound, Request, Talk, Visit } from "./types.ts";
 
 export const flat = (s: unknown) => fold(s).trim();
 export const NOTEAM = "No team stated";
@@ -69,6 +69,17 @@ export function docOf(id: string): ClientDoc {
   return d;
 }
 export const saveDoc = (id: string) => AppStore.save(docKey(id));
+/* what people wrote of the clients, in one document for all: the list reads every client at once */
+const FACTS = "clientdoc.-facts";
+type Facts = { [id: string]: ClientFacts | undefined };
+const facts = (): Facts => AppStore.get(FACTS, (): Facts => ({}), 1);
+/** what a person wrote of a client: it stands over the CRM's value, on its page and in the list alike */
+export const aboutOf = (id: string): ClientFacts => facts()[id] ?? {};
+export function writeAbout(id: string, more: ClientFacts) {
+  facts()[id] = { ...aboutOf(id), ...more };
+  AppStore.save(FACTS);
+}
+
 /** marks a contact as the one who decides, or takes the mark away */
 export function decide(id: string, contact: string) {
   const { decides } = docOf(id);

@@ -2,9 +2,9 @@
    criterion is picked or a new one written, then its name, its words, its kind and its weight. window.tsx draws it. */
 import type { SavedCriterion } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
+import { fold } from "../fold.ts";
 import { AppStore } from "../store.ts";
 import { nameOf } from "../verdicts.ts";
-import { fold } from "../fold.ts";
 
 export type Draft = { id?: string; name: string; desc: string; must: boolean; w: number; keep: boolean };
 export type Written = Pick<Draft, "name" | "desc" | "must" | "w">;
@@ -49,7 +49,7 @@ export const saved = () => {
 export const isMine = (name: string) => mine().some(c => c.name === name);
 
 /** "Save it for other needs": one saved criterion per name */
-function keepMine(d: Draft) {
+export function keepMine(d: Pick<Draft, "name" | "desc" | "must">) {
   const list = mine(),
     old = list.find(c => c.name === d.name);
   if (old) Object.assign(old, { def: d.desc, must: d.must });

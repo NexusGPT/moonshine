@@ -3,22 +3,31 @@
 import type { App, Counts, Member, Need, Needs, Screen } from "../../../src/screen-types.ts";
 import { O01COPY } from "./copy.ts";
 import { O01ME } from "./data.ts";
+import type { Tile } from "./home/grid.ts";
 import { dayAhead } from "./need-dates.ts";
 import { isMine } from "./need-owner.ts";
 import { addedOf } from "./need-people.ts";
 import { byWeek } from "./needs/angles.ts";
 import { firstTalk } from "./replies-waiting.ts";
+import { O01FIG } from "./screen-dash.ts";
 import { O01INBOX } from "./screen-inbox.ts";
-import { DASH, fourLayers, O01FIG } from "./screen-dash.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM } from "./screen-team.ts";
-import { SETUP, change } from "./setup-card.ts";
+import { change, SETUP } from "./setup-card.ts";
 import { shared } from "./shared.ts";
 import { selectedOn } from "./step-days.ts";
 import { AppStore } from "./store.ts";
 
 /** what a person last chose on Home, kept in the database */
-export type HomeView = { client: string; mine?: boolean; days?: number };
+export type HomeView = {
+  client: string;
+  mine?: boolean;
+  /** "" all needs, "mine", or a member's name */
+  who?: string;
+  days?: number;
+  /** the tiles a person arranged; none for the first Home */
+  layout?: Tile[];
+};
 export type CopyCounts = { people: number | null; clients: number | null; requests: number | null };
 
 const FK: (keyof Counts)[] = ["found", "kept", "contacted", "replied", "interview", "submitted"];
@@ -34,6 +43,12 @@ export function data(K: App) {
 }
 
 export const view = (): HomeView => AppStore.get("ui.home", { client: "" }, 1);
+/** The client a person had chosen on the old Dashboard: Home opens on it until they choose one here. */
+export function savedClient(): string {
+  const id = AppStore.me?.()?.userId,
+    old = AppStore.get<{ by?: { [user: string]: { client?: string } } }>("ui.dash");
+  return old?.by?.[id ? `u${id}` : "anon"]?.client ?? "";
+}
 export function choose(K: App, v: Partial<HomeView>) {
   Object.assign(view(), v);
   AppStore.save("ui.home");
@@ -78,18 +93,6 @@ export function owners(n: Need): Member[] {
   const me = O01TEAM.me();
   return (n.own ?? []).map(b => (b.me && me?.n ? { ...b, n: me.n } : b));
 }
-
-/** The funnel's layers: a client each, at most four. */
-export const layers = (K: App, ns: Need[]) =>
-  fourLayers(
-    [...new Set(ns.map(n => n.client))].map(name => ({
-      name,
-      v: reachedBy(
-        K,
-        ns.filter(n => n.client === name)
-      )
-    }))
-  ).map((l, i) => ({ ...l, col: DASH.PAL[i] }));
 
 /** The names of the last weeks, each its first day: the newest one holds today and the six days before. */
 const weekNames = (n: number) =>
@@ -246,8 +249,10 @@ export function start() {
       return true;
     },
     key(k, _e, K) {
-      if (k !== "n") return;
-      K.go("o01-newneed");
+      /* the keys the Create menu shows */
+      const to = k === "n" ? "o01-newneed" : k === "s" ? "o01-sequences" : "";
+      if (!to) return;
+      K.go(to);
       return true;
     }
   };

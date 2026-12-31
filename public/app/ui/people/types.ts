@@ -23,7 +23,17 @@ export type MyDoc = {
   added?: Person[];
 };
 /** the form of a new person */
-export type NewPerson = { src: string; name: string; title: string; company: string; city: string; link: string };
+export type NewPerson = {
+  src: string;
+  name: string;
+  title: string;
+  company: string;
+  city: string;
+  link: string;
+  email: string;
+  /** the place of the open need they join, when one is chosen */
+  need: number | null;
+};
 export type Sheet = "new" | "add" | "dup" | "removed" | "rm";
 export type Memory = {
   /** the state the page was last drawn in */

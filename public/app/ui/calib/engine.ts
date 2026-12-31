@@ -9,6 +9,7 @@
  * - How sure: 500 seeded draws of t around the fit; the band is the middle 80 percent (math.ts).
  * - Next pair: two people never shown who trade one criterion against another, with the largest gain P(1-P) d' H^-1 d.
  * - Quality: 100 * (1 - mean half-width of the bands now / the same with no answer), never under 0. */
+import { scoreOfCounted } from "../score-of.ts";
 import { APPBRAND } from "../words.ts";
 import { bands, dot, fit, info, inverse, loglik, rng, share, sig, sum, together, toWeights } from "./math.ts";
 import type { Answer, Applied, Criterion, Must, Proposal, Reading, Result, Summary, Term, Weights } from "./types.ts";
@@ -34,9 +35,8 @@ export class CalibError extends Error {
 }
 /** the match of a person: each reading times what its criterion counts for, of 100 */
 export function score(person: { scores?: Weights }, weights: Weights) {
-  const of = sum(Object.values(weights));
-  if (!of) return 0;
-  return Math.round((100 * sum(Object.keys(weights).map(c => weights[c] * (person.scores?.[c] || 0)))) / of) / 10;
+  const scored = Object.keys(weights).map(id => ({ id }));
+  return Math.round(10 * scoreOfCounted(scored, weights, c => person.scores?.[c.id] || 0)) / 10;
 }
 /* the name in the settings; a test runs without them */
 const brand = () => APPBRAND?.name ?? "Moonshine";

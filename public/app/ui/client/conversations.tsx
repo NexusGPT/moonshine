@@ -1,13 +1,10 @@
 /* The Conversations tab: those of the Inbox about the needs of the client, need by need. A click opens the Inbox on the need. */
 import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { ListItem } from "@astryxdesign/core/List";
-import { Face, Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
+import { Face } from "../../_kit/react/kit.tsx";
 import { Pill } from "../table/cells.tsx";
-import { APPBRAND } from "../words.ts";
 import { newNeed, useKept } from "./page.ts";
-import { Find, Folded, Which } from "./parts.tsx";
+import { Find, Folded, Nothing, Small, Which } from "./parts.tsx";
 import { flat, openInbox, talksOf, yourTurn } from "./record.ts";
 import type { Talk, Visit } from "./types.ts";
 
@@ -40,10 +37,10 @@ export const TalkItem = ({ v, t }: { v: Visit; t: Talk }) => (
           : "Waiting for a reply"
     }
     endContent={
-      <>
+      <span className="cl-end">
         <State t={t} />
         {t.time ? <small>{t.time}</small> : null}
-      </>
+      </span>
     }
     onClick={() => openInbox(v, t.need)}
   />
@@ -60,20 +57,13 @@ export function Conversations({ v }: { v: Visit }) {
     whole = which === "all" && !word;
   if (!v.needs.length)
     return (
-      <EmptyState
-        icon={<Icon name="messages-square" size={22} />}
-        title={`No need in ${APPBRAND.name} yet`}
-        description="The conversations about a need show here once it exists."
-        actions={
-          <Button
-            variant="secondary"
-            label="New need"
-            icon={<Icon name="plus" />}
-            data-cl2-newneed=""
-            onClick={() => newNeed(v.name)}
-          />
+      <Nothing
+        act={
+          <Button size="sm" variant="secondary" label="New need" data-cl2-newneed="" onClick={() => newNeed(v.name)} />
         }
-      />
+      >
+        No conversation yet
+      </Nothing>
     );
   return (
     <div className="cl-stack">
@@ -99,12 +89,11 @@ export function Conversations({ v }: { v: Visit }) {
         if (!whole && !mine.length) return null;
         return (
           <section key={v.X.needs.indexOf(n)}>
-            <Title
+            <Small
+              title={n.need}
               said={turn ? `${turn} ${turn === 1 ? "waits" : "wait"} for you` : mine.length || null}
               end={<Button size="sm" variant="ghost" label="Open the Inbox" onClick={() => openInbox(v, n)} />}
-            >
-              {n.need}
-            </Title>
+            />
             {mine.length ? (
               <Folded first={4}>
                 {mine.map(t => (
@@ -112,12 +101,12 @@ export function Conversations({ v }: { v: Visit }) {
                 ))}
               </Folded>
             ) : (
-              <p className="z">No conversation yet for this need.</p>
+              <Nothing>No conversation yet</Nothing>
             )}
           </section>
         );
       })}
-      {!whole && !shown.length ? <p className="z">No conversation matches.</p> : null}
+      {!whole && !shown.length ? <Nothing>No conversation matches</Nothing> : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@
    The path maths come from the signed Dashboard A "Flow" (3-app-product/dash-a/screen.js, flowSVG).
    Use: O01FLOW.svg([{ col, v: [n0..n5] }, ...], { h, min, pad, cls, align: "left" })   one layer per need, or one layer alone.
         O01FLOW.col(K, label, icon, value, valueOfTheStepBefore, attributes, picked)   the column drawn over the ribbon.
-        O01FLOW.paint(colour)   the kit's blue (#0078d7) as var(--chart), the charts' colour of the settings (product.chart, _kit/brand.ts); any other colour as given. */
+        O01FLOW.paint(colour)   the kit's blue (#2f5cf2, or the former #0078d7 of a stored need) as var(--chart), the charts' colour of the settings (product.chart, _kit/brand.ts); any other colour as given. */
 import type { App } from "../../../src/screen-types.ts";
 /** (a need drawn before it has its colour has none: the stop colour then reads "undefined") */
 export type FlowLayer = { col: string | undefined; v: number[] };
@@ -25,7 +25,9 @@ export let O01FLOW: Flow;
 /** What this file did when the page loaded: main.ts calls it once, in the page's order. */
 export function start() {
   O01FLOW = (function () {
-    const paint = (c: string | undefined) => (String(c).toLowerCase() === "#0078d7" ? "var(--chart)" : c);
+    /* a need stored before keeps the former blue as its own: it is the kit's blue all the same */
+    const paint = (c: string | undefined) =>
+      ["#2f5cf2", "#0078d7"].includes(String(c).toLowerCase()) ? "var(--chart)" : c;
     function svg(layers: FlowLayer[], o: FlowOptions = {}) {
       const W = 1000,
         H = o.h || 200,

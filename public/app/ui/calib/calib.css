@@ -138,62 +138,206 @@
   gap: 8px;
 }
 
-/* two at a time: the same section of both starts on the same line */
+/* two at a time: two cards, the weights at the right, what to answer under them */
+.cal-top,
+.cal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:is(.cal-top, .cal-foot) > .ms-end {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.cal-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  align-items: start;
+  gap: 10px 16px;
+}
 .cal-two {
   display: grid;
-  grid-template: repeat(6, auto) / repeat(2, minmax(0, 1fr));
-  gap: 20px 56px;
-}
-:where(.cal-two) > div {
-  display: grid;
-  grid-row: span 6;
-  grid-template-rows: subgrid;
-  transition: opacity 0.18s;
-}
-:where(.cal-two) > .off {
-  opacity: 0.4;
-}
-:where(.cal-two) .cal-p {
-  grid-row: span 6;
-  grid-template-rows: subgrid;
-}
-:where(.cal-two) [data-section="about"] {
-  grid-row: 2;
-}
-:where(.cal-two) [data-section="exp"] {
-  grid-row: 3;
-}
-:where(.cal-two) [data-section="edu"] {
-  grid-row: 4;
-}
-:where(.cal-two) [data-section="skills"] {
-  grid-row: 5;
-}
-:where(.cal-two) [data-section="lang"] {
-  grid-row: 6;
-}
-.cal-dock {
-  position: sticky;
-  bottom: calc(var(--o01bb-h, 0px) + var(--foot, 0px) + 12px);
-  z-index: 1;
-  display: grid;
-  gap: 12px;
-  justify-self: center;
-  width: min(640px, 100%);
-  padding: 16px;
-  border-radius: var(--r);
-  background: #fff;
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--sh-lg);
-}
-.cal-who {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
-:where(.cal-line) > .astryx-text-input {
+.cal-c {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.cal-c:hover {
+  border-color: var(--blue-line);
+}
+.cal-c[data-on] {
+  background: var(--blue-soft);
+  border-color: transparent;
+}
+/* the whole card is the button */
+.cal-c .cal-open {
+  margin-top: auto;
+}
+.cal-c .cal-pick {
+  width: 100%;
+  padding: 8px 9px;
+  text-align: left;
+}
+.cal-c-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.cal-name {
   flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.cal-c-h small {
+  color: var(--sub);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cal-r {
+  margin-top: 2px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 6px 6px;
+  border-radius: 9px;
+}
+.cal-r[data-better] {
+  background: var(--good-soft);
+}
+.cal-r i {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 5px;
+  background: var(--soft);
+}
+.cal-r i[data-mark="yes"] {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.cal-r i[data-mark="part"] {
+  background: var(--or-soft);
+  color: var(--or-ink);
+}
+.cal-r i[data-mark="no"] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.cal-r small {
+  grid-column: 2;
+  color: var(--sub);
+  font-weight: 400;
+  line-height: 17px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cal-side {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 13px;
+}
+:where(.cal-side) h3 {
+  margin-bottom: 4px;
+  font-weight: 560;
+}
+:where(.cal-side) li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 3px 8px;
+  padding-block: 5px;
+}
+.cal-side li > .as-ico {
+  grid-row: span 2;
+}
+.cal-side li > i {
+  grid-column: 2 / -1;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--as-hue) calc(var(--cal-v) * 100%), var(--line-2) 0);
+}
+.cal-anon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--sub);
+}
+.cal-arrow {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--sub);
+}
+.cal-dashes {
+  display: flex;
+  gap: 5px;
+}
+span.cal-dashes > i {
+  width: 18px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line-2);
+}
+span.cal-dashes > i[data-at="done"] {
+  background: var(--blue);
+}
+span.cal-dashes > i[data-at="now"] {
+  background: var(--blue-line);
+}
+.cal-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* what decided it, and the ways on, on one line across the window */
+.cal-foot {
+  grid-column: 1 / -1;
+}
+.cal-other {
+  width: 180px;
+}
+.cal-foot .astryx-toggle-button {
+  border-radius: 999px;
+  background: var(--soft);
+}
+.cal-foot .astryx-toggle-button[aria-pressed="true"] {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.cal-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
 }
 
 /* the weights */
@@ -241,10 +385,53 @@
   }
 }
 @media (max-width: 760px) {
+  .cal-cols,
   .cal-two {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cal-dock {
-    padding: 12px;
+  .cal-side,
+  .cal-foot {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* the head of the two-people view is one line of its own, with the cross of the window */
+.cal-top {
+  padding-top: 14px;
+}
+:where(.cal-top) h2 {
+  font-size: 15px;
+  font-weight: 580;
+}
+.cal-top > small {
+  color: var(--sub);
+}
+/* every state of the calibration window draws its own head: the window's is put away */
+.cr-calib .astryx-dialog-header,
+.cr-calib .astryx-layout-header {
+  display: none;
+}
+/* nothing to weigh: one line and the way back */
+.cal-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 24px;
+}
+.cal-none p {
+  margin: 0;
+}
+/* one way out: Cancel, and on a phone the cross */
+.cal-top > .ms-end > [data-cd-close] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .cal-top > .ms-end > [data-cd-close] {
+    display: inline-flex;
+  }
+  .cal-top > .ms-end > [data-cd-cancel] {
+    display: none;
   }
 }

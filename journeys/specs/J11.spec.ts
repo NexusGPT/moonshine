@@ -10,11 +10,11 @@ import { test, expect, step } from "../lib/journey.ts";
 
 /* LOCATORS: "<screen state>:<name>" -> css selector. The probe (out/probe-locators.mjs) opens each state in today's sample mode and counts them. */
 const LOC = {
-  "home:searchesEntry": 'nav a[data-go="o01-searches"]', // side menu "Next run ..." under the current need: seen in the sample menu (public/app/ui/screen.ts nav)
-  "searches:row": "tr[data-sr-open]", // one search of the list: public/app/ui/searches/list.tsx
-  "searches:runNow": "[data-sr-runnow]", // "Run now"
+  "home:searchesEntry": '.nav a[data-go="o01-needs"]', // the menu's Needs page: public/app/ui/shell/side.tsx
+  "searches:row": "#view [data-sx-item]", // one search of the need's Searches tab: public/app/ui/searches/tab.tsx
+  "searches:runNow": "#view [data-sx-card] [data-sr-runnow]", // "Run now"
   "searches:pause": "[data-sr-pause]", // pause / resume
-  "searches:sched": "[data-sr-sched]", // the schedule button of a row
+  "searches:sched": "#view [data-sx-card] [data-sr-sched]", // the schedule button of a row
   "sched:sheet": "dialog:has([data-sr-save])", // the window of the schedule: searches/schedule.tsx
   "sched:rep": "[data-sr-rep]", // Once, Hourly, Daily, Weekly, Monthly
   "sched:more": '[data-sr-n="1"]', // "More" of "Every n"
@@ -28,27 +28,23 @@ const LOC = {
   "results:panel": "aside.ms-side", // the person beside the table: public/app/_kit/react/side.tsx
   "results:panelNav": "aside.ms-side [data-ms-walk]", // previous and next
   "results:panelSkip": "aside.ms-side [data-sr-skip]", // "Skip": searches/person.tsx
-  "results:stop": "[data-sr-stop], [data-run-stop]", // "Stop" while a run goes: searches/one.tsx
+  "results:stop": "[data-sr-stop], [data-run-stop]", // "Stop" while a run goes: searches/tab-card.tsx
   "loosen:go": "[data-sr-loosego]", // "Loosen n and run": searches/loosen.tsx
   "loosen:total": "[data-sr-tot]" // the total shown
 };
 /* WORDS (the plan row is the source where no code word is cited) */
 const WORDS = {
-  "searches:tiles": ["people found", "new today", "selected", "next run"], // row J11#1; sample text "People found 10 ... Selected 5 of 10 found Next run" (searches/overview.ts)
+  "searches:tiles": ["people found", "next run"], // row J11#1: the words of the card (searches/tab-card.tsx)
   "sched:units": ["Once", "Hourly", "Daily", "Weekly", "Monthly"] // row J11#2
 };
 const sel = (page, key) => page.locator(LOC[key]);
 const rowOf = (page, name) => sel(page, "searches:row").filter({ hasText: name }).first();
-/** The number beside a key-number label of the need's head ("people found"). */
-async function keyNumber(page, label) {
-  const tile = page
-    .locator("#view div, #view section")
-    .filter({ hasText: new RegExp(label, "i") })
-    .filter({ hasText: /\d/ })
-    .last();
-  const text = (await tile.innerText()).replace(/\s+/g, " ");
-  const m = new RegExp(`${label}\\s*(\\d+)|(\\d+)\\s*${label}`, "i").exec(text);
-  return m ? Number(m[1] ?? m[2]) : NaN;
+const card = page => page.locator("#view [data-sx-card]");
+/** the search is opened from the list of the tab; its card stands on the right */
+async function openSearch(page, name) {
+  await rowOf(page, name).click();
+  await expect(card(page).locator(".sx-name")).toHaveText(name);
+  return card(page);
 }
 
 /** The people of the open search put in the need: the count of its "Selected" view (table/bar.tsx), beside the person. */
@@ -207,26 +203,41 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     const M = "J11: expected: the state shows Paused, then Running";
     await page.goto("/app/ui/index.html");
     await expect(sel(page, "home:searchesEntry").first(), M).toBeVisible(); // signed J11.1: the open need's line "Next run" in the side menu
-    await sel(page, "home:searchesEntry").first().click();
+    await page.goto("/app/ui/index.html?view=o01-searches"); // the searches of the open need
     await expect(page.locator("#view").getByText("Data engineer").first(), M).toBeVisible(); // the need's head
-    for (const label of WORDS["searches:tiles"])
-      await expect(page.locator("#view").getByText(new RegExp(label, "i")).first(), M).toBeVisible();
     for (const name of [GHENT, CRMS, RUST]) await expect(rowOf(page, name), M).toBeVisible();
-    // compare (M17): "people found" equals the distinct people of the planted searches (ruling of 9 December 2026)
-    expect(await keyNumber(page, "people found"), M).toBe(DISTINCT);
-    await expect(rowOf(page, GHENT).getByText(/Weekly/), M).toBeVisible(); // schedule
-    await expect(rowOf(page, GHENT).getByText(String(FOUND.ghent)), M).toBeVisible(); // found
-    await expect(rowOf(page, GHENT).getByText(/Running/), M).toBeVisible();
-    // the state is the row's pill "Paused" (its next-run line reads "Paused by you" too): the pill's exact word
-    await expect(rowOf(page, GHENT).getByText("Paused", { exact: true }), M).toHaveCount(0); // absent before the act
-    await rowOf(page, GHENT).locator(LOC["searches:pause"]).click();
-    await expect(rowOf(page, GHENT).getByText("Paused", { exact: true }), M).toBeVisible();
+    // compare (M17): the people of the planted searches, each counted once, is what their cards add up to (ruling of 9 December 2026)
+    let found = 0;
+    for (const name of [GHENT, CRMS]) {
+      const all = (await openSearch(page, name)).locator("[data-sx-run='all'] small");
+      found += Number((await all.innerText()).replace(/\D/g, ""));
+    }
+    expect(found, M).toBe(DISTINCT);
+    await openSearch(page, GHENT);
+    for (const label of WORDS["searches:tiles"]) await expect(card(page), M).toContainText(new RegExp(label, "i"));
+    await expect(
+      card(page)
+        .getByText(/Weekly/)
+        .first(),
+      M
+    ).toBeVisible(); // schedule
+    await expect(card(page).locator("[data-sx-run='all']"), M).toContainText(String(FOUND.ghent)); // found
+    const state = card(page).locator("[data-sr-state]");
+    await expect(state, M).toHaveText("Running");
+    const pause = async () => {
+      await card(page).locator("[data-sx-more]").click();
+      await page.locator(LOC["searches:pause"]).click();
+    };
+    await pause();
+    await expect(state, M).toHaveText("Paused");
     await page.reload();
-    await expect(rowOf(page, GHENT).getByText("Paused", { exact: true }), M).toBeVisible(); // reload check
-    await rowOf(page, GHENT).locator(LOC["searches:pause"]).click(); // resume
-    await expect(rowOf(page, GHENT).getByText(/Running/), M).toBeVisible();
+    await openSearch(page, GHENT);
+    await expect(state, M).toHaveText("Paused"); // reload check
+    await pause(); // resume
+    await expect(state, M).toHaveText("Running");
     await page.reload();
-    await expect(rowOf(page, GHENT).getByText(/Running/), M).toBeVisible();
+    await openSearch(page, GHENT);
+    await expect(state, M).toHaveText("Running");
     expect((await storedSearch(GHENT))?.state, M).toMatch(/running/i); // data home: x.searches
   });
 
@@ -237,12 +248,12 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
       typeof app.clock?.runJob,
       "J11#2: needs the runner part L7: run a scheduled job now and set the clock the next-run times are computed from"
     ).toBe("function");
-    await rowOf(page, GHENT).locator(LOC["searches:sched"]).click(); // the schedule button of the row
+    await sel(page, "searches:sched").click(); // the schedule words of the card
     await expect(sel(page, "sched:sheet"), M).toBeVisible();
     for (const w of WORDS["sched:units"])
       await expect(sel(page, "sched:rep").filter({ hasText: w }).first(), M).toBeVisible();
     await expect(sel(page, "sched:preset").first(), M).toBeVisible(); // presets
-    await expect(rowOf(page, GHENT).getByText(/Every 3 months/), M).toHaveCount(0); // absent before
+    await expect(card(page).getByText(/Every 3 months/), M).toHaveCount(0); // absent before
     await sel(page, "sched:rep").filter({ hasText: "Monthly" }).click();
     await sel(page, "sched:more").click();
     await sel(page, "sched:more").click(); // n = 3
@@ -250,9 +261,10 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     await expect(sel(page, "sched:next"), M).toHaveCount(3); // the next 3 runs
     await expect(sel(page, "sched:next").filter({ hasText: /12:00/ }), M).toHaveCount(3); // each at 12:00
     await sel(page, "sched:save").click();
-    await expect(rowOf(page, GHENT).getByText(/3 months/), M).toBeVisible();
+    await expect(sel(page, "searches:sched"), M).toContainText(/3 months/);
     await page.reload();
-    await expect(rowOf(page, GHENT).getByText(/3 months/), M).toBeVisible(); // reload check
+    await openSearch(page, GHENT);
+    await expect(sel(page, "searches:sched"), M).toContainText(/3 months/); // reload check
     // the save can reach the database after the reload: the page shows its own copy meanwhile
     const sched = async () => JSON.stringify((await storedSearch(GHENT))?.sched ?? "");
     await expect.poll(sched, { message: M }).toMatch(/3.*month|month.*3/i);
@@ -271,7 +283,8 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
       "J11#3: needs the runner part L1: restart the running app inside a step and wait until it answers again"
     ).toBe("function");
     const before = await runDocs();
-    await rowOf(page, GHENT).locator(LOC["searches:runNow"]).click();
+    await openSearch(page, GHENT);
+    await sel(page, "searches:runNow").click();
     // the stand-in answers with people the search holds: the page says that nobody is new, and counts no row it had as read
     await expect(page.locator("#toast"), M).toContainText("0 new, 24 people in this search");
     await app.restart?.();
@@ -294,19 +307,15 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
 
   await step("J11#4", async () => {
     const M = "J11: expected: the person opens beside the table";
-    await sel(page, "home:searchesEntry").first().click(); // back on the list: J11#3 left the search open on its run
-    await rowOf(page, GHENT).click(); // a click on the row
-    // criteria chips on one line: the criteria line at rest ("All 8" of the seed is a search of 8 criteria; the line counts the search's own,
-    // here the planted job title: "Criteria 1", searches/criteria.tsx), every chip it shows on one row
-    const critLine = page.locator("#view [data-crit-line]:not([data-crit-open])");
-    await expect(critLine, M).toBeVisible();
-    await expect(critLine.locator("[data-cl-tog]"), M).toContainText(/Criteria\s*1/);
-    await expect(critLine.locator("[data-cl='titles']"), M).toContainText("Data engineer");
-    const tops = await critLine
-      .locator("[data-cl]:visible")
-      .evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+    await page.goto("/app/ui/index.html?view=o01-searches"); // the searches of the open need
+    await openSearch(page, GHENT);
+    // what it looks for, on one line: the planted job title among its chips, every chip on one row
+    const chips = card(page).locator("[data-sx-chip]");
+    await expect(card(page).locator("[data-sx-chip='titles']"), M).toContainText("Data engineer");
+    const tops = await chips.evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
     expect(tops.length, M).toBeGreaterThan(0);
     expect(new Set(tops).size, M).toBe(1); // one line
+    await card(page).locator("[data-nsx-full]").last().click(); // "Open as a table"
     const first = sel(page, "results:person").first();
     await expect(first, M).toBeVisible(); // its people in the big table
     firstPerson = (await first.locator(LOC["results:nameIn"]).innerText()).trim();
@@ -353,6 +362,7 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     await expect(sel(page, "results:panel"), M).toHaveCount(0);
     await expect.poll(() => inNeedCount(page), { message: M }).toBe(putBefore + 1); // compare, before and after
     await page.reload();
+    await openSearch(page, GHENT);
     await expect(sel(page, "results:person").filter({ hasText: firstPerson }).first(), M).toBeVisible(); // reload check
     // x.found: the person of the search is kept once, by its id, in a found document x.found.<k> (data.ts keepFound)
     const found = (await plant.sql("select value from app_state where key = 'x.found' or key like 'x.found.%'")).map(
@@ -395,9 +405,10 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
   await step("J11#6", async () => {
     const M = "J11: expected: the run finds people";
     await expect(sel(page, "home:searchesEntry").first(), M).toBeVisible();
-    await sel(page, "home:searchesEntry").first().click();
+    await page.goto("/app/ui/index.html?view=o01-searches"); // the searches of the open need
     const before = await runDocs();
-    await rowOf(page, RUST).locator(LOC["searches:runNow"]).click(); // a run that finds nobody
+    await openSearch(page, RUST);
+    await sel(page, "searches:runNow").click(); // a run that finds nobody
     await expect(
       page
         .locator("#view")

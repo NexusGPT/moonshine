@@ -13,8 +13,9 @@
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
 
-import { test, expect, step } from "../lib/journey.ts";
+import { openSearch, openViews } from "../lib/views.ts";
 import { crmWord } from "../lib/crm-word.ts";
+import { expect, step, test } from "../lib/journey.ts";
 import { CAST } from "../lib/signin.ts";
 
 const CRM_WORD = () => crmWord(process.cwd()); // the CRM product's word, found at run time (journeys/lib/crm-word.ts); never written here
@@ -41,7 +42,7 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
   quickFilter: ["css", '[data-t-menu^="qf:"]', "table/bar.tsx|qf:", "people", true],
   quickValue: ["css", "[data-t-qv]", "screen-table.ts:137|data-t-qv", "people", true],
   reasonIn: ["css", "[data-rs-pop] [data-rs-in]", "reason.ts:130|data-rs-in", "people-sheet", true],
-  chip: ["css", "[data-t-fx]", "table/bar.tsx|data-t-fx", "people", true],
+  chip: ["css", "[data-mt-tag]", "table/bar.tsx|data-t-fx", "people", true],
   panel: ["css", "aside.pp-side", "people/panel.tsx|pp-side", "people-panel", true],
   addToNeed: ["css", "aside.pp-side [data-pp-addone]", "screen-people.ts:538|data-pp-addone", "people-panel", true],
   openInCrm: ["text", "Open in the CRM", "screen-person.ts:484|Open in the CRM", "person", true], // today on the full page of the person (screen-person.ts), not in the panel
@@ -180,13 +181,13 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
     await L("sideMenuPeople").click();
     await expect(rowOf(YARA), m).toBeVisible(); // every person of the CRM copy and of the searches
     await expect(rowOf(TOMAS), m).toBeVisible();
-    await expect(L("tileSources").or(L("sourcesLine")).filter({ visible: true }).first(), m).toContainText(/CRM/); // the sources: the Sources tile, or its line on the count tile when the window is narrow
+    await expect(L("sourcesLine"), m).toHaveAttribute("data-say-line", /CRM/); // the sources are told by the count's tip
     await expect(L("copyTime"), m).toHaveAttribute("data-tip", new RegExp(PLANT_HM)); // the tile's time of the last copy (compare with the planted run)
     // P01 of the CRM copy has its own line, beside P01 of the searches (signed J24.1: every person of the CRM copy and of the searches; two records with one e-mail are merged on the duplicates tile, J20)
     await expect(L("row").and(page.locator(`[data-t-row="candidate:${head.mira}"]`)), m).toHaveCount(1);
     await expect(rowOf(MIRA).first(), m).toBeVisible();
     const before = await L("row").count();
-    await L("find").fill("Pell");
+    await (await openSearch(page)).fill("Pell");
     await expect(L("row"), m).toHaveCount(1);
     expect(before, m).toBeGreaterThan(1);
     await expect(rowOf(YARA), m).toBeVisible();
@@ -194,50 +195,43 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
 
   await step("J24#2", async () => {
     const m = M("the matching lines");
-    await L("find").fill("Pellinor");
+    await (await openSearch(page)).fill("Pellinor");
     await expect(rowOf(YARA), m).toBeVisible();
     await expect(L("row"), m).toHaveCount(1);
     await expect(L("count"), m).toHaveText("1");
     await expect(L("match").first(), m).toContainText(/pellinor/i); // the matched letters marked
-    await L("find").fill("");
+    await (await openSearch(page)).fill("");
   });
 
   await step("J24#3", async () => {
-    const m = M("the view and filters kept for the person");
-    // the tabs that hold somebody, and in the Filter menu the others
-    await page.locator('[data-t-menu="filter"]').click();
-    for (const v of ["viewAll", "viewConsultants", "viewBench", "viewFree", "viewInNeed", "viewNotContacted"])
-      await expect(L(v), `${m} (${v})`).toBeVisible();
-    await page.keyboard.press("Escape");
+    const m = M("the view kept for the person");
+    // every view stands in the dropdown of the head
+    await openViews(page);
+    for (const v of ["viewAll", "viewInNeed", "viewNotContacted"]) await expect(L(v), `${m} (${v})`).toBeVisible();
     await expect(rowOf(TOMAS), m).toBeVisible();
+    for (const v of ["viewConsultants", "viewBench", "viewFree"]) await expect(L(v), `${m} (${v})`).toBeVisible();
     await L("viewBench").click();
-    await expect(L("viewBench"), m).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "bench");
     await expect(rowOf(YARA), m).toBeVisible();
     await expect(rowOf(TOMAS), m).toHaveCount(0);
-    // a quick filter: the filter set is shown as a chip and can be removed (a view sets no filter chip: screen-table.ts:228 draws S.f)
+    // a filter typed in the search stands as a tag that can be removed
     await expect(L("chip"), m).toHaveCount(0);
-    await L("quickFilter").first().click();
-    await expect(L("quickValue").first(), m).toBeVisible();
-    await L("quickValue").first().click();
-    await page.keyboard.press("Escape");
-    await expect(L("chip").first(), m).toBeVisible(); // the filters shown, removable
-    await L("chip").first().getByRole("button").click();
+    await (await openSearch(page)).fill("Data engineer");
+    await (await openSearch(page)).press("Enter");
+    await expect(L("chip").first(), m).toBeVisible();
+    await page.locator("[data-mt-untag]").first().click();
     await expect(L("chip"), m).toHaveCount(0);
+    await L("find").blur();
     // the page writes its documents 0.4 s after the last change (store.ts save): the reload waits for the stored view
     await expect
-      .poll(
-        async () =>
-          JSON.stringify(
-            (await plant.sql("select value from app_state where key like 'own/%/ui.table'"))[0]?.value ?? null
-          ),
-        { message: m }
-      )
-      .toMatch(/"view":"bench"/);
+      .poll(async () => JSON.stringify(await plant.sql("select value from app_state where key like '%ui.views%'")), {
+        message: m
+      })
+      .toContain("bench");
     await page.reload();
     await L("sideMenuPeople").click();
-    await expect(L("viewBench"), m).toHaveAttribute("aria-checked", "true"); // kept for the person
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "bench"); // kept for the person
     await expect(rowOf(TOMAS), m).toHaveCount(0);
-    await expect.poll(async () => JSON.stringify(await stored("ui.people")), { message: m }).toContain("bench"); // data home: ui.people, the view "bench" (read until the page's write has landed)
   });
 
   await step("J24#4", async () => {
@@ -291,9 +285,9 @@ test("J24: Find anyone of the CRM on the People page", async ({ page, app, ids, 
     );
     await L("sync").first().click();
     await expect(L("syncLine"), m).toBeVisible(); // a progress line
-    await L("find").fill("Pell"); // typing still narrows during the copy
+    await (await openSearch(page)).fill("Pell"); // typing still narrows during the copy
     await expect(L("row"), m).toHaveCount(1);
-    await L("find").fill("");
+    await (await openSearch(page)).fill("");
     await expect
       .poll(async () => (await plant.sql("select count(*)::int as n from crm_sync_run"))[0].n, {
         message: m,

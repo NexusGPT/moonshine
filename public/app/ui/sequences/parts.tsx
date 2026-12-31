@@ -1,12 +1,26 @@
 /* What the parts of the Sequences screen share: a text with its variables, a step's channel, a state and a list of steps. */
-import type { ReactNode } from "react";
+
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import type { ReactNode } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Logo } from "../need-parts.tsx";
 import { SEQ } from "../screen-sequences.ts";
-import type { Said, Seq } from "./types.ts";
+import { APPSERVICE } from "../words.ts";
+import { whySaid } from "./queue-words.ts";
 import type { Step } from "./ready.ts";
+import type { Said, Seq } from "./types.ts";
+import "../say/index.ts";
+
+/** where the value of a variable is read from */
+const fromWhere = (k: string) =>
+  k === "title"
+    ? "from the need"
+    : k === "sector"
+      ? "from the client's company in the CRM"
+      : k === "me"
+        ? "from the account that sends"
+        : `from the ${APPSERVICE.networkName} profile`;
 
 /** A message with its variables in blue, or filled for one person: a value the profile does not have is said as missing. */
 export const Rich = ({ text, values }: { text: string | undefined; values?: { [variable: string]: string } }) =>
@@ -19,7 +33,15 @@ export const Rich = ({ text, values }: { text: string | undefined; values?: { [v
         // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a text have no other name than their place
         key={i}
         className={values ? (values[k] ? "o01sq-val" : "o01sq-val miss") : "o01sq-var"}
-        data-tip={values ? name : null}
+        data-tip={
+          values
+            ? values[k]
+              ? `${name}, ${fromWhere(k)}`
+              : k === "sector"
+                ? `${name} is read from the CRM when it goes`
+                : `${name} is not on the profile`
+            : null
+        }
       >
         {values ? values[k] || `${name} missing` : name}
       </span>
@@ -36,9 +58,9 @@ const TONE: { [tone: string]: BadgeVariant } = {
 export const Pill = ({ of: { st, tone, ic }, why }: { of: Said; why?: string }) => (
   <Badge
     variant={TONE[tone]}
-    label={st}
+    label={whySaid(st)}
     icon={ic === "live" ? <i className="live" /> : <Icon name={ic} size={12} />}
-    data-tip={why}
+    data-tip={why ? whySaid(why) : why}
   />
 );
 export const State = ({ s }: { s: Seq }) => {
@@ -70,7 +92,7 @@ export const forWhom = (K: App, s: Seq, team = false) => {
 };
 
 export const Channel = ({ ch, size = 14 }: { ch: string; size?: number }) => (
-  <span className="o01sq-ch" data-tip={SEQ.CH[ch].l}>
+  <span className="o01sq-ch" data-say={`sequences:ch-${ch}`}>
     <Icon name={SEQ.CH[ch].ic} size={size} />
   </span>
 );

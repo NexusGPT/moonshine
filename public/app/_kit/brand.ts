@@ -11,7 +11,7 @@
      draw(root)    fills every empty [data-brand-mark] under root with the mark ([data-brand-mark="16"]: the small form) and
                    every empty [data-brand-lockup] with the whole logo.
      apply()       the page: its title is the brand's name; the brand's colour is the kit's accent (--brand, --blue and
-                   its tones; the accent, when the settings name one, is --brand-accent; the charts' colour is --chart, #0078d7 when
+                   its tones; the accent, when the settings name one, is --brand-accent; the charts' colour is --chart, #2f5cf2 when
                    the settings name none); the page icon is the brand's
                    logo, else the small mark; the name beside the mark is set in Inter, weight 650.
    The kit draws the name and the logo (an <img> when the settings name a logo, else an empty [data-brand-mark]); this file
@@ -35,7 +35,9 @@ export function start() {
     "use strict";
     const INK = "#000",
       MOON = "#F2B33D",
-      CHART = "#0078d7";
+      CHART = "#2f5cf2",
+      /* what the product itself names when an agency names no colour of its own: the interface then keeps its blue */
+      OWN_COLOUR = "#141414";
     const MARK =
       "m110.5 223.8-60.32 38.34v-14.11l50.01-31.41c0.1249-0.1873 0.06244-0.4371-0.1249-0.562l-39.4-21.6-57.13 31.78v60l54.51 31.53 53.57-34.65v-58.88c0-0.3746-0.6868-0.6244-1.124-0.4371zm-66.37 78.74-34.22-19.67v-52.95l50.64-29.6 29.72 16.61-46.14 28.35v57.26z";
     const BOX = "-6.42 192.115 128 128";
@@ -52,8 +54,13 @@ export function start() {
     function named() {
       const { logo, name } = brand(),
         said = String(name).replace(/[&<"]/g, c => ESCAPES[c]);
-      if (!logo && name === "Moonshine")
-        return `<span class="lockup" data-brand-lockup role="img" aria-label="${said}"></span>`;
+      if (!logo && name === "Moonshine") {
+        /* the mark and the word of the whole logo, each in a box cut to it, so each takes its own size and the word can leave */
+        const paths = LOCKUP.split("/>"),
+          part = (box: string, d: string, of: string) =>
+            `<svg class="${of}" xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${d}</svg>`;
+        return `<span class="lockup" data-brand-lockup role="img" aria-label="${said}">${part("3.5 194.5 108.1 123.3", `${paths[0]}/>`, "mk")}${part("134.9 222.7 373.5 57.8", paths.slice(1).join("/>"), "wd")}</span>`;
+      }
       return `${logo ? `<img class="logo" src="${String(logo).replace(/[&<"]/g, c => ESCAPES[c])}" alt="${said}">` : '<span class="logo mark" data-brand-mark aria-hidden="true"></span>'}<span class="prod" data-brand-name>${said}</span>`;
     }
 
@@ -97,7 +104,7 @@ export function start() {
       const b = brand();
       if (b.name) doc.title = String(b.name);
       const css = doc.documentElement.style;
-      if (b.colour && HEX.test(b.colour)) {
+      if (b.colour && HEX.test(b.colour) && b.colour.toLowerCase() !== OWN_COLOUR) {
         css.setProperty("--brand", b.colour);
         css.setProperty("--blue", b.colour);
         css.setProperty("--blue-ink", mix(b.colour, -0.25));

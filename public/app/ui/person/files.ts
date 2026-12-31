@@ -2,7 +2,6 @@
    file opens the viewer of need-doc.ts in a pop-up over the page. Only with the copy of the CRM, never in the sample. */
 import { APP } from "../../_kit/app.ts";
 import { O01COPY } from "../copy.ts";
-import { must } from "../dom.ts";
 import type { NeedDoc } from "../need-doc.ts";
 import { changed } from "./live.ts";
 import type { FileSlot, PFile } from "./types.ts";
@@ -97,15 +96,14 @@ export async function download(id: string, name: string) {
 
 /* ---- the viewer ---- */
 
-type Viewer = { over: HTMLElement; person: string; id: string; doc: { destroy(): void; close(): void } | null };
+type Viewer = { person: string; id: string; doc: { destroy(): void; close(): void } | null };
 let viewer: Viewer | null = null;
-/** takes the pop-up away; the focus goes back to the line of the file */
+/** takes the window away; the focus goes back to the line of the file */
 function shut(back: boolean) {
   const v = viewer;
   viewer = null;
   if (!v) return;
   v.doc?.destroy();
-  v.over.remove();
   if (back)
     document
       .querySelector<HTMLElement>(`[data-fl-open="${CSS.escape(v.id)}"][data-fl-person="${CSS.escape(v.person)}"]`)
@@ -115,19 +113,8 @@ function view(doc: NeedDoc, person: string, id: string) {
   const files = slots[person]?.files ?? [];
   if (!files.length) return;
   shut(false);
-  const over = document.createElement("div");
-  over.className = "o01ov o01fl-ov";
-  over.setAttribute("popover", "manual");
-  const slot = document.createElement("div");
-  slot.className = "o01fl-slot";
-  over.append(slot);
-  document.body.append(over);
-  over.showPopover();
-  const v: Viewer = { over, person, id, doc: null };
+  const v: Viewer = { person, id, doc: null };
   viewer = v;
-  over.addEventListener("pointerdown", e => {
-    if (e.target === over) v.doc?.close();
-  });
   v.doc = doc.openFiles({
     id: `person.${person}`,
     files: files.map(f => ({
@@ -141,7 +128,6 @@ function view(doc: NeedDoc, person: string, id: string) {
           .then(b => new Uint8Array(b))
     })),
     key: id,
-    slot: must(over, ".o01fl-slot", HTMLElement),
     K: APP,
     onChange: (what: string, d: { [key: string]: unknown } | undefined) => {
       if (what === "viewer-open" && typeof d?.key === "string" && d.key) v.id = d.key;

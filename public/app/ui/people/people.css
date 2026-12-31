@@ -141,3 +141,111 @@
     grid-column: 1 / -1;
   }
 }
+
+/* the page fills the window and the table scrolls inside it */
+.pp .pp-page {
+  padding-top: 0;
+}
+.pp-head [data-pp-total] {
+  margin-left: 8px;
+  font-weight: 430;
+  color: var(--g2);
+}
+.pp-nd,
+.pp-job {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pp-job {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.pp-nd > span:not(.ms-html),
+.pp-job {
+  min-width: 0;
+  flex: 1;
+}
+:where(.pp-job > span, .pp-job > small, .pp-nd > span > b, .pp-nd > span > small) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 430;
+}
+:where(.pp-job > small, .pp-nd > span > small) {
+  color: var(--g2);
+}
+.pp-nd em {
+  font-style: normal;
+  color: var(--g2);
+}
+.pp-reach {
+  display: flex;
+  gap: 11px;
+  color: var(--g1);
+}
+.pp-reach .off {
+  opacity: 0.25;
+}
+.pp .mt td.mt-nm .ms-twho {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pp .mt td.mt-nm .ms-twho > span:not(.ms-html, .av, .ms-marks) {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+}
+@media (max-width: 760px) {
+  .pp .pp-head .ms-bar {
+    flex-wrap: wrap;
+  }
+}
+/* the count of lines stands once beside the title and once under the table */
+.pp .mt-head > small {
+  display: none;
+}
+
+/* an empty cell is bare: the whole of it answers the pointer with why */
+.pp-blank {
+  display: block;
+  min-width: 100%;
+  min-height: 18px;
+}
+.pp-addneed.ms-flat,
+.pp .pp-addneed {
+  height: auto;
+  padding: 0;
+  color: var(--g2);
+  font-weight: 430;
+}
+
+.pp-failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--bad);
+}
+/* a long name on a card wraps from its left edge: centred in its button it ran under the picture */
+.pp .ms-tcard .ms-open,
+.pp .ms-tcard .ms-open span {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+/* the pill shape of the button cut the first letter of each line */
+.pp .ms-tcard .ms-open,
+.pp .ms-tcard .ms-open span {
+  border-radius: 0;
+}

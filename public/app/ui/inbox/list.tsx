@@ -1,129 +1,195 @@
-/* The list of the Inbox: the people, each with their conversations, those that wait on the reader first. */
-import { useLayoutEffect, useRef } from "react";
+/* The list of the Inbox: the turns, the search, the channels, then one row a conversation, by the day of its last message. */
+
 import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { Kbd } from "@astryxdesign/core/Kbd";
-import { List, ListItem } from "@astryxdesign/core/List";
-import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { Button as Plain } from "@astryxdesign/core/Button";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useGlide } from "../../_kit/react/glide.ts";
 import type { App } from "../../../../src/screen-types.ts";
-import { Html, Icon } from "../../_kit/react/kit.tsx";
+import { Button, Hit } from "../../_kit/react/button.tsx";
+import { Choose } from "../../_kit/react/choose.tsx";
+import { Html } from "../../_kit/react/kit.tsx";
+import { Head } from "../../_kit/react/page.tsx";
+import { Tabs } from "../../_kit/react/tabs.tsx";
+import { refusedNow } from "../do-not-write.ts";
+import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
-import { size } from "../needs/angles.ts";
-import { Facts, NewThreadRow, type Of } from "./parts.tsx";
-import { meansOf } from "./said.ts";
+import { useLines } from "./move.ts";
+import { ChannelSign, Mate, Meaning } from "./parts.tsx";
+import { Search } from "./search.tsx";
 import { ageOf, asleep } from "./times.ts";
 import type { Thread } from "./types.ts";
+import "../say/index.ts";
 
-/** how long the person has waited, against the longest wait of the Inbox; the time of the last message when nobody waits */
+const TURNS = [
+  { id: "me", label: "Mine", word: "mine" },
+  { id: "col", label: "Team", word: "team" },
+  { id: "cand", label: "Waiting", word: "theirs" },
+  { id: "done", label: "Done", word: "done" },
+  { id: "all", label: "All", word: "all" }
+];
+const CHANNELS = ["li", "rec", "ol", "web", "job"];
+const short = (ch: string) => ({ rec: "Paid", web: "Website", job: "Job post" })[ch] ?? INBOX.CH[ch].name;
+
+/** how long the person has waited; the time of the last message when nobody waits */
 function When({ t }: { t: Thread }) {
-  const min = INBOX.waited(t),
-    hours = (m: number) => m / 60;
-  if (min == null) return <small className="num">{asleep(INBOX.entry(t), t.since) ? "Snoozed" : t.time}</small>;
+  const min = INBOX.waited(t);
+  if (min == null) {
+    const snoozed = asleep(INBOX.entry(t), t.since);
+    return <time data-say={snoozed ? "inbox:snoozed" : undefined}>{snoozed ? "Snoozed" : INBOX.stamp(t)}</time>;
+  }
   return (
-    <small className={`o01ib-late num ${INBOX.turnOf(t) === "me" ? "w" : ""}`} data-ib-late="">
-      <i aria-hidden="true" style={{ "--v": size(hours(min), hours(INBOX.longest())) }} />
+    <time className={INBOX.isLate(t) ? "wr" : ""} data-ib-late="" data-say="inbox:waiting">
       {ageOf(min)}
-    </small>
+    </time>
   );
 }
-/** whose turn it is; on the reader's own conversations the wait already says it */
-function Whose({ K, t }: Of) {
-  const whose = INBOX.turnOf(t),
-    said = INBOX.turn(K, t);
-  if (whose === "me" && INBOX.holder(t) != null)
-    return (
-      <VisuallyHidden>
-        <span data-ib-turn={whose}>{said}</span>
-      </VisuallyHidden>
-    );
-  return (
-    <span className="o01ib-turn" data-ib-turn={whose}>
-      {said}
-    </span>
-  );
-}
-const Name = ({ K, t, unread, quiet }: Of & { unread: boolean; quiet?: boolean }) => (
-  <span className="o01ib-name">
-    <b className={unread ? "un" : ""}>{K.P[t.p].short}</b>
-    {quiet ? null : <When t={t} />}
-    {unread ? <i className="o01ib-dot" role="img" aria-label="Unread" /> : null}
-  </span>
-);
-/** one conversation; under its person when they have several */
-function Line({ K, t, under }: Of & { under?: boolean }) {
+
+function Row({ K, t }: { K: App; t: Thread }) {
   const c = INBOX.entry(t),
+    p = K.P[t.p],
+    n = INBOX.needOf(t),
     said = INBOX.last(K, t),
     note = t.msgs.at(-1)?.note,
-    means = INBOX.waited(t) == null ? "" : meansOf(t);
+    who = INBOX.holder(t),
+    whose = INBOX.turnOf(t),
+    on = INBOX.Q.sel === t.id;
   return (
-    <ListItem
-      className={`o01ib-line ${under ? "under" : ""} ${INBOX.Q.beside === t.id ? "beside" : ""}`}
-      startContent={under ? undefined : <Html html={K.av(K.P[t.p], 32)} />}
-      label={
-        under ? (
-          <span className="o01ib-name">
-            <Facts K={K} t={t} />
-            <When t={t} />
-            {c.unread ? <i className="o01ib-dot" role="img" aria-label="Unread" /> : null}
-          </span>
-        ) : (
-          <Name K={K} t={t} unread={!!c.unread} />
-        )
-      }
-      description={
-        <span className="o01ib-sub">
-          {under ? null : <Facts K={K} t={t} />}
-          <span className="o01ib-last">
-            <Whose K={K} t={t} />
-            <span>
-              {means ? <b data-ib-means="">{means}: </b> : null}
-              {note ? <b data-ib-undelivered="">{note} </b> : null}
-              {said?.by ? `${said.by}: ` : ""}
-              {said?.text}
-            </span>
-          </span>
-        </span>
-      }
-      isSelected={INBOX.Q.sel === t.id}
-      onClick={() => INBOX.go(K, t.id)}
+    <Plain
+      variant="ghost"
+      /* the whole line as a screen reader says it: the button takes its spoken name from here */
+      label={[
+        p.short,
+        n?.need ?? "No need yet",
+        c.unread ? "unread" : "",
+        INBOX.turn(K, t),
+        said ? `last message ${said.by ? `by ${said.by}` : "theirs"}: ${said.text}` : ""
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      className={`ms-flat ib-rw ${on ? "on" : ""} ${c.unread ? "un" : ""}`}
+      aria-current={on}
       data-s-th={t.id}
-      data-ib-under={under ? "" : undefined}
-    />
+      data-selected={on ? "" : undefined}
+      /* a mouse chooses as it goes down: the ground is already on its way when the finger lifts */
+      onPointerDown={e => {
+        if (e.button === 0 && e.pointerType === "mouse") INBOX.go(K, t.id);
+      }}
+      onClick={() => INBOX.go(K, t.id)}
+    >
+      <span className="ib-av">
+        <Html html={K.av(p, 40)} />
+        <ChannelSign ch={t.ch} />
+      </span>
+      <span className="ib-rb">
+        <span className="ib-l1">
+          <b>{p.short}</b>
+          {c.unread ? <i role="img" aria-label="Unread" /> : null}
+          <When t={t} />
+        </span>
+        <em className="ib-prev">
+          {note ? (
+            <b className="ib-went" data-ib-undelivered="">
+              {note}{" "}
+            </b>
+          ) : null}
+          {said?.by ? `${said.by}: ` : ""}
+          {said?.text}
+        </em>
+        <span className="ib-l3">
+          {n ? <Logo K={K} n={n} size="xs" /> : null}
+          <span data-ib-need="" data-tip={n ? `${n.need}, ${n.client}` : "Not in a need yet"}>
+            {n ? n.need : "No need yet"}
+          </span>
+          <span className="ib-held" role="img" aria-label={INBOX.held(K, t)} data-held={heldAs(who)}>
+            {who != null && !INBOX.isMe(who) ? <Mate K={K} who={who} size={20} /> : null}
+          </span>
+          <span className="ib-sr" data-ib-turn={whose}>
+            {INBOX.turn(K, t)}
+          </span>
+          <Meaning said={INBOX.meaning(t)} />
+        </span>
+      </span>
+    </Plain>
   );
 }
-/** a person with several conversations: the one that waits the most speaks for them until they are unfolded */
-function Person({ K, p, ts }: { K: App; p: number; ts: Thread[] }) {
-  const open = INBOX.Q.open.has(p),
-    turns = ["me", "col", "cand"],
-    first = ts.toSorted((a, b) => turns.indexOf(INBOX.turnOf(a)) - turns.indexOf(INBOX.turnOf(b)))[0];
+const heldAs = (who: ReturnType<typeof INBOX.holder>) =>
+  who == null ? "nobody" : INBOX.isMe(who) ? "me" : "colleague";
+
+function Channels({ K }: { K: App }) {
+  const { Q } = INBOX,
+    n = INBOX.onChannel(K),
+    box = useRef<HTMLDivElement>(null),
+    { mark, under } = useGlide(box, '[aria-selected="true"]', ".ib-ch", "data-s-ch");
+  const chip = (id: string, label: string, count: number) => {
+    const on = Q.ch === id;
+    return (
+      <Hit
+        key={id}
+        label={id === "all" ? label : `${label}, ${count || "no conversation here"}`}
+        role="tab"
+        aria-selected={on}
+        className={`ib-ch ${id} ${on ? "on" : ""} ${id !== "all" && !count ? "z" : ""}`}
+        data-s-ch={id}
+        data-say={id === "all" ? undefined : `inbox:ch-${id}`}
+        data-say-line={count ? `${count} in this tab` : "No conversation here"}
+        onClick={() => INBOX.narrow(K, { ch: on ? "all" : id })}
+      >
+        {id === "all" ? <b>All</b> : <ChannelSign ch={id} />}
+        {id !== "all" && on ? <b>{short(id)}</b> : null}
+        {id !== "all" && count && (Q.ch === "all" || on) ? <em>{count}</em> : null}
+      </Hit>
+    );
+  };
+  return (
+    <div ref={box} className="ib-cb" role="tablist" aria-label="Channel" data-on={Q.ch}>
+      <span ref={under} className="gl-under" aria-hidden="true" />
+      <span ref={mark} className="gl-mark" aria-hidden="true" />
+      {chip("all", "All", 0)}
+      {CHANNELS.map(id => chip(id, INBOX.CH[id].name, n[id] ?? 0))}
+    </div>
+  );
+}
+
+/** a new message starts with the person: the thread opens empty, held by the reader, and nothing is sent */
+function NewMessage({ K }: { K: App }) {
+  const [by, setBy] = useState<HTMLElement | null>(null);
   return (
     <>
-      <ListItem
-        className="o01ib-line"
-        startContent={<Html html={K.av(K.P[p], 32)} />}
-        label={<Name K={K} t={first} unread={!open && ts.some(t => INBOX.entry(t).unread)} quiet={open} />}
-        description={
-          <span className="o01ib-last">
-            <span>{ts.length} threads</span>
-            {open ? null : <Whose K={K} t={first} />}
-          </span>
-        }
-        endContent={
-          <>
-            <VisuallyHidden>{open ? "Unfolded" : "Folded"}</VisuallyHidden>
-            <Icon name={open ? "chevron-down" : "chevron-right"} />
-          </>
-        }
-        onClick={() => INBOX.fold(K, p)}
-        data-s-fold={p}
+      <Button
+        kind="icon"
+        icon="pencil-line"
+        label="New message"
+        aria-haspopup="dialog"
+        data-s-new=""
+        onClick={e => setBy(e.currentTarget)}
       />
-      {open ? ts.map(t => <Line key={t.id} K={K} t={t} under />) : null}
-      {open ? (
-        <li className="o01ib-under">
-          <NewThreadRow K={K} p={p} />
-        </li>
+      {by ? (
+        <Choose
+          by={by}
+          label="Person"
+          chosen={[]}
+          options={K.P.map((p, i) => ({ p, i }))
+            .filter(x => !refusedNow(x.p))
+            .map(x => ({ id: String(x.i), label: x.p.name, sub: x.p.current, picture: <Html html={K.av(x.p, 24)} /> }))}
+          onChange={([i]) => INBOX.newThread(K, Number(i))}
+          onClose={() => setBy(null)}
+        />
       ) : null}
+    </>
+  );
+}
+
+/** the chosen line's pale ground and the pointed one's. Keyed by the list it lies in: in another tab or filter it stands where
+    it belongs at once, and only inside one list does it glide */
+function Ground({ box }: { box: RefObject<HTMLDivElement | null> }) {
+  const { mark, under } = useGlide(box, '[data-s-th][aria-current="true"]', ".ib-rw", "data-s-th"),
+    [, drawn] = useState(false);
+  /* the first time, the list is not yet on the page when this is: once more */
+  useLayoutEffect(() => drawn(true), []);
+  return (
+    <>
+      <span ref={under} className="gl-under" aria-hidden="true" />
+      <span ref={mark} className="gl-mark" aria-hidden="true" />
     </>
   );
 }
@@ -131,9 +197,10 @@ function Person({ K, p, ts }: { K: App; p: number; ts: Thread[] }) {
 export function Threads({ K }: { K: App }) {
   const { Q } = INBOX,
     groups = INBOX.groups(K),
-    box = useRef<HTMLDivElement>(null),
-    hidden = !!Q.sel && !groups.some(g => g.ts.some(t => t.id === Q.sel)),
-    mine = INBOX.count().length;
+    box = useRef<HTMLDivElement>(null);
+  /* a line that leaves or comes back moves; another tab or filter is another list, which crosses */
+  const view = JSON.stringify([Q.turn, Q.ch, Q.q, Q.tags]);
+  useLines(box, "data-s-th", view);
   /* the place in the list is the tab's: it comes back after a reload and after another screen */
   useLayoutEffect(() => {
     if (box.current) box.current.scrollTop = Number(INBOX.tab.get("top")) || 0;
@@ -144,45 +211,47 @@ export function Threads({ K }: { K: App }) {
     box.current?.querySelector("[data-s-th][data-selected]")?.scrollIntoView({ block: "nearest" });
   }, [Q.sel]);
   return (
-    <section className="o01ib-list" aria-label="Threads, by person" data-ib-list="" data-n-me={mine}>
-      <div className="o01ib-scroll" ref={box} onScroll={e => INBOX.tab.put("top", String(e.currentTarget.scrollTop))}>
+    <section className="ib-list" aria-label="Conversations" data-ib-list="" data-n-me={INBOX.count().length}>
+      <header className="ib-th">
+        <Head title="Inbox">
+          <NewMessage K={K} />
+        </Head>
+        <Tabs
+          label="Whose turn"
+          className="ib-turns"
+          value={Q.turn}
+          items={TURNS.map(x => ({
+            ...x,
+            count: INBOX.inTurn(x.id),
+            hooks: { "data-s-turn": x.id, "data-say": `inbox:${x.word}` }
+          }))}
+          onChange={turn => INBOX.narrow(K, { turn })}
+        />
+        <Search K={K} />
+        <Channels K={K} />
+      </header>
+      <div className="ib-il" ref={box} onScroll={e => INBOX.tab.put("top", String(e.currentTarget.scrollTop))}>
+        <Ground key={view} box={box} />
         {INBOX.reading() === "fail" ? (
           <Banner
             status="error"
             title="Your replies could not be read"
-            endContent={<Button size="sm" label="Try again" onClick={() => INBOX.readAgain(K)} />}
+            endContent={<Plain size="sm" label="Try again" onClick={() => INBOX.readAgain(K)} />}
           />
         ) : null}
-        {hidden ? (
-          <p className="o01ib-hidden" role="status">
-            <span>The open thread is hidden by the filters.</span>
-            <Button size="sm" variant="ghost" label="Show it" data-s-show="" onClick={() => INBOX.clear(K)} />
-          </p>
-        ) : null}
-        {groups.length ? (
-          <List>
-            {groups.map(g =>
-              g.ts.length === 1 ? <Line key={g.p} K={K} t={g.ts[0]} /> : <Person key={g.p} K={K} p={g.p} ts={g.ts} />
-            )}
-          </List>
-        ) : (
-          <EmptyState
-            isCompact
-            headingLevel={2}
-            icon={<Icon name={Q.q ? "search-x" : "inbox"} size={20} />}
-            title={
-              Q.q
-                ? "No thread holds these words"
-                : Q.turn === "me"
-                  ? "Nothing waits here"
-                  : "No thread with these filters"
-            }
-          />
-        )}
+        {groups.map(g => (
+          <section key={g.day} aria-label={g.day}>
+            <h2>
+              {g.day}
+              <small>{g.ts.length}</small>
+            </h2>
+            {g.ts.map(t => (
+              <Row key={t.id} K={K} t={t} />
+            ))}
+          </section>
+        ))}
+        {groups.length ? null : <p className="ib-none">No conversation</p>}
       </div>
-      <footer>
-        <Kbd keys="j" /> <Kbd keys="k" /> move
-      </footer>
     </section>
   );
 }

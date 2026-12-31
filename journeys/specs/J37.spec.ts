@@ -165,9 +165,12 @@ test("J37: Found people keep their marks", async ({ page, app, ids }: Fixtures) 
   await step("J37#3", async () => {
     const m = "J37: expected: every mark of both lines is stored after the person is skipped on the first need";
     await openNeed("Data engineer");
-    await rowsOf(FOUND_NAME).click();
-    await page.locator("#view [data-s-skip]").click();
-    await page.locator("#view [data-rs-in]").fill("Invented reason to skip");
+    await rowsOf(FOUND_NAME).locator(".ms-open").click();
+    await page.locator("[data-pf-skip]").click();
+    await page
+      .locator("[data-rs-pop] [data-rs-all] input, [data-rs-pop] [data-rs-ln='0'] input")
+      .first()
+      .fill("Invented reason to skip");
     await page.keyboard.press("Enter");
     const marks = async () => {
       const [row] = await plant.sql("select value from app_state where key = 'data'");
@@ -193,11 +196,14 @@ test("J37: Found people keep their marks", async ({ page, app, ids }: Fixtures) 
 
   /** The people a search is asked for: POST people-search/run that starts a run (a follow-up of a run carries its runId). */
   const starts = () => paid.filter(b => !b.includes('"runId"')).length;
+  /** the need's Searches tab, the search opened from its list */
   const openSearch = async (name: string) => {
+    await openNeed("Data engineer");
     await page.goto(`${HOME}?view=o01-searches`);
-    await page.locator("#view tr[data-sr-open]").filter({ hasText: name }).click();
+    await page.locator("#view [data-sx-item]").filter({ hasText: name }).click();
+    await expect(page.locator("#view [data-sx-card] .sx-name")).toHaveText(name);
   };
-  const people = page.locator("#view [data-t-row]");
+  const people = page.locator("#view [data-sx-card] [data-t-row]");
 
   await step("J37#4", async () => {
     const m = "J37: expected: opening and reloading a search asks the paid search for nothing, and keeps its people";
@@ -317,6 +323,33 @@ test("J37: Found people keep their marks", async ({ page, app, ids }: Fixtures) 
     await expect(page.locator("#view [data-sr-runnow]").first(), m).toBeVisible({ timeout: 40_000 });
     await expect(offer, m + " (and they are not offered again)").toHaveCount(0);
   });
+  await step(
+    "J37#10",
+    "opens the Searches tab of the need, a search on it, reloads, then double-clicks Run now",
+    async () => {
+      const m =
+        "J37: expected: the need's Searches tab lists the saved searches, opening them asks nothing, and Run now asks once";
+      await page.unroute("**/api/v3/people-search/run");
+      await openNeed("Data engineer");
+      const before = paid.length;
+      await page.goto(`${HOME}?view=o01-need&tab=searches`);
+      const items = page.locator("#view [data-sx-item]");
+      await expect(items, m).toHaveCount(2);
+      await items.filter({ hasText: "Data engineers Ghent" }).click();
+      await expect(page.locator("#view [data-sx-card]"), m).toContainText("Data engineers Ghent");
+      await expect(page.locator("#view [data-sx-card] [data-t-row]").first(), m).toBeVisible();
+      await page.reload();
+      await expect(page.locator("#view [data-sx-card] .sx-name"), m + " (the open search stays)").toHaveText(
+        "Data engineers Ghent"
+      );
+      expect(paid.length, m).toBe(before);
+      const n = starts();
+      await page.locator("#view [data-sx-card] [data-sr-runnow]").dblclick();
+      await expect.poll(starts, { message: m }).toBe(n + 1);
+      await expect(page.locator("#view [data-sx-card] [data-sr-runnow]"), m).toBeVisible({ timeout: 40_000 });
+      expect(starts(), m + " (one run)").toBe(n + 1);
+    }
+  );
   expect(errs).toEqual([]);
   await plant.close();
 });

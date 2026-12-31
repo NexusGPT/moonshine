@@ -58,6 +58,11 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     await page.goto(`${HOME}?${query}`);
     await expect(page.locator("#view .scr"), `J32: expected: the page of ${query} draws`).toBeVisible();
   };
+  /* a conversation a colleague holds stands in the tab Team */
+  const openTeam = async () => {
+    await open("view=o01-inbox");
+    await page.locator('#view [data-s-turn="col"]').click();
+  };
   const openClient = async () => {
     await open(`view=o01-client&client=${encodeURIComponent(CLIENT)}`);
     await page.locator('[role=tab][data-cl2-tab="conversations"]').click();
@@ -83,7 +88,7 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
       const res = await r.fetch();
       await r.fulfill({ response: res, json: { ...(await res.json()), crm: { status: 500, body: null } } });
     });
-    await open("view=o01-inbox");
+    await openTeam();
     await expect(badge, msg).toHaveText(CRM_LINE);
     await expect(rows, msg).toHaveCount(1);
     await page.unroute(start);
@@ -95,7 +100,7 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
       answer.docs["x.needs"].d.push(42, null, "x");
       await r.fulfill({ response: res, json: answer });
     });
-    await open("view=o01-inbox");
+    await openTeam();
     await expect(badge, msg).toHaveText(APP_LINE);
     await expect(rows, msg).toHaveCount(1);
     await page.unroute(start);
@@ -120,7 +125,7 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     await expect(badge, msg).toHaveText(APP_LINE);
     await page.unroute(all);
     // and a start that reads everything shows no line
-    await open("view=o01-inbox");
+    await openTeam();
     await expect(rows, msg).toHaveCount(1);
     await expect(badge, msg).toBeHidden();
   });
@@ -130,11 +135,12 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     await rows.first().click();
     // a stored holder who is not the reader is a place in a list, so nobody is guessed at
     await expect(page.locator("#view [data-ib-top]"), msg).toContainText("Held by A colleague");
-    await page.locator("#view [data-ib-top] [data-s-prof]").first().click();
-    await page.locator("#view .o01ib-profile [data-s-nt]").click();
+    await page.locator("#view [data-ib-conversation] [data-s-nt]").click();
     await page.locator('[data-s-ntch="li"]').click();
     await page.locator("[data-s-ntok]").click();
-    await expect(rows, msg).toHaveCount(2);
+    // the new one is the reader's own, open in the tab Waiting
+    await expect(rows, msg).toHaveCount(1);
+    await expect(page.locator('#view [data-s-turn="cand"]'), msg).toHaveAttribute("aria-selected", "true");
     await expect
       .poll(
         async () => {
@@ -153,7 +159,10 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     const msg = "J32: expected: both threads are still the same person's";
     await plantPeople(reversed);
     await open("view=o01-inbox");
-    await expect(rows, msg).toHaveCount(2);
+    await page.locator('#view [data-s-turn="cand"]').click();
+    await expect(rows, msg).toHaveCount(1);
+    await openTeam();
+    await expect(rows, msg).toHaveCount(1);
     await rows.first().click();
     await expect(page.locator("#view [data-ib-top]"), msg).toContainText(second.name);
     await expect(page.locator("#view [data-ib-list]"), msg).not.toContainText(reversed[0].name);
@@ -205,7 +214,6 @@ test("J32: What was stored stays with its person", async ({ page, app }: Fixture
     const WHY = "They wrote on Monday that they want to talk after all (invented)";
     const openTalks = async (place: number) => {
       await open(`view=o01-person&p=${place}`);
-      await page.locator('#view [data-pn-tab="conv"]').click();
     };
     const answer = async (words: string) => {
       await expect(page.locator("[data-dnw-save]"), `${msg} (never without a reason)`).toBeDisabled();

@@ -1,5 +1,6 @@
 /* The words of the Sequences screen: a sequence, what happened in it, and how that reads. */
 import type { StepRecord } from "../sequence-figures.ts";
+import type { SendingSchedule } from "../../../../src/contracts/sending.ts";
 import type { Step } from "./ready.ts";
 
 /** a step the sequences job sent or planned */
@@ -12,6 +13,8 @@ export type Run = {
   wait?: string;
   status?: string;
   accepted?: boolean;
+  /** of a reply the demo's own record holds; the server reads it from the messaging service */
+  interested?: boolean;
   /** what a person said of a step, for the server to take in with the save (server/app/routes/v3/state.ts settle) */
   settled?: { [step: string]: { how: "went" | "again"; on?: string } };
 };
@@ -25,6 +28,8 @@ export type Seq = {
   own: number[];
   /** the account of who last changed what it sends, which it sends from: the server writes it (server/app/routes/v3/state.ts keepSequences) */
   owner?: string | null;
+  /** set by the list's "Undo" of its switch, read and dropped by the server */
+  undo?: boolean;
   state: string;
   people: number;
   sent: number;
@@ -34,6 +39,8 @@ export type Seq = {
   fresh?: boolean;
   lang?: string;
   rules?: boolean[];
+  /** its own sending schedule; absent: the team's hours (src/contracts/sending.ts) */
+  schedule?: SendingSchedule;
   fitted?: string[];
   prev?: string;
 };
@@ -50,12 +57,16 @@ export type Where = Said & { at: number; done: number; next: string; day?: strin
 
 /** the state of the screen when it opens */
 export const FRESH = {
-  /** the page: "list", "open" (one sequence) or "step" (its editor) */
+  /** the page: "list" or "open" (one sequence) */
   mode: "list",
+  /** the list of sequences or the queue of messages */
+  view: "list",
+  /** the message of a step as a person receives it */
+  show: false,
   /** what lies over the page: "new", "add", "preview" or nothing */
   over: "",
   sel: "",
-  tab: "steps",
+  tab: "path",
   step: 0,
   /** the person of the preview, and the person whose panel is open */
   who: 0,

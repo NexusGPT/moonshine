@@ -7,9 +7,9 @@ import type {
   SearchFieldState,
   SearchRec
 } from "../../../../src/screen-types.ts";
-import { groups, lastEdu, mail, tel } from "./facts.ts";
-import { ST, data, itemOf, privOf, str } from "./base.ts";
+import { data, itemOf, privOf, ST, str } from "./base.ts";
 import { pdlBody } from "./body.ts";
+import { groups, lastEdu, mail, tel } from "./facts.ts";
 
 export const decideAll = (K: App, list: Person[]) =>
   list.forEach(p => {
@@ -82,6 +82,14 @@ const listLine = (p: Person) => {
   };
 };
 let SIG0 = "";
+/* what a run leaves on a search: the key of its own document, its people and lines, and the run itself */
+const RUN_KEYS = ["pdlRawKey", "pdlRaw", "pdlPeople", "pdlMiss", "run", "runKey", "runId", "readAt"] as const;
+/** a search as another one starts from it: everything it asks, nothing a run of it brought */
+export function freshCopy(it: Search): Search {
+  const copy = structuredClone(it);
+  for (const k of RUN_KEYS) delete copy[k];
+  return copy;
+}
 /* writes the search's own document (full people and records) and its list lines in the shared document */
 export function savePdl(K: App, S: SearchRec) {
   const st = ST(),

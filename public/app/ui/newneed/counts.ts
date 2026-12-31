@@ -1,12 +1,11 @@
 /* How many people match the search of a new need, and the request it is asked with. A count is a number only and spends nothing. */
 import { copyAsk } from "../crm-copy.ts";
-import { nothingConnected, notReady } from "../not-connected.ts";
-import { notAsked, pdlBody } from "../searches/body.ts";
-import { fieldsOf, required, wordsOf, type Fields } from "./search.ts";
-import { S, draw, real } from "./state.ts";
-
-/** no service to run a search on: what stands in the place of what would run or count it */
-export const noSource = () => (real() && notReady("crm") ? nothingConnected("people-search") : null);
+import { notReady } from "../not-connected.ts";
+import { askableOf, NOT_ASKABLE, notAsked, pdlBody } from "../searches/body.ts";
+import { draftFields, searchSet } from "./draft-search.ts";
+import { findsNobody } from "./facts-in.ts";
+import { type Fields, required, wordsOf } from "./search.ts";
+import { draw, real, S } from "./state.ts";
 
 /** SAMPLE: the invented count of the invented search */
 export const SAMPLE = { people: 1240, crm: 93 };
@@ -31,12 +30,14 @@ const likeOf = (fields: Fields, at: number | null, place: string) => ({
 export const bodyOf = (fields: Fields, at: number | null, place: string) => pdlBody(likeOf(fields, at, place));
 export async function countPeople(fields: Fields, place = S.place ?? ""): Promise<{ n: number | null; why: string }> {
   if (notReady("people-search")) return { n: null, why: "No people search is connected" };
+  const { criteria } = bodyOf(fields, null, place);
+  if (!askableOf(criteria)) return { n: null, why: NOT_ASKABLE };
   try {
     const r = await fetch("/api/v3/people-search/count", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ criteria: bodyOf(fields, null, place).criteria })
+      body: JSON.stringify({ criteria })
     });
     const a = r.ok ? await r.json() : null;
     if (a?.total != null && Number.isFinite(Number(a.total))) return { n: Number(a.total), why: "" };
@@ -52,25 +53,35 @@ export async function countCrm(words: string): Promise<number | null> {
   return available === true && typeof total === "number" ? total : null;
 }
 
+/** the words of the search the CRM copy is counted with */
+const crmWords = () =>
+  S.srch
+    ? required(S.srch)
+        .map(g => wordsOf(g)[0]?.word)
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(" ")
+    : "";
+/** whether the search as it stands was counted and finds nobody */
+export async function nobody() {
+  if (!real()) return !searchSet();
+  const [people, crm] = await Promise.all([countPeople(draftFields()), countCrm(crmWords())]);
+  return findsNobody(people.n, crm);
+}
+
 type Counts = { people: number | null; crm: number | null; busy: boolean; why: string; out: string[] };
 export const N: Counts = { people: 0, crm: null, busy: false, why: "", out: [] };
 let sig = "",
   timer: ReturnType<typeof setTimeout> | undefined;
 /** counts again 0.4 s after the last change of the search; the answer for an older search is dropped */
 export function recount() {
-  const fields = S.srch ? fieldsOf(S.srch) : {};
+  const fields = draftFields();
   N.out = notAsked(likeOf(fields, null, S.place ?? ""));
   if (!real()) {
-    const some = S.srch ? SAMPLE : { people: 0, crm: 0 };
+    const some = searchSet() ? SAMPLE : { people: 0, crm: 0 };
     return void Object.assign(N, some);
   }
-  const words = S.srch
-      ? required(S.srch)
-          .map(g => wordsOf(g)[0]?.word)
-          .filter(Boolean)
-          .slice(0, 3)
-          .join(" ")
-      : "",
+  const words = crmWords(),
     now = JSON.stringify([fields, words, notReady("people-search")]);
   if (now === sig) return;
   sig = now;

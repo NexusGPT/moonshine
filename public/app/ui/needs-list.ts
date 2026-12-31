@@ -1,59 +1,27 @@
-/* The list of needs without its drawing: which needs show, what is ticked, and the open requests of the CRM under them.
+/* The list of needs without its drawing: what a need can be made of, and the open requests of the CRM under the list.
    needs/needs.tsx draws it; the page of one need (screen-need.ts) owns what a need is and what can be done to it. */
 import type { App, Need, Needs } from "../../../src/screen-types.ts";
 import { copyAsk, copyLine, heldIds } from "./crm-copy.ts";
 import { requestsWait } from "./crm-requests.ts";
+import { fold } from "./fold.ts";
 import { dayFull } from "./need-dates.ts";
-import { isMine, newOwner } from "./need-owner.ts";
+import { newOwner } from "./need-owner.ts";
 import { weeksIn } from "./needs/angles.ts";
-import { O01NEEDLIST, O01NEEDMADE, O01NEEDTPL, type CopyBody, type CopyLine } from "./screen-need.ts";
-import { O01TEAM } from "./screen-team.ts";
+import { type CopyBody, type CopyLine, O01NEEDLIST, O01NEEDMADE, O01NEEDTPL } from "./screen-need.ts";
 import { shared } from "./shared.ts";
 import { AppStore } from "./store.ts";
-import { fold } from "./fold.ts";
 
-/** the tab, scope, search and view of the list, kept from one visit to the next */
-export type NeedsUi = { tab: string; scope: number; q: string; view: string };
+/** the words the requests of the CRM are read by, kept from one visit to the next */
+export type NeedsUi = { q: string };
 
-const FRESH: NeedsUi = { tab: "open", scope: 2, q: "", view: "cards" },
-  OFF = !AppStore || AppStore.off,
+const FRESH: NeedsUi = { q: "" },
   here = { ...FRESH };
-export const ui = (): NeedsUi =>
-  OFF ? here : AppStore.get("ui.needs", { ...FRESH }, 2); /* 2: "My team" was kept while it still showed every team */
+export const ui = (): NeedsUi => (!AppStore || AppStore.off ? here : AppStore.get("ui.needs", { ...FRESH }, 2));
 const asked = () => ui().q.trim();
 
-/* on a phone the list shows cards whatever view is kept */
-export const PHONE = window.matchMedia("(max-width: 760px)");
-
-/** the view the address asked for, until the person picks one */
-let last = "",
-  forced = "";
-export function viewOf(state: string): string {
-  if (state !== last) {
-    last = state;
-    forced = state === "table" ? "table" : "";
-  }
-  return PHONE.matches ? "cards" : forced || ui().view;
-}
-
 const holds = (q: string, words: (string | undefined)[]) => fold(words.join(" ")).includes(fold(q));
-/** Mine, My team (a need nobody owns yet is the team's to take) or All teams. */
-function inScope(K: App, X: Needs): (n: Need) => boolean {
-  const { scope } = ui();
-  if (scope === 0) return n => isMine(X, n);
-  if (scope === 2) return () => true;
-  const team = O01TEAM.names(K);
-  return n => !team.size || !n.own?.length || n.own.some(o => o.me || team.has(o.n));
-}
-
-/** the needs of the tab and the scope, before the search */
-export function listed(K: App, X: Needs, tab = ui().tab): Need[] {
-  const mine = inScope(K, X);
-  return X.needs.filter(n => (tab === "closed") === O01NEEDLIST.shut(n) && mine(n));
-}
+/** the needs that hold what is searched, as the search box finds them */
 export const found = (ns: Need[]) => ns.filter(n => holds(asked(), [n.need, n.client, n.clientTeam, n.team]));
-export const ticked = (X: Needs) =>
-  X.needs.filter(n => O01NEEDLIST.ticked.has(n) && !O01NEEDLIST.shut(n)); /* one closed on another page is not */
 
 /** the people added to a need in each of the last eight weeks */
 export function weeksOf(n: Need): number[] {
@@ -226,17 +194,8 @@ export function startFromText(K: App) {
 /* ---- what a control does ---- */
 function set(K: App, to: Partial<NeedsUi>) {
   Object.assign(ui(), to);
-  if (!OFF) AppStore.save("ui.needs");
+  if (AppStore && !AppStore.off) AppStore.save("ui.needs");
   K.redraw();
-}
-export function pickTab(K: App, tab: string) {
-  O01NEEDLIST.ticked.clear();
-  set(K, { tab });
-}
-export const pickScope = (K: App, scope: number) => set(K, { scope });
-export function pickView(K: App, view: string) {
-  forced = "";
-  set(K, { view });
 }
 export function search(K: App, q: string) {
   const was = asked();
@@ -249,70 +208,4 @@ export function search(K: App, q: string) {
 export function openNeed(K: App, X: Needs, n: Need) {
   O01NEEDLIST.open(K, X.needs.indexOf(n));
   K.go("o01-need");
-}
-export function tick(K: App, ns: Need[], on: boolean) {
-  for (const n of ns) O01NEEDLIST.ticked[on ? "add" : "delete"](n);
-  K.redraw();
-}
-export function untick(K: App) {
-  O01NEEDLIST.ticked.clear();
-  K.redraw();
-}
-
-/** Why the list shows no need, and what the person can do about it. */
-export type Why = {
-  key: string;
-  icon: string;
-  title: string;
-  text: string;
-  does: ("clear" | "open" | "all" | "new" | "closed")[];
-};
-export function whyNone(K: App, X: Needs): Why {
-  const u = ui(),
-    tab = u.tab === "closed" ? "closed" : "open",
-    open = X.needs.filter(n => !O01NEEDLIST.shut(n)).length,
-    closed = listed(K, X, "closed").length;
-  if (asked())
-    return {
-      key: `${tab}-q`,
-      icon: "search-x",
-      title: "No need matches",
-      text: `No ${tab} need here matches “${asked()}”.`,
-      does: ["clear"]
-    };
-  if (tab === "closed")
-    return {
-      key: "closed",
-      icon: "archive",
-      title: "No closed need",
-      text: "A closed need comes here, with its people and its searches.",
-      does: ["open"]
-    };
-  if (open)
-    return {
-      key: "other",
-      icon: "briefcase",
-      title: ui().scope === 0 ? "No open need of yours" : "No open need in your team",
-      text: `${open === 1 ? "1 open need is" : `${open} open needs are`} in All teams.`,
-      does: ["all", "new"]
-    };
-  const next = requests(X).rows.length ? "start a need from a CRM request below." : "create a need.";
-  if (!closed)
-    return {
-      key: "none",
-      icon: "briefcase",
-      title: "No open need",
-      text: `${next[0].toUpperCase()}${next.slice(1)}`,
-      does: ["new"]
-    };
-  return {
-    key: "closed-all",
-    icon: "briefcase",
-    title: "No open need",
-    text:
-      closed === 1
-        ? `Your need is closed. Reopen it, or ${next}`
-        : `Your ${closed} needs are closed. Reopen one, or ${next}`,
-    does: ["new", "closed"]
-  };
 }

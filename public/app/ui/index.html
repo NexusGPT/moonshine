@@ -1,5 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- the order of the style layers, said before any style file: a build may link a part's file ahead of app.css, and the first
+     file to name a layer would otherwise set the order, so the app's old rules for plain elements would beat Astryx -->
+<style>@layer reset, legacy, astryx-base, astryx-theme;</style>
 <title>Moonshine</title>
 <link rel="stylesheet" href="app.css">
 </head>

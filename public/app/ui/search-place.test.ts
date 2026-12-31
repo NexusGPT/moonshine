@@ -3,22 +3,23 @@
    and its place field); searches/why.ts and searches/notes.ts say what the connector's checks left out. The body, the field and the
    "default" value of the criteria read one decision (dfltPlace).
    Run: node --test public/app/ui/search-place.test.ts */
-import { beforeEach, test } from "node:test";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
-import vm from "node:vm";
+import { beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 import { start as places } from "./li-places.ts";
-import { start as picks, O01PK } from "./place-pick.ts";
-import { dfltPlace, listOut, notAsked, pdlBody } from "./searches/body.ts";
-import { costOf, askCost } from "./searches/cost.ts";
+import { O01PK, start as picks } from "./place-pick.ts";
+import { HELD } from "./searches/base.ts";
+import { askableOf, dfltPlace, listOut, NOT_ASKABLE, notAsked, pdlBody } from "./searches/body.ts";
+import { askCost, costOf } from "./searches/cost.ts";
 import { lzChanges, lzEmpty, lzKeep, lzStart } from "./searches/loosen.ts";
 import { counters, notUsed, runNotes, toRead, unsaid } from "./searches/notes.ts";
-import { HELD } from "./searches/base.ts";
-import { PSV, missText, rnRun, zeroOf } from "./searches/why.ts";
+import { missText, PSV, rnRun, zeroOf } from "./searches/why.ts";
 import { shared } from "./shared.ts";
 import { APPSEARCH, start as words } from "./words.ts";
 
@@ -65,6 +66,8 @@ function page({
     APP: { P: [] },
     O01SRC: { groups: () => [] },
     notAsked,
+    askableOf,
+    NOT_ASKABLE,
     pdlBody,
     notReady: (kind: string) => off.includes(kind),
     ...(lists ? { O01LISTS: lists } : {})
@@ -121,7 +124,7 @@ const chipOf = S => dfltPlace(S)?.place ?? null;
 const said = list => list.map(n => n.text).join("\n");
 
 test("the criteria draw their default place from the same decision as the request", () => {
-  assert.match(readFileSync(path.join(HERE, "searches/criteria.tsx"), "utf8"), /dfltPlace\(S\)/);
+  assert.match(readFileSync(path.join(HERE, "searches/default-place.tsx"), "utf8"), /dfltPlace\(of\)/);
 });
 
 test("no place set, no need place and no default place: the request sends no location in either form (it looks everywhere), and no chip", () => {
