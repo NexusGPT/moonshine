@@ -1864,10 +1864,10 @@ test("the campaign's role is made with the need's own criteria, by importance, a
         v: 1,
         d: {
           _add: [
-            row("a", "Rail", true, "high"),
-            row("b", "Tenders", false, "high"),
+            row("a", "Rail", true, "important"),
+            row("b", "Tenders", false, "important"),
             row("c", "Dutch", false, "nice"),
-            row("other", "Of another need", true, "high")
+            row("other", "Of another need", true, "important")
           ],
           a: { my: { def: "Has worked on rail projects" } }
         }

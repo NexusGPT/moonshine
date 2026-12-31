@@ -126,6 +126,12 @@ async function run(body: object) {
 }
 const told = () => asked.map(x => [x.wanted, x.role]);
 
+test("a criterion with no mark is told as the page shows it: nice to have", async () => {
+  await store("x.spec", { _add: LINES.map(({ importance, ...c }) => (c.id === "a2" ? c : { ...c, importance })) });
+  await run({ criteria, needId: "n1", max: 1 });
+  assert.deepEqual(asked[0].wanted, { must: WANTED.must, important: [], nice: ["Insurance sector", "Spanish"] });
+});
+
 test("a run for a need tells the search its lines under their marks, and every search of the need shares one role", async () => {
   await run({ criteria, needId: "n1", max: 1 });
   await run({ criteria, needId: "n1", max: 1 });
