@@ -1,5 +1,6 @@
 /* "Draft again from the job text": the AI reads the text again; its criteria replace the need's only when the person says so. */
 import type { App, Need, ReadNeedAnswer } from "../../../../../src/screen-types.ts";
+import { drafted } from "../../for-call.ts";
 import { textOf } from "../../need-doc/text.ts";
 import { O01NEEDPAGE as P } from "../../screen-need.ts";
 import { AppStore } from "../../store.ts";
@@ -41,9 +42,10 @@ export async function redraft(n: Need) {
 }
 
 /* the old criteria leave as "remove" does, the new ones join as drafted ones, their weights made to total 100; the criteria count as
-   drafted, not confirmed, and a finished calibration of this need is let go */
-export function replace(K: App, n: Need, list: Drafted[]) {
-  const X = P.data(K),
+   drafted, not confirmed, and a finished calibration of this need is let go. What only a call settles joins the questions of the need. */
+export function replace(K: App, n: Need, all: Drafted[]) {
+  const { read: list, questions } = drafted(all, n.callQuestions),
+    X = P.data(K),
     m = X.model,
     old = m.crit.slice(),
     ids = new Set(old.map(c => c.id));
@@ -60,6 +62,7 @@ export function replace(K: App, n: Need, list: Drafted[]) {
           name: String(c.name).trim(),
           source: String(c.assess || c.name),
           must: c.type === "hard",
+          importance: c.importance,
           drafted: true,
           what: String(c.what || "").trim(),
           quote: String(c.quote || "").trim(),
@@ -79,6 +82,7 @@ export function replace(K: App, n: Need, list: Drafted[]) {
   m.apply();
   X.save("model");
   n.critOK = null;
+  if (questions.length) n.callQuestions = questions;
   X.save("needs");
   set({ is: "off" });
   P.again(K);

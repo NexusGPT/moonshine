@@ -83,7 +83,7 @@ test("the text read again: what the person decided stays, on the list or for the
 });
 
 test("a question for the call that has its answer stays when the text is read again in other words", () => {
-  S.calls = [];
+  Object.assign(S, { ac: [], calls: [] });
   quietly(() => takeReading({ criteria: [line("Work permit", { type: "hard", where: "call" })] }, true));
   S.answers = { "Work permit": "The client sponsors a visa" };
   quietly(() => takeReading({ criteria: [line("Right to work in the EU", { type: "hard", where: "call" })] }, true));

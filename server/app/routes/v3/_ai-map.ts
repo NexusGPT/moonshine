@@ -161,7 +161,7 @@ export function readNeedInput(body: { text: string }, today: string) {
   return { needText: str(body.text), today };
 }
 
-/* the marks of the card "What matters for this hire?" (public/app/ui/newneed/clarify.ts): important weighs twice a nice-to-have */
+/* the groups of a need's assessment criteria (public/app/ui/criteria/assess-types.ts): important weighs twice a nice-to-have */
 const WEIGHT = { must: 3, important: 2, nice: 1 };
 const MARK_OF = {
   "must-have": "must",

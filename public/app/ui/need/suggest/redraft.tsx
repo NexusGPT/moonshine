@@ -5,27 +5,30 @@ import { Button } from "../../../_kit/react/button.tsx";
 import { Html, Icon } from "../../../_kit/react/kit.tsx";
 import { Window } from "../../../_kit/react/window.tsx";
 import { AiSampleLine } from "../../ai-sample-line.ts";
+import { isForCall } from "../../for-call.ts";
 import { O01NEEDPAGE as P } from "../../screen-need.ts";
 import { APPBRAND } from "../../words.ts";
 import { keepMine, onRedraft, redraftNow, replace } from "./redraft.ts";
 import "./suggest.css";
 
-type Item = { name: string; must: boolean; what: string };
+type Item = { name: string; must: boolean; what: string; call?: boolean };
 
 function Column({ id, title, list }: { id: string; title: string; list: Item[] }) {
-  const must = list.filter(c => c.must).length;
+  const read = list.filter(c => !c.call),
+    must = read.filter(c => c.must).length,
+    calls = list.length - read.length;
   return (
     <section className="nd-sg-col" data-s-draft-col={id}>
       <h4>
         {title}
         <small>
-          {must} must have, {list.length - must} scored
+          {must} must have, {read.length - must} scored{calls ? `, ${calls} to ask on a call` : ""}
         </small>
       </h4>
       <ul>
         {list.map(c => (
-          <li key={c.name} data-s-draft-item="">
-            <Icon name={c.must ? "check" : "sliders-horizontal"} />
+          <li key={c.name} data-s-draft-item={c.call ? "call" : ""}>
+            <Icon name={c.call ? "phone" : c.must ? "check" : "sliders-horizontal"} />
             <span>
               <b>{c.name}</b>
               {c.what ? <small>{c.what}</small> : null}
@@ -79,7 +82,14 @@ export function Redrafting({ K, n }: { K: App; n: Need }) {
         <Column
           id="new"
           title="New draft"
-          list={s.list.map(c => ({ name: String(c.name).trim(), must: c.type === "hard", what: String(c.what || "") }))}
+          list={s.list
+            .map(c => ({
+              name: String(c.name).trim(),
+              must: c.type === "hard",
+              what: String(c.what || ""),
+              call: isForCall(c)
+            }))
+            .sort((a, b) => Number(a.call) - Number(b.call))}
         />
       </div>
     </Window>
