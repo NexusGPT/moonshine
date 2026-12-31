@@ -216,8 +216,11 @@
   text-align: left;
   justify-content: flex-start;
 }
-.sq-mi span span {
+.sq-mi span span:not(.av) {
   display: block;
+}
+.sq-mi .sq-ci {
+  margin-left: auto;
 }
 .sq-mi small {
   display: block;
