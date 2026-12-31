@@ -73,7 +73,7 @@ For each criterion note what it asks: a field and a number of years, a degree an
 ### (b) Decision hierarchy (first match wins)
 
 1. A line states the criterion is fulfilled → `met`. Work a criterion asks to see 'named in a job' is stated by an `experience` line whose title or description names it, or tells the person doing that very work in other words: 'Payroll Officer' and 'runs the monthly salaries of 80 people' both state 'Payroll processing is named in a job'. A job next to it does not: 'answers questions of employees' states nothing on payroll.
-2. A line states a fact that contradicts the criterion (a level two or more steps below the ask, a dated period in the asked field that is shorter than the asked years, a stated place outside the asked place) → `not met`.
+2. A line states a fact that contradicts the criterion (a level two or more steps below the ask, the relevant total outside the requested bounds, a stated place outside the asked place) → `not met`.
 3. A line names a direct fact that makes the criterion probable (table c) → `likely`.
 4. Anything else → `not stated`, with a null line.
 
@@ -98,12 +98,12 @@ WRONG: criterion 'Spanish'; a summary line 'Grew up in Valencia' → `likely`. �
 
 ### (d) Years of experience
 
-- Count months from START to END; `present` means the month of `asOf`. Count overlapping periods once. A year with no month runs from January to December.
-- Add only lines whose title or description names the asked field, or describes its work in other words. When the total rests on a description that only comes down to the same work, a total at or above the ask is `likely`, not `met`.
-- A line that itself states how long ('since this year', 'less than a year of payroll work') is a dated line. Below the ask → `not met`; copy it.
-- Total at or above the ask → `met`; copy the line with the longest relevant period.
-- At least one dated line in the asked field, total below the ask → `not met`; copy the most recent relevant line. The dated line fixes when the person's time in that field began.
-- No line in the asked field at all → `not stated`.
+- Count closed periods from the first through the last month inclusive. For `present`, count completed months up to the month of `asOf`. Merge overlaps. A year without a month spans January to December. An unknown end is not ongoing.
+- Count actual work in the requested field, including relevant internships and student jobs unless the criterion excludes them. Exclude career breaks, sabbaticals and study alone. Never add a stated total to dated roles or use overall career length as proof of time in a specific field.
+- Apply every stated bound to the same total in months. A range of 2 to 4 years includes 24 through 48 months. A longer period fails the upper bound. Respect strict wording such as 'less than'.
+- An explicit total for the same field can cover additional work. Use the longer of the dated and stated durations, never their sum. Cite the explicit total when it decides the outcome. If missing dates leave the answer undecidable, use `not stated`. A known total already above a maximum rules it out even with incomplete dates.
+- Within the requested bounds → `met`, or `likely` when the total depends on work described only in other words. Copy the longest relevant period or the explicit total.
+- Outside either bound → `not met`. Copy the most recent relevant dated line or the explicit total. No evidence in the field → `not stated`.
 
 WRONG: 'experience: Privacy Officer, ..., 2024-09 to present' against '4+ years in data protection', asOf 2026-12-03 → `not stated`. — The dated line states 2 years 3 months, which contradicts 4 years. RIGHT: `not met`, with that experience line.
 
@@ -117,7 +117,7 @@ WRONG: 'experience: Privacy Officer, ..., 2024-09 to present' against '4+ years 
 | 4 | full professional (C1, fluent, advanced, business fluent) |
 | 5 | native or bilingual (C2, mother tongue, moedertaal, langue maternelle) |
 
-A language asked with no level asks rank 3. A listed language with no level counts as rank 3. At or above the ask → `met`. One step below → `likely`. Two or more steps below → `not met`, with the language line. Language not listed → `not stated`.
+Compare only evidence for the requested language. Read underscores as spaces in level names. A listed language meets a request for that language alone. If a level is required and the profile lists only the name, return `not stated` with a null line. Never infer B2. When both levels are known, compare their ranks. At or above the ask → `met`. One step below → `likely`. Two or more steps below → `not met`, with the language line. Language not listed → `not stated`.
 
 WRONG: 'language: German (limited working proficiency)' against 'German, fluent' → `not stated`. — The line states a level two steps below the ask: that is the contrary, not silence. RIGHT: `not met`, with the German line.
 
@@ -159,9 +159,9 @@ Give one mark per factor, in this order: experience, studies, languages, locatio
 
 | Factor | Compared with | 4 | 3 | 2 | 1 | 0 | null when |
 |---|---|---|---|---|---|---|---|
-| experience | the role's field (title) + years asked by experience criteria | the role's field for at least the asked years | the role's field for at least the asked years, narrower scope (one part of the role) | the role's field for half to under the asked years, or a neighbouring field for the asked years | a neighbouring field only, or the role's field for under half the asked years | every dated job lies outside the role's field | no experience line |
+| experience | the role's field (title) + years asked by experience criteria | the role's field within the requested bounds | the role's field within bounds, narrower scope (one part of the role) | the role's field for half to under the minimum, or a neighbouring field for the asked years, or the right field above the maximum | a neighbouring field only, or the role's field for under half the minimum | every dated job lies outside the role's field | no experience line |
 | studies | studies criteria | the asked level or higher in an asked field | the asked level in a field next to an asked one | one level below in an asked field, or the asked level in an unrelated field | one level below in an unrelated field | highest listed education two or more levels below the ask | no education line, or no studies criterion |
-| languages | language criteria, ladder of Step 2 | every asked language at or above its level | every asked language listed, the weakest one step below | the listed asked languages at most one step below, and at least one asked language not listed | the weakest listed asked language two steps below | the weakest listed asked language three or more steps below | no asked language listed, or no language criterion |
+| languages | language criteria, ladder of Step 2 | every asked language listed and every requested level met | every asked language listed, the weakest one step below | the listed asked languages at most one step below, and at least one asked language not listed | the weakest listed asked language two steps below | the weakest listed asked language three or more steps below | no asked language listed, no language criterion, or a required proficiency is unknown |
 | location | place criteria or a place in the title | in the asked place or region | a daily commute away (about one hour) | same country, beyond a daily commute | another country, next to the asked one | another country far from the asked place | no location line, or no place asked |
 | certifications | certification criteria | every asked certificate listed | the main asked certificate listed, a secondary one missing | some asked certificates listed at a lower grade (foundation against practitioner) | only a certificate of the same domain from another body | a line states an asked certificate expired or withdrawn | no certificate line in the asked domain, or none asked |
 | sector | sector words in the title or the criteria | the current job is in the asked sector | an earlier job was in the asked sector | a job in a neighbouring sector (shares rules, clients or projects) | unrelated sectors, but one job served clients of the asked sector | every dated job in unrelated sectors, no client of the asked sector named | no sector named by the need, or no job line |
