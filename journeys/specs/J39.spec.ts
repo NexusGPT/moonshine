@@ -387,13 +387,14 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.locator("[data-s-done]").click();
     await page.locator("[data-s-launch]").click();
     await expect(page.locator("#view h1"), msg).toContainText(TITLE);
+    const rows = page.locator('#view [data-tp="people"] [data-t-row]');
+    await expect(rows, msg).toHaveCount(KEPT);
+    /* read once its people are there: the page opens before the search has gone out */
     const { query, role_id } = Marked.parse(prism.asked.findLast(x => x.what === "POST /searches")?.body);
     expect([query, role_id], msg).toEqual([
       expect.stringMatching(/Every person must meet:\s"Cost control"\sImportant:\s"Scheduling"/),
       "rol_invented1"
     ]);
-    const rows = page.locator('#view [data-tp="people"] [data-t-row]');
-    await expect(rows, msg).toHaveCount(KEPT);
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
     /* a mark changed on the need's own page is told to the next search */
     await page.locator('[data-s-tab="assessment"]').click();
