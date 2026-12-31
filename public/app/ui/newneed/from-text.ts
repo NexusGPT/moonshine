@@ -11,8 +11,8 @@ import { even, weigh } from "./weights.ts";
 
 const FILLED = ["place", "contract", "onsite", "salary"] as const;
 const START = 15;
-/* a line read before, not changed since: it goes with the text it came from */
-const passing = (c: NewNeedCriterion) => /^[tf]\d+$/.test(c.id) && !c.isNew;
+/* a line read before, not changed or answered since: it goes with the text it came from */
+const passing = (c: NewNeedCriterion) => /^[tf]\d+$/.test(c.id) && !c.isNew && !S.answers[c.name]?.trim();
 const nice = (line: string) => /\b(ideally|nice to have|plus|preferred|bonus)\b/i.test(line);
 const onCall = (line: string) => /\b(notice|available|availability|start date)\b/i.test(line);
 const years = (line: string) => /\byears?\b/i.test(line);
@@ -43,9 +43,10 @@ export function takeFromText() {
     had = S.ac.length + S.calls.length;
   S.ac = S.ac.filter(c => !passing(c));
   S.calls = S.calls.filter(c => !passing(c));
-  const range = S.ac.some(c => c.id === "years");
+  const range = S.ac.some(c => c.id === "years"),
+    taken = new Set([...S.ac, ...S.calls].map(c => c.id));
   let n = 0;
-  const id = (start: "t" | "f") => `${start}${++n}`;
+  const id = (start: "t" | "f"): string => (taken.has(`${start}${++n}`) ? id(start) : `${start}${n}`);
   for (const line of rows(S)) {
     if (!("suggestion" in line) || gone.has(line.name) || (range && years(line.name))) continue;
     const c: NewNeedCriterion = {

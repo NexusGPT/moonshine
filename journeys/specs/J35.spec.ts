@@ -24,6 +24,8 @@ export type Fixtures = { page: Page; app?: unknown; ids: { take(n: number): numb
 /** The canned answer of the reader for a text: a must-have, an important one and one only a call settles, named after the text. */
 const answer = (text: string) => {
   if (/NONE/.test(text)) return { title: null, criteria: [], search: null };
+  if (/ONLYCALL/.test(text))
+    return { title: null, criteria: [{ name: "Night shifts", type: "hard", where: "call" }], search: null };
   const tag = /ALPHA/.test(text) ? "Alpha" : "Beta";
   return {
     title: null,
@@ -268,6 +270,18 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     await expect(rows.filter({ hasText: "Alpha planning" }), msg).toHaveCount(0);
     await expect(rows.filter({ hasText: "Alpha degree" }), msg + " (only the removed one went)").toHaveCount(1);
     await expect(rows.filter({ hasText: "Hand licence" }), msg + " (only the removed one went)").toHaveCount(1);
+    /* a question for the call, on a form of its own: nothing else is touched by hand */
+    await toTextStep(NO_REQUESTS);
+    await typeText(TEXT_A);
+    await next();
+    await rows.filter({ hasText: "Alpha permit" }).click();
+    await page.locator("#view [data-s-crm]").click();
+    await expect(rows.filter({ hasText: "Alpha permit" }), msg).toHaveCount(0);
+    await back();
+    await typeText(`${TEXT_A} Also invented depots.`);
+    await next();
+    await expect(stale, msg + " (a question removed by hand does not come back by itself)").toBeVisible();
+    await expect(rows.filter({ hasText: "Alpha permit" }), msg).toHaveCount(0);
   });
 
   await step("J35#7", async () => {
@@ -360,6 +374,19 @@ test("J35: Start a need from a text or a CRM request", async ({ page, app, ids }
     );
     await expect(page.locator("[data-s-draftwin]"), msg).toHaveCount(0);
     await expect.poll(() => crits.allInnerTexts(), { message: msg + " (a failed read changes nothing)" }).toEqual(kept);
+    await plant.doc("x.needs", [
+      {
+        ...(await plant.sql("select value from app_state where key = 'x.needs'"))[0].value.d[0],
+        jobText: "An invented ONLYCALL text."
+      }
+    ]);
+    await toAssessment();
+    await redraftNeed();
+    await expect(page.locator("#view [data-s-draft]"), msg + " (nothing to read on a profile)").toContainText(
+      "Your criteria are unchanged"
+    );
+    await expect(page.locator("[data-s-draftwin]"), msg).toHaveCount(0);
+    await expect.poll(() => crits.allInnerTexts(), { message: msg }).toEqual(kept);
   });
 
   await step("J35#9", async () => {

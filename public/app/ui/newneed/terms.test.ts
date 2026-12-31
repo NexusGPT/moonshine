@@ -93,3 +93,13 @@ test("a question for the call that has its answer stays when the text is read ag
   );
   S.answers = {};
 });
+
+test("a question the reader asked, once answered, stays when the next reading asks another, and no two lines share an id", () => {
+  Object.assign(S, { ac: [], calls: [], followUps: [], answers: {} });
+  quietly(() => takeReading({ criteria: [], questions: ["Is remote work allowed?"] }, true));
+  S.answers = { "Is remote work allowed?": "Two days a week" };
+  quietly(() => takeReading({ criteria: [], questions: ["Who decides on the hire?"] }, true));
+  assert.deepEqual(S.calls.map(c => c.name).toSorted(), ["Is remote work allowed?", "Who decides on the hire?"]);
+  assert.equal(new Set(S.calls.map(c => c.id)).size, 2);
+  S.answers = {};
+});
