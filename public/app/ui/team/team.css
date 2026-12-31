@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules of each part stand with the part */
 /* The Members and Rules of contact tabs (view o01-team). Its rules are in no layer, so they win over the app's older CSS and over Astryx; every
    class starts with o01cw. */
 .o01cw {
@@ -241,18 +242,51 @@
   }
 }
 
-/* what the team did this week, over the lines */
+/* one line in the head: the team and its size, then the table's controls */
+.o01cw .st-tmh .ms-said {
+  align-items: baseline;
+  gap: 8px;
+}
+.o01cw .st-tmh .ms-said > :not(h1, p) {
+  order: 1;
+}
+.o01cw .st-tmh .ms-said p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 430;
+  color: var(--g2);
+}
+.st-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.o01cw .st-tmh {
+  flex-wrap: nowrap;
+}
+.o01cw .st-tmh .mt-head > small {
+  display: none;
+}
+/* what the team did this week: one slim line of even parts, the sample mark at its end */
 .st-tot {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 28px;
-  margin: 0 0 12px;
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 9px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
 }
 .st-tot > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+}
+.st-tot > div + div {
+  border-left: 1px solid var(--line-2);
 }
 .st-tot dt {
   font-size: 12px;
@@ -261,5 +295,100 @@
 .st-tot dd {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 570;
+  letter-spacing: -0.025em;
+  line-height: 20px;
+}
+.st-tot-s {
+  flex: none;
+  padding-right: 12px;
+}
+.st-tot-s:empty {
+  display: none;
+}
+/* an account is its own mark, whole, without a box; a signed-out one is amber and dotted */
+.o01cw .st-acs {
+  margin-left: 0;
+  gap: 10px;
+  align-items: center;
+}
+.o01cw .st-mb .st-acs {
+  margin-left: auto;
+}
+.o01cw .st-acs > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.o01cw .st-acs > span[data-state="bad"] {
+  color: var(--or);
+  box-shadow: none;
+}
+.o01cw .st-acs > span[data-state="bad"]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--or);
+  box-shadow: 0 0 0 1.5px #fff;
+}
+/* what each role can do: closed until asked for */
+.st-ro {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.st-ro summary {
+  width: max-content;
+  color: var(--sub);
+  cursor: pointer;
+}
+.st-ro table {
+  max-width: 620px;
+  margin-top: 8px;
+}
+.st-ro td,
+.st-ro th {
+  padding-block: 4px;
+}
+.st-ro small {
+  display: block;
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .st-tot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 0;
+  }
+  .st-tot > div + div {
+    border: 0;
+  }
+  .o01cw .st-tmh {
+    flex-wrap: wrap;
+  }
+}
+.st-nl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.st-nl > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-nl > small {
+  flex: none;
+  color: var(--sub);
+}
+.o01cw .o01nl-who [data-tm-you]::after {
+  content: "· ";
 }

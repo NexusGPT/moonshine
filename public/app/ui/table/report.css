@@ -1,0 +1,111 @@
+/* The window of a report (report.tsx): the paper on a quiet desk, its choices on one line over it. */
+.rp {
+  width: min(1180px, calc(100vw - 32px));
+  height: calc(100dvh - 32px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #f1f3f7;
+  box-shadow: var(--sh-pop);
+}
+.rp[open] {
+  display: flex;
+  flex-direction: column;
+}
+.rp::backdrop {
+  background: #9aa1b0b3;
+  backdrop-filter: blur(3px);
+}
+.rp-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-2);
+}
+.rp-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  outline: 0;
+  background: transparent;
+  font: 560 14px var(--font);
+  color: var(--ink);
+}
+.rp-bar input:is(:hover, :focus) {
+  background: var(--soft);
+}
+.rp-two {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.rp-bar .rp-pick {
+  height: 26px;
+  min-height: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sub);
+  font: 480 12.5px var(--font);
+  cursor: pointer;
+}
+.rp-bar .rp-pick.on {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--sh-xs);
+}
+.rp-bar > .rp-pick.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  box-shadow: none;
+}
+.rp-desk {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  padding: 18px;
+}
+.rp-desk iframe {
+  width: 794px;
+  max-width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 2px 14px -4px #14204030;
+}
+.rp-desk.wide iframe {
+  width: 1123px;
+}
+@media (max-width: 760px) {
+  .rp-bar {
+    flex-wrap: wrap;
+  }
+  .rp-desk {
+    padding: 8px;
+  }
+}
+/* a list of the older table has its Export alone at the end of its head line */
+.lb.rp-lone {
+  justify-content: flex-end;
+}
+/* on a need the tools are pictures, as Columns is */
+.nd-part .mt-tool[data-mt-export] {
+  font-size: 0;
+  gap: 0;
+}
+.nd-part .mt-tool[data-mt-export] svg {
+  width: 14px;
+  height: 14px;
+}

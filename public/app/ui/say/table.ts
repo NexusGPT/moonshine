@@ -48,6 +48,11 @@ export const words: Words = {
     pic: `${column(84, GY)}${column(128, GY)}${column(172, PL, an("fly9", 200, 50, 0))}${g(206, 40, box("+", BL, 20), an("pop9", 700))}`,
     text: "Chooses which columns stand, and in what order. A column left out keeps its values."
   },
+  export: {
+    title: "Export",
+    pic: `${paper}${rows([90, 70, 80], "up9")}${g(188, 56, box("↓", BL, 26), an("fly9", 420, 0, -30))}`,
+    text: "Excel, CSV or a report to print, of what is on screen. With lines ticked, of those alone."
+  },
   cards: {
     title: "Cards",
     pic: `${n(3, i => g(80 + i * 54, 56, `<rect x="-23" y="-32" width="46" height="64" rx="8" fill="#fff" stroke="#dbe2f2"/><circle cy="-12" r="9" fill="${PL}"/>${bar(-14, 6, 28)}${bar(-14, 17, 18)}`, an("pop9", i * 160)))}`,

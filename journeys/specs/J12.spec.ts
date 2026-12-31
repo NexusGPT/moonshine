@@ -77,13 +77,7 @@ const LOC = {
     "criteria-picker-saved",
     true
   ],
-  savedWord: [
-    "text",
-    "Saved criteria, ready to reuse",
-    "screen-criteria.ts:553|Saved criteria, ready to reuse",
-    "criteria-picker-saved",
-    true
-  ],
+  savedWord: ["text", "Saved criteria", "screen-criteria.ts:553|Saved criteria", "criteria-picker-saved", true],
   yours: ["css", "[data-cr-yours]", "screen-criteria.ts:269|o01cr-yours", "criteria-picker-saved", true],
   confirm: ["css", "[data-cr-confirm]", "screen-criteria.ts:62|data-cr-confirm", "criteria-unconfirmed", true],
   noScoreLine: ["text", ", 4 unknown", "criteria/assess.tsx|unknown", "criteria-unconfirmed", true],

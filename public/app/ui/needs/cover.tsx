@@ -20,7 +20,8 @@ export const Weeks = ({ by, height = 26 }: { by: number[]; height?: number }) =>
   );
 };
 
-export type Figure = [value: number, name: string];
+/** `say`: the explained word of the figure (say/<page>.ts) */
+export type Figure = [value: number, name: string, say?: string];
 
 export function Cover(props: {
   name: string;
@@ -39,7 +40,16 @@ export function Cover(props: {
   hooks?: { [hook: `data-${string}`]: string };
 }) {
   return (
-    <article className={`o01nl-cv ${props.quiet ? "ps" : ""}`} data-hue={hueOf(props.hue)} {...props.hooks}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard opens the card by its own button
+    <article
+      className={`o01nl-cv ${props.quiet ? "ps" : ""}`}
+      data-hue={hueOf(props.hue)}
+      /* an explained part stands over the card's button: a press on it opens the card all the same */
+      onClick={e => {
+        if (e.target instanceof Element && e.target.closest("[data-say]") && !e.target.closest("button")) props.open();
+      }}
+      {...props.hooks}
+    >
       <Hit label={`Open ${props.name}`} className="o01nl-hit" onClick={props.open} />
       <div className="o01nl-bd">
         <span className="o01nl-mk">{props.mark}</span>
@@ -55,8 +65,8 @@ export function Cover(props: {
         {props.end}
       </header>
       <div className="o01nl-n3">
-        {props.figures.map(([v, name]) => (
-          <span key={name} className={v ? "" : "z"}>
+        {props.figures.map(([v, name, say]) => (
+          <span key={name} className={v ? "" : "z"} data-say={say} data-say-title={say ? name : undefined}>
             <b className="num">{v}</b>
             <small>{name}</small>
           </span>

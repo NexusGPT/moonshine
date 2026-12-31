@@ -1,13 +1,15 @@
 /* One quiet line over a part of a need: a search that is running, with Stop; or, after the first run, the people to review and the call to
    calibrate. It never stands over the page as a box. */
-import type { App, Need } from "../../../../src/screen-types.ts";
+import type { App, Need, Search } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { plus } from "../../_kit/react/page.tsx";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { readyHeads, sourceHead } from "../search-asked.ts";
+import { isCredit } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { MUSTS } from "../verdicts.ts";
+import { APPSERVICE } from "../words.ts";
 import { many } from "./parts.tsx";
 import "./running.css";
 
@@ -23,6 +25,15 @@ const calibrate = (K: App, n: Need) => {
   if (!AppStore.off) AppStore.save("ui.needpage");
   K.go("o01-criteria");
 };
+
+/** the words of a search of the need whose run stopped because the account has no credits; "" for none */
+export function creditsSaid(searches: Pick<Search, "pdlMiss">[]) {
+  const miss = searches.find(s => isCredit(s.pdlMiss))?.pdlMiss;
+  if (!miss) return "";
+  return miss.v === "renidly"
+    ? `${APPSERVICE.searchHead}, the paid people search, has no credits left`
+    : `${APPSERVICE.searchCap} has no credits left`;
+}
 
 export function RunLine({ K, n }: { K: App; n: Need }) {
   const running = P.searchesOf(n).filter(s => P.running.runOf(s));
@@ -42,6 +53,16 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
       </p>
     );
   }
+  const dry = creditsSaid(P.searchesOf(n));
+  if (dry)
+    return (
+      <p className="nd-run" data-s-credits="">
+        <Icon name="circle-alert" size={14} />
+        <span>
+          <b>{dry}</b>
+        </span>
+      </p>
+    );
   const top = P.ranked(),
     first = !P.shut(n) && top.length > 0 && P.critOk(n) && top.every(p => P.stepOf(p) < 2) && !calibrated(K, n);
   if (!first) return null;

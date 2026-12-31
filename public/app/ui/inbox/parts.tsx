@@ -132,7 +132,7 @@ const Bubble = ({ K, t, m }: Of & { m: Line }) => (
     <div>
       <p className="ib-bub">{m.text}</p>
       {m.file ? <File K={K} file={m.file} /> : null}
-      <small className="ib-at">
+      <small className="ib-at" data-say="inbox:sent">
         {m.by === "them" ? "" : `${m.name}${m.at ? ", " : ""}`}
         {m.at}
         {m.via ? ` · ${m.via}` : ""}
@@ -173,7 +173,7 @@ export function Letters({ K, t }: Of) {
       {linesOf({ K, t }).map((m, i) =>
         "day" in m ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: a line is known by its place
-          <div key={i} className="ib-day">
+          <div key={i} className="ib-day" data-say="inbox:msgday">
             {m.day}
           </div>
         ) : (

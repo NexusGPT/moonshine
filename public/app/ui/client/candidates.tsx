@@ -50,7 +50,14 @@ function Funnel({ v }: { v: Visit }) {
       <div className="ms-six cl-four">
         <Ribbon layers={teams.map(([, n], i) => ({ col: COLORS[i], v: n }))} look={{ h: 92, pad: 0.1 }} />
         {STEPS.map((s, i) => (
-          <div key={s} className="ms-step" style={{ "--v": sum[0] ? sum[i] / sum[0] : 0 }}>
+          <div
+            key={s}
+            className="ms-step"
+            style={{ "--v": sum[0] ? sum[i] / sum[0] : 0 }}
+            data-say={`clients:step-${i}`}
+            data-say-title={s}
+            data-say-line={`${sum[i]} for this client`}
+          >
             <span className="l">{s}</span>
             <b className="num">{sum[i]}</b>
             <small>
@@ -68,15 +75,15 @@ function Numbers({ v }: { v: Visit }) {
   const { sent, accepted, no, left } = totals(v);
   return (
     <Figures>
-      <Figure name="Accepted" value={sent ? share(accepted, sent) : "–"} quiet={!sent}>
+      <Figure say="clients:num-accepted" name="Accepted" value={sent ? share(accepted, sent) : "–"} quiet={!sent}>
         <small data-tip="Proposals the client accepted (GO), over proposals sent to the client">
           {sent ? `${accepted} of ${sent} sent to the client` : "Nothing sent to the client yet"}
         </small>
       </Figure>
-      <Figure name="Declined by client" value={no} quiet={!no}>
+      <Figure say="clients:num-declined" name="Declined by client" value={no} quiet={!no}>
         <small>{sent ? `${share(no, sent)} of the ${sent} sent` : "None sent yet"}</small>
       </Figure>
-      <Figure name="Declined by candidate" value={left} quiet={!left}>
+      <Figure say="clients:num-left" name="Declined by candidate" value={left} quiet={!left}>
         <small>The person said no first</small>
       </Figure>
     </Figures>
@@ -85,7 +92,7 @@ function Numbers({ v }: { v: Visit }) {
 
 const Why = ({ title, rows, none }: { title: string; rows: Tally; none: string }) => (
   <section>
-    <Small title={title} said={rows.reduce((a, [, n]) => a + n, 0) || null} />
+    <Small say="clients:card-why" title={title} said={rows.reduce((a, [, n]) => a + n, 0) || null} />
     {rows.length ? <Bars rows={rows} /> : <p className="z">{none}</p>}
   </section>
 );
@@ -132,7 +139,7 @@ function People({ v, rows, choices }: { v: Visit; rows: Proposal[]; choices: Cho
     };
   return (
     <section data-cl-proposed="">
-      <Small title="Everyone proposed" said={total} />
+      <Small title="Everyone proposed" say="clients:card-proposed" said={total} />
       <div className="cl-tools">
         <Which
           label="Which outcome"
@@ -154,11 +161,13 @@ function People({ v, rows, choices }: { v: Visit; rows: Proposal[]; choices: Cho
       <table className="ms-table cl-table cl-people" aria-label="Everyone proposed">
         <thead>
           <tr>
-            <th>Person</th>
-            <th>Need</th>
-            <th>Outcome</th>
-            <th>Reason</th>
-            <th className="r">Proposed</th>
+            <th data-say="clients:prop-person">Person</th>
+            <th data-say="clients:prop-need">Need</th>
+            <th data-say="clients:prop-outcome">Outcome</th>
+            <th data-say="clients:prop-reason">Reason</th>
+            <th className="r" data-say="clients:prop-date">
+              Proposed
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -236,7 +245,7 @@ function People({ v, rows, choices }: { v: Visit; rows: Proposal[]; choices: Cho
 function Here({ v, list }: { v: Visit; list: ReturnType<typeof submittedHere> }) {
   return (
     <section data-cl-submitted="">
-      <Small title={`${APPWORDS.stage(5)} in ${APPBRAND.name}`} said={list.length} />
+      <Small say="clients:card-here" title={`${APPWORDS.stage(5)} in ${APPBRAND.name}`} said={list.length} />
       <table className="ms-table cl-table" aria-label={`${APPWORDS.stage(5)} in ${APPBRAND.name}`}>
         <thead>
           <tr>

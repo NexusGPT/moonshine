@@ -103,7 +103,9 @@ function Top({ K, s }: Of) {
           <Pill of={SEQ.stateOf(s)} why={SEQ.stateOf(s).why} />
         </span>
         <Closed K={K} s={s} />
-        <Faces who={SEQ.owners(K, s)} size={20} />
+        <span data-say="sequences:owners">
+          <Faces who={SEQ.owners(K, s)} size={20} />
+        </span>
         <span className="sq-acts">
           {stops ? (
             <Button
@@ -211,10 +213,20 @@ export function One({ K, s }: Of) {
         className="sq-tabs"
         value={Q.tab}
         items={[
-          { id: "path", label: "Path", hooks: { "data-sq-tab": "path" } },
-          { id: "people", label: "People", count: s.people || undefined, hooks: { "data-sq-tab": "people" } },
-          { id: "res", label: "Results", count: sends || undefined, hooks: { "data-sq-tab": "results" } },
-          { id: "rules", label: "Rules", hooks: { "data-sq-tab": "rules" } }
+          { id: "path", label: "Path", hooks: { "data-sq-tab": "path", "data-say": "sequences:tabpath" } },
+          {
+            id: "people",
+            label: "People",
+            count: s.people || undefined,
+            hooks: { "data-sq-tab": "people", "data-say": "sequences:tabpeople" }
+          },
+          {
+            id: "res",
+            label: "Results",
+            count: sends || undefined,
+            hooks: { "data-sq-tab": "results", "data-say": "sequences:tabresults" }
+          },
+          { id: "rules", label: "Rules", hooks: { "data-sq-tab": "rules", "data-say": "sequences:tabrules" } }
         ]}
         onChange={v => SEQ.pickTab(K, v)}
       />

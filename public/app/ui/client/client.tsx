@@ -51,6 +51,7 @@ import { data, docOf, needsOf, talksOf, visitOf } from "./record.ts";
 import { NewTeam, Teams } from "./teams.tsx";
 import { timeline } from "./timeline.ts";
 import type { ClientMissing, Visit } from "./types.ts";
+import "../say/index.ts";
 import "./client.css";
 
 const VIEWS: { [tab in Exclude<TabId, "teams">]: (of: { v: Visit }) => React.ReactNode } = {
@@ -250,7 +251,12 @@ function Body({ K, v }: { K: App; v: Visit }) {
               id,
               label: TABS.find(t => t.id === id)?.label ?? id,
               ...(counts[id] == null ? {} : { count: counts[id] ?? 0 }),
-              hooks: { "data-cl2-tab": id }
+              hooks: {
+                "data-cl2-tab": id,
+                "data-say": `clients:tab-${id}`,
+                "data-say-title": TABS.find(t => t.id === id)?.label ?? id,
+                ...(counts[id] == null ? {} : { "data-say-line": `${counts[id]} for this client` })
+              }
             }))}
           />
           <div className="cl-bd" role="tabpanel" data-cl2-panel={tab} key={`${Q.key}:${tab}`}>

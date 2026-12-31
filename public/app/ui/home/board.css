@@ -1646,7 +1646,7 @@
 }
 .o01hm-all .gh7 {
   display: grid;
-  grid-template-columns: 31px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 7px 9px;
@@ -1676,6 +1676,10 @@
 }
 .o01hm-all .pr7:hover {
   background: var(--soft);
+}
+/* one ground for a line: the line has it, its button has none */
+.o01hm-all .pr7 > button.ms-flat:hover {
+  background: none;
 }
 .o01hm-all .pr7.on {
   background: #edf2ff;
@@ -3654,7 +3658,7 @@
   gap: 0;
   padding: 0 9px;
 }
-.o01hm-all .pl9:has(.fl) .pi9.ad * {
+.o01hm-all .pl9:has(.fl) .pi9.ad :is(span, small, b, em) {
   font-size: 0;
 }
 .o01hm-all .pl9:has(.fl) .pi9[data-drop="m"] small {

@@ -7,16 +7,14 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
 import { useLayoutEffect, useState } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
-import { Button as KitButton } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { plus } from "../../_kit/react/page.tsx";
-import { Menu } from "../../_kit/react/popup.tsx";
 import { SaidLine } from "../missing.tsx";
 import { crmHere } from "../people/members.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { cwConfirm, cwPropose } from "../search/crit.ts";
 import { AddToSequence } from "../sequences/pick.tsx";
-import { exportActions, saveCsv } from "../table/files.ts";
+import { saveCsv } from "../table/files.ts";
 import { FilterButton } from "../table/filter.tsx";
 import { BigTable } from "../table/table.tsx";
 import { drawPeople, PersonCard, StatusMenu } from "./cells.tsx";
@@ -102,24 +100,6 @@ function HeadNotes({ K }: { K: App }) {
         ?.setAttribute("data-tip", c.name);
   });
   return <style>{said.join("")}</style>;
-}
-
-/** the files of the list, behind one icon at the end of the bar */
-function Files({ K }: { K: App }) {
-  const [by, setBy] = useState<HTMLElement | null>(null);
-  return (
-    <>
-      <KitButton
-        kind="icon"
-        icon="download"
-        label="Export"
-        aria-haspopup="menu"
-        data-t-menu="export"
-        onClick={e => setBy(e.currentTarget)}
-      />
-      {by ? <Menu by={by} label="Export" items={exportActions(K, P.T)} onClose={() => setBy(null)} /> : null}
-    </>
-  );
 }
 
 /** what can be done to the ticked people */
@@ -293,6 +273,7 @@ export function People(part: PartOf) {
           <BigTable
             K={K}
             T={P.T}
+            fold
             draw={drawPeople(K)}
             open={P.Q.person}
             top={<Aside K={K} />}
@@ -301,7 +282,6 @@ export function People(part: PartOf) {
                 <span className="nd-filter">
                   <FilterButton T={P.T} />
                 </span>
-                <Files K={K} />
               </>
             }
             bulk={<Bulk K={K} />}

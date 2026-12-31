@@ -627,7 +627,7 @@
 /* on a phone a line of a table is a card: the name takes the first line, what to do the end of the last */
 @media (max-width: 760px) {
   .cl-find,
-  .ms-end:has(> .cl-find) {
+  .cl-page .ms-end:has(> .cl-find) {
     width: 100%;
   }
   /* what the CRM says stands once, under the overview */

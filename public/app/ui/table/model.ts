@@ -576,7 +576,7 @@ export function tableModel<R>(spec: Spec<R>) {
       ticked = () =>
         remote ? [...S.tick].flatMap(id => remote.line(id) ?? []) : all.filter(r => S.tick.has(spec.key(r))),
       rs = which === "ticked" ? ticked() : remote ? await remote.every() : rows;
-    return { head: [spec.name.l, ...vis.map(c => c.l)], lines: rs.map(r => lineOf(r, vis)) };
+    return { head: [spec.name.l, ...vis.map(c => c.l)], lines: rs.map(r => lineOf(r, vis)), cols: vis, rows: rs };
   }
 
   /** "1 person", "1,204 people" */

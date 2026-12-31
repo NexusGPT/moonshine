@@ -314,6 +314,30 @@ function queueModel(
     ...more
   });
   const days = () => [...new Set(live.items.map(x => x.day))].sort().map(d => dayName(d, live.today));
+  const WORD: { [id: string]: string } = {
+    typ: "qchannel",
+    msg: "qmessage",
+    seq: "qsequence",
+    stp: "qstep",
+    ok: "qchecked",
+    svc: "qservice",
+    own: "qsender",
+    job: "qjob",
+    day: "qday"
+  };
+  /* a message that does not leave as it is says why on its own cell */
+  const CELL: { [id: string]: (x: QueueItem) => { say: string; line: string } } = {
+    typ: x => ({ say: `sequences:ch-${x.ch}`, line: `Step ${x.step + 1} of ${x.sequence}` }),
+    msg: x =>
+      x.why
+        ? { say: "sequences:held", line: whySaid(x.why) }
+        : { say: "sequences:qmessage", line: `${x.text.length} characters` },
+    seq: x => ({ say: "sequences:qsequence", line: x.sequence }),
+    stp: x => ({ say: "sequences:qstep", line: `Step ${x.step + 1}` }),
+    ok: x => ({ say: "sequences:qchecked", line: x.checked ? "Checked" : "Not checked yet" })
+  };
+  const said = (all: Col<QueueItem>[]) =>
+    all.map(c => ({ ...c, ...(WORD[c.id] ? { say: `sequences:${WORD[c.id]}` } : {}), sayCell: CELL[c.id] }));
   const cols = (): Col<QueueItem>[] => [
     col("typ", "Channel", 148, "radio-tower", x => SEQ.CH[x.ch].s, { from: "The channel belongs to the step." }),
     col("msg", "Message", 382, "text", x => x.text.replace(/\n/g, " "), {
@@ -349,6 +373,7 @@ function queueModel(
     view = (id: string, name: string, f: { c: string; op: string; v: string | string[] }[] = []) => ({
       id,
       name,
+      say: `sequences:q${id}`,
       st: { f, sort: [], group: "day", hide }
     });
   return tableModel<QueueItem>({
@@ -358,8 +383,15 @@ function queueModel(
     noun: ["message", "messages"],
     findIn: "Search a person, a sequence or words of a message",
     cells: true,
-    cols,
-    name: { l: "Person", g: "Message", w: 226, v: x => x.name, q: x => `${x.name} ${jobOf(K, x)} ${x.text}` },
+    cols: () => said(cols()),
+    name: {
+      say: "sequences:qperson",
+      l: "Person",
+      g: "Message",
+      w: 226,
+      v: x => x.name,
+      q: x => `${x.name} ${jobOf(K, x)} ${x.text}`
+    },
     rows: () => live.items,
     key: keyOf,
     views: [

@@ -21,7 +21,7 @@ import { Price, Schedule } from "./schedule.tsx";
 import { Clients, FromCrm, Last, Teams } from "./start.tsx";
 import { again, S } from "./state.ts";
 
-export type Door = "client" | "request" | "search" | "assess" | "schedule";
+export type Door = "client" | "request" | "search" | "assess" | "calibrate" | "schedule";
 
 type Props = { K: App; X: Needs; onClose: () => void };
 const Done = ({ onClose }: { onClose: () => void }) => (
@@ -109,8 +109,8 @@ function SearchDoor(props: Props) {
 }
 
 /* one window, the sheet alone: its head holds what can be done and "Done"; calibration takes its place until "Back" */
-function AssessDoor({ K, onClose }: Props) {
-  const [view, setView] = useState<View>("sheet");
+function AssessDoor({ K, onClose, first = "sheet" }: Props & { first?: View }) {
+  const [view, setView] = useState<View>(first);
   useEffect(() => {
     const t = setTimeout(readAlone);
     return () => clearTimeout(t);
@@ -179,6 +179,7 @@ const DOORS = {
   request: RequestDoor,
   search: SearchDoor,
   assess: AssessDoor,
+  calibrate: (props: Props) => <AssessDoor {...props} first="calibrate" />,
   schedule: ScheduleDoor
 };
 export function Doors({ door, ...props }: Props & { door: Door | null }) {

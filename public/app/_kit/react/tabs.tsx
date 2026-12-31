@@ -34,7 +34,6 @@ export function useCut(box: RefObject<HTMLElement | null>, chosen: string) {
       }
       marks();
     };
-    place();
     const seen = new ResizeObserver(place);
     seen.observe(row);
     for (const item of row.children) seen.observe(item);
@@ -75,7 +74,6 @@ function useMarker(chosen: string, under = false) {
       m.style.width = `${run.width}px`;
       if (on) m.style.transform = `translateX(${on.offsetLeft + run.left}px)`;
     };
-    place();
     const frame = requestAnimationFrame(() => mark.current?.classList.add("ready"));
     const seen = new ResizeObserver(place);
     /* the letters take their place when the face has loaded */

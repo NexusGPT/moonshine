@@ -117,6 +117,8 @@ export type Action = {
 };
 
 export function Menu(props: { by: HTMLElement | null; label: string; items: Action[]; onClose: () => void }) {
+  /* a menu that marks its choice keeps the mark's place on every line, so that the words start under each other */
+  const marks = props.items.some(a => a.icon === "check");
   return (
     <Popup by={props.by} label={props.label} role="menu" onClose={props.onClose} onKeyDown={e => arrows(e, "menuitem")}>
       {props.items.map(a => (
@@ -134,7 +136,11 @@ export function Menu(props: { by: HTMLElement | null; label: string; items: Acti
           }}
           {...a.hooks}
         >
-          {a.icon ? <Icon name={a.icon} size={14} /> : null}
+          {a.icon ? (
+            <Icon name={a.icon} size={14} />
+          ) : marks ? (
+            <Icon name="check" size={14} className="ms-blank" />
+          ) : null}
           <span className="ms-mt">{a.label}</span>
           {a.end ? <em>{a.end}</em> : null}
         </Hit>

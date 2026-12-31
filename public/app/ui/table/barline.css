@@ -215,10 +215,21 @@
   }
 }
 /* as high as the head of Home, so that the pages change without a step */
-.ms-screen > .ms-head.lb-head {
-  height: 50px;
-  min-height: 50px;
-  padding-top: 8px;
+@media (min-width: 761px) {
+  .ms-screen > .ms-head.lb-head {
+    height: 50px;
+    min-height: 50px;
+    padding-top: 8px;
+  }
+}
+/* a phone has no keys to name: the loupe alone */
+@media (max-width: 760px) {
+  .lb-search > .ms-btn kbd {
+    display: none;
+  }
+  .lb-search > .ms-btn {
+    padding-right: var(--btn-pad, 12px);
+  }
 }
 /* closed, the field takes no height either: folded to no width it stood three lines high */
 .lb-search:not(.open) .lb-field {
@@ -267,5 +278,52 @@
 @media (max-width: 1360px) {
   .lb-head:has(.lb-search.open) [data-pp-open="dup"] {
     display: none;
+  }
+}
+/* the keys' help is for a keyboard */
+@media (max-width: 760px) {
+  .lb-search [data-mt-help] {
+    display: none;
+  }
+}
+/* a window too small for one line has two: the title with what makes something new, then the tools. Settings has its own menu
+   beside the page, so its lists need the second line sooner */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .ms-head.lb-head.lb-head {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 6px;
+    padding-bottom: 8px;
+  }
+  .ms-head.lb-head.lb-head > div:first-child {
+    margin-right: auto;
+  }
+  .ms-head.lb-head.lb-head .ms-bar {
+    display: contents;
+  }
+  .ms-head.lb-head.lb-head .copy-age {
+    order: 0;
+  }
+  .ms-head.lb-head.lb-head .lb-slot {
+    order: 9;
+    flex: 1 0 100%;
+  }
+}
+@media (min-width: 761px) and (max-width: 1470px) {
+  .ms-head.lb-head.st-h {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 6px;
+    padding-bottom: 8px;
+  }
+  .ms-head.lb-head.st-h > div:first-child {
+    margin-right: auto;
+  }
+  .ms-head.lb-head.st-h .ms-bar {
+    display: contents;
+  }
+  .ms-head.lb-head.st-h .lb-slot {
+    order: 9;
+    flex: 1 0 100%;
   }
 }

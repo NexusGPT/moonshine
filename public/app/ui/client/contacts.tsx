@@ -72,7 +72,9 @@ export function Contacts({ v }: { v: Visit }) {
                   .join(", ")}
               </small>
             </span>
-            <span className="ms-tag grey">{teamOf(c.department)}</span>
+            <span className="ms-tag grey" data-say="clients:contact-team">
+              {teamOf(c.department)}
+            </span>
             <ToggleButton
               size="sm"
               label={

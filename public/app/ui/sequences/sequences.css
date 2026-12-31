@@ -216,8 +216,11 @@
   text-align: left;
   justify-content: flex-start;
 }
-.sq-mi span span {
+.sq-mi span span:not(.av) {
   display: block;
+}
+.sq-mi .sq-ci {
+  margin-left: auto;
 }
 .sq-mi small {
   display: block;
@@ -225,7 +228,7 @@
 }
 
 /* cells */
-.mt td.mt-nm > span > button.sq-nm.ms-flat {
+.sq .mt td.mt-nm > span > button.sq-nm.ms-flat {
   display: block;
   height: auto;
   padding: 0;
@@ -624,8 +627,8 @@
     transition: none;
   }
 }
-.mt-card .sq-strip,
-.mt-card .sq-lim {
+.sq .mt-card .sq-strip,
+.sq .mt-card .sq-lim {
   margin: 13px 0 1px;
 }
 .sq-held {

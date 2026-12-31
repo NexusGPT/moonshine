@@ -78,6 +78,15 @@ export const words: Words = {
         .join(""),
     text: "How each person found is judged: the must-haves, then the weighted criteria that make the score."
   },
+  calibrate: {
+    title: "Calibration",
+    pic:
+      g(110, 60, man(IN, 2.2)) +
+      g(210, 60, man(IN, 2.2)) +
+      yes(210, 26, 500) +
+      slip(160, 104, 150, "", bar(-60, 0, 78, BL)),
+    text: "Two people side by side: you say who fits better, and the weights follow your answers. A need can start without it."
+  },
   read: {
     title: "Read the text",
     pic:

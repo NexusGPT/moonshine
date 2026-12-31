@@ -8,9 +8,11 @@ import { Button, Hit } from "../../../_kit/react/button.tsx";
 import { Html, Icon } from "../../../_kit/react/kit.tsx";
 import { O01CO } from "../../data.ts";
 import { isReal, noContact } from "../../people/members.ts";
+import { fitIn } from "../../need-people.ts";
 import { addNote } from "../../person-notes.ts";
 import { S } from "../../profile/state.ts";
 import { keepDraft } from "../../profile/talk.ts";
+import { Fit } from "../../searches/person.tsx";
 import { saidOf } from "../../verdicts.ts";
 import { isMet, type Reading, toCheck } from "./model.ts";
 import { Ring, Section, Tick, Unweighed } from "./parts.tsx";
@@ -21,20 +23,34 @@ import type { Part } from "./tabs.tsx";
 /** a line of proof starts with a capital, whatever the profile's words start with */
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** what the people search said of this person when it found them for the open need: never the app's score */
+const SearchFit = ({ p, v }: Pick<Part, "p" | "v">) =>
+  v.cur ? (
+    <div className="mc-fit">
+      <Fit fit={fitIn(v.cur.need, p)} />
+    </div>
+  ) : null;
+
 export function Match({ K, p, v, to }: Part) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set()),
     flip = (id: string) => setOpen(was => new Set(was.has(id) ? [...was].filter(x => x !== id) : [...was, id])),
     all = v.criteria.every(x => open.has(x.c.id)),
     said = v.cur?.score == null ? "" : p.reason,
-    ask = p.to_check ?? [],
-    rank = rankOf(K, p, v),
-    must = mustsOf(v);
+    ask = p.to_check ?? [];
   if (!v.cur) return <p className="pr-empty">Add to a need to see the match.</p>;
-  if (!v.criteria.length) return <p className="pr-empty">The criteria of this need are not confirmed yet.</p>;
-  const groups = [
-    ["Must have", v.criteria.filter(x => x.c.must)],
-    ["Nice to have", v.criteria.filter(x => !x.c.must)]
-  ] as const;
+  if (!v.criteria.length)
+    return (
+      <>
+        <SearchFit p={p} v={v} />
+        <p className="pr-empty">The criteria of this need are not confirmed yet.</p>
+      </>
+    );
+  const rank = rankOf(K, p, v),
+    must = mustsOf(v),
+    groups = [
+      ["Must have", v.criteria.filter(x => x.c.must)],
+      ["Nice to have", v.criteria.filter(x => !x.c.must)]
+    ] as const;
   return (
     <>
       {said ? <p className="pr-why">{said}</p> : null}
@@ -56,6 +72,7 @@ export function Match({ K, p, v, to }: Part) {
           ) : null}
         </span>
       </div>
+      <SearchFit p={p} v={v} />
       {groups
         .filter(([, xs]) => xs.length)
         .map(([name, xs], i) => (
@@ -307,7 +324,13 @@ export function PageMatch(part: Part) {
   const { K, p, v } = part,
     [shut, setShut] = useState<ReadonlySet<string>>(() => shutAtFirst(v.criteria));
   if (!v.cur) return <p className="pr-empty">Add to a need to see the match.</p>;
-  if (!v.criteria.length) return <p className="pr-empty">The criteria of this need are not confirmed yet.</p>;
+  if (!v.criteria.length)
+    return (
+      <>
+        <SearchFit p={p} v={v} />
+        <p className="pr-empty">The criteria of this need are not confirmed yet.</p>
+      </>
+    );
   const flip = (id: string) => setShut(was => new Set(was.has(id) ? [...was].filter(x => x !== id) : [...was, id])),
     all = v.criteria.every(x => !shut.has(x.c.id)),
     told = v.criteria.flatMap(x => {
@@ -342,6 +365,7 @@ export function PageMatch(part: Part) {
   return (
     <div className="mc">
       {said ? <p className="pr-why">{said}</p> : null}
+      <SearchFit p={p} v={v} />
       <div className={`mc-cols ${groups.length > 1 ? "" : "one"}`}>
         {groups.map(([name, xs], i) => (
           <section key={name} className="mc-g">

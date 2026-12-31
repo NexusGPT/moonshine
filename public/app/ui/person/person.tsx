@@ -159,7 +159,7 @@ const PersonPage: ScreenView = ({ K, state }) => {
           <div className="pr-id">
             <Picture K={K} p={p} size={76} />
           </div>
-          <Who v={v} />
+          <Who K={K} p={p} v={v} />
           <Actions K={K} p={p} v={v} to={to} />
           <Needs K={K} p={p} v={v} pick={setPicked} />
           <div className="pg-fs">

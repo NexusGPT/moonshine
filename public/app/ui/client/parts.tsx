@@ -30,7 +30,7 @@ export function Level({ of: r }: { of: Relationship | null | undefined }) {
       ? "No request in the last 12 months"
       : `${r.requests12} ${r.requests12 === 1 ? "request" : "requests"} in 12 months, ${r.filled12} filled. Place ${r.place} of ${r.of} active clients.`;
   return (
-    <span className="cl-level" data-tip={tip}>
+    <span className="cl-level" data-say="clients:col-rel" data-say-line={tip}>
       <span aria-hidden="true">
         {[0, 1, 2].map(i => (
           <i key={i} className={i < level.bars ? "on" : ""} />
@@ -56,7 +56,11 @@ export const Mark = ({
   size: string;
 }) => <Logo K={K} n={{ client: name, clientId: id, domain: domain ?? "", tone: "ink" }} size={size} />;
 
-export const Decides = () => <Token size="sm" label="Decides" color="blue" />;
+export const Decides = () => (
+  <span data-say="clients:decides">
+    <Token size="sm" label="Decides" color="blue" />
+  </span>
+);
 
 /** one line of the time of a client */
 export const LineItem = ({ l, onClick }: { l: Line; onClick?: () => void }) => (
@@ -185,11 +189,13 @@ export const Bars = ({ rows, unit = "" }: { rows: Tally; unit?: string }) => {
 };
 
 /** the small head of a part of the client's tabs */
-export const Small = ({ title, said, end }: { title: string; said?: ReactNode; end?: ReactNode }) => (
+export const Small = (props: { title: string; said?: ReactNode; end?: ReactNode; say?: string }) => (
   <div className="cl-h">
-    <h2>{title}</h2>
-    {said ? <small>{said}</small> : null}
-    {end ? <span>{end}</span> : null}
+    <h2 data-say={props.say} data-say-title={props.say ? props.title : undefined}>
+      {props.title}
+    </h2>
+    {props.said ? <small>{props.said}</small> : null}
+    {props.end ? <span>{props.end}</span> : null}
   </div>
 );
 

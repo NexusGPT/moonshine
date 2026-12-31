@@ -4,9 +4,10 @@ import type { About } from "../../../public/app/ui/connections/about.ts";
 const card: About = {
   "rank": 2,
   "label": "Unipile",
-  "brings": "Sends LinkedIn invitations and messages from each member's own account, and reads the replies.",
+  "brings":
+    "Sends LinkedIn invitations and messages from each member's own account. A reply stops the sequence; it does not reach the Inbox.",
   "need": "The API address and access token of your Unipile account",
-  "does": "Sends and reads LinkedIn messages",
+  "does": "Sends LinkedIn messages; reads replies only to stop a sequence",
   "logo": {
     "box": "0 -7 78.6 78.6",
     "paths": [

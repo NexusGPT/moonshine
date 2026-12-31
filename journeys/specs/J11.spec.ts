@@ -427,5 +427,26 @@ test("J11: the searches of a need, with a schedule", async ({ page, app, ids, pl
     await expect(sel(page, "results:stop"), M).toHaveCount(0, { timeout: 20000 }); // the run ends by itself, as in J11.3, before the rows are counted
     expect(await sel(page, "results:person").count(), M).toBe(total); // as many people as the shown total (compare)
     expect(JSON.stringify((await storedSearch(RUST)) ?? {}), M).toMatch(/loosen/i); // x.searches: the search with the two loosenings
+
+    // every search of every need, on its own page: pause and resume, run now, and the name opens the search in its need
+    const L = "J11: expected: the list of every search pauses, runs and opens one";
+    await page.goto("/app/ui/index.html?view=o01-every-search");
+    const row = page
+      .locator("#view tbody tr")
+      .filter({ has: page.locator("[data-sr-open]").filter({ hasText: GHENT }) });
+    const act = async hook => {
+      await row.hover();
+      await row.locator("[data-sr-acts]").click();
+      await page.locator(`[role=menu] [${hook}]`).click();
+    };
+    await act("data-sr-pause");
+    await expect(row.locator("[data-sr-state]"), L).toHaveText("Paused");
+    await act("data-sr-pause");
+    await expect(row.locator("[data-sr-state]"), L).not.toHaveText("Paused");
+    const runs = await runDocs();
+    await act("data-sr-runnow");
+    await expect.poll(runDocs, { message: L, timeout: 20000 }).toBe(runs + 1);
+    await row.locator("[data-sr-open] .ms-open").click();
+    await expect(card(page).locator(".sx-name"), L).toHaveText(GHENT);
   });
 });

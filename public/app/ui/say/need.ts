@@ -2,6 +2,7 @@
 import { BL, GY, IN, OR, PL, SK, an, box, clock, cross, g, man, n, tick, tx } from "../../_kit/react/say/draw.ts";
 import { SC } from "../home/pictures.ts";
 import { APPWORDS } from "../words.ts";
+import { C, bars, chip, columnPic, dot, line, person, said, time } from "./column.ts";
 import type { Words } from "./index.ts";
 
 const row = (y: number, mark: string, a = "", words = 96) =>
@@ -11,8 +12,6 @@ const row = (y: number, mark: string, a = "", words = 96) =>
     `<rect x="-96" y="-13" width="192" height="26" rx="8" fill="#fff" stroke="#e2e7f2"/><g transform="translate(-78 0)">${man(PL, 0.8)}</g><rect x="-60" y="-2" width="${words}" height="4" rx="2" fill="#d5dceb"/><g transform="translate(78 0)">${mark}</g>`,
     a
   );
-const dot = (c: string, sign: string) =>
-  `<circle r="9" fill="${c}"/><text y="4" text-anchor="middle" class="wl">${sign}</text>`;
 const strip = (cells: [string, string][]) =>
   cells
     .map(([points, fill], i) =>
@@ -31,6 +30,21 @@ const bar = (y: number, from: number, to: number, c: string, d = 300) =>
 const ring = (score: number) =>
   `<circle cx="134" cy="56" r="38" fill="none" stroke="#e3e9f7" stroke-width="10"/><circle cx="134" cy="56" r="38" fill="none" stroke="${BL}" stroke-width="10" stroke-linecap="round" pathLength="1" transform="rotate(-90 134 56)" stroke-dasharray="${score / 100} 1" class="q9 fill9" style="--to:${score / 100};--d:100ms"/>` +
   g(134, 62, tx(score || "–", 0, 0, "nl"), an("fade9", 700));
+
+/* a fact of the brief: the list of facts with this one lifted, its own sign beside it */
+const factPic = (mark: string) =>
+  [26, 56, 86]
+    .map(
+      y =>
+        `<rect x="44" y="${y - 12}" width="180" height="24" rx="7" fill="#fff" stroke="#e2e7f2"/><rect x="56" y="${y - 2}" width="40" height="4" rx="2" fill="#d5dceb"/>`
+    )
+    .join("") +
+  g(
+    134,
+    56,
+    `<rect x="-90" y="-15" width="180" height="30" rx="9" fill="#fff" stroke="${BL}" stroke-width="2"/><rect x="-78" y="-2" width="40" height="4" rx="2" fill="#aeb8d4"/><g transform="translate(34 0)">${mark}</g>`,
+    an("fly9", 200, -24, 0)
+  );
 
 export const words: Words = {
   s0: {
@@ -322,5 +336,332 @@ export const words: Words = {
       ) +
       g(204, 30, `<circle r="12" fill="${OR}"/>${tx("C", 0, 4, "wl")}`, an("pop9", 800)),
     text: "Tick it when the note repeats what the client said. It is then listed under Client, apart from the team's own notes."
+  },
+  "col-name": {
+    title: "Name",
+    pic: columnPic(() => person()),
+    text: "Who the person is, with their town and years. A blue dot: new since the last run. Press to open their profile beside the list."
+  },
+  "col-rank": {
+    title: "Rank",
+    pic: columnPic(i => said(String(i + 1))),
+    text: "The place by score among everyone of this need. Who fails a must-have comes after all who pass. A skipped person has none."
+  },
+  "col-status": {
+    title: "Stage",
+    pic: columnPic(i => chip([46, 40, 34][i], [C.BL, C.SK, "#c9d4f5"][i])),
+    text: "How far the person is: from found to sent to the client. Press it in a line to change it or to skip them."
+  },
+  "col-title": {
+    title: "Job",
+    pic: columnPic(i => line([62, 48, 56][i])),
+    text: "The job the profile shows as current. Under it, the company."
+  },
+  "col-company": {
+    title: "Company",
+    pic: columnPic(() => chip(52, "#fff") + line(30, C.IN)),
+    text: "Where the person works now, from their profile. You can group the list by it."
+  },
+  "col-score": {
+    title: "Score",
+    pic: columnPic(
+      i =>
+        `<circle r="10" fill="none" stroke="#c9d4f5" stroke-width="4"/><circle r="10" fill="none" stroke="${C.BL}" stroke-width="4" pathLength="1" stroke-dasharray="${1 - i * 0.3} 1" transform="rotate(-90)"/>`
+    ),
+    text: "Out of 100, from the weighted criteria: each weight times what the profile shows. The list sorts by it."
+  },
+  "col-crit": {
+    title: "Criterion",
+    pic: columnPic(i => [dot("#0f7a4a", "✓"), dot(C.SK, "≈"), dot(C.OR, "✕")][i]),
+    text: "One criterion of the assessment. A must-have says met or not; a weighted one gives a figure out of 10."
+  },
+  "col-fit": {
+    title: "Search score",
+    pic: columnPic(i =>
+      bars(
+        [
+          [6, 10, 16],
+          [6, 12, 9],
+          [8, 6, 5]
+        ][i]
+      )
+    ),
+    text: "The mark the people search itself gave when it found the person. It is not your assessment score."
+  },
+  "col-exp": {
+    title: "Experience",
+    pic: columnPic(i => said(["14 years", "9 years", "4 years"][i])),
+    text: "Years of work in total, added up from the profile."
+  },
+  "col-edu": {
+    title: "Education",
+    pic: columnPic(
+      () =>
+        `<path d="M0 -8L14 -2L0 4L-14 -2Z" fill="${C.IN}"/><path d="M-8 2V8H8V2" fill="none" stroke="${C.IN}" stroke-width="2"/>`
+    ),
+    text: "The last school and degree on the profile."
+  },
+  "col-lang": {
+    title: "Languages",
+    pic: columnPic(i => said(["NL FR", "EN", "FR EN"][i])),
+    text: "The languages the profile names."
+  },
+  "col-skills": {
+    title: "Skills",
+    pic: columnPic(i =>
+      [-22, 0, 22]
+        .slice(0, 3 - i)
+        .map(x => `<g transform="translate(${x} 0)">${chip(18, C.SK)}</g>`)
+        .join("")
+    ),
+    text: "The skills the profile lists."
+  },
+  "col-seq": {
+    title: "Sequence",
+    pic: columnPic(
+      i =>
+        `<path d="M-24 0H24" stroke="${C.BL}" stroke-width="2"/>` +
+        [-24, 0, 24]
+          .slice(0, 3 - i)
+          .map(x => `<circle cx="${x}" r="5" fill="${C.BL}"/>`)
+          .join("")
+    ),
+    text: "The series of messages the person is in, if any."
+  },
+  "col-crm": {
+    title: "In CRM",
+    pic: columnPic(i => [dot(C.IN, "✓"), dot("#c3cada", "–"), dot(C.IN, "✓")][i]),
+    text: "Whether your CRM already holds this person."
+  },
+  "col-owner": {
+    title: "Owner",
+    pic: columnPic(i => dot([C.IN, C.BL, C.SK][i], ["A", "M", "L"][i])),
+    text: "The colleague who looks after this person, so two of you do not write to them."
+  },
+  "col-source": {
+    title: "Source",
+    pic: columnPic(i => said(["search", "CRM", "search"][i], C.BL)),
+    text: "The search that first brought this person into the need."
+  },
+  "col-added": {
+    title: "Added",
+    pic: columnPic(i => said(["30 Dec", "23 Dec", "1 Dec"][i])),
+    text: "The day the person joined this need."
+  },
+  "col-last": {
+    title: "Last activity",
+    pic: columnPic(i => time([C.BL, C.SK, C.GY][i])),
+    text: "The latest thing that happened with the person: added, written to, replied."
+  },
+  "tab-people": {
+    title: "People",
+    pic: columnPic(() => person()),
+    text: "Everyone of this need, one line each, with their step and score."
+  },
+  "tab-brief": {
+    title: "Brief",
+    pic: columnPic(i => line([70, 54, 62][i])),
+    text: "The facts of the job and its description, as the client gave them."
+  },
+  "tab-searches": {
+    title: "Searches",
+    pic: SC.s0,
+    text: "The saved searches that bring people in, what each looks for and what it found."
+  },
+  "tab-assessment": {
+    title: "Assessment",
+    pic: columnPic(i => dot("#0f7a4a", ["✓", "✓", "✓"][i])),
+    text: "What a person is judged on: must-haves, then weighted criteria that make the score."
+  },
+  "tab-notes": {
+    title: "Notes",
+    pic: [28, 56, 84]
+      .map((y, i) =>
+        g(
+          134,
+          y,
+          `<rect x="-80" y="-12" width="160" height="24" rx="7" fill="#fff" stroke="#e2e7f2"/><circle cx="-64" r="6" fill="${[BL, SK, IN][i]}"/><rect x="-50" y="-2" width="${110 - i * 22}" height="4" rx="2" fill="#d5dceb"/>`,
+          an("fly9", i * 230, 0, -26)
+        )
+      )
+      .join(""),
+    text: "Notes, tasks and files of the team on this need."
+  },
+  pause: {
+    title: "Pause",
+    pic: SC.state,
+    text: "Stops the searches and the messages of this need. Nothing is lost; Resume starts them again."
+  },
+  close: {
+    title: "Close need",
+    pic:
+      g(114, 56, box("N", BL, 48)) +
+      g(
+        114,
+        56,
+        `<rect x="-24" y="-24" width="48" height="48" rx="11" fill="#f3f6ff" opacity=".72"/>`,
+        an("fade9", 350)
+      ) +
+      g(
+        176,
+        56,
+        `<rect x="-20" y="-8" width="40" height="30" rx="6" fill="${IN}"/><path d="M-11 -8V-17a11 11 0 0 1 22 0V-8" fill="none" stroke="${IN}" stroke-width="5"/>`,
+        an("up9", 550)
+      ),
+    text: "Ends the need. You are asked why first, and it can be opened again."
+  },
+  runnow: {
+    title: "Run now",
+    pic: SC.s0,
+    text: "Runs the first search of the need at once, without waiting for its schedule."
+  },
+  saved: {
+    title: "Saved searches",
+    pic: columnPic(i => time([C.BL, C.SK, C.GY][i])),
+    text: "Each search keeps its own fields, schedule and people. Press one to see it."
+  },
+  newsearch: {
+    title: "New search",
+    pic:
+      g(
+        120,
+        52,
+        `<circle r="26" fill="#fff" stroke="${BL}" stroke-width="6"/><path d="M19 19L38 38" stroke="${BL}" stroke-width="8" stroke-linecap="round"/>`,
+        an("fly9", 0, -50, 0)
+      ) +
+      g(
+        180,
+        40,
+        `<circle r="15" fill="${IN}"/><path d="M-7 0H7M0 -7V7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+        an("pop9", 500)
+      ),
+    text: "Another way to look for this need: by fields, a sentence, similar people or a Boolean."
+  },
+  edit: {
+    title: "Edit",
+    pic:
+      g(
+        116,
+        56,
+        `<rect x="-86" y="-18" width="172" height="36" rx="9" fill="#fff" stroke="${BL}"/><rect x="-72" y="-3" width="84" height="6" rx="3" fill="#d5dceb"/>`
+      ) +
+      g(148, 44, `<path d="M0 0L6 -2L26 -22L20 -28L0 -8L-2 2Z" fill="${IN}"/>`, an("fly9", 200, -60, 24)) +
+      g(
+        214,
+        92,
+        `<rect x="-26" y="-12" width="52" height="24" rx="12" fill="${BL}"/>${tx("Save", 0, 4, "wl")}`,
+        an("pop9", 750)
+      ),
+    text: "Opens the criteria for changes. Nothing counts until you press Save."
+  },
+  addcrit: {
+    title: "Add criteria",
+    pic: columnPic(i => [dot("#0f7a4a", "✓"), dot(C.SK, "+"), dot(C.GY)][i]),
+    text: "Adds what people are judged on. A new weighted criterion takes its share from the others."
+  },
+  criterion: {
+    title: "Criterion",
+    pic: columnPic(i => [dot("#0f7a4a", "✓"), dot(C.SK, "≈"), dot(C.OR, "✕")][i]),
+    text: "Press it to read what a profile must show. The people at the right are read against it."
+  },
+  total: {
+    title: "Total",
+    pic: columnPic(i => line([74, 46, 20][i], [C.BL, C.SK, C.IN][i])),
+    text: "The weights add up to 100. When one grows, the others give way."
+  },
+  "fact-client": {
+    title: "Client",
+    pic: factPic(`${box("C", IN, 22)}`),
+    text: "The company that asked for the person. “Open” goes to its page."
+  },
+  "fact-place": {
+    title: "Place",
+    pic: factPic(
+      `<path d="M0 10C-7 2-9-1-9-5a9 9 0 0 1 18 0c0 4-2 7-9 15Z" fill="${BL}"/><circle cy="-5" r="3.5" fill="#fff"/>`
+    ),
+    text: "Where the job is. A new search starts with this place."
+  },
+  "fact-team": {
+    title: "Team",
+    pic: factPic(`${man(IN, 1)}<g transform="translate(18 0)">${man(SK, 1)}</g>`),
+    text: "The team at the client the person will join."
+  },
+  "fact-onsite": {
+    title: "On site",
+    pic: factPic(
+      [-24, -12, 0, 12, 24]
+        .map((x, i) => `<rect x="${x - 4}" y="-7" width="9" height="14" rx="2" fill="${i < 3 ? BL : GY}"/>`)
+        .join("")
+    ),
+    text: "How many days a week are spent at the workplace."
+  },
+  "fact-contact": {
+    title: "Asked by",
+    pic: factPic(
+      `${man(BL, 1.1)}<g transform="translate(20 -4)"><rect x="-9" y="-9" width="20" height="14" rx="6" fill="${SK}"/></g>`
+    ),
+    text: "The person at the client who asked for this hire, the one to report to."
+  },
+  "fact-start": {
+    title: "Start",
+    pic: factPic(`${tx("▶", -16, 4, "sl")}<rect x="-6" y="-3" width="34" height="6" rx="3" fill="${BL}"/>`),
+    text: "The day the person is expected to begin."
+  },
+  "fact-contract": {
+    title: "Contract",
+    pic: factPic(
+      `<rect x="-13" y="-13" width="26" height="28" rx="4" fill="#fff" stroke="${BL}" stroke-width="2"/><path d="M-7 -5H7M-7 1H7M-7 7H1" stroke="${BL}" stroke-width="2"/>`
+    ),
+    text: "The kind of contract: permanent, fixed term or freelance."
+  },
+  "fact-closes": {
+    title: "Closes",
+    pic: factPic(
+      `<rect x="-12" y="-11" width="24" height="23" rx="4" fill="#fff" stroke="${OR}" stroke-width="2"/><path d="M-12 -4H12" stroke="${OR}" stroke-width="3"/>`
+    ),
+    text: "The day the client wants an answer by. The days left are counted to it."
+  },
+  "fact-salary": {
+    title: "Salary",
+    pic: factPic(`<circle r="12" fill="${IN}"/>${tx("€", 0, 4, "wl")}`),
+    text: "What the client pays: a salary, or a day rate for a freelance."
+  },
+  "fact-hire": {
+    title: "To hire",
+    pic: factPic(
+      `${man(BL, 1)}<g transform="translate(18 0)">${man(BL, 1)}</g><g transform="translate(36 0)">${man(PL, 1)}</g>`
+    ),
+    text: "How many people the client wants to take on."
+  },
+  "fact-owner": {
+    title: "Recruiters",
+    pic: factPic(
+      `<circle r="10" fill="${IN}"/>${tx("A", 0, 4, "wl")}<g transform="translate(18 0)"><circle r="10" fill="${BL}"/>${tx("M", 0, 4, "wl")}</g>`
+    ),
+    text: "Who on your side works this need."
+  },
+  "fact-end": {
+    title: "End",
+    pic: factPic(
+      `<rect x="-28" y="-3" width="34" height="6" rx="3" fill="${BL}"/><rect x="12" y="-9" width="4" height="18" rx="2" fill="${IN}"/>`
+    ),
+    text: "The day the contract or the mission ends, when it has an end."
+  },
+  "fact-due": {
+    title: "Answer due",
+    pic: factPic(`<g transform="scale(1.3)">${clock(OR)}</g>`),
+    text: "The day your answer to the request has to reach the client."
+  },
+  "fact-expertise": {
+    title: "Expertise",
+    pic: factPic(
+      `<path d="M0 -12L18 -4L0 4L-18 -4Z" fill="${IN}"/><path d="M-10 0V9H10V0" fill="none" stroke="${IN}" stroke-width="2"/>`
+    ),
+    text: "The field of knowledge the client asks for."
+  },
+  "fact-reference": {
+    title: "Reference",
+    pic: factPic(`${tx("# 4821", 0, 4, "sl")}`),
+    text: "The number of the request in your CRM. It cannot be changed here."
   }
 };

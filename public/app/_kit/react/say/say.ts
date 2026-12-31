@@ -23,7 +23,14 @@ const hide = () => {
   anchor = null;
   card?.close();
 };
-const marked = (from: EventTarget | null) => {
+/* a button laid over a whole card (data-say-through) lets the words under it speak */
+const under = (from: EventTarget | null, at?: { clientX: number; clientY: number }) =>
+  at && from instanceof Element && from.closest("[data-say-through]")
+    ? (document.elementsFromPoint(at.clientX, at.clientY).find(e => [...watched.keys()].some(s => e.matches(s))) ??
+      from)
+    : from;
+const marked = (target: EventTarget | null, at?: { clientX: number; clientY: number }) => {
+  const from = under(target, at);
   if (!(from instanceof Element)) return null;
   for (const [selector, find] of watched) {
     const el = from.closest(selector);
@@ -44,7 +51,7 @@ function wait(ms: number, hit: { el: Element; find: Find }, sheet = false) {
 
 function over(e: PointerEvent) {
   if (e.pointerType === "touch") return;
-  const hit = marked(e.target);
+  const hit = marked(e.target, e);
   if (hit && hit.el === anchor) return;
   clearTimeout(timer);
   /* a press asks for the result, so no card opens on the same spot after it */
@@ -59,7 +66,7 @@ function press(e: PointerEvent) {
   held = false;
   down = { x: e.clientX, y: e.clientY };
   hide();
-  const hit = e.pointerType === "touch" ? marked(e.target) : null;
+  const hit = e.pointerType === "touch" ? marked(e.target, e) : null;
   if (!hit) return;
   anchor = hit.el;
   wait(HOLD, hit, true);
@@ -89,6 +96,10 @@ function listen() {
   if (listening) return;
   listening = true;
   document.addEventListener("pointerover", over);
+  /* under a covering button no pointerover tells one word from the next */
+  document.addEventListener("pointermove", e =>
+    e.target instanceof Element && e.target.closest("[data-say-through]") ? over(e) : null
+  );
   document.addEventListener("focusin", focus);
   document.addEventListener("pointerdown", press, true);
   document.addEventListener("pointerup", lift, true);

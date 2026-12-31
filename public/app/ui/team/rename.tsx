@@ -34,7 +34,9 @@ export function Rename({ K, name }: { K: App; name: string }) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="ghost"
+        isIconOnly
+        size="sm"
         label="Rename the team"
         icon={<Icon name="pencil" />}
         onClick={() => setTyped(name)}

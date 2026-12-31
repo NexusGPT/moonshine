@@ -3,6 +3,7 @@ import { Button } from "@astryxdesign/core/Button";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { type Calibration as Held, nothingToWeigh } from "./calib.ts";
+import { Empty, type Ways } from "./empty.tsx";
 import { Pairs } from "./pair.tsx";
 import { One } from "./review.tsx";
 import "./calib.css";
@@ -26,29 +27,17 @@ const Top = ({ onClose }: { onClose: () => void }) => (
   </div>
 );
 
-export function Calibration({ K, of, onClose }: { K: App; of: Held; onClose?: () => void }) {
-  const two = of.two(),
-    why = nothingToWeigh(of.cfg);
-  if (why)
-    return (
-      <div className="cal-none" data-cd-noweigh="">
-        <p>{why}</p>
-        {onClose ? <Button size="sm" variant="primary" label="Back to the criteria" onClick={onClose} /> : null}
-      </div>
-    );
+/** whether there is anything to compare: the window around it is small when there is not */
+export const isEmpty = (of: Held) => !!nothingToWeigh(of.cfg) || !of.cfg.people.length;
+
+export function Calibration({ K, of, ways = {}, onClose }: { K: App; of: Held; ways?: Ways; onClose?: () => void }) {
+  const two = of.two();
+  if (isEmpty(of)) return <Empty cfg={of.cfg} ways={ways} onClose={onClose} />;
   if (two && two.step() !== "empty") return <Pairs K={K} of={of} two={two} onClose={onClose} />;
   return (
     <>
       {onClose ? <Top onClose={onClose} /> : null}
-      {!of.cfg.people.length ? (
-        <p className="cal-none" data-cd-empty="">
-          No people to compare yet. Run a search for this need, or set the weights by hand.
-        </p>
-      ) : two ? (
-        <Pairs K={K} of={of} two={two} />
-      ) : (
-        <One K={K} of={of} />
-      )}
+      {two ? <Pairs K={K} of={of} two={two} /> : <One K={K} of={of} />}
     </>
   );
 }

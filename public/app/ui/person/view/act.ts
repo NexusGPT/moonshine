@@ -69,11 +69,8 @@ export async function decide(K: App, p: Person, row: NeedRow, kind: "yes" | "no"
   const undo = before(K, p, row);
   const at = steps().indexOf(row.step),
     to = kind === "no" ? -1 : Math.min(steps().length - 1, Math.max(0, at) + 1);
-  if (kind === "yes" && at >= 1) {
-    setStep(K, p, to);
-    said(K, `${K.first(p)}: ${steps()[to]}`, undo, moved?.());
-    return K.redraw();
-  }
+  /* a second yes does nothing: a later step is set by its own act, the status of the person (changeStep) */
+  if (kind === "yes" && at >= 1) return K.toast(`${K.first(p)} is already ${steps()[at]}`);
   /* inside a need a no goes on to the next of its people without a verdict, named before this one leaves the list */
   const list = inNeed() && kind === "no" ? standing(K, p) : null,
     after = list?.ids
