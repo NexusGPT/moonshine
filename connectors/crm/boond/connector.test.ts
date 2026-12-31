@@ -64,8 +64,8 @@ test("recorded mode (no tool ids in the environment): the five functions answer 
   assert.ok(F.listPeople.output.safeParse(people).success, JSON.stringify(people));
   assert.ok(people.items.length >= 3);
   assert.ok(
-    people.items.every(p => p.email === null),
-    "a list line never holds an e-mail"
+    people.items.some(p => /@example\.test$/.test(p.email ?? "")),
+    "a list line holds the e-mail, by which two people are told apart"
   );
   const person = await c.getPerson({ id: people.items[0].id });
   assert.ok(F.getPerson.output.safeParse(person).success, JSON.stringify(person));

@@ -26,6 +26,7 @@ import { recordedExecute } from "./lib/connector/recorded.ts";
 import { listNeeds, getNeed, listPeople, getPerson, listClients } from "./lib/connector/reads.ts";
 import { LIST_CALLS, DETAIL_CALLS } from "./lib/connector/copy-calls.ts";
 import { views, viewPeople } from "./lib/connector/views.ts";
+import { SERVER_CODES } from "./lib/states.ts";
 
 export const LABEL = "Example CRM, through a Nexus tool";
 const NOT_SET_UP_RE = /not set up/i;
@@ -62,7 +63,7 @@ export default function create({
   /** deps of one function call: its own signal. */
   const deps = (run = execute) => {
     const signal: Signal = {};
-    return { execute: noting(run, signal), now, signal };
+    return { execute: noting(run, signal), now, signal, codes: async () => SERVER_CODES };
   };
 
   /** Whether a Nexus key can be read now, where a call reads it: typed, in the environment or in its file. */
