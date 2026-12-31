@@ -183,14 +183,6 @@
   font-style: normal;
   color: var(--g2);
 }
-.pp-reach {
-  display: flex;
-  gap: 11px;
-  color: var(--g1);
-}
-.pp-reach .off {
-  opacity: 0.25;
-}
 .pp .mt td.mt-nm .ms-twho {
   display: flex;
   flex-direction: row;

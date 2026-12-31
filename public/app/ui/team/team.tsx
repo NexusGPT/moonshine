@@ -1,10 +1,10 @@
 /* The Members and Rules of contact tabs of Settings, and beside them the panel of a member or of a person who is ruled out.
    screen-team.ts holds the state and the rules. */
 import "../say/index.ts";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ScreenView } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
-import { Head, plus } from "../../_kit/react/page.tsx";
+import { Head } from "../../_kit/react/page.tsx";
 import { CREW } from "../screen-team.ts";
 import { Settings } from "../settings/shell.tsx";
 import { teamCalled } from "../shell/who.ts";
@@ -14,6 +14,7 @@ import { MemberPanel, Question } from "./member.tsx";
 import { Members } from "./members.tsx";
 import { Rename } from "./rename.tsx";
 import { RuledOut, Rules } from "./rules.tsx";
+import "../table/barline.css";
 import "./team.css";
 
 const Team: ScreenView = ({ K, state }) => {
@@ -23,7 +24,9 @@ const Team: ScreenView = ({ K, state }) => {
     m = ui.sel == null ? null : ms[ui.sel],
     { name, lead } = CREW.head(K, ms),
     rules = ui.tab === "rules",
-    canInvite = !CREW.signedIn() || CREW.leads();
+    canInvite = !CREW.signedIn() || CREW.leads(),
+    /* the place in the head where the table's controls stand */
+    [slot, setSlot] = useState<HTMLDivElement | null>(null);
   /* a member opened by the address is closed when another tab is picked */
   useEffect(
     () => () => {
@@ -42,12 +45,25 @@ const Team: ScreenView = ({ K, state }) => {
         ) : (
           <>
             <Head
-              className="st-h"
-              title={<span data-say="team:team">{!name ? "Your team" : teamCalled(name)}</span>}
-              said={[plus(ms.length, "person", "people"), lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
-                .filter(Boolean)
-                .join(" · ")}
+              className="st-h lb-head st-tmh"
+              title={
+                <span data-say="team:team" data-say-line={lead ? `${APPWORDS.role("lead")} ${lead}` : ""}>
+                  {!name ? "Your team" : teamCalled(name)}
+                </span>
+              }
+              said={
+                /* the count is read beside the title; the words and the team lead are for who listens to the page */
+                <>
+                  <span data-tm-total="">{ms.length}</span>
+                  <span className="st-sr">
+                    {[` ${ms.length === 1 ? "person" : "people"}`, lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </>
+              }
             >
+              <div className="lb-slot" ref={setSlot} />
               {CREW.leads() ? <Rename K={K} name={name} /> : null}
               {canInvite ? (
                 <Button
@@ -61,7 +77,7 @@ const Team: ScreenView = ({ K, state }) => {
                 />
               ) : null}
             </Head>
-            <Members K={K} ms={ms} />
+            <Members K={K} ms={ms} bar={slot} />
           </>
         )}
         {m && !rules ? <MemberPanel K={K} m={m} ms={ms} /> : null}

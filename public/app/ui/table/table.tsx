@@ -1,6 +1,8 @@
 /* The big table of the app: Astryx's Table with what model.ts holds. A page gives its columns and its own parts (the bar of the
    ticked lines, the line over a group, the card of a line on a phone); find, filter, sort, group, columns and files are here. */
 
+import { createPortal } from "react-dom";
+import { ExportButton } from "./export.tsx";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -127,7 +129,7 @@ export function BigTable<R>(p: Props<R>) {
   return (
     <section ref={box} className="ms-tbox" aria-label={T.spec.title}>
       {T.spec.cells ? null : (
-        <Top K={K} T={T} now={now}>
+        <Top K={K} T={T} now={now} files={!p.bar}>
           {p.top}
         </Top>
       )}
@@ -145,6 +147,15 @@ export function BigTable<R>(p: Props<R>) {
       ) : T.spec.cells ? null : (
         <Tools K={K} T={T} now={now} value={p.draw.value} />
       )}
+      {/* a list with a head line of its own has its Export there, as every list does */}
+      {!T.spec.cells && p.bar
+        ? createPortal(
+            <div className="lb rp-lone">
+              <ExportButton K={K} T={T} />
+            </div>,
+            p.bar
+          )
+        : null}
       {T.spec.cells ? (
         /* the grid keeps its search and its views over an empty list, and says why it is empty */
         <Grid
@@ -185,11 +196,12 @@ const Waiting = () => (
   </div>
 );
 
-/** the card of a column's head: on the sorting button, which lies over its words, else on the words themselves */
+/** the card of a column's head */
 const word = (say: string | undefined, title: string, line?: string): Record<`data-${string}`, string> =>
   say ? { "data-say": say, "data-say-title": title, ...(line ? { "data-say-line": line } : {}) } : {};
-const explained = (sorts: boolean, attrs: Record<`data-${string}`, string>, head: ReactNode) =>
-  sorts || !attrs["data-say"] ? head : <span {...attrs}>{head}</span>;
+/* a head that sorts has its words and its button apart: both open the card */
+const explained = (attrs: Record<`data-${string}`, string>, head: ReactNode) =>
+  attrs["data-say"] ? <span {...attrs}>{head}</span> : head;
 
 function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: ReturnType<Model<R>["look"]> }) {
   const S = T.state,
@@ -200,7 +212,7 @@ function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: Ret
   const columns: TableColumn<Line<R>>[] = [
     {
       key: "name",
-      header: T.spec.name.l,
+      header: explained(word(T.spec.name.say, T.spec.name.l), T.spec.name.l),
       width: pixel(S.wd.name ?? T.spec.name.w),
       sortable: {
         sortKey: "name",
@@ -210,7 +222,7 @@ function Lines<R>({ T, now, draw, open, roll, lineClass }: Props<R> & { now: Ret
     },
     ...now.vis.map(c => ({
       key: c.id,
-      header: explained(can.has(c.id), word(c.say, c.l, c.sayLine), draw.head?.(c) ?? c.l),
+      header: explained(word(c.say, c.l, c.sayLine), draw.head?.(c) ?? c.l),
       width: pixel(S.wd[c.id] ?? c.w),
       sortable: can.has(c.id)
         ? { sortKey: c.id, buttonDataAttributes: { "data-t-sort": c.id, ...word(c.say, c.l, c.sayLine) } }

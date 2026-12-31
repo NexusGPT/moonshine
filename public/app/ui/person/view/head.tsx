@@ -8,15 +8,19 @@ import { refusedNow } from "../../do-not-write.ts";
 import { DoNotWrite, StopWriting } from "../../do-not-write.tsx";
 import { addToSequence } from "../../people/actions.ts";
 import { isReal, noContact } from "../../people/members.ts";
+import { Reach } from "../../people/reach.tsx";
 import { AddToSequence } from "../../sequences/pick.tsx";
 import { NoLongerInCrm, PersonMarks } from "../../table/cells.tsx";
 import { GetFull } from "../parts.tsx";
 import type { View } from "./model.ts";
 import type { TabId } from "./tabs.tsx";
 
-export const Who = ({ v }: { v: View }) => (
+export const Who = ({ K, p, v }: { K: App; p: Person; v: View }) => (
   <div className="pr-who">
-    <h2 data-pf-who="">{v.name}</h2>
+    <span className="pr-nm">
+      <h2 data-pf-who="">{v.name}</h2>
+      <Reach K={K} p={{ ...p, linkedin: v.linkedin || p.linkedin }} />
+    </span>
     <p>{[v.title, v.company].filter(Boolean).join(" at ")}</p>
     <small>{[v.place, v.years ? `${v.years} years of experience` : ""].filter(Boolean).join(", ")}</small>
   </div>

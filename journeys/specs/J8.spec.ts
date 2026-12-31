@@ -429,8 +429,9 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
       if ((await box.getAttribute("aria-pressed")) !== "true") await hit(box, m, "click");
     }
     await hit(page.locator(sel("exportMenu")), m, "click");
-    await expect(page.locator(sel("csvView")), m).toContainText("this view");
-    await expect(page.locator(sel("csvTicked")), m).toContainText("ticked");
+    // with lines ticked the menu says so, and each file holds the ticked alone
+    await expect(page.locator(sel("csvTicked")), m).toContainText("CSV, the 3 ticked");
+    await expect(page.locator('[data-t-xlsx="ticked"]'), m + " (Excel)").toContainText("3 ticked");
     await expect(page.locator("[data-t-pdf]"), m + " (PDF of this view)").toBeVisible();
     const download = page.waitForEvent("download", { timeout: 10_000 });
     await hit(page.locator(sel("csvTicked")), m, "click");
@@ -453,9 +454,9 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     // signed J8.12: PDF answers with a toast, choose Save as PDF in the print view (screen-table.ts:405)
     await hit(page.locator(sel("exportMenu")), m, "click");
     await hit(page.locator("[data-t-pdf]"), m, "click");
-    await expect(
-      page.locator(".toast, #toast").filter({ hasText: "choose Save as PDF in the print view" }).first(),
-      m + " (PDF: choose Save as PDF in the print view)"
-    ).toBeVisible();
+    await expect(page.locator("[data-rp] [data-rp-print]"), m + " (the report is shown first)").toBeVisible();
+    const paper = page.frameLocator("[data-rp] iframe");
+    await expect(paper.locator("h1"), m + " (the report's title)").toBeVisible();
+    await expect(paper.locator("tbody tr:not(.group)"), m + " (the ticked lines)").toHaveCount(3);
   });
 });

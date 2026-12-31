@@ -275,8 +275,7 @@ function build() {
     s.stop = true;
     if (/running/i.test(s.state || "")) s.state = "Stopped";
     if (s.run) {
-      s.run.status = "stopped";
-      s.run.running = false;
+      Object.assign(s.run, { status: "stopped", running: false });
     }
     if (O01X) O01X.save("searches");
   };
@@ -332,18 +331,17 @@ function build() {
   const lsSet = (v: string) => {
     try {
       localStorage.setItem(LS, v);
-    } catch (e) {
+    } catch {
       /* no local storage: the shared key still holds it */
     }
   };
   function keepOpen(X: Needs) {
     if (STOREOFF || !X || !X.open) return;
     const k = navigationKey(X.open);
-    if (X.ui.openKey !== k) {
-      X.ui.openKey = k;
-      X.save("ui");
-    }
     if (lsGet() !== k) lsSet(k);
+    if (X.ui.openKey === k) return;
+    X.ui.openKey = k;
+    X.save("ui");
   }
   function backOpen(X: Needs) {
     if (STOREOFF || !X || X.__openBack) return X;

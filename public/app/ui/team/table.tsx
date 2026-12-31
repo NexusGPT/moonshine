@@ -1,7 +1,7 @@
 /* The members as the shared table: what each one sends, gets back and holds, with the sums at the foot and the week's totals over
    it. The cards of members.tsx are its other layout. */
 import "../say/index.ts";
-import { useState } from "react";
+import "../needs/needs.css";
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { Hit } from "../../_kit/react/button.tsx";
@@ -39,9 +39,9 @@ function columns(): Col<MemberRow>[] {
     ...more
   });
   return [
-    col("role", "Role", 150, "user-round", { t: "enum", kind: "one", group: true, v: m => m.role }),
-    col("needs", "Needs", 220, "briefcase", { t: "list", grow: true, v: m => m.needs.map(n => n.need) }),
-    col("accounts", "Accounts", 140, "plug", { t: "list", v: m => accountsOf(m).map(a => a.name) }),
+    col("role", "Role", 96, "user-round", { t: "enum", kind: "one", group: true, v: m => m.role }),
+    col("needs", "Needs", 160, "briefcase", { t: "list", grow: true, v: m => m.needs.map(n => n.need) }),
+    col("accounts", "Accounts", 112, "plug", { t: "list", v: m => accountsOf(m).map(a => a.name) }),
     col("state", "State", 130, "triangle-alert", {
       t: "enum",
       kind: "one",
@@ -49,10 +49,10 @@ function columns(): Col<MemberRow>[] {
       opts: [NEEDS_ATTENTION, FINE],
       v: state
     }),
-    col("sends", "Sends", 90, "send", { t: "num", v: m => m.sends }),
-    col("replies", "Replies", 90, "reply", { t: "num", v: m => m.b.rep || 0 }),
-    col("interviews", "Interviews", 110, "calendar", { t: "num", v: m => m.b.int }),
-    col("last", "Last active", 130, "clock", { t: "text", v: m => m.last })
+    col("sends", "Sends", 80, "send", { t: "num", v: m => m.sends }),
+    col("replies", "Replies", 84, "reply", { t: "num", v: m => m.b.rep || 0 }),
+    col("interviews", "Interviews", 104, "calendar", { t: "num", v: m => m.b.int }),
+    col("last", "Last active", 112, "clock", { t: "text", v: m => m.last })
   ];
 }
 
@@ -67,7 +67,8 @@ const view = (id: string, name: string, ic: string, f: { c: string; op: string; 
     sort: [],
     group: null,
     hide: CREW.signedIn() ? ["state", "last"] : ["state"],
-    calc: { sends: "sum", replies: "sum", interviews: "sum" }
+    /* only the sends add up: a need two members share would count its replies twice, the line above counts it once */
+    calc: { sends: "sum" }
   }
 });
 let made: Model<MemberRow> | undefined;
@@ -83,7 +84,7 @@ const table = () =>
     name: {
       l: GROUP,
       g: GROUP,
-      w: 236,
+      w: 200,
       say: "team:col-name",
       v: m => m.b.n,
       q: m => [m.b.n, m.b.email, m.role].join(" ")
@@ -128,6 +129,14 @@ const Name = ({ m }: { m: MemberRow }) => (
 );
 
 function cell(c: Col<MemberRow>, m: MemberRow) {
+  /* one need and how many more, as a person's line says it */
+  if (c.id === "needs" && m.needs.length)
+    return (
+      <span className="st-nl" data-tip={m.needs.map(n => `${n.need}, ${n.client}`).join("; ")}>
+        <span>{m.needs[0].need}</span>
+        {m.needs.length > 1 ? <small>{`+${m.needs.length - 1}`}</small> : null}
+      </span>
+    );
   if (c.id === "role")
     return (
       <>
@@ -149,7 +158,7 @@ function cell(c: Col<MemberRow>, m: MemberRow) {
         {mine.length ? (
           mine.map(a => (
             <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
-              <AccountMark of={a} size={16} />
+              <AccountMark of={a} size={22} />
             </span>
           ))
         ) : (
@@ -185,23 +194,23 @@ function Totals({ K, ms }: { K: App; ms: MemberRow[] }) {
           <dd className="num">{n}</dd>
         </div>
       ))}
-      <Sample />
+      <span className="st-tot-s">
+        <Sample />
+      </span>
     </dl>
   );
 }
 
-export function MembersTable({ K, ms }: { K: App; ms: MemberRow[] }) {
+export function MembersTable({ K, ms, bar }: { K: App; ms: MemberRow[]; bar: HTMLElement | null }) {
   rows = ms;
-  const T = table(),
-    [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const T = table();
   return (
     <div data-tm-members="">
       <Totals K={K} ms={ms} />
-      <div className="lb-slot" ref={setSlot} />
       <BigTable
         K={K}
         T={T}
-        bar={slot}
+        bar={bar}
         draw={{ name: m => <Name m={m} />, cell }}
         bulk={null}
         card={m => <Member K={K} m={m} />}

@@ -31,6 +31,21 @@ const ring = (score: number) =>
   `<circle cx="134" cy="56" r="38" fill="none" stroke="#e3e9f7" stroke-width="10"/><circle cx="134" cy="56" r="38" fill="none" stroke="${BL}" stroke-width="10" stroke-linecap="round" pathLength="1" transform="rotate(-90 134 56)" stroke-dasharray="${score / 100} 1" class="q9 fill9" style="--to:${score / 100};--d:100ms"/>` +
   g(134, 62, tx(score || "–", 0, 0, "nl"), an("fade9", 700));
 
+/* a fact of the brief: the list of facts with this one lifted, its own sign beside it */
+const factPic = (mark: string) =>
+  [26, 56, 86]
+    .map(
+      y =>
+        `<rect x="44" y="${y - 12}" width="180" height="24" rx="7" fill="#fff" stroke="#e2e7f2"/><rect x="56" y="${y - 2}" width="40" height="4" rx="2" fill="#d5dceb"/>`
+    )
+    .join("") +
+  g(
+    134,
+    56,
+    `<rect x="-90" y="-15" width="180" height="30" rx="9" fill="#fff" stroke="${BL}" stroke-width="2"/><rect x="-78" y="-2" width="40" height="4" rx="2" fill="#aeb8d4"/><g transform="translate(34 0)">${mark}</g>`,
+    an("fly9", 200, -24, 0)
+  );
+
 export const words: Words = {
   s0: {
     title: APPWORDS.stage(0),
@@ -553,5 +568,100 @@ export const words: Words = {
     title: "Total",
     pic: columnPic(i => line([74, 46, 20][i], [C.BL, C.SK, C.IN][i])),
     text: "The weights add up to 100. When one grows, the others give way."
+  },
+  "fact-client": {
+    title: "Client",
+    pic: factPic(`${box("C", IN, 22)}`),
+    text: "The company that asked for the person. “Open” goes to its page."
+  },
+  "fact-place": {
+    title: "Place",
+    pic: factPic(
+      `<path d="M0 10C-7 2-9-1-9-5a9 9 0 0 1 18 0c0 4-2 7-9 15Z" fill="${BL}"/><circle cy="-5" r="3.5" fill="#fff"/>`
+    ),
+    text: "Where the job is. A new search starts with this place."
+  },
+  "fact-team": {
+    title: "Team",
+    pic: factPic(`${man(IN, 1)}<g transform="translate(18 0)">${man(SK, 1)}</g>`),
+    text: "The team at the client the person will join."
+  },
+  "fact-onsite": {
+    title: "On site",
+    pic: factPic(
+      [-24, -12, 0, 12, 24]
+        .map((x, i) => `<rect x="${x - 4}" y="-7" width="9" height="14" rx="2" fill="${i < 3 ? BL : GY}"/>`)
+        .join("")
+    ),
+    text: "How many days a week are spent at the workplace."
+  },
+  "fact-contact": {
+    title: "Asked by",
+    pic: factPic(
+      `${man(BL, 1.1)}<g transform="translate(20 -4)"><rect x="-9" y="-9" width="20" height="14" rx="6" fill="${SK}"/></g>`
+    ),
+    text: "The person at the client who asked for this hire, the one to report to."
+  },
+  "fact-start": {
+    title: "Start",
+    pic: factPic(`${tx("▶", -16, 4, "sl")}<rect x="-6" y="-3" width="34" height="6" rx="3" fill="${BL}"/>`),
+    text: "The day the person is expected to begin."
+  },
+  "fact-contract": {
+    title: "Contract",
+    pic: factPic(
+      `<rect x="-13" y="-13" width="26" height="28" rx="4" fill="#fff" stroke="${BL}" stroke-width="2"/><path d="M-7 -5H7M-7 1H7M-7 7H1" stroke="${BL}" stroke-width="2"/>`
+    ),
+    text: "The kind of contract: permanent, fixed term or freelance."
+  },
+  "fact-closes": {
+    title: "Closes",
+    pic: factPic(
+      `<rect x="-12" y="-11" width="24" height="23" rx="4" fill="#fff" stroke="${OR}" stroke-width="2"/><path d="M-12 -4H12" stroke="${OR}" stroke-width="3"/>`
+    ),
+    text: "The day the client wants an answer by. The days left are counted to it."
+  },
+  "fact-salary": {
+    title: "Salary",
+    pic: factPic(`<circle r="12" fill="${IN}"/>${tx("€", 0, 4, "wl")}`),
+    text: "What the client pays: a salary, or a day rate for a freelance."
+  },
+  "fact-hire": {
+    title: "To hire",
+    pic: factPic(
+      `${man(BL, 1)}<g transform="translate(18 0)">${man(BL, 1)}</g><g transform="translate(36 0)">${man(PL, 1)}</g>`
+    ),
+    text: "How many people the client wants to take on."
+  },
+  "fact-owner": {
+    title: "Recruiters",
+    pic: factPic(
+      `<circle r="10" fill="${IN}"/>${tx("A", 0, 4, "wl")}<g transform="translate(18 0)"><circle r="10" fill="${BL}"/>${tx("M", 0, 4, "wl")}</g>`
+    ),
+    text: "Who on your side works this need."
+  },
+  "fact-end": {
+    title: "End",
+    pic: factPic(
+      `<rect x="-28" y="-3" width="34" height="6" rx="3" fill="${BL}"/><rect x="12" y="-9" width="4" height="18" rx="2" fill="${IN}"/>`
+    ),
+    text: "The day the contract or the mission ends, when it has an end."
+  },
+  "fact-due": {
+    title: "Answer due",
+    pic: factPic(`<g transform="scale(1.3)">${clock(OR)}</g>`),
+    text: "The day your answer to the request has to reach the client."
+  },
+  "fact-expertise": {
+    title: "Expertise",
+    pic: factPic(
+      `<path d="M0 -12L18 -4L0 4L-18 -4Z" fill="${IN}"/><path d="M-10 0V9H10V0" fill="none" stroke="${IN}" stroke-width="2"/>`
+    ),
+    text: "The field of knowledge the client asks for."
+  },
+  "fact-reference": {
+    title: "Reference",
+    pic: factPic(`${tx("# 4821", 0, 4, "sl")}`),
+    text: "The number of the request in your CRM. It cannot be changed here."
   }
 };

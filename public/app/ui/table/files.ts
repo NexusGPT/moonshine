@@ -1,8 +1,10 @@
-/* The files a table makes: a CSV that is downloaded, and a PDF through the print view of the browser. */
+/* The files a table makes: a sheet and a text file that are downloaded. The report is report.tsx. */
 import type { App } from "../../../../src/screen-types.ts";
 import type { Action } from "../../_kit/react/popup.tsx";
 import type { Model } from "./model.ts";
+import { exportChoices } from "./export.tsx";
 import { csvOf } from "./rules.ts";
+import { type Cell, xlsx } from "./xlsx.ts";
 
 const day = () => {
   const d = new Date();
@@ -15,55 +17,48 @@ const people = <R>(T: Model<R>, n: number) => `${n} ${T.spec.noun[n === 1 ? 0 : 
 
 export async function saveCsv<R>(K: App, T: Model<R>, which: "view" | "ticked") {
   const { head, lines } = await T.sheet(which),
-    name = `${T.spec.file}-${day().file}.csv`,
-    a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csvOf([head, ...lines])], { type: "text/csv" }));
+    name = `${T.spec.file}-${day().file}.csv`;
+  save(new Blob([csvOf([head, ...lines])], { type: "text/csv" }), name);
+  K.toast(`${name}: ${people(T, lines.length)}, ${head.length} columns`);
+}
+
+const save = (blob: Blob, name: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
+/** a value of a column as the sheet keeps it: a number as a number, a day as a day */
+export function sheetCell(kind: string | undefined, v: unknown): Cell {
+  if (Array.isArray(v)) return { v: v.join(", ") };
+  if (typeof v === "number") return { v, style: kind === "money" ? "money" : kind === "pct" ? "pct" : "number" };
+  const text = typeof v === "string" ? v : "";
+  if (kind === "chk") return { v: text ? "Yes" : "" };
+  const at = kind === "date" || kind === "datetime" ? /^(\d{4})-(\d\d)-(\d\d)$/.exec(text) : null;
+  /* a day alone is that day wherever it is read */
+  if (at) return { v: new Date(Number(at[1]), Number(at[2]) - 1, Number(at[3])), style: "date" };
+  if (kind === "datetime" && !Number.isNaN(Date.parse(text))) return { v: new Date(text), style: "datetime" };
+  return { v: text };
+}
+
+export async function saveXlsx<R>(K: App, T: Model<R>, which: "view" | "ticked") {
+  const { head, lines, cols } = await T.sheet(which),
+    name = `${T.spec.file}-${day().file}.xlsx`,
+    cells = lines.map(line => line.map((v, i) => sheetCell(i ? cols[i - 1]?.kind : undefined, v)));
+  save(
+    new Blob([xlsx(T.spec.title, head, cells)], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }),
+    name
+  );
   K.toast(`${name}: ${people(T, lines.length)}, ${head.length} columns`);
 }
 
-const PRINT = `body{font:11px Inter,system-ui,sans-serif;margin:24px;color:#111827}h1{font-size:16px;margin:0 0 4px}small{color:#6b7280}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border-bottom:1px solid #e5e7eb;padding:4px 6px;text-align:left;vertical-align:top}th{font-weight:600;background:#f9fafb}`;
-
-export async function printPdf<R>(K: App, T: Model<R>) {
-  const { head, lines } = await T.sheet("view"),
-    cells = (tag: string, vs: unknown[]) =>
-      `<tr>${vs.map(v => `<${tag}>${K.esc(Array.isArray(v) ? v.join(", ") : String(v ?? ""))}</${tag}>`).join("")}</tr>`,
-    f = document.createElement("iframe");
-  f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
-  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${K.esc(T.spec.title)}</title><style>${PRINT}</style></head><body><h1>${K.esc(T.spec.title)}</h1><small>${people(T, lines.length)}, ${day().words}</small><table>${cells("th", head)}${lines.map(l => cells("td", l)).join("")}</table></body></html>`;
-  f.onload = () => {
-    f.contentWindow?.focus();
-    f.contentWindow?.print();
-    setTimeout(() => f.remove(), 60000);
-  };
-  document.body.appendChild(f);
-  K.toast(`PDF of ${people(T, lines.length)}: choose Save as PDF in the print view`);
-}
-
-/** the files of a table as actions, for the "..." menu of the page that holds it (kit's Menu) */
+/** the files of a table as actions, for a menu a page draws itself: the same choices as the button's */
 export function exportActions<R>(K: App, T: Model<R>): Action[] {
-  const ticked = T.state.tick.size;
-  return [
-    {
-      label: "Export this view as CSV",
-      icon: "download",
-      run: () => saveCsv(K, T, "view"),
-      hooks: { "data-t-csv": "view" }
-    },
-    ...(ticked
-      ? [
-          {
-            label: `Export the ${ticked} ticked as CSV`,
-            icon: "list-checks",
-            run: () => saveCsv(K, T, "ticked"),
-            hooks: { "data-t-csv": "ticked" }
-          }
-        ]
-      : []),
-    { label: "Export this view as PDF", icon: "file-text", run: () => printPdf(K, T), hooks: { "data-t-pdf": "" } }
-  ];
+  return exportChoices(K, T).map(a => ({ ...a, label: `Export: ${a.label}` }));
 }

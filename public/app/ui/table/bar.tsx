@@ -3,7 +3,6 @@
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { CheckboxList, CheckboxListItem } from "@astryxdesign/core/CheckboxList";
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { MultiSelector } from "@astryxdesign/core/MultiSelector";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { Popover } from "@astryxdesign/core/Popover";
@@ -16,7 +15,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
-import { printPdf, saveCsv } from "./files.ts";
+import { ExportButton } from "./export.tsx";
 import type { Col, Model } from "./model.ts";
 import { countsOf, OPL, optionsOf, type TFilter } from "./rules.ts";
 
@@ -118,48 +117,8 @@ function SaveView<R>({ K, T }: Of<R>) {
   );
 }
 
-function Export<R>({ K, T, now }: Of<R>) {
-  const n = T.state.tick.size,
-    many = (k: number) => `${fmt(k)} ${T.spec.noun[k === 1 ? 0 : 1]}`;
-  return (
-    <DropdownMenu
-      alignment="end"
-      isMenuOpen={T.state.menu === "export"}
-      onOpenChange={open => (open || T.state.menu === "export") && T.menu(open ? "export" : null)}
-      button={{
-        size: "sm",
-        variant: "secondary",
-        label: "Export",
-        icon: <Icon name="download" />,
-        "data-t-menu": "export"
-      }}
-      items={[
-        {
-          label: <span data-t-csv="view">CSV of this view</span>,
-          description: `${many(now.found)}, the columns shown`,
-          icon: <Icon name="file-spreadsheet" />,
-          onClick: () => saveCsv(K, T, "view")
-        },
-        {
-          label: <span data-t-csv="ticked">CSV of the ticked {T.spec.noun[1]}</span>,
-          description: n ? many(n) : `Tick ${T.spec.noun[1]} first`,
-          icon: <Icon name="list-checks" />,
-          isDisabled: !n,
-          onClick: () => saveCsv(K, T, "ticked")
-        },
-        {
-          label: <span data-t-pdf="">PDF of this view</span>,
-          description: "To send to the client",
-          icon: <Icon name="file-text" />,
-          onClick: () => printPdf(K, T)
-        }
-      ]}
-    />
-  );
-}
-
 /** the views, how many lines are shown, and the files; `children` is what the page adds after the count */
-export function Top<R>({ children, ...of }: Of<R> & { children?: ReactNode }) {
+export function Top<R>({ children, files = true, ...of }: Of<R> & { children?: ReactNode; files?: boolean }) {
   const { K, T, now } = of,
     mine = T.state.saved.find(v => v.id === T.state.view)?.mine;
   return (
@@ -189,7 +148,7 @@ export function Top<R>({ children, ...of }: Of<R> & { children?: ReactNode }) {
       {children}
       <span className="ms-end">
         {now.changed ? <SaveView {...of} /> : null}
-        <Export {...of} />
+        {files ? <ExportButton K={of.K} T={of.T} /> : null}
       </span>
     </div>
   );

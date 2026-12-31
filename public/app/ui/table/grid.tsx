@@ -2,6 +2,7 @@
    draws again when a value it shows changed, and then only the cell of that value. The selection is painted on the cells
    without a drawing. gestures.ts holds what the hand and the keys do. */
 import "../say/index.ts";
+import { ExportButton } from "./export.tsx";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { App } from "../../../../src/screen-types.ts";
@@ -338,6 +339,7 @@ export function Grid<R>(p: GridProps<R>) {
             Columns
           </Hit>
         )}
+        <ExportButton K={p.K} T={T} />
         {T.spec.layouts && !p.phone ? (
           <Segment
             label="Cards or table"
