@@ -95,10 +95,46 @@ test("C1 mapping with `what`: the AI's sentence, the quote and the origin pass t
     m.criteria.map(c => [c.name, c.type, c.weight]),
     [
       ["Site safety pass", "hard", 3],
-      ["Rail projects", "soft", 2],
+      ["Rail projects", "soft", 1],
       ["Planning software", "soft", 1]
     ]
   );
+});
+
+test("each line carries the recruiter's mark: a requirement no word softens is important, at twice the weight of a wish", () => {
+  const [pass, rail] = WITH.criteria;
+  const marks = (["main-work", "must-have", "important", "nice-to-have"] as const).map(priority => {
+    const [c] = mapReadNeed({ ...WITH, criteria: [{ ...pass, priority, origin: "stated", quote: "x" }] }).criteria;
+    return [priority, c.type, c.importance, c.weight];
+  });
+  assert.deepEqual(marks, [
+    ["main-work", "hard", "must", 3],
+    ["must-have", "hard", "must", 3],
+    ["important", "soft", "important", 2],
+    ["nice-to-have", "soft", "nice", 1]
+  ]);
+  assert.equal(
+    readNeedOutputSchema.safeParse({ ...WITH, criteria: [{ ...rail, priority: "important" }] }).success,
+    true
+  );
+});
+
+test("what only a call can settle says so, and is no word of the search; with nothing said a line is read on the profile", () => {
+  const [pass] = WITH.criteria,
+    out = readNeedOutputSchema.parse({
+      ...WITH,
+      criteria: [
+        { ...pass, text: "Lives in Namur", factor: "location", where: "profile" },
+        { ...pass, text: "Travels across Belgium", factor: "location", where: "call" },
+        pass
+      ]
+    }),
+    m = mapReadNeed(out);
+  assert.deepEqual(
+    m.criteria.map(c => c.where),
+    ["profile", "call", "profile"]
+  );
+  assert.deepEqual(m.fields.location, ["Lives in Namur"]);
 });
 
 test("C1 mapping without `what`: what is empty, quote and origin still pass through", () => {
@@ -143,31 +179,4 @@ test("what the client says of the mission itself reaches the screen, each once, 
   const { status, body } = await call(routes, NAME, BODY);
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual(body.terms, ["6-month assignment", "Send CVs by 20 January"]);
-});
-
-test("a wish about when or where somebody works weighs half of one about what they know", () => {
-  const wish = (text: string, factor: "sector" | "experience" | "location" | "availability") => ({
-    text,
-    what: "",
-    priority: "nice-to-have" as const,
-    factor,
-    origin: "stated" as const,
-    quote: text
-  });
-  const { criteria } = mapReadNeed({
-    noNeed: false,
-    title: "Quality Analyst",
-    criteria: [
-      wish("Food industry", "sector"),
-      wish("Power BI", "experience"),
-      wish("Near Ghent", "location"),
-      wish("Start in March", "availability")
-    ],
-    conditions: [],
-    questions: []
-  });
-  assert.deepEqual(
-    criteria.map(c => c.weight),
-    [2, 2, 1, 1]
-  );
 });

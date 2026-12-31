@@ -4,7 +4,7 @@ Reads one client's need (a procurement block, an e-mail or a chat line, in Engli
 
 - `prompt.md`: the prompt (owned by the prompts lane).
 - `input.schema.json`: `{ needText, today }`, the shape the v3 route sends (`server/app/routes/v3/_ai-map.ts`, `readNeedInput`). No field about a person.
-- `output.schema.json`: `{ noNeed, title, criteria[{ text, what, priority, factor, origin, quote }], conditions[{ text, kind, date, quote }], questions[] }`, the task's own output; the route maps it to the screen's answer.
+- `output.schema.json`: `{ noNeed, title, criteria[{ text, where, what, priority, factor, origin, quote }], conditions[{ text, kind, date, quote }], questions[] }`, the task's own output; the route maps it to the screen's answer. `where` says whether a profile answers a criterion or only the first call with the person does (a work permit, a start date): one for the call is in no score.
 - `cases/*.json`: invented cases.
 
 | Case | Shape |
@@ -18,6 +18,6 @@ Reads one client's need (a procurement block, an e-mail or a chat line, in Engli
 | `work-with-tools` | the work and its tools in one sentence: the main work names no tool, each tool is a criterion of its own |
 | `no-need` | thank-you e-mail, nobody asked for |
 | `injection-line` | a sentence addressed to an AI stays data |
-| `deadline-this-year` | deadline still ahead keeps this year; duty list; work permit |
+| `deadline-this-year` | deadline still ahead keeps this year; duty list; a work permit, a must-have asked on the call |
 
 Every quote of a case is an exact substring of its `needText`, and no quote crosses a line break. `pnpm run cases read-need` runs them.
