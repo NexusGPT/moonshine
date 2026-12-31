@@ -430,6 +430,7 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     expect(await pop.locator("[role=menuitem]").allTextContents(), msg).toEqual([
       "Account",
       "Settings",
+      "Keyboard shortcuts",
       "Explore the demo",
       "Sign out"
     ]);
@@ -441,6 +442,7 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     // Enter on the chip opens it with the focus on its first line; the down arrow goes to Sign out
     await page.keyboard.press("Enter");
     await expect(pop.getByRole("menuitem", { name: "Account", exact: true }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
@@ -564,6 +566,7 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await chip.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menuitem", { name: "Account", exact: true }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");

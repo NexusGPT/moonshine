@@ -70,7 +70,7 @@ const git = (cwd, args) =>
   });
 
 test("J3: send my change back", async ({ page, app, repoCopy }) => {
-  test.setTimeout(240_000); // J3#3 and J3#6 run the checks themselves
+  test.setTimeout(300_000); // J3#3 and J3#6 run the checks themselves; a slow machine of GitHub takes 1.5 times as long
   const copy = repoCopy(); // "her own copy"
   const st: { remote: Awaited<ReturnType<typeof app.github.copy>> | null; pushOut: string } = {
     remote: null,
@@ -122,7 +122,7 @@ test("J3: send my change back", async ({ page, app, repoCopy }) => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/(KEY|TOKEN|SECRET)$/i.test(k)));
     /* this machine also runs the app and its database: what one test file compiled, the next does not compile again */
     env.NODE_COMPILE_CACHE = path.join(path.dirname(copy), "compile-cache");
-    const r = spawnSync("bash", ["-c", command], { cwd: copy, env, encoding: "utf8", timeout: 80_000 });
+    const r = spawnSync("bash", ["-c", command], { cwd: copy, env, encoding: "utf8", timeout: 130_000 });
     expect(r.status, msg).toBe(0);
   });
 
