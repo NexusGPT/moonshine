@@ -50,13 +50,15 @@ import { detailCache } from "./lib/v3/cache.ts";
 import { boondWriter, WRITE_FIELDS } from "./lib/write.ts";
 
 export const LABEL = "BoondManager";
-/* a mark of our own, two people behind a card: BoondManager's logo waits for its leave */
+/* the icon of BoondManager's own app, drawn from the shape of its web site */
 const LOGO = {
   box: "0 0 24 24",
   paths: [
-    ["currentColor", "M8 3a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 8 3Z"],
-    ["currentColor", "M16 3a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 16 3Z"],
-    ["currentColor", "M4 11h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z"]
+    [
+      "#ff8858",
+      "M2.2 0h19.6A2.2 2.2 0 0 1 24 2.2v19.6a2.2 2.2 0 0 1-2.2 2.2H2.2A2.2 2.2 0 0 1 0 21.8V2.2A2.2 2.2 0 0 1 2.2 0Z"
+    ],
+    ["#282c32", "M12 19.82 4.74 12.56 6.14 4.17 12 11.02l5.85-6.85 1.4 8.39Z"]
   ]
 };
 const NOT_SET_UP_RE = /not set up/i;

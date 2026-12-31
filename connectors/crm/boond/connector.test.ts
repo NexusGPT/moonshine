@@ -137,6 +137,11 @@ test("connect.needsKey: it waits while a setting of the tool or the Nexus key is
 test("the label is the product's name, as a person who looks for it knows it", async () => {
   const c = await create({ env: {} });
   assert.equal(c.label, "BoondManager");
+  assert.deepEqual(
+    c.logo.paths.map(([colour]) => colour),
+    ["#ff8858", "#282c32"],
+    "BoondManager's own mark, in its own colours"
+  );
   assert.ok(!Object.hasOwn(c, "example"), "a CRM an agency can connect, no example of how one is written");
 });
 
