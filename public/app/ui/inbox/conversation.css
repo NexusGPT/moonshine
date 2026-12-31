@@ -1,0 +1,575 @@
+/* The conversation of the Inbox: its head, the channel bar, the messages and the box. Every class starts with ib-. */
+/* the head of the conversation */
+.ib-h {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 22px 11px 16px;
+}
+.ib-back {
+  display: none;
+}
+/* the outer span Astryx puts round what these buttons hold may shrink, so a long name is cut */
+.ib-seq > span:first-of-type,
+.ib-wrote > span:first-of-type {
+  min-width: 0;
+}
+.ib-p {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  gap: 14px;
+  padding: 6px 14px 6px 7px;
+  border-radius: 16px;
+  text-align: left;
+}
+.ib-p > span:first-of-type,
+.ib-p > span:first-of-type > span:first-of-type {
+  gap: 14px;
+  min-width: 0;
+}
+.ib-nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-p:hover {
+  background: var(--soft);
+}
+.ib-p .av {
+  font-size: 19px;
+}
+.ib-who {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ib-who b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16.5px;
+  font-weight: 610;
+  letter-spacing: -0.023em;
+  line-height: 21px;
+}
+.ib-open {
+  width: 14px;
+  height: 14px;
+  color: var(--blue);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ib-p:hover .ib-open {
+  opacity: 1;
+}
+.ib-who small {
+  overflow: hidden;
+  color: var(--g1);
+  font-size: 12.5px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-who .ib-f {
+  color: var(--g2);
+}
+.ib-does {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+.ib-pk {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 30px;
+  min-height: 0;
+  min-width: 0;
+  gap: 7px;
+  padding: 0 9px;
+  border-radius: 9px;
+  color: var(--g1);
+  white-space: nowrap;
+}
+.ib-pk > span:first-of-type > span:first-of-type {
+  gap: 7px;
+  align-items: center;
+}
+.ib-pk:hover {
+  background: var(--soft);
+}
+.ib-need .ib-label {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ib-on {
+  color: var(--blue);
+}
+
+/* the channel bar */
+.ib-c {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  margin: 0 22px 2px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--k) 9%, #fff);
+  white-space: nowrap;
+}
+.ib-c > [data-ib-channel] {
+  display: flex;
+}
+.ib-c b {
+  font-weight: 570;
+}
+/* a long name is cut: the bar never makes the page wider */
+.ib-seq {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  height: 26px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 7px;
+  border-radius: 7px;
+  color: var(--g1);
+}
+.ib-seq > span:first-of-type > span:first-of-type {
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+}
+.ib-seq .ic {
+  flex: none;
+}
+.ib-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-seq:hover {
+  color: var(--blue-ink);
+  background: #ffffffb8;
+}
+.ib-wrote {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  height: 26px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 5px;
+  border-radius: 8px;
+  color: var(--g1);
+}
+.ib-wrote > span:first-of-type > span:first-of-type {
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.ib-wt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ib-wrote:hover {
+  background: #ffffffb8;
+  color: var(--ink);
+}
+.ib-stands {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--g2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the messages: a chat lies at the bottom, a mail starts at the top */
+.ib-ms {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 14px max(24px, 50% - 380px) 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #dfe3ea transparent;
+}
+.ib-letters {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.ib-letters.chat {
+  margin-top: auto;
+}
+.ib-letters.mail {
+  gap: 12px;
+}
+.ib-day {
+  align-self: center;
+  padding: 4px 0;
+  color: var(--g2);
+}
+.ib-mg {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  max-width: 78%;
+}
+.ib-mg > div {
+  min-width: 0;
+}
+.ib-bub {
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 5px;
+  background: var(--frame);
+  color: var(--navy);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ib-at {
+  display: block;
+  margin: 3px 5px 0;
+  color: var(--faint);
+  font-size: 12px;
+}
+.ib-mg.mine {
+  align-self: flex-end;
+}
+.ib-mg.mine .ib-bub {
+  border-radius: 16px 16px 5px 16px;
+  background: var(--blue-soft);
+}
+.ib-mg.mine .ib-at {
+  text-align: right;
+}
+.ib-letters > article {
+  padding: 12px 16px 14px;
+  border-radius: 15px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ib-letters > article.mine {
+  background: #fafbfd;
+}
+.ib-letters > article header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.ib-letters > article header > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.ib-from {
+  display: block;
+  font-weight: 550;
+}
+.ib-to {
+  color: var(--g2);
+  line-height: 15px;
+}
+.ib-txt {
+  max-width: 640px;
+  color: var(--navy);
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ib-file .ib-fi {
+  margin-top: 6px;
+  border-radius: 11px;
+}
+.ib-note,
+.ib-tr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--g2);
+}
+.ib-new {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: auto 0;
+  color: var(--g2);
+  text-align: center;
+}
+.ib-nothing {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--g2);
+}
+.ib-stop {
+  margin: 0 22px 12px;
+}
+
+/* the box */
+.ib-cp {
+  flex: none;
+  margin: 0 max(22px, 50% - 382px) 16px;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 12px 28px -22px #14204050;
+  transition: box-shadow 0.15s;
+}
+.ib-cp:focus-within {
+  box-shadow:
+    0 0 0 1.5px var(--blue),
+    0 12px 28px -22px #14204050;
+}
+.ib-dr {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  gap: 10px;
+  padding: 9px 10px 9px 14px;
+  border-radius: 0;
+  background: #f3f6ff;
+  color: var(--navy);
+  text-align: left;
+}
+.ib-dr > span:first-of-type > span:first-of-type {
+  gap: 10px;
+  align-items: center;
+}
+.ib-dr:hover {
+  background: var(--blue-soft);
+}
+.ib-spark {
+  flex: none;
+  color: var(--blue);
+}
+.ib-drt {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 18px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ib-use {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--blue-line);
+  color: var(--blue-ink);
+  font-weight: 560;
+}
+.ib-cp textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 15px 4px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 20px;
+}
+.ib-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  padding: 3px 15px 4px;
+  list-style: none;
+  color: var(--g2);
+}
+.ib-why li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ib-yes {
+  color: var(--good);
+  stroke-width: 3;
+}
+.ib-line {
+  display: flex;
+  padding: 0 15px 3px;
+}
+.ib-cp footer {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px 7px;
+  container-type: inline-size;
+}
+.ib-tn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  min-height: 0;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--g1);
+  white-space: nowrap;
+}
+.ib-tn > span:first-of-type > span:first-of-type {
+  gap: 6px;
+  align-items: center;
+}
+.ib-tn:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.ib-tn.ai {
+  color: var(--blue-ink);
+}
+.ib-cp footer .ms-btn.dark:is(:disabled, [aria-disabled="true"]) {
+  color: var(--faint);
+  background: var(--soft);
+  box-shadow: none;
+  opacity: 1;
+}
+.ib-ro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  color: var(--g1);
+}
+.ib-rot {
+  flex: 1;
+}
+
+/* windows */
+.ib-nt {
+  display: grid;
+  gap: 16px;
+}
+.ib-wm,
+.ib-pickend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ib-beside .ib-mg {
+  max-width: 92%;
+}
+.ib-wait {
+  display: grid;
+  gap: 8px;
+  padding: 16px 24px;
+}
+
+@media (max-width: 1330px) {
+  .ib-need .ib-label {
+    max-width: 130px;
+  }
+}
+/* a narrow conversation: the need and the holder keep their sign, and the box its icons */
+@media (max-width: 1150px) and (min-width: 761px) {
+  .ib-need .ib-label,
+  .ib-pk .ib-name {
+    display: none;
+  }
+  .ib-tn:not(.ib-lang) > span span > span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .ib-back {
+    display: inline-flex;
+  }
+  .ib-h {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+  .ib-does {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .ib-c {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 38px;
+    margin: 0 12px 2px;
+    padding: 6px 9px;
+    row-gap: 2px;
+  }
+  .ib-ms {
+    padding: 12px 14px;
+  }
+  .ib-cp {
+    margin: 0 10px 10px;
+  }
+  .ib-cp textarea {
+    font-size: 16px;
+  }
+  .ib-tn > span span > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ib-conv:not(.ib-nothing) > :is(.ib-h, .ib-c, .ib-ms) {
+    animation: ib-in 0.17s ease-out;
+  }
+}
+@keyframes ib-in {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* a long name wraps in the menu, so the channel at its end stays clear of it */
+[data-ib-contact] .ms-mt {
+  white-space: normal;
+}
+[data-ib-contact] em {
+  flex: none;
+}
+
+/* a turned phone or a small window: the desktop layout in little room, so the list narrows, the head takes a second line and
+   the names of the bar are cut; nothing scrolls sideways */
+@container (max-width: 760px) {
+  .ib-page {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+  .ib-h {
+    flex-wrap: wrap;
+    padding: 8px 12px 6px;
+  }
+  .ib-does {
+    margin-left: auto;
+  }
+  .ib-c {
+    margin: 0 12px 2px;
+  }
+  .ib-turns {
+    padding: 0 8px;
+  }
+  .ib-turns button {
+    padding: 0 7px;
+  }
+  .ib-cb {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

@@ -1,0 +1,373 @@
+/* The viewer of a file (need-doc/viewer). Motion: transform and opacity only; reduced motion stops it. Every class starts with ned-. */
+.ned-v,
+.ned-v *,
+.ned-v *::before,
+.ned-v *::after {
+  box-sizing: border-box;
+}
+.ned-v {
+  --e: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font: 400 13px / 1.7 var(--font);
+  color: var(--text);
+}
+.ned-ck {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid #c4c9d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 0.14s var(--e),
+    border-color 0.14s var(--e),
+    transform 0.14s var(--e);
+}
+.ned-ck:hover {
+  border-color: var(--ink);
+}
+.ned-ck:active {
+  transform: scale(0.9);
+}
+.ned-ck.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.ned-hint {
+  font: 400 12px / 1.3 var(--font);
+  color: var(--faint);
+}
+.ned-hint.err {
+  color: var(--bad, #b3261e);
+}
+.ned-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 12.5px / 1 var(--font);
+  cursor: pointer;
+  transition:
+    background 0.14s var(--e),
+    border-color 0.14s var(--e),
+    transform 0.14s var(--e),
+    box-shadow 0.14s var(--e);
+}
+.ned-btn:hover {
+  background: var(--hover);
+  border-color: #d5d9df;
+}
+.ned-btn:active {
+  background: var(--line);
+  transform: scale(0.98);
+}
+.ned-btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.ned-btn.pri {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.ned-btn.pri:hover {
+  background: #2a2a2a;
+}
+.ned-btn.pri:active {
+  background: #000;
+}
+.ned-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+.ned-btn:focus-visible,
+.ned-ib:focus-visible,
+.ned-ck:focus-visible,
+.ned-th:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.ned-ib {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+  transition:
+    background 0.14s var(--e),
+    color 0.14s var(--e);
+}
+.ned-ib:hover {
+  background: var(--inset);
+  color: var(--ink);
+}
+.ned-ib:active {
+  background: var(--line);
+}
+.ned-ib.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.ned-ib:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.ned-ib.sm {
+  width: 24px;
+  height: 24px;
+}
+.ned-td {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 26px;
+  font: 400 12.5px / 1.4 var(--font);
+  color: var(--text);
+}
+.ned-td.done span,
+.ned-td.done input {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.ned-fi {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  color: var(--sub);
+  flex: none;
+}
+.ned-fi.big {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.ned-fi.k-pdf {
+  background: #fdf1f0;
+  border-color: #f3c9c5;
+  color: #b3261e;
+}
+.ned-fi.k-image {
+  background: #eaf7f1;
+  border-color: #c5e8d8;
+  color: #0f7b55;
+}
+.ned-fi.k-audio,
+.ned-fi.k-video {
+  background: var(--blue-soft);
+  border-color: var(--blue-line);
+  color: var(--blue-ink);
+}
+.ned-fi.k-doc,
+.ned-fi.k-sheet,
+.ned-fi.k-slides {
+  background: #fdf6e8;
+  border-color: #f0dcb2;
+  color: #9a5b06;
+}
+.ned-lab {
+  display: block;
+  font: 500 12px / 1.3 var(--font);
+  color: var(--sub);
+  margin: 10px 0 4px;
+}
+.ned-v {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+.ned-vin {
+  animation: ned-vin 0.24s var(--e);
+}
+.ned-vh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--line-2);
+  flex: none;
+}
+.ned-vh .ned-fi {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  margin-right: 4px;
+}
+.ned-vt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ned-vt b {
+  font: 600 13px / 1.25 var(--font);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ned-vt small {
+  font: 400 11.5px / 1.25 var(--font);
+  color: var(--sub);
+}
+.ned-vh .sp {
+  flex: 1;
+}
+.ned-vb {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.ned-vtb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line-2);
+  flex: none;
+  flex-wrap: wrap;
+}
+.ned-vtb .sp {
+  flex: 1;
+}
+.ned-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.ned-zv {
+  min-width: 42px;
+  text-align: center;
+  font: 600 12px / 1 var(--font);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ned-pg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 12px / 1 var(--font);
+  color: var(--sub);
+}
+.ned-pn {
+  width: 40px;
+  height: 26px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 500 12px / 1 var(--font);
+  color: var(--ink);
+  outline: none;
+  background: #fff;
+}
+.ned-pn:focus {
+  border-color: var(--blue);
+}
+.ned-fd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--faint);
+  transition:
+    border-color 0.15s var(--e),
+    box-shadow 0.15s var(--e);
+}
+.ned-fd:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+.ned-fi2 {
+  width: 110px;
+  border: 0;
+  outline: none;
+  background: none;
+  font: 400 12px / 1 var(--font);
+  color: var(--ink);
+}
+.ned-fc {
+  font: 500 11px / 1 var(--font);
+  color: var(--sub);
+  white-space: nowrap;
+  min-width: 0;
+}
+.ned-pdfm {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ned-ths {
+  flex: none;
+  width: 118px;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-right: 1px solid var(--line-2);
+  background: var(--hover);
+}
+.ned-ths[hidden] {
+  display: none;
+}
+.ned-th {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+  transition:
+    background 0.14s var(--e),
+    border-color 0.14s var(--e);
+}
+.ned-th:hover {
+  background: #fff;
+  border-color: var(--line);
+}
+.ned-th.on {
+  background: #fff;
+  border-color: var(--ink);
+}
+.ned-th canvas {
+  width: 84px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  display: block;
+}
+.ned-th small {
+  font: 500 11px / 1 var(--font);
+  color: var(--sub);
+}

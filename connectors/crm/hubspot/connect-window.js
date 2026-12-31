@@ -23,6 +23,7 @@ const STEPS = {
         { copy: "crm.objects.deals.read", permission: true },
         { copy: "crm.objects.owners.read", permission: true },
         { copy: "crm.objects.contacts.write", permission: true },
+        { copy: "crm.objects.companies.write", permission: true },
         { press: "Update" }
       ]
     },

@@ -1,11 +1,12 @@
 /* The person an address opens stays the same one when the list of people grows. Invented people only.
    Run: node --test public/app/ui/person/address.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import "../screen-need.ts"; /* first: the screens import each other */
+import { personOf as inNeed } from "../profile/state.ts";
 import { shared } from "../shared.ts";
 import { personOf } from "./state.ts";
-import { personOf as inNeed } from "../profile/state.ts";
 
 /* the few parts of a page's object that a test needs */
 const part = v => v;

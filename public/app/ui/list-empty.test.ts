@@ -3,7 +3,7 @@
    (public/app/ui/search-asked.ts). Invented data only.
    Run: node --test public/app/ui/list-empty.test.ts */
 import assert from "node:assert/strict";
-import { mock, test, type TestContext } from "node:test";
+import { mock, type TestContext, test } from "node:test";
 import { JSDOM } from "jsdom";
 import { saidHtml } from "../../../scripts/lib/said-html.ts";
 import type { CopyState } from "../../../src/contracts/setup.ts";
@@ -12,7 +12,7 @@ import { type EmptyGiven, emptyList, listCopy } from "./list-empty.ts";
 import type { PartState } from "./not-connected.ts";
 import { readAnew, SETUP_URL } from "./read-ahead.ts";
 import { askable, askedOf, blocked, missing, readyHeads, sourceWords, unread } from "./search-asked.ts";
-import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
+import { APPBOOT, startAddresses, start as startStore } from "./store.ts";
 import { when } from "./when.ts";
 import { APPSERVICE, start as startWords } from "./words.ts";
 

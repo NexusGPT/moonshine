@@ -1,15 +1,18 @@
 /* How a person of the need reads in the table: the name, each column, and the card of a phone. */
-import type { ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { App, Criterion, Person } from "../../../../src/screen-types.ts";
+import { Hit, Button as KitButton } from "../../_kit/react/button.tsx";
+import { Tag } from "../../_kit/react/chip.tsx";
 import { Face, Html, Icon, Press } from "../../_kit/react/kit.tsx";
-import { AddToSequence } from "../sequences/pick.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
 import { O01CO } from "../data.ts";
-import { fitIn } from "../need-people.ts";
 import { useGone } from "../gone.ts";
+import { fitIn } from "../need-people.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { Said } from "../searches/person.tsx";
+import { AddToSequence } from "../sequences/pick.tsx";
 import {
   Answered,
   LeftCrm,
@@ -27,10 +30,11 @@ import {
 import type { Col } from "../table/model.ts";
 import type { Draw } from "../table/table.tsx";
 import { MUSTS, saidOf } from "../verdicts.ts";
-import { APPWORDS } from "../words.ts";
-import { isReal, gradeOf } from "./facts.ts";
+import { APPSERVICE, APPWORDS } from "../words.ts";
+import { gradeOf, isReal } from "./facts.ts";
 
-/** the steps a person or the ticked people can be put at, then Skipped */
+/** the steps a person or the ticked people can be put at, then Skipped. On a line the step is the button, a tag with no sign at
+    rest; a press lists the steps */
 export function StatusMenu(props: {
   K: App;
   ids: () => number[];
@@ -43,41 +47,81 @@ export function StatusMenu(props: {
 }) {
   const { K, menu, bulk } = props,
     { T } = P,
-    open = T.state.menu === menu,
+    [by, setBy] = useState<HTMLElement | null>(null),
+    at = useRef<HTMLSpanElement>(null),
     to = async (v: string) => {
       const said = await T.edit(props.ids(), v, !!bulk, true);
       if (said) K.toast(said);
     };
+  /* the address can ask for an open menu (?state=status) */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the address is read once, when the line is drawn
+  useEffect(() => {
+    if (T.state.menu === menu) setBy(at.current?.querySelector("button") ?? null);
+  }, [T, menu]);
+  const hooks: { [hook: `data-${string}`]: string } = { "data-t-menu": menu };
+  if (props.now) hooks["data-v"] = props.now;
   return (
-    <DropdownMenu
-      alignment="start"
-      isMenuOpen={open}
-      onOpenChange={on => (on || open) && T.menu(on ? menu : null)}
-      button={{
-        size: "sm",
-        variant: bulk ? "secondary" : "ghost",
-        label: props.label,
-        className: bulk ? "" : "nd-st",
-        children: props.children,
-        "data-t-menu": menu,
-        "data-v": props.now
-      }}
-      /* a line of the table draws its choices only while they show */
-      items={(open ? [...P.STEPS, "Skipped"] : []).map((v, i) => ({
-        label: (
-          <span data-t-bedit={bulk ? "status" : undefined} data-t-cedit={bulk ? undefined : "status"} data-v={v}>
-            {v}
-          </span>
-        ),
-        icon: <Icon name={P.SIC[i] ?? "minus"} />,
-        endContent: props.now === v ? <Icon name="check" /> : undefined,
-        onClick: () => {
-          if (v !== props.now) to(v);
-        }
-      }))}
-    />
+    <span ref={at}>
+      {bulk ? (
+        <KitButton
+          kind="white"
+          small
+          label={props.label}
+          aria-haspopup="menu"
+          {...hooks}
+          onClick={e => setBy(e.currentTarget)}
+        />
+      ) : (
+        <Hit
+          label={props.label}
+          className="nd-st"
+          aria-haspopup="menu"
+          {...hooks}
+          onClick={e => setBy(e.currentTarget)}
+        >
+          {props.children}
+        </Hit>
+      )}
+      {by ? (
+        <Menu
+          by={by}
+          label={props.label}
+          onClose={() => {
+            setBy(null);
+            if (T.state.menu === menu) T.menu(null);
+          }}
+          items={[...P.STEPS, "Skipped"].map(v => ({
+            label: v,
+            icon: props.now === v ? "check" : undefined,
+            run: () => {
+              if (v !== props.now) to(v);
+            },
+            hooks: { [bulk ? "data-t-bedit" : "data-t-cedit"]: "status", "data-v": v }
+          }))}
+        />
+      ) : null}
+    </span>
   );
 }
+
+/* the colour of a step is the one of the app's list of step tones (screen-need.ts), in the kit's tag names */
+const TAGS: { [tone: string]: "grey" | "blue" | "orange" | "good" } = {
+  mute: "grey",
+  ink: "blue",
+  sky: "blue",
+  warn: "orange",
+  good: "good",
+  info: "blue"
+};
+const Stage = ({ v }: { v: string }) => <Tag tone={TAGS[P.STONE[P.STEPS.indexOf(v)]] ?? "grey"}>{v}</Tag>;
+
+/** a date as short as the column: "23 Dec", with the year only when it is not this one */
+const shortDates = (said: string) =>
+  said.replace(
+    /(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)( \d{4})?/g,
+    (_, d: string, m: string, y?: string) =>
+      `${d} ${m.slice(0, 3)}${y && y.trim() !== String(new Date().getFullYear()) ? y : ""}`
+  );
 
 function Status({ K, p }: { K: App; p: Person }) {
   const skip = P.skipped(p),
@@ -86,18 +130,24 @@ function Status({ K, p }: { K: App; p: Person }) {
   return (
     <span className="nd-status wide">
       <StatusMenu K={K} ids={() => [i]} now={now} menu={`st:${i}`} label={`${now}: change the status of ${p.short}`}>
-        <StepPill v={now} />
+        <Stage v={now} />
       </StatusMenu>
       {skip ? (
         <>
           {skip.reason ? (
-            <small title={skip.reason} data-s-skr="">
+            <span className="nd-why" data-s-skr="">
               {skip.reason}
-            </small>
+            </span>
           ) : null}
-          <Button size="sm" variant="ghost" label="Undo the skip" data-s-unskip={i} onClick={() => P.takeBackSkip(i)}>
-            Undo
-          </Button>
+          <KitButton
+            kind="icon"
+            small
+            icon="undo-2"
+            label="Undo the skip"
+            data-s-unskip={i}
+            data-tip={["Undo the skip", skip.reason].filter(Boolean).join(": ")}
+            onClick={() => P.takeBackSkip(i)}
+          />
         </>
       ) : null}
     </span>
@@ -139,16 +189,6 @@ function Gate({ p }: { p: Person }) {
     </small>
   );
 }
-const Match = ({ K, p }: { K: App; p: Person }) => (
-  <span className="nd-score">
-    <Ring K={K} p={p} size={30} />
-    <span className="nd-says">
-      <Answered K={K} p={p} />
-      <Gate p={p} />
-    </span>
-  </span>
-);
-
 function Reading({ K, p, c }: { K: App; p: Person; c: Criterion }) {
   const X = P.data(K);
   if (X.scoreOf(p) == null) return null;
@@ -168,6 +208,26 @@ function Reading({ K, p, c }: { K: App; p: Person; c: Criterion }) {
         <small>/10</small>
       </span>
       <i style={{ "--v": r.sure }} className={(P.EV[r.status] || P.EV.not_stated)[1]} />
+    </span>
+  );
+}
+
+/** the answer to one criterion as a small square: met, likely, not stated or not met. What it rests on is in the tip */
+const MARKS: { [status: string]: [string, string] } = {
+  met: ["y", "check"],
+  probable: ["l", "equal"],
+  not_stated: ["u", "minus"],
+  not_met: ["n", "x"]
+};
+function Mark({ K, p, c }: { K: App; p: Person; c: Criterion }) {
+  const X = P.data(K);
+  if (X.scoreOf(p) == null) return null;
+  const r = X.model.read(p, c),
+    [tone, icon] = MARKS[r.status] ?? MARKS.not_stated,
+    said = [c.must || gradeOf(r) == null ? P.lvl(r) : `${r.v} of 10`, saidOf(r)].filter(Boolean).join(", ");
+  return (
+    <span className={`nd-mk ${tone}`} role="img" aria-label={`${c.name}: ${P.lvl(r)}`} data-tip={`${c.name}: ${said}`}>
+      <Icon name={icon} size={12} />
     </span>
   );
 }
@@ -261,13 +321,13 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
     case "status":
       return <Status K={K} p={p} />;
     case "title":
-      return <Text>{P.job(p).title || ""}</Text>;
+      return <Two a={P.job(p).title || ""} b={String(P.job(p).company || "")} />;
     case "company":
       return <Company K={K} p={p} />;
     case "fit":
       return <Said fit={fitIn(P.data(K).open, p)} />;
     case "score":
-      return <Match K={K} p={p} />;
+      return <Ring K={K} p={p} size={30} />;
     case "exp": {
       const from = P.job(p).from,
         here = from ? (isReal() ? new Date().getFullYear() : 2026) - Number(from) : null;
@@ -304,31 +364,35 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
       );
     }
     case "added":
-      return P.addedDay(p);
+      return shortDates(P.addedDay(p));
     case "last":
-      return <Text>{P.lastSaid(p)}</Text>;
+      return <Text>{shortDates(P.lastSaid(p))}</Text>;
   }
   const crit = P.data(K).model.crit.find(x => `c-${x.id}` === c.id);
-  return crit ? <Reading K={K} p={p} c={crit} /> : null;
+  return crit ? <Mark K={K} p={p} c={crit} /> : null;
 }
 
 /** under the name: the town and the years, or that the CRM no longer lists them. The panel beside the list says the town */
 const Under = ({ K, p }: { K: App; p: Person }) =>
   useGone(p.bo?.id) ? <LeftCrm id={p.bo?.id} /> : <PlaceYears place={K.city(p)} years={p.years_total} />;
-const InCrm = ({ p }: { p: Person }) =>
-  !useGone(p.bo?.id) && P.inCrm(p) ? (
-    <span className="ms-tdb" role="img" aria-label="In the CRM" data-tip="In the CRM">
-      <Icon name="database" />
+/** the one mark beside a name: which search brought the person, and whether the CRM holds them, in its tip and to a screen reader */
+function FoundBy({ p }: { p: Person }) {
+  const s = P.sourceOf(p),
+    crm = s.ic === "database",
+    gone = useGone(p.bo?.id),
+    /* a search is named with the service that answered it; the CRM is its own name, said once */
+    said = `Found by ${P.nameOf(s)}${crm ? "" : `, ${APPSERVICE.searchHead}`}${!crm && !gone && P.inCrm(p) ? ". In the CRM" : ""}`;
+  return (
+    <span className="nd-by" role="img" aria-label={said} data-tip={said}>
+      <Icon name={s.ic || "search"} size={12} />
     </span>
-  ) : null;
-const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
-  <span className="ms-twho">
-    <small className="num" data-tip="Rank by score" data-s-rank="">
-      {P.skipped(p) ? "" : rank}
-    </small>
-    <Html html={K.av(p, 30)} />
+  );
+}
+const Who = ({ K, p }: { K: App; p: Person }) => (
+  <span className="nd-who">
+    <Html html={K.av(p, 28)} />
     <span>
-      <span className="ms-tname">
+      <span className="nd-nm">
         <Press label={p.short} className="ms-open" data-tip={p.short} onClick={() => P.T.spec.open(K.idx(p))}>
           {p.short}
         </Press>
@@ -341,23 +405,16 @@ const Who = ({ K, p, rank }: { K: App; p: Person; rank: number }) => (
       {P.noContact(p) ? <NoContact p={p} /> : <Under K={K} p={p} />}
     </span>
     {P.noContact(p) ? null : <PersonMarks K={K} p={p} small />}
-    <InCrm p={p} />
-    <Profile of={p.short} href={p.linkedin} />
+    <FoundBy p={p} />
+    <span className="nd-out-link">
+      <Profile of={p.short} href={p.linkedin} />
+    </span>
   </span>
 );
 
 export const drawPeople = (K: App): Draw<Person> => ({
-  name: (p, rank) => <Who K={K} p={p} rank={rank} />,
+  name: p => <Who K={K} p={p} />,
   cell: (c, p) => cell(K, c, p),
-  head(c) {
-    const { model } = P.data(K),
-      crit = model.crit.find(x => `c-${x.id}` === c.id);
-    return crit ? (
-      <span className="nd-th" title={`${crit.name}: ${crit.def}`}>
-        {crit.name} <b className="num">{crit.must ? "must" : `${model.S.w[crit.id]}%`}</b>
-      </span>
-    ) : undefined;
-  },
   value(c, v) {
     if (c.id === "status") return <StepPill v={v} />;
     if (c.id.startsWith("c-") && P.LV[v]) return <Pill tone={P.LV[v][0]} icon={P.LV[v][1]} label={v} />;
@@ -365,7 +422,7 @@ export const drawPeople = (K: App): Draw<Person> => ({
 });
 
 /** a person on a phone: the name, the score, the job, the two strongest criteria and the step */
-export function PersonCard({ K, p, rank }: { K: App; p: Person; rank: number }) {
+export function PersonCard({ K, p }: { K: App; p: Person }) {
   const { model, scoreOf } = P.data(K),
     { title, company } = P.job(p),
     top =
@@ -380,7 +437,7 @@ export function PersonCard({ K, p, rank }: { K: App; p: Person; rank: number }) 
             .slice(0, 2);
   return (
     <div className="ms-tcard">
-      <Who K={K} p={p} rank={rank} />
+      <Who K={K} p={p} />
       <span className="nd-score">
         <Ring K={K} p={p} size={34} />
         <Answered K={K} p={p} />

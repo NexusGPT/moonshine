@@ -1,7 +1,7 @@
 /* The first steps on Home (public/app/ui/setup-card.ts): what each state says, and what a press does, on a fake server. Invented
    data only. Run: node --test public/app/ui/setup-card.test.ts */
 import assert from "node:assert/strict";
-import { mock, test, type TestContext } from "node:test";
+import { mock, type TestContext, test } from "node:test";
 import { JSDOM } from "jsdom";
 import type { CopyState, SetupAnswer, SetupPart } from "../../../src/contracts/setup.ts";
 import { readAnew, SETUP_URL } from "./read-ahead.ts";

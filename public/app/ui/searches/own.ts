@@ -3,8 +3,9 @@
 import type { App, CrmLine, Need, Person, Search, SearchRec } from "../../../../src/screen-types.ts";
 import { isClientId, isRequestId } from "../copy-ids.ts";
 import { again, clock, data, shown, str } from "./base.ts";
-import { put } from "./keep.ts";
 import { peopleOf, readAll } from "./crm.ts";
+import { put } from "./keep.ts";
+import { needOfS } from "./need-add.ts";
 import { endState } from "./run.ts";
 
 type MatchLine = CrmLine & { rank?: number; hasCv?: boolean; reasons?: string[] };
@@ -51,9 +52,8 @@ export function load(S: SearchRec, it: Partial<Search>) {
 }
 export const linesOf = (S: SearchRec) => S.blines || S.olines || [];
 
-function body(K: App, S: SearchRec, except: string[]) {
-  const n: Partial<Need> & { text?: string } = data(K).open || {},
-    { boId, clientId } = n;
+function body(n: Partial<Need> & { text?: string }, S: SearchRec, except: string[]) {
+  const { boId, clientId } = n;
   return {
     title: (str(n.need) || "Need").slice(0, 300),
     text: (str(n.jobText) || str(n.text)).slice(0, 20000),
@@ -93,15 +93,17 @@ export async function runBest(K: App, S: SearchRec, more = false) {
       draw();
     };
   if (except.length >= MOST || ["ask", "building"].includes(ASKED.get(S.at)?.k ?? "")) return;
+  /* the need is taken once: a person may open another one while the index is built */
+  const need = needOfS(K, S) ?? data(K).open ?? {};
   const t0 = Date.now();
   stands("ask");
-  let a = await ask(body(K, S, except));
+  let a = await ask(body(need, S, except));
   while (a?.available && a.building) {
     if (Date.now() - t0 >= WAIT_MAX) return stands("fail");
     stands("building");
     const wait = Math.min(Math.max(Number(a.retryAfterMs) || 2000, 250), 5000);
     await new Promise(ok => setTimeout(ok, wait));
-    a = await ask(body(K, S, except));
+    a = await ask(body(need, S, except));
   }
   if (a?.available === false) return stands("off", a.reason || "the CRM copy is off");
   if (!a || !Array.isArray(a.people)) return stands("fail");

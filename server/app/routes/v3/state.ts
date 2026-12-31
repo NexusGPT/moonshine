@@ -47,7 +47,9 @@ import { productName } from "../../../settings/load.ts";
 import { REFUSALS_KEY } from "../../usecases/outreach/do-not-write.ts";
 import { isLead, rulesChange } from "../../rules/lead-only.ts";
 import { z } from "zod";
+import { keptUpTo, placesMoved } from "../../../../src/contracts/sequence-places.ts";
 import { bodyOf, objectOf } from "../_body.ts";
+import { checkDocument } from "./_state-docs.ts";
 
 /* shortcut: a shared document is saved whole each time, so one that nears this limit is slow to save; keep it in pieces (as x.found.<k>)
    when a team gets there (a sequence of three steps holds about 25 000 people). */
@@ -90,8 +92,9 @@ const loaderOnly = (ctx: StateCtx, key: string) => {
 };
 /* The key documents of the connectors (usecases/connections/connector-keys.ts): server-only, by bare key or "@server/" name. */
 export const SERVER_ONLY = Object.freeze(["connector-keys", "provider-keys"]);
-/* Read by every screen, written by the server alone: who asked not to be written to (usecases/outreach/do-not-write.ts). */
-export const SERVER_WRITES = Object.freeze([REFUSALS_KEY]);
+/* Read by every screen, written by the server alone: who asked not to be written to (usecases/outreach/do-not-write.ts), and
+   what was made in the CRM from here (routes/v3/crm-company.ts). */
+export const SERVER_WRITES = Object.freeze([REFUSALS_KEY, "x.crm-write"]);
 /* The team's document: its rules of contact are a team lead's to change (rules/lead-only.ts). */
 const TEAM_KEY = "x.team";
 const ONE = "select value, updated_at::text as at from app_state where key = $1";
@@ -112,6 +115,7 @@ export const PERSONAL = Object.freeze([
   "ui.needs",
   "ui.home",
   "ui.table",
+  "ui.views",
   "ui.search"
 ]);
 export const OWN = "own/";
@@ -206,7 +210,8 @@ const answerMe = (me: Me) => ({ userId: me.userId, email: me.email });
      page actions: a person stopped on the page (stopped: true, "Stopped by you"), when they are not stopped yet; and what a person
      says of a step the job never sends again by itself, one that failed or may have gone (settled: { <step>: { how: "went" | "again", on } },
      on being that of the record they saw).
-   In place; the value is answered. */
+   In place; the value is answered. A switch between running and paused that the same member takes back within two minutes
+   (the list's "Undo", undo: true) gives the sequence its owner back. */
 export const OWNED_KEY = "x.sequences";
 /** A sequence's or a person's id as x.sequences keys by it: Moonshine's id characters only, and never a name an object
     answers to through its prototype (toString, constructor, __proto__ ...) or "prototype". Any other key is left alone. */
@@ -233,6 +238,9 @@ const stable = (v: unknown) =>
     step with the person's values only), so renaming a sequence never takes it over. A guard test (schedule/sequences.test.ts)
     fails when the job reads a field of a sequence that is neither here nor named there with its reason. */
 export const SENDS = Object.freeze(["steps", "rules", "state", "need", "needId"]);
+/** how long the "Undo" of the list's switch may give a sequence its owner back */
+const UNDO_MS = 120_000;
+const SWITCHED = ["active", "paused"];
 const inner = (v: unknown) => (isObj(v) && isObj(v.d) ? v.d : v);
 /** The ids of the sequences that run in a document. */
 const active = (value: unknown) => {
@@ -254,7 +262,27 @@ function settle(run: Obj | null, settled: Obj | null) {
     delete run.held;
   }
 }
-export function keepSequences(value: unknown, stored: unknown, writer: string | null | undefined) {
+/** the name of a sequence whose sent steps a save would move, else null: the job keeps what left by the step's number, and a
+ *  moved step would go out a second time (src/contracts/sequence-places.ts) */
+export function movedSequence(value: unknown, stored: unknown): string | null {
+  const D = inner(value),
+    S = inner(stored);
+  if (!isObj(D) || !isObj(S) || !Array.isArray(D.list) || !Array.isArray(S.list)) return null;
+  for (const was of S.list) {
+    const now = D.list.find(s => s && s.id === was?.id);
+    if (!now || !Array.isArray(was.steps) || !Array.isArray(now.steps)) continue;
+    const kept = keptUpTo(own(own(S, "runs"), String(was.id)));
+    if (placesMoved(was.steps, now.steps, kept)) return String(now.name ?? now.id);
+  }
+  return null;
+}
+
+export function keepSequences(
+  value: unknown,
+  stored: unknown,
+  writer: string | null | undefined,
+  now: Date = new Date()
+) {
   const D = inner(value),
     S = inner(stored);
   if (!isObj(D)) return value;
@@ -268,7 +296,16 @@ export function keepSequences(value: unknown, stored: unknown, writer: string | 
     if (!s || typeof s !== "object" || !safeKey(String(s.id))) continue;
     const old = before.get(String(s.id));
     const starts = s.state === "active" && old?.state !== "active";
-    s.owner = !old || starts || what(s) !== what(old) ? (writer ?? null) : (old.owner ?? null);
+    const same = !!old && what(s) === what(old),
+      flips = same && old.state !== s.state && SWITCHED.includes(old.state) && SWITCHED.includes(String(s.state));
+    /* a switch between running and paused is kept (turned): the same member, at once, may take it back with its owner */
+    const back =
+      flips && s.undo === true && old.turned?.by === writer && now.getTime() - Date.parse(old.turned?.at) < UNDO_MS;
+    s.owner = back ? old.turned.owner : !same || starts ? (writer ?? null) : (old.owner ?? null);
+    if (flips && !back) s.turned = { by: writer ?? null, at: now.toISOString(), owner: old.owner ?? null };
+    else if (same && old.state === s.state && old.turned) s.turned = old.turned;
+    else delete s.turned;
+    delete s.undo;
   }
   const runs = structuredClone(own(S, "runs") ?? {});
   for (const [seq, people] of Object.entries(own(D, "runs") ?? {})) {
@@ -324,6 +361,9 @@ async function putSequences(ctx: StateCtx, k: string, key: string, body: StateBo
     const cur = found.rows[0] ?? null;
     if (body.base !== undefined && (body.base === null ? cur !== null : !cur || cur.at !== body.base))
       return { current: cur };
+    const moved = cur ? movedSequence(body.value, cur.value) : null;
+    if (moved !== null)
+      ctx.fail("refused", `${moved}: a step that was sent, or waits in the queue, keeps its place`, "value");
     const value = JSON.stringify(keepSequences(body.value, cur ? cur.value : undefined, me.userId));
     const { rows } = cur
       ? await tx.query(
@@ -417,6 +457,13 @@ export const routes = [
         return undefined;
       }
       await ensure(ctx.db);
+      await checkDocument(ctx.db, {
+        pre,
+        row: rowKey(pre, key, me),
+        key,
+        value: body.value,
+        refuse: why => ctx.fail("invalid", why, "value")
+      });
       /* the owners of the version the write is checked against: a write on another version changes nothing (409) */
       if (key === OWNED_KEY) return putSequences(ctx, rowKey(pre, key, me), key, body, me);
       const row = [rowKey(pre, key, me), JSON.stringify(body.value), me.userId ?? me.email ?? null];

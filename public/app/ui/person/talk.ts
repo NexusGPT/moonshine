@@ -5,7 +5,7 @@ import { TEAM } from "../../_kit/team.ts";
 import { dayTime, historyOf } from "../last-contact.ts";
 import { data, idx, isReal, longDay, msAll, steps } from "../people/members.ts";
 import type { Place } from "../people/types.ts";
-import { type PersonNote, notesOf } from "../person-notes.ts";
+import { notesOf, type PersonNote } from "../person-notes.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEEDPAGE } from "../screen-need.ts";
 import { APPSERVICE } from "../words.ts";
@@ -74,7 +74,8 @@ const EARLIER: PersonNote[] = [
 const teamNotes = (K: App, p: Person) => notesOf(K, p, isReal(K), TEAM?.members || []);
 export const allNotes = (K: App, p: Person) => [...teamNotes(K, p), ...(isReal(K) ? [] : EARLIER)];
 
-export type Did = { icon: string; what: string; sub: string; day: string };
+/** by: a step that a message brought, with the need it is in: the message itself tells it */
+export type Did = { icon: string; what: string; sub: string; day: string; by?: "sent" | "reply"; need?: string };
 /** the notes, each step and score in a need, and the events of the CRM */
 export function activityOf(K: App, p: Person, places: Place[]): Did[] {
   const real = isReal(K),
@@ -104,12 +105,11 @@ export function activityOf(K: App, p: Person, places: Place[]): Did[] {
           icon: O01NEEDPAGE.SIC[m.s],
           what: `${steps()[m.s]} in ${n.need}`,
           sub: n.client,
-          day: real ? stepDay(m) : (m.at ?? "")
+          day: real ? stepDay(m) : (m.at ?? ""),
+          need: n.need,
+          ...(m.s === 2 ? { by: "sent" as const } : m.s === 3 ? { by: "reply" as const } : {})
         },
-        ...(added ? [{ icon: "plus", what: `Added to ${n.need}`, sub: n.client, day: dayTime(added) }] : []),
-        ...(m.n === data(K).open?.i && m.sc != null
-          ? [{ icon: "calculator", what: `Score: ${m.sc}`, sub: n.need, day: "" }]
-          : [])
+        ...(added ? [{ icon: "plus", what: `Added to ${n.need}`, sub: n.client, day: dayTime(added) }] : [])
       ];
     }),
     ...(recordFor(p)?.history ?? []).map(h => ({
@@ -126,7 +126,7 @@ export function placesOf(K: App, p: Person): Place[] {
   const X = data(K),
     all = msAll(K, p).map(m => {
       const n = X.needs[m.n];
-      return m.n === X.open?.i && X.critOK(n) ? { ...m, sc: X.scoreOf(p, n) } : m;
+      return m.n === X.open?.i && X.critOK(n) ? { ...m, sc: X.scoreOf(p, n) ?? m.sc } : m;
     }),
     shut = (m: Place) => !!X.needClosed(X.needs[m.n]);
   return [...all.filter(m => !shut(m)), ...all.filter(shut)];

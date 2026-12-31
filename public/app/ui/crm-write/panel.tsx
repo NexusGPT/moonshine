@@ -1,18 +1,19 @@
 /* The panel "Add to the CRM" as it is drawn: the person, a line per field with its two actions, what is not sent, and the
    answer of the CRM. What it holds and sends is in ../crm-write.ts. */
-import { useEffect, useRef, type ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { type ReactNode, useEffect, useRef } from "react";
+import { APP } from "../../_kit/app.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { openView } from "../../_kit/react/view.ts";
 import { Window } from "../../_kit/react/window.tsx";
-import { APP } from "../../_kit/app.ts";
-import * as W from "../crm-write.ts";
 import type { Fld } from "../crm-write.ts";
+import * as W from "../crm-write.ts";
 import { one } from "../dom.ts";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
 import "./panel.css";

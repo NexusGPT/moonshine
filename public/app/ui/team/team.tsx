@@ -1,14 +1,15 @@
-/* The Team screen as React draws it: the painting with the team and its two parts, the members or the rules of contact, and
-   beside them the panel of a member or of a person who is ruled out. screen-team.ts holds the state and the rules. */
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { teamCalled } from "../shell/who.ts";
+/* The Members and Rules of contact tabs of Settings, and beside them the panel of a member or of a person who is ruled out.
+   screen-team.ts holds the state and the rules. */
+import { useEffect } from "react";
 import type { ScreenView } from "../../../../src/screen-types.ts";
+import { Button } from "../../_kit/react/button.tsx";
 import { Head, plus } from "../../_kit/react/page.tsx";
-import { Beside } from "../../_kit/react/side.tsx";
 import { CREW } from "../screen-team.ts";
+import { Settings } from "../settings/shell.tsx";
+import { teamCalled } from "../shell/who.ts";
 import { APPWORDS } from "../words.ts";
 import { Invite } from "./invite.tsx";
-import { MemberPage, MemberPanel, Question } from "./member.tsx";
+import { MemberPanel, Question } from "./member.tsx";
 import { Members } from "./members.tsx";
 import { Rename } from "./rename.tsx";
 import { RuledOut, Rules } from "./rules.tsx";
@@ -20,44 +21,53 @@ const Team: ScreenView = ({ K, state }) => {
     ms = CREW.members(K),
     m = ui.sel == null ? null : ms[ui.sel],
     { name, lead } = CREW.head(K, ms),
-    open = CREW.data(K).openNeeds().length;
-  const windows = (
-    <>
-      <Invite K={K} ms={ms} />
-      <Question />
-    </>
+    rules = ui.tab === "rules",
+    canInvite = !CREW.signedIn() || CREW.leads();
+  /* a member opened by the address is closed when another tab is picked */
+  useEffect(
+    () => () => {
+      CREW.ui.sel = null;
+    },
+    []
   );
-  if (m && ui.full)
-    return (
-      <div className="o01cw">
-        <MemberPage K={K} m={m} ms={ms} />
-        {windows}
-      </div>
-    );
   return (
-    <div className="o01cw">
-      <Beside
-        className="o01cw-page"
-        side={m ? <MemberPanel K={K} m={m} ms={ms} /> : ui.ro == null ? null : <RuledOut key={ui.ro} K={K} ms={ms} />}
-      >
-        <Head
-          title={!name ? "Your team" : teamCalled(name)}
-          said={[lead ? `${APPWORDS.role("lead")} ${lead}` : "", plus(open, "open need")].filter(Boolean).join(" · ")}
-        >
-          <SegmentedControl label="Part of the team" value={ui.tab} onChange={CREW.tab}>
-            <SegmentedControlItem
-              value="members"
-              label={ms.length ? `Members ${ms.length}` : "Members"}
-              data-s-tab="members"
-            />
-            <SegmentedControlItem value="rules" label="Rules of contact" data-s-tab="rules" />
-          </SegmentedControl>
-          {CREW.leads() ? <Rename K={K} name={name} /> : null}
-        </Head>
-        <div className="ms-page">{ui.tab === "rules" ? <Rules K={K} ms={ms} /> : <Members K={K} ms={ms} />}</div>
-      </Beside>
-      {windows}
-    </div>
+    <Settings K={K} tab={rules ? "rules" : "members"}>
+      <div className="o01cw">
+        {rules ? (
+          <>
+            <Head className="st-h" title="Rules of contact" said="For the whole team" />
+            <Rules K={K} ms={ms} />
+          </>
+        ) : (
+          <>
+            <Head
+              className="st-h"
+              title={!name ? "Your team" : teamCalled(name)}
+              said={[plus(ms.length, "person", "people"), lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              {CREW.leads() ? <Rename K={K} name={name} /> : null}
+              {canInvite ? (
+                <Button
+                  kind="dark"
+                  small
+                  icon="user-plus"
+                  label="Invite"
+                  aria-label="Invite a member"
+                  data-tm-invite=""
+                />
+              ) : null}
+            </Head>
+            <Members K={K} ms={ms} />
+          </>
+        )}
+        {m && !rules ? <MemberPanel K={K} m={m} ms={ms} /> : null}
+        {rules && ui.ro != null ? <RuledOut key={ui.ro} K={K} ms={ms} /> : null}
+        <Invite K={K} ms={ms} />
+        <Question />
+      </div>
+    </Settings>
   );
 };
 

@@ -1,8 +1,9 @@
 /* "Get full info": the whole profile of a person from the people search, read once for a price that shows before the click and then kept
    for everyone. Offered when the profile address comes from the CRM or the search, never when it was read from a file.
    Never shown: a picture, a birth date, an age, a gender. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App, Person } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { webLink } from "../dom.ts";
 import { O01SRP } from "../screen-searches-prof.ts";
 import { APPSERVICE, plural } from "../words.ts";

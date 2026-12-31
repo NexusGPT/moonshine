@@ -5,75 +5,28 @@ import { test, expect, step } from "../lib/journey.ts";
 import { scriptOf } from "../../scripts/lib/module-as-script.ts";
 
 // LOC-BEGIN
+const HM = "public/app/ui/home/";
 const LOC = {
-  menuDash: { sel: '.side .nav a[data-go="o01-dash"]', src: "public/app/ui/shell.ts", screen: "o01-home", pre: [] },
-  figures: { sel: '[data-s-k="step"] b', src: "public/app/ui/dash/tiles.tsx", screen: "o01-dash", pre: [] },
-  selected: {
-    sel: '[data-s-k="step"][data-s-a="1"]',
-    src: "public/app/ui/dash/tiles.tsx",
-    screen: "o01-dash",
-    pre: []
+  needsFigure: { sel: '[data-hm-fig="need"] .v b', src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  repliesFigure: { sel: '[data-hm-fig="rep"] .v b', src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  stage: { sel: "[data-hm-stage]", src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  selected: { sel: '[data-hm-stage="1"] [data-x="s1"]', src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  turn: { sel: "[data-hm-tile=tn]", src: `${HM}turn.tsx`, screen: "o01-home", pre: [] },
+  who: { sel: "[data-hm-who]", src: `${HM}home.tsx`, screen: "o01-home", pre: [] },
+  client: { sel: "[data-s-client]", src: `${HM}home.tsx`, screen: "o01-home", pre: [] },
+  needRows: { sel: "[data-hm-needs] [data-s-open]", src: `${HM}needs-tile.tsx`, screen: "o01-home", pre: [] },
+  weekly: { sel: "[data-hm-tile=wk] .s7 b", src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  oneWeek: { sel: '[data-hm-tile=wk] [data-hm-weeks="1"]', src: `${HM}tile.tsx`, screen: "o01-home", pre: [] },
+  edit: { sel: "[data-hm-editbtn]", src: `${HM}home.tsx`, screen: "o01-home", pre: [] },
+  save: { sel: "[data-hm-save]", src: `${HM}home.tsx`, screen: "o01-home", pre: ["[data-hm-editbtn]"] },
+  cancel: { sel: "[data-hm-cancel]", src: `${HM}home.tsx`, screen: "o01-home", pre: ["[data-hm-editbtn]"] },
+  removeNeeds: {
+    sel: '[data-hm-tile=nd] [data-hm-tool="kill"]',
+    src: `${HM}board.tsx`,
+    screen: "o01-home",
+    pre: ["[data-hm-editbtn]"]
   },
-  headline: { sel: ".o01ds-say", src: "public/app/ui/dash/dashboard.tsx", screen: "o01-dash", pre: [] },
-  needRows: { sel: ".o01ds-ndr", src: "public/app/ui/dash/dashboard.tsx", screen: "o01-dash", pre: [] },
-  memberRows: { sel: ".o01ds-mr", src: "public/app/ui/dash/dashboard.tsx", screen: "o01-dash", pre: [] },
-  panel: {
-    sel: "aside.o01ds-pn",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: ['[data-s-k="step"][data-s-a="1"]']
-  },
-  panelCount: {
-    sel: "aside.o01ds-pn .o01ds-pc",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: ['[data-s-k="step"][data-s-a="1"]']
-  },
-  panelClose: {
-    sel: "aside.o01ds-pn [data-s-close]",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: ['[data-s-k="step"][data-s-a="1"]']
-  },
-  panelNeedValues: {
-    sel: "aside.o01ds-pn .o01ds-nv b",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: ['[data-s-k="step"][data-s-a="1"]']
-  },
-  panelPeopleFirst: {
-    sel: "aside.o01ds-pn .o01ds-nb >> nth=0 >> .o01ds-pr",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: ['[data-s-k="step"][data-s-a="1"]']
-  },
-  panelNeeds: {
-    sel: "aside.o01ds-pn .o01ds-nb",
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: [".o01ds-mr"]
-  },
-  onlyMember: {
-    sel: 'aside.o01ds-pn footer button:has-text("Show only this")',
-    src: "public/app/ui/dash/panel.tsx",
-    screen: "o01-dash",
-    pre: [".o01ds-mr"]
-  },
-  everyone: {
-    sel: '.o01ds-fil button:has-text("Ilse Marvent")',
-    src: "public/app/ui/dash/dashboard.tsx",
-    screen: "o01-dash",
-    pre: [".o01ds-mr", 'aside.o01ds-pn footer button:has-text("Show only this")']
-  },
-  splitSource: { sel: '[data-s-split="source"]', src: "public/app/ui/dash/tiles.tsx", screen: "o01-dash", pre: [] },
-  legend: { sel: ".o01ds-leg b", src: "public/app/ui/dash/tiles.tsx", screen: "o01-dash", pre: [] },
-  periodWeek: { sel: '[data-s-per="week"]', src: "public/app/ui/dash/dashboard.tsx", screen: "o01-dash", pre: [] },
-  client: {
-    sel: ".o01ds-fil button[aria-haspopup]",
-    src: "public/app/ui/dash/dashboard.tsx",
-    screen: "o01-dash",
-    pre: []
-  },
+  needsTile: { sel: "[data-hm-tile=nd]", src: `${HM}board.tsx`, screen: "o01-home", pre: [] },
   signInNotBuilt: {
     sel: "app.signIn",
     src: "not built: sign-in (runner part L3)",
@@ -196,7 +149,11 @@ test("J19: Read the team dashboard", async ({ page, app, ids, plant }) => {
     replies: []
   });
   const made = k => ({ id: `nt-${k}-li-0`, p: k, ch: "li", need: 0, who: `id:${roster[k].id}`, mode: "real" });
-  await plant.doc("x.inbox", { c: { "nt-3-li-0": c(3), "nt-5-li-0": c(5) }, made: [made(3), made(5)] });
+  /* P07's conversation waits too, on a colleague: it is not the reader's to answer, so no figure of Home holds it */
+  await plant.doc("x.inbox", {
+    c: { "nt-3-li-0": c(3), "nt-5-li-0": c(5), "nt-6-li-0": { ...c(6), own: "member-colleague" } },
+    made: [made(3), made(5), made(6)]
+  });
   await plant.doc("x.team", {
     teams: ["Data platform"],
     members: [
@@ -218,106 +175,247 @@ test("J19: Read the team dashboard", async ({ page, app, ids, plant }) => {
     rules: { lim: { inv: 40, msg: 40, inm: 40, mail: 40 }, wait: 7, who: 1, free: 2, clients: null, back: [], why: {} },
     seq: n
   });
-  await plant.doc("ui.dash", { by: {} }); // no period and no client chosen yet
-  const figures = async () => (await at(page, "figures").allInnerTexts()).map(Number);
+  const stages = async () =>
+    (await at(page, "stage").evaluateAll(l => l.map(e => e.getAttribute("aria-label") || ""))).map(x =>
+      Number(x.split(": ")[1])
+    );
 
   await step("J19#1", async () => {
-    MSG = "J19: expected: the panel of that step";
-    // entry: side menu Dashboard (the journey's start); signed in as L1 Bram Tollen once the runner can (L3)
+    MSG = "J19: expected: the team's figures on Home";
     if (typeof app.signIn === "function") await app.signIn(page, "L1");
     else await page.goto("/app/ui/index.html");
-    await go(at(page, "menuDash"));
-    await expect(at(page, "figures"), `${MSG} (the six steps)`).toHaveCount(6);
-    await expect(at(page, "headline"), `${MSG} (2 replies wait)`).toContainText("2 people wait for an answer");
-    await expect.poll(async () => (await figures())[1], { message: MSG }).toBe(3);
-    await expect(at(page, "panel"), `${MSG} (absent before the click)`).toHaveCount(0);
+    await expect(at(page, "needsFigure"), `${MSG} (three open needs)`).toHaveText("3");
+    await expect(at(page, "repliesFigure"), `${MSG} (2 replies wait)`).toHaveText("2");
+    await expect.poll(async () => (await stages())[1], { message: MSG }).toBe(3);
+    /* one number for what waits: the menu's, the figure's and the list's */
+    await expect(page.locator(".side [data-go=o01-inbox] .cnt"), `${MSG} (the menu says 2)`).toHaveText("2");
+    await expect(page.locator("[data-hm-reply]"), `${MSG} (2 replies listed)`).toHaveCount(2);
+    await expect(at(page, "stage"), `${MSG} (the six steps)`).toHaveCount(6);
     await expect(
-      page.locator('[data-s-k="state"][data-s-a="late"] b'),
-      "J19: expected: the one open need past its closing day is counted as overdue"
-    ).toHaveText("1");
-    await go(at(page, "selected"));
-    await expect(at(page, "panel"), MSG).toHaveCount(1);
-    expect(Number(await at(page, "panelCount").innerText()), `${MSG} (the panel counts the figure's 3)`).toBe(3);
+      at(page, "needRows").filter({ hasText: "late" }),
+      `${MSG} (one need is past its closing day)`
+    ).toHaveCount(1);
   });
 
   await step("J19#2", async () => {
     MSG = "J19: expected: the people behind the figure";
-    const split = (await at(page, "panelNeedValues").allInnerTexts()).map(Number);
-    expect(split, `${MSG} (by need: N1 2, N2 1, together the figure's 3)`).toEqual([2, 1]);
-    await expect(at(page, "panelPeopleFirst"), `${MSG} (the first need's people: P01 and P02)`).toHaveCount(2);
-    await expect(at(page, "panel"), `${MSG} (P01)`).toContainText(roster[0].name);
+    const groups = at(page, "turn").locator(".sg7");
+    await expect(groups, `${MSG} (not listed before the press)`).toHaveCount(0);
+    await go(at(page, "selected"));
+    await expect(groups, `${MSG} (need by need)`).toHaveCount(2);
+    for (const [need, who] of [
+      ["Data engineer", [0, 1]],
+      ["Backend developer", [4]]
+    ] as const) {
+      const group = groups.filter({ hasText: need });
+      await expect(group.locator(".pr7"), `${MSG} (${need})`).toHaveCount(who.length);
+      for (const k of who) await expect(group, MSG).toContainText(roster[k].name);
+    }
   });
 
   await step("J19#3", async () => {
     MSG = "J19: expected: the page again";
     await page.keyboard.press("Escape");
-    await expect(at(page, "panel"), MSG).toHaveCount(0);
-    await expect(at(page, "figures"), MSG).toHaveCount(6);
+    await expect(at(page, "turn"), MSG).not.toContainText(roster[0].name);
   });
 
   await step("J19#4", async () => {
-    MSG = "J19: expected: the member beside the page, then the page again";
-    const row = at(page, "memberRows").filter({ hasText: "Ilse Marvent" });
-    await go(row);
-    await expect(at(page, "panel"), MSG).toHaveCount(1);
-    expect(Number(await at(page, "panelCount").innerText()), `${MSG} (selected 3 = N1 2 + N2 1)`).toBe(3);
-    await expect(at(page, "panelNeeds"), `${MSG} (her needs N1 and N2)`).toHaveCount(2);
-    await go(row);
-    await expect(at(page, "panel"), MSG).toHaveCount(0);
-    await go(row);
-    await go(at(page, "onlyMember"));
+    MSG = "J19: expected: the needs of one member, then every need again";
+    await go(at(page, "who"));
+    await go(page.getByRole("menuitem", { name: "Ilse Marvent" }));
     await expect(at(page, "needRows"), `${MSG} (only N1 and N2)`).toHaveCount(2);
-    await go(at(page, "everyone"));
+    await expect.poll(async () => (await stages())[1], { message: MSG }).toBe(3);
+    await go(at(page, "who"));
+    await go(page.getByRole("menuitem", { name: "All needs" }));
     await expect(at(page, "needRows"), `${MSG} (every need again)`).toHaveCount(3);
-    // the last row is far down the page: its panel opens beside it, not up at the page's top
-    await go(at(page, "needRows").last());
-    await expect(at(page, "panelClose"), `${MSG} (the panel is in view)`).toBeInViewport();
-    await page.keyboard.press("Escape");
   });
 
   await step("J19#5", async () => {
-    MSG = "J19: expected: the figures of this week";
-    await go(at(page, "periodWeek"));
-    await expect.poll(figures, { message: `${MSG} (P01 and P05 were added and selected)` }).toEqual([2, 2, 0, 0, 0, 0]);
-    await go(at(page, "splitSource"));
-    await expect(at(page, "legend"), `${MSG} (people search 1, CRM 1)`).toHaveText(["1", "1"]);
+    MSG = "J19: expected: the people selected, week by week";
+    await expect(at(page, "weekly"), `${MSG} (P01, P02 and P05)`).toHaveText("3");
+    await go(at(page, "oneWeek"));
+    await expect(at(page, "weekly"), `${MSG} (all three this week)`).toHaveText("3");
+    /* where they came from: two from the people search, P05 from the CRM */
+    await go(at(page, "edit"));
+    await page.locator("[data-hm-tile=wk]").hover();
+    await go(page.locator('[data-hm-tile=wk] [data-hm-tool="edit"]'));
+    await go(page.locator('[data-hm-pick="by"]'));
+    await go(page.getByRole("menuitem", { name: /Source/ }));
+    /* one block for each person, under their source */
+    const preview = page.locator("[data-hm-preview]");
+    await expect(preview.locator('rect[data-t="source:People search"]'), `${MSG} (people search 2)`).toHaveCount(2);
+    await expect(preview.locator('rect[data-t="source:CRM"]'), `${MSG} (CRM 1)`).toHaveCount(1);
+    await go(page.locator("[data-hm-composer] [data-hm-cancel]"));
+    await expect(preview, MSG).toHaveCount(0);
+    /* the team's table, member by member: a lead counts every need, a member the ones they own */
+    await go(page.getByRole("button", { name: "Add Team" }));
+    const lines = page.locator("[data-hm-tile] .tm9 tbody tr"),
+      foot = page.locator("[data-hm-tile] .tm9 tfoot td");
+    /* name, needs, selected, waiting, interviews, then the week: messages, replies, interviews of the target */
+    await expect(lines.filter({ hasText: "Ilse Marvent" }).locator("td"), MSG).toHaveText([
+      "Ilse Marvent",
+      "2",
+      "3",
+      "3",
+      "0",
+      "0",
+      "0",
+      "0",
+      "–"
+    ]);
+    await expect(lines.filter({ hasText: "Jodie Varn" }).locator("td"), MSG).toHaveText([
+      "Jodie Varn",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "–"
+    ]);
+    await expect(foot, `${MSG} (a need two members share counts once)`).toHaveText([
+      "Team",
+      "3",
+      "3",
+      "3",
+      "0",
+      "0",
+      "0",
+      "0",
+      ""
+    ]);
+    await go(at(page, "cancel"));
   });
 
   await step("J19#6", async () => {
     MSG = "J19: expected: the figures of one client";
-    await expect(at(page, "needRows"), `${MSG} (every need before)`).toHaveCount(3);
     await go(at(page, "client"));
-    await go(page.getByRole("option", { name: "Ibervane NV" }));
+    await go(page.getByRole("menuitem", { name: "Ibervane NV" }));
     await expect(at(page, "needRows"), MSG).toHaveCount(1);
-    await expect.poll(figures, { message: `${MSG} (nobody added this week)` }).toEqual([0, 0, 0, 0, 0, 0]);
+    await expect(at(page, "needsFigure"), MSG).toHaveText("1");
+    await expect.poll(async () => (await stages())[1], { message: MSG }).toBe(0);
   });
 
   await step("J19#7", async () => {
-    MSG = "J19: expected: the period and the client kept after a reload";
-    // read until the page's write has landed (the store writes a moment after the change)
+    MSG = "J19: expected: the client and the arranged page kept after a reload";
+    /* Escape leaves Edit, and the list of figures goes with it */
+    await go(at(page, "edit"));
+    await expect(page.locator("[data-hm-library]"), MSG).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-hm-library]"), MSG).toHaveCount(0);
+    await go(at(page, "edit"));
+    await at(page, "needsTile").hover();
+    await go(at(page, "removeNeeds"));
+    await expect(at(page, "needsTile"), MSG).toHaveCount(0);
+    await go(at(page, "cancel"));
+    await expect(at(page, "needsTile"), `${MSG} (Cancel puts it back)`).toHaveCount(1);
+    await go(at(page, "edit"));
+    await at(page, "needsTile").hover();
+    await go(at(page, "removeNeeds"));
+    await go(at(page, "save"));
+    /* read until the page's write has landed (the store writes a moment after the change) */
     await expect
-      .poll(
-        async () =>
-          Object.values((await plant.sql("select value from app_state where key = 'ui.dash'"))[0].value.d.by)[0],
-        { message: MSG }
-      )
-      .toEqual({ per: "week", client: "Ibervane NV", member: "", split: "source" });
+      .poll(async () => (await plant.sql("select value from app_state where key like '%ui.home%'"))[0]?.value.d ?? {}, {
+        message: MSG
+      })
+      .toMatchObject({ client: "Ibervane NV" });
     await page.reload();
-    await expect(at(page, "needRows"), MSG).toHaveCount(1);
-    await expect.poll(figures, { message: MSG }).toEqual([0, 0, 0, 0, 0, 0]);
+    await expect(at(page, "needsFigure"), MSG).toHaveText("1");
+    await expect(at(page, "needsTile"), MSG).toHaveCount(0);
   });
 
   await step("J19#8", async () => {
-    MSG = "J19: expected: Home counts the people in the week they were selected, and a late need says so";
-    await page.goto("/app/ui/index.html?view=o01-home");
-    const weeks = page.locator(".o01hm-bars > span");
-    await expect(weeks, MSG).toHaveCount(8);
-    await expect(weeks.last().locator("b"), `${MSG} (P01, P02 and P05)`).toHaveText("3");
-    await expect(weeks.last(), `${MSG} (P05 is from the CRM)`).toHaveAttribute(
-      "data-tip",
-      /: 2 from .*, 1 from the CRM$/
+    MSG = "J19: expected: the old Dashboard address opens Home, and a late need says so";
+    await page.goto("/app/ui/index.html?view=o01-dash");
+    await expect(at(page, "needsFigure"), MSG).toHaveText("1");
+    await go(at(page, "edit"));
+    await go(page.locator("[data-hm-reset]"));
+    await go(at(page, "save"));
+    const row = at(page, "needRows").filter({ hasText: "Product analyst" });
+    await expect(row, MSG).toContainText("late");
+    await go(row);
+    await go(row);
+    await expect(page.locator("#view"), MSG).toContainText("Closes 1 Dec");
+
+    /* the team's week with figures in it: two members of the server with their own messaging account; Ilse sent two messages
+       today and took one person of N1 to an interview (who therefore replied), Jodie sent one message */
+    MSG = "J19: expected: the week of each member and of the team, as the Members page reads it";
+    const teamRow = (await plant.sql("select id from team where not sample order by id limit 1"))[0];
+    for (const [id, name, account] of [
+      ["member-plant-r1", "Ilse Marvent", "acc-ilse"],
+      ["member-plant-r2", "Jodie Varn", "acc-jodie"]
+    ]) {
+      await plant.sql(
+        "insert into member (id, identity, identity_kind, name, unit, sample) values ($1, $2, 'nexus', $3, null, false)",
+        [id, `${id}-identity`, name]
+      );
+      await plant.sql(
+        "insert into membership (id, member_id, team_id, role, effective_from, sample) values ($1, $2, $3, 'member', current_date, false)",
+        [`mem-${id}`, id, teamRow.id]
+      );
+      await plant.sql(
+        "insert into connection (id, member_id, provider, product, provider_account_id, state, sample) values ($1, $2, 'linkedin', 'LinkedIn', $3, 'connected', false)",
+        [`conn-${id}`, id, account]
+      );
+    }
+    const now = new Date().toISOString(),
+      people = plantedData(roster).d.people;
+    people[0].o01on = { "0": { 4: now } };
+    await plant.data({ invented: true, people });
+    const needsNow = (await plant.sql("select value from app_state where key = 'x.needs'"))[0].value.d;
+    needsNow[0].added[0].s = 4;
+    await plant.doc("x.needs", needsNow);
+    const sent = (account: string) => ({ ch: "msg", on: now, dry: false, account });
+    await plant.doc("x.sequences", {
+      list: [
+        {
+          id: "seq-week",
+          name: "First contact",
+          need: 0,
+          own: [0],
+          state: "active",
+          people: 3,
+          steps: [
+            { ch: "msg", d: 0, b: "Hello {first}" },
+            { ch: "msg", d: 7, b: "Again {first}" }
+          ]
+        }
+      ],
+      enrolled: { "seq-week": [roster[0].id, roster[1].id, roster[6].id] },
+      runs: {
+        "seq-week": {
+          [roster[0].id]: { steps: { 0: sent("acc-ilse") } },
+          [roster[1].id]: { steps: { 0: sent("acc-ilse") } },
+          [roster[6].id]: { steps: { 0: sent("acc-jodie") } }
+        }
+      },
+      tests: []
+    });
+    await page.goto("/app/ui/index.html");
+    await go(at(page, "client"));
+    await go(page.getByRole("menuitem", { name: "All clients" }));
+    await go(at(page, "edit"));
+    await go(page.getByRole("button", { name: "Add Team" }));
+    await go(at(page, "save"));
+    await page.reload();
+    const lines = page.locator("[data-hm-tile] .tm9 tbody tr"),
+      week = async row =>
+        Promise.all(["sends", "replies", "week"].map(c => row.locator(`td[data-col="${c}"]`).innerText()));
+    await expect
+      .poll(() => week(lines.filter({ hasText: "Ilse Marvent" })), { message: MSG })
+      .toEqual(["2", "1", "1 of 5"]);
+    await expect
+      .poll(() => week(lines.filter({ hasText: "Jodie Varn" })), { message: MSG })
+      .toEqual(["1", "0", "0 of 5"]);
+    const foot = page.locator("[data-hm-tile] .tm9 tfoot tr");
+    /* a reply and an interview two owners share count once for the team */
+    await expect.poll(() => week(foot), { message: MSG }).toEqual(["3", "1", "1 of 10"]);
+    /* one interview of five fills a fifth of Ilse's bar; a lead has no target and no bar */
+    await expect(lines.filter({ hasText: "Ilse Marvent" }).locator('td[data-col="week"] i'), MSG).toHaveAttribute(
+      "style",
+      "width: 20%;"
     );
-    await go(page.locator("[data-hm-recent] tr[data-s-open]", { hasText: "Product analyst" }));
-    await expect(page.locator("#view"), MSG).toContainText("was due 1 December 2026");
+    await expect(lines.filter({ hasText: "Bram Tollen" }).locator('td[data-col="week"] u'), MSG).toHaveCount(0);
   });
 });

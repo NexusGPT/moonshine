@@ -7,11 +7,12 @@ import { requestsRead, requestsWait } from "../crm-requests.ts";
 import { O01X } from "../data.ts";
 import { notReady } from "../not-connected.ts";
 import type { CopyBody, CopyRequest } from "../screen-need.ts";
+import { cut, textOf } from "./file-text.ts";
 import { read } from "./read.ts";
-import { S, addTeam, again, asked, draw, putText, real, request, shown, teamsOf } from "./state.ts";
+import { addTeam, again, asked, draw, putText, real, request, S, shown, teamsOf } from "./state.ts";
 import { guessTitle } from "./text.ts";
 import type { Request } from "./types.ts";
-import { takeOver } from "./weights.ts";
+import { replacing, takeOver } from "./weights.ts";
 
 type Row = Request & { client?: undefined; manager?: string };
 export type CrmClient = {
@@ -275,15 +276,22 @@ export function dropRequest(X: Needs) {
     if (!S.typed) putText("");
     if (!S.titled) S.title = "";
   }
-  Object.assign(S, NONE, { max: 0, wby: null, tab: S.tab === "crm" ? "paste" : S.tab });
+  Object.assign(S, NONE, { wby: null, tab: S.tab === "crm" ? "paste" : S.tab });
   Object.assign(reading, { busy: false, err: null });
   takeOver();
   again();
 }
 
+/** said when a client or a team replaces weights the person set, with the way back */
+const saidWeights = (back: () => void) =>
+  APP.toast("The weights are now those of this client and team", () => {
+    back();
+    again();
+  });
+
 /* ---- the client ---- */
 
-export function pickClient(X: Needs, name: string) {
+function pickClientNow(X: Needs, name: string) {
   if (S.client === name && !S.pool) return;
   if (S.carry || (request(X) && request(X)?.c !== name)) {
     if (!S.typed) putText("");
@@ -293,6 +301,9 @@ export function pickClient(X: Needs, name: string) {
   if (!request(X) && S.tab === "crm") S.tab = "paste";
   takeOver();
   if (!pickFirst(X)) again();
+}
+export function pickClient(X: Needs, name: string) {
+  replacing(() => pickClientNow(X, name), saidWeights);
 }
 /** a client no need has yet, by the name typed in the search */
 export function newClient(X: Needs) {
@@ -307,11 +318,14 @@ export function pickPool() {
   takeOver();
   again();
 }
-export function pickTeam(X: Needs, team: string | null) {
+function pickTeamNow(X: Needs, team: string | null) {
   if (S.client && team) addTeam(X, S.client, team);
   Object.assign(S, { team, wby: null });
   takeOver();
   again();
+}
+export function pickTeam(X: Needs, team: string | null) {
+  replacing(() => pickTeamNow(X, team), saidWeights);
 }
 
 /* ---- the text from a file or a ready-made one ---- */
@@ -342,6 +356,12 @@ export const READY = [
 const titled = (X: Needs, text: string, other: string) => {
   if (!S.titled) S.title = guessTitle(X, text) || other;
 };
+/** the text of a past need, to start from */
+export function putPast(X: Needs, text: string, name: string) {
+  putText(text);
+  titled(X, text, name);
+  again();
+}
 export function pickReady(X: Needs, id: string) {
   const r = READY.find(x => x.id === id);
   if (!r) return;
@@ -350,15 +370,11 @@ export function pickReady(X: Needs, id: string) {
   titled(X, r.text, r.title);
   again();
 }
-/** the text of a file as this computer reads it, "" when it is no text file; the first 20,000 signs */
-export const textOf = async (f: File) => {
-  if (!/^text\//.test(f.type) && !/\.(txt|md|text)$/i.test(f.name)) return "";
-  return (await f.text().catch(() => "")).slice(0, 20000);
-};
 export async function takeFile(X: Needs, f: File) {
   const same = asked(),
-    text = await textOf(f);
+    { text, said } = cut(await textOf(f));
   if (!same()) return;
+  if (said) APP.toast(said);
   S.file = { name: f.name, text: !!text.trim() };
   if (text.trim()) {
     putText(text);

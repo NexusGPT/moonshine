@@ -1,15 +1,16 @@
 /* The frame on a phone (a window of 760 px or less): the bar at the foot with four places and "More", and the two sheets that
    come up from the foot. Astryx has no bar for the foot of a phone, so it is drawn here; the sheets are its BottomSheet, which
    a swipe down, Escape and a tap outside close, and which gives the focus back. */
-import { useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Button } from "@astryxdesign/core/Button";
+import { useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import type { App } from "../../../../src/screen-types.ts";
-import { APPBRAND } from "../words.ts";
 import { address } from "../../_kit/app.ts";
 import { useBack } from "../../_kit/react/back.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
+import { APPBRAND } from "../words.ts";
 import { Account } from "./account.tsx";
 import { FRAME, show } from "./frame.ts";
 import { actLabel, fit, mainOf, others, pageName, parent, TOP } from "./phone-top.ts";
@@ -84,7 +85,7 @@ function Top() {
 }
 
 export function Phone({ K }: { K: App }) {
-  const pages = menu(K).flatMap(([, all]) => all),
+  const pages = menu(K),
     more = FRAME.sheet === "more";
   useBack(() => show({ sheet: "" }), !!FRAME.sheet);
   return (
@@ -123,7 +124,7 @@ export function Phone({ K }: { K: App }) {
       </nav>
       <BottomSheet {...sheet("more")} label="Menu" height="hug" padding={3} className="ms-sheet ms-more">
         <nav className="side" aria-label="Menu">
-          <SearchButton K={K} />
+          <SearchButton />
           <Pages K={K} skip={BAR} />
           <Account K={K} wide />
         </nav>

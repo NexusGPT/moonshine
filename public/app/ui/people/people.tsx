@@ -1,45 +1,33 @@
 /* The People page: everyone the CRM and the searches hold, in one table. The painting says how many and how fresh the copy of the CRM is; under
    it, how far the people in needs are, then the table. state.ts and the files beside it hold the state and the rules; this page draws them. */
-import { type ReactNode, useEffect, useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+
+import { Button as Plain } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { type ReactNode, useEffect, useState } from "react";
 import type { App, ScreenView } from "../../../../src/screen-types.ts";
+import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { AddToSequence } from "../sequences/pick.tsx";
-import { Head, Title } from "../../_kit/react/page.tsx";
-import { Beside } from "../../_kit/react/side.tsx";
+import { Head } from "../../_kit/react/page.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
 import { CopyAge, CopyNotice } from "../copying.tsx";
-import { saveCsv } from "../table/files.ts";
 import { LastImportLine } from "../import/last.tsx";
-import { BigTable } from "../table/table.tsx";
 import { SaidBlock } from "../missing.tsx";
-import { plural } from "../words.ts";
-import { addToCrm, addToSequence, askRemove, openAdd, ticked } from "./actions.ts";
-import { Average, PersonCard, drawPeople } from "./cells.tsx";
-import { CP, LIST, all, inNeed, only } from "./copy.ts";
+import { AddToSequence } from "../sequences/pick.tsx";
+import { exportActions, saveCsv } from "../table/files.ts";
+import { BigTable } from "../table/table.tsx";
+import { addToCrm, addToSequence, askRemove, openAdd, openNew, ticked, tickedHeld } from "./actions.ts";
+import { Average, drawPeople, PersonCard } from "./cells.tsx";
+import { all, CP, LIST, only, readView, viewFailed } from "./copy.ts";
 import { doublesSaid, pairCount } from "./doubles.ts";
-import {
-  Q,
-  crmHere,
-  furthest,
-  here,
-  mode,
-  ms,
-  openNeeds,
-  sourceOf,
-  sources,
-  steps,
-  table,
-  type Source
-} from "./members.ts";
-import { PersonPanel, openRow } from "./panel.tsx";
+import { crmHere, data, here, mode, Q, type Source, sourceOf, sources, table } from "./members.ts";
+import { openRow, PersonPanel } from "./panel.tsx";
 import { many } from "./said.ts";
-import { arrive, enter, openSheet, width } from "./state.ts";
+import { arrive, enter, openSheet } from "./state.ts";
 import { Windows } from "./windows.tsx";
 import "./people.css";
 
 /** where the people come from, the empty sources left out */
-function Sources({ K }: { K: App }) {
+function sourcesOf(K: App) {
   const own = mode.copy ? only(K) : here(K),
     { candidate = 0, resource = 0, file = 0 } = CP.st?.counts ?? {},
     copied: { [source in Source]?: number } = mode.copy ? { CRM: candidate + resource - file, file } : {},
@@ -47,52 +35,71 @@ function Sources({ K }: { K: App }) {
     said = (["CRM", "file", "search", "cv", "hand"] as const)
       .filter(of)
       .map(s => `${sources()[s].label} ${many(of(s))}`);
-  return <span data-pp-sources="">{said.length ? `Sources: ${said.join(" · ")}` : "No source yet"}</span>;
+  return said.length ? `Sources: ${said.join(" · ")}` : "No source yet";
 }
 
-/** the copy of the CRM has not said yet what it holds: there is no figure to show, not even 0 */
-const unread = () => mode.copy && !CP.st;
-
-/** the head of the page: how many people, then where they come from */
+/** the head of the page: how many people, and what is done to the list */
 export function Totals({ K, children }: { K: App; children?: ReactNode }) {
-  if (unread()) return <Head title="People">{children}</Head>;
-  const total = mode.copy ? all(K) : here(K).length;
+  /* the copy of the CRM has not said yet what it holds: there is no figure to show, not even 0 */
+  const unread = mode.copy && !CP.st,
+    total = mode.copy ? all(K) : here(K).length;
   return (
     <Head
+      className="pp-head"
       title={
         <>
-          <span data-pp-total="">{many(total)}</span> {total === 1 ? "person" : "people"}
+          People
+          {unread ? null : (
+            <>
+              {" "}
+              <span data-pp-total="" data-pp-sources="" data-tip={sourcesOf(K)}>
+                {many(total)}
+              </span>
+            </>
+          )}
         </>
       }
-      said={<Sources K={K} />}
     >
       {children}
     </Head>
   );
 }
 
-/** how many people of the open needs came to each step or further */
-function Steps({ K }: { K: App }) {
-  const people = mode.copy ? inNeed(K) : here(K).filter(p => ms(K, p).length),
-    needs = openNeeds(K).filter(n => people.some(p => ms(K, p).some(m => m.n === n.i))).length;
-  if (!people.length) return null;
+/** what is done to the whole list, behind one button */
+function More({ K, gone, bare }: { K: App; gone: number; bare: boolean }) {
+  const [by, setBy] = useState<HTMLElement | null>(null),
+    /* on a phone the head holds one line: the duplicates stand in this menu */
+    narrow = globalThis.matchMedia?.("(max-width: 760px)").matches,
+    items = [
+      ...(narrow && !bare
+        ? [{ label: doublesSaid(K), icon: "copy", run: () => openSheet("dup"), hooks: { "data-pp-open": "dup" } }]
+        : []),
+      ...(data(K).real ? [] : [{ label: "Import CVs", icon: "upload", run: () => openNew("cv") }]),
+      { label: "New search", icon: "search", run: () => K.go("o01-search") },
+      ...exportActions(K, table()),
+      ...(bare && !gone
+        ? []
+        : [
+            {
+              label: gone ? `${many(gone)} removed` : "Removed: none yet",
+              icon: "trash-2",
+              run: () => openSheet("removed"),
+              hooks: { "data-pp-open": "removed" }
+            }
+          ])
+    ];
   return (
-    <section>
-      <Title said={`${plural(people.length, "person", "people")} in ${plural(needs, "open need")}`}>
-        Furthest step
-      </Title>
-      <ol className="pp-steps">
-        {steps().map((name, i) => {
-          const n = people.filter(p => furthest(K, p) >= i).length;
-          return (
-            <li key={name} data-tip={`${name} or further: ${n}`} style={{ "--v": n / people.length }}>
-              <span>{name}</span>
-              <b className={`num ${n ? "" : "z"}`}>{n}</b>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <>
+      <Button
+        kind="icon"
+        icon="ellipsis"
+        label="More"
+        aria-haspopup="menu"
+        data-pp-more=""
+        onClick={e => setBy(e.currentTarget)}
+      />
+      {by ? <Menu by={by} label="More" items={items} onClose={() => setBy(null)} /> : null}
+    </>
   );
 }
 
@@ -109,12 +116,12 @@ function Bulk({ K }: { K: App }) {
     <>
       <AddToSequence
         K={K}
-        people={ticked(K)}
+        people={tickedHeld(K)}
         onPick={s => addToSequence(K, ticked(K), s)}
         button={{ "data-pp-bulk": "seq" }}
       />
       {does.map(([id, label, icon, on]) => (
-        <Button
+        <Plain
           key={id}
           size="sm"
           variant="secondary"
@@ -137,7 +144,7 @@ function noneFor(K: App) {
         icon={<Icon name="cloud-off" size={22} />}
         title="The copy of the CRM did not answer"
         description="Try again, or open the view In a need: those people are kept here."
-        actions={<Button label="Try again" onClick={() => table().ask(true)} />}
+        actions={<Plain label="Try again" onClick={() => table().ask(true)} />}
       />
     );
   if (mode.copy ? all(K) : here(K).length) return undefined;
@@ -158,59 +165,48 @@ const PeoplePage: ScreenView = ({ K, state }) => {
     /* nobody at all: nothing to filter, to sort or to compare */
     bare = !total && !CP.fail && LIST.body(false) !== "reading";
   return (
-    <Beside
-      className="pp"
-      width={width()}
-      side={beside ? <PersonPanel key={String(beside.id)} K={K} r={beside} /> : null}
-    >
-      <div>
-        <Totals K={K}>
-          <CopyAge list={LIST} rows={total} />
-          <span className="ms-end pp-two">
-            {bare ? null : (
-              <Button
-                size="sm"
-                variant="secondary"
-                label={doublesSaid(K)}
-                icon={<Icon name="copy" />}
-                className={doubles ? "w" : ""}
-                data-pp-open="dup"
-                onClick={() => openSheet("dup")}
-              />
-            )}
-            {bare && !gone ? null : (
-              <Button
-                size="sm"
-                variant="secondary"
-                label={gone ? `${many(gone)} removed` : unread() ? "Removed" : "Removed: none yet"}
-                icon={<Icon name="trash-2" />}
-                data-pp-open="removed"
-                onClick={() => openSheet("removed")}
-              />
-            )}
-          </span>
-        </Totals>
-        <div className="ms-page">
-          {total && (LIST.running() || LIST.above()) ? <CopyNotice list={LIST} /> : <LastImportLine />}
-          <Steps K={K} />
-          {bare ? (
-            none
-          ) : (
-            <BigTable
-              K={K}
-              T={table()}
-              draw={drawPeople(K)}
-              open={Q.open}
-              bulk={<Bulk K={K} />}
-              roll={rows => <Average K={K} rows={rows} />}
-              card={r => <PersonCard K={K} r={r} />}
-              none={none}
-            />
-          )}
-        </div>
+    <div className="ms-screen pp">
+      <Totals K={K}>
+        <CopyAge list={LIST} rows={total} />
+        {bare || globalThis.matchMedia?.("(max-width: 760px)").matches ? null : (
+          <Button
+            kind="quiet"
+            icon="copy"
+            label={doublesSaid(K)}
+            className={doubles ? "w" : ""}
+            data-pp-open="dup"
+            onClick={() => openSheet("dup")}
+          />
+        )}
+        <More K={K} gone={gone} bare={bare} />
+        <Button kind="dark" icon="plus" label="Add a person" data-pp-new="hand" />
+      </Totals>
+      <div className="ms-page pp-page">
+        {total && (LIST.running() || LIST.above()) ? <CopyNotice list={LIST} /> : <LastImportLine />}
+        {viewFailed(table().state.view) ? (
+          <p className="pp-failed" role="status" data-pp-viewfail="">
+            Could not read the CRM
+            <Button kind="quiet" label="Try again" onClick={() => void readView(table().state.view)} />
+          </p>
+        ) : null}
+        {bare ? (
+          none
+        ) : (
+          <BigTable
+            K={K}
+            T={table()}
+            draw={drawPeople(K)}
+            open={Q.open}
+            bulk={<Bulk K={K} />}
+            roll={rows => <Average K={K} rows={rows} />}
+            card={r => <PersonCard K={K} r={r} />}
+            none={none}
+          />
+        )}
       </div>
+      {beside ? <PersonPanel key={String(beside.id)} K={K} r={beside} /> : null}
       <Windows K={K} />
-    </Beside>
+    </div>
   );
 };
 

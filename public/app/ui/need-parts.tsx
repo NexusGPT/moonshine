@@ -1,10 +1,11 @@
 /* What the React screens draw of a need: its logo, its state and the ribbon of its steps. */
-import { memo } from "react";
+
 import { Badge } from "@astryxdesign/core/Badge";
+import { memo } from "react";
 import type { App, Need } from "../../../src/screen-types.ts";
 import { Html, Icon } from "../_kit/react/kit.tsx";
 import { O01LOGO } from "./data.ts";
-import { O01FLOW, type FlowLayer, type FlowOptions } from "./flow.ts";
+import { type FlowLayer, type FlowOptions, O01FLOW } from "./flow.ts";
 import { O01NEED, O01NEEDCLOSE } from "./screen-need.ts";
 
 export const Logo = ({

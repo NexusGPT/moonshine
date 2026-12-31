@@ -17,22 +17,28 @@ const LOC = {
   },
   turnMe: {
     sel: '[data-s-turn="me"]',
-    src: "public/app/ui/inbox/inbox.tsx",
+    src: "public/app/ui/inbox/list.tsx",
     screen: "o01-inbox",
     pre: []
   },
   yourTurn: {
     sel: '[data-ib-list] [data-ib-turn="me"]',
-    src: "public/app/ui/inbox/parts.tsx",
+    src: "public/app/ui/inbox/list.tsx",
     screen: "o01-inbox",
     pre: []
   },
-  personGroup: { sel: "[data-s-fold]", src: "public/app/ui/inbox/list.tsx", screen: "o01-inbox", pre: [] },
+  turnWait: { sel: '[data-s-turn="cand"]', src: "public/app/ui/inbox/list.tsx", screen: "o01-inbox", pre: [] },
+  turnDone: { sel: '[data-s-turn="done"]', src: "public/app/ui/inbox/list.tsx", screen: "o01-inbox", pre: [] },
   conversation: { sel: "[data-ib-conversation]", src: "public/app/ui/inbox/thread.tsx", screen: "o01-inbox", pre: [] },
-  convName: { sel: "[data-ib-top] .ms-open", src: "public/app/ui/inbox/thread.tsx", screen: "o01-inbox", pre: [] },
+  convName: {
+    sel: "[data-ib-top] [data-ib-name]",
+    src: "public/app/ui/inbox/thread.tsx",
+    screen: "o01-inbox",
+    pre: []
+  },
   stateLine: {
-    sel: "[data-ib-conversation] .o01ib-stands",
-    src: "public/app/ui/inbox/parts.tsx",
+    sel: "[data-ib-conversation] .ib-stands",
+    src: "public/app/ui/inbox/thread.tsx",
     screen: "o01-inbox",
     pre: []
   },
@@ -43,24 +49,17 @@ const LOC = {
     screen: "o01-inbox",
     pre: ['[data-s-th="rietje"]']
   },
-  profileOpen: { sel: ".o01ib-who [data-s-prof]", src: "public/app/ui/inbox/thread.tsx", screen: "o01-inbox", pre: [] },
+  profileOpen: {
+    sel: "[data-ib-top] [data-s-prof]",
+    src: "public/app/ui/inbox/thread.tsx",
+    screen: "o01-inbox",
+    pre: []
+  },
   profile: {
-    sel: ".o01ib-profile",
-    src: "public/app/ui/inbox/profile.tsx",
+    sel: ".pr-panel",
+    src: "public/app/ui/person/panel.tsx",
     screen: "o01-inbox",
-    pre: [".o01ib-who [data-s-prof]"]
-  },
-  profileRing: {
-    sel: ".o01ib-profile [data-ib-needs] .num",
-    src: "public/app/ui/inbox/profile.tsx",
-    screen: "o01-inbox",
-    pre: [".o01ib-who [data-s-prof]"]
-  },
-  profileCriteria: {
-    sel: ".o01ib-profile [data-ib-crit]",
-    src: "public/app/ui/inbox/profile.tsx",
-    screen: "o01-inbox",
-    pre: [".o01ib-who [data-s-prof]"]
+    pre: ["[data-s-prof]"]
   },
   draftBtn: {
     sel: "[data-ib-box] [data-s-draft]",
@@ -101,7 +100,7 @@ const LOC = {
     pre: ["key:u", "[data-s-send]"]
   },
   dryLetterLabel: {
-    sel: "[data-ib-conversation] [data-ib-dry] .o01ib-dry",
+    sel: "[data-ib-conversation] [data-ib-dry] .ib-note",
     src: "public/app/ui/inbox/parts.tsx",
     screen: "o01-inbox",
     pre: ["key:u", "[data-s-send]"]
@@ -113,6 +112,7 @@ const LOC = {
     screen: "o01-inbox",
     pre: []
   },
+  wrote: { sel: "[data-ib-wrote]", src: "public/app/ui/inbox/contacts.tsx", screen: "o01-inbox", pre: [] },
   noNeedChip: {
     sel: '[data-ib-chip="none"]',
     src: "public/app/ui/inbox/thread.tsx",
@@ -125,44 +125,26 @@ const LOC = {
     screen: "o01-inbox",
     pre: ['[data-s-th="fahd"]']
   },
-  addToNeed: {
-    sel: ".o01ib-profile [data-s-add]",
-    src: "public/app/ui/inbox/profile.tsx",
-    screen: "o01-inbox",
-    pre: ['[data-s-th="fahd"]', "[data-ib-chip]"]
-  },
   needOption: {
     sel: "[data-s-pick]",
     src: "public/app/ui/inbox/windows.tsx",
     screen: "o01-inbox",
-    pre: ['[data-s-th="fahd"]', "[data-ib-chip]", ".o01ib-profile [data-s-add]"]
+    pre: ['[data-s-th="fahd"]', "[data-ib-chip]"]
   },
   addOk: {
     sel: "[data-s-addok]",
     src: "public/app/ui/inbox/windows.tsx",
     screen: "o01-inbox",
-    pre: ['[data-s-th="fahd"]', "[data-ib-chip]", ".o01ib-profile [data-s-add]"]
-  },
-  profileNeeds: {
-    sel: ".o01ib-profile [data-ib-needs]",
-    src: "public/app/ui/inbox/profile.tsx",
-    screen: "o01-inbox",
-    pre: [".o01ib-who [data-s-prof]"]
+    pre: ['[data-s-th="fahd"]', "[data-ib-chip]"]
   },
   readingZone: {
     sel: "#view h1",
-    src: "public/app/ui/inbox/inbox.tsx",
+    src: "public/app/ui/inbox/list.tsx",
     screen: "o01-inbox",
     pre: []
   },
-  seeEvery: {
-    sel: "[data-ib-every]",
-    src: "public/app/ui/inbox/inbox.tsx",
-    screen: "o01-inbox&state=empty",
-    pre: ['[data-s-turn="me"]']
-  },
   figuresRow: {
-    sel: ".o01ib-k",
+    sel: ".ib-figures",
     src: "public/app/ui/screen-inbox.ts:4 (the screen has no row of figures: listed)",
     screen: "o01-inbox",
     pre: []
@@ -327,7 +309,16 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
       kevin: answeredBy(4),
       ronny: answeredBy(6),
       reginald: answeredBy(0),
-      rietje: { ...answeredBy(7), own: R2 }
+      rietje: { ...answeredBy(7), own: R2 },
+      // an older conversation with P06, on which a colleague wrote, and one who is no longer in the team
+      "esra-old": {
+        ...answeredBy(5),
+        own: R2,
+        msgs: [
+          { by: "gone-member", at: ago(900), t: `Hello ${P06.firstName}, a role for you? (invented)` },
+          { by: R2, at: ago(300), t: `Hello ${P06.firstName}, may we talk? (invented)` }
+        ]
+      }
     }
   });
 
@@ -338,10 +329,13 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
     await page.goto("/app/ui/index.html");
     await go(at(page, "menuInbox"));
     await expect(at(page, "list"), "J16: expected: the waiting rows (the list)").toBeVisible();
+    // an answered conversation of a colleague waits for the other side
+    await go(at(page, "turnWait"));
     await expect(
       page.locator('[data-s-th="rietje"] [data-held]'),
       "J16: expected: the waiting rows (a colleague's conversation names the colleague)"
     ).toHaveAttribute("aria-label", "Held by Jodie Varn");
+    await go(at(page, "turnMe"));
     // the two waiting people are the planted P04 and P06 (red today: the page draws its own sample people)
     // one list, one row per conversation (signed J16.1); each planted person holds one conversation
     await expect(at(page, "rows").filter({ hasText: P04.name }), "J16: expected: the waiting rows").toHaveCount(1);
@@ -352,41 +346,58 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
       at(page, "yourTurn").filter({ hasText: "Your turn" }),
       "J16: expected: the waiting rows (waiting on you 2)"
     ).toHaveCount(2);
-    // signed J16.1: no figures on top; the waiting rows are reached by "My turn"
-    await go(at(page, "turnMe"));
-    await expect(
-      at(page, "yourTurn").filter({ hasText: "Your turn" }),
-      "J16: expected: the waiting rows (the filter My turn shows 2 rows)"
-    ).toHaveCount(2);
+    // the tab Mine counts them: the two and the application nobody holds
+    await expect(at(page, "turnMe"), "J16: expected: the waiting rows (Mine 3)").toContainText("3");
   });
 
   await step("J16#2", async () => {
     MSG = "J16: expected: the conversation opens beside the list";
-    const names = await page.locator("[data-ib-list] [data-s-th] .o01ib-name b").allInnerTexts();
+    const names = await page.locator("[data-ib-list] [data-s-th] .ib-l1 > b").allInnerTexts();
     expect(
-      names.indexOf(P04.name),
-      "J16: expected: the conversation opens beside the list (P04, the longest wait, first)"
-    ).toBeLessThan(names.indexOf(P06.name));
+      names.indexOf(P06.name),
+      "J16: expected: the conversation opens beside the list (the newest first)"
+    ).toBeLessThan(names.indexOf(P04.name));
     const wait = (id: string) => page.locator(`[data-s-th="${id}"] [data-ib-late]`);
     await expect(wait("dragos"), "J16: expected: how long P04 has waited").toHaveText("5 h");
     await expect(wait("esra"), "J16: expected: how long P06 has waited").toHaveText("3 h");
-    const bar = async (id: string) => (await wait(id).locator("i").boundingBox())?.width ?? 0;
-    expect(await bar("dragos"), "J16: expected: the longer wait has the longer bar").toBeGreaterThan(await bar("esra"));
-    await expect(
-      at(page, "conversation"),
-      "J16: expected: the conversation opens beside the list (absent before the click)"
-    ).toHaveCount(0);
-    await go(at(page, "rows").first());
+    // a screen reader hears whose turn it is and the last message
+    await expect(page.locator('[data-s-th="dragos"]'), "J16: expected: the line's spoken name").toHaveAttribute(
+      "aria-label",
+      /Your turn.*how many days in the office/
+    );
+    await go(page.locator('[data-s-th="dragos"]'));
     await expect(at(page, "conversation"), "J16: expected: the conversation opens beside the list").toHaveCount(1);
     await expect(at(page, "convName"), "J16: expected: the conversation opens beside the list (P04's own)").toHaveText(
       P04.name
     );
-    // the need keeps P04 at Contacted; the reply of 5 hours ago moves them on
-    await go(page.getByRole("button", { name: "Profile", exact: true }));
-    await expect(at(page, "profileNeeds"), "J16: expected: a person who replied stands at Replied").toContainText(
-      "Replied"
+    // the panel of the person says that they replied
+    await go(at(page, "profileOpen"));
+    await expect(at(page, "profile"), "J16: expected: a person who replied stands at Replied").toContainText(
+      "They replied"
     );
-    await go(page.getByRole("button", { name: "Profile", exact: true }));
+    await page.keyboard.press("Escape");
+    await expect(at(page, "profile"), "J16: expected: the panel closes").toHaveCount(0);
+    // under the head: who else was in touch where this conversation does not show it. Jodie's message to P04 is in the open
+    // conversation, so nothing is said; what Jodie wrote to P06 is in another one of theirs
+    await expect(at(page, "wrote"), "J16: expected: nothing of the open conversation is repeated").toHaveCount(0);
+    await go(page.locator('[data-s-th="esra"]'));
+    await expect(at(page, "convName"), "J16: expected: P06's conversation").toHaveText(P06.name);
+    await expect(at(page, "wrote"), "J16: expected: the colleague who wrote elsewhere").toContainText(
+      /Jodie wrote on \d/
+    );
+    await go(at(page, "wrote"));
+    await expect(page.locator("[data-ib-contact]").last(), "J16: expected: a sender nobody knows").toContainText(
+      /Your team wrote on \d/
+    );
+    await page.keyboard.press("Escape");
+    await go(page.locator('[data-s-th="dragos"]'));
+    // one press on the need's name opens that need
+    await go(at(page, "needChip"));
+    await expect(page.locator("#view h1"), "J16: expected: the need's name opens the need").toContainText(
+      "Data engineer"
+    );
+    await page.goBack();
+    await expect(at(page, "convName"), "J16: expected: Back returns to the conversation").toHaveText(P04.name);
   });
 
   await step("J16#3", async () => {
@@ -413,8 +424,11 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
     const before = await waitingN();
     await expect(
       at(page, "draftReasons"),
-      'J16: expected: a dashed "dry run" message shows; the person still waits until E (two reasons)'
-    ).toHaveCount(2);
+      "J16: expected: a sample draft claims no reason: no AI read the message"
+    ).toHaveCount(0);
+    await expect(at(page, "draftText"), "J16: expected: the sample draft holds the need alone").toHaveValue(
+      /^Hello [^,]+,\n\nThank you for your message about the Data engineer role\.$/
+    );
     await expect(
       at(page, "draftDry"),
       'J16: expected: a dashed "dry run" message shows; the person still waits until E (Not sent: dry run)'
@@ -423,6 +437,10 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
       at(page, "dryLetter"),
       'J16: expected: a dashed "dry run" message shows; the person still waits until E (absent before Send)'
     ).toHaveCount(0);
+    // a sample draft that nobody changed: the first press asks, the second one sends
+    await page.keyboard.press("Meta+Enter");
+    await expect(page.locator("[data-ib-sure]"), "J16: expected: Send asks once about a sample draft").toHaveCount(1);
+    await expect(at(page, "dryLetter"), "J16: expected: nothing is written at the first press").toHaveCount(0);
     await page.keyboard.press("Meta+Enter");
     await expect(
       at(page, "dryLetter"),
@@ -481,18 +499,21 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
       at(page, "sampleAnswer").first(),
       "J16: expected: the person is in the need (Sample answer line beside the fit)"
     ).toContainText("Sample answer");
-    await page.keyboard.press("a");
     await expect(at(page, "needOption"), "J16: expected: the person is in the need (the open needs)").not.toHaveCount(
       0
     );
     await go(at(page, "addOk"));
-    await expect(
-      at(page, "profileNeeds").first(),
-      "J16: expected: the person is in the need (In 1 need)"
-    ).toContainText("In 1 need");
-    await expect(at(page, "profile"), "J16: expected: the person is in the need (Data engineer)").toContainText(
+    await expect(at(page, "needChip"), "J16: expected: the person is in the need (Data engineer)").toContainText(
       "Data engineer"
     );
+    await go(at(page, "profileOpen"));
+    await expect(at(page, "profile"), "J16: expected: the person is in the need (in the panel)").toContainText(
+      "Data engineer"
+    );
+    await page.keyboard.press("Escape");
+    await expect(at(page, "profile"), "J16: expected: the panel closes").toHaveCount(0);
+    // the panel gives its step of the browser's history back a moment later; a reload before that is cut off
+    await page.waitForTimeout(400);
     await page.reload();
     await expect(at(page, "needChip"), "J16: expected: the person is in the need (after a reload)").toContainText(
       "Data engineer"
@@ -514,6 +535,8 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
   await step("J16#6", async () => {
     MSG = "J16: expected: every conversation listed";
     // the other waiting reply is answered as in J16#4 (U, mod Enter, E), Q11
+    // the page came back on the application's tab; the other reply waits in Mine
+    await go(at(page, "turnMe"));
     await go(page.locator('[data-s-th="esra"]'));
     // each key waits for what the one before drew, as in J16#3 and J16#4: the draft's text in the box (U draws the box at once and
     // fills it when the AI answer comes), then its dry-run letter, then E marks it done
@@ -531,19 +554,19 @@ test("J16: Answer in the Inbox", async ({ page, app, ids, plant }) => {
       "J16: expected: every conversation listed (the draft of the other reply: its text in the box)"
     ).toHaveValue(/\S/);
     await page.keyboard.press("Meta+Enter");
+    await page.keyboard.press("Meta+Enter");
     await expect(
       at(page, "dryLetter"),
       "J16: expected: every conversation listed (the other reply as a dry run)"
     ).toHaveCount(1);
     await page.keyboard.press("e");
-    await page.keyboard.press("Escape");
-    await expect(at(page, "readingZone"), "J16: expected: every conversation listed (nobody waits on you)").toHaveText(
-      /Nobody waits on you|wait on you/
+    await expect(at(page, "readingZone"), "J16: expected: every conversation listed (the Inbox)").toContainText(
+      "Inbox"
     );
-    // under a filter that hides them, one button brings every conversation back
-    await go(at(page, "turnMe"));
-    await expect(at(page, "seeEvery"), "J16: expected: every conversation listed (See every thread)").toBeVisible();
-    await go(at(page, "seeEvery"));
-    await expect(at(page, "rows"), "J16: expected: every conversation listed (the 10 planted threads)").toHaveCount(10);
+    // every conversation stands in one of the tabs: 9 wait for the other side, 2 are done
+    await go(at(page, "turnDone"));
+    await expect(at(page, "rows"), "J16: expected: every conversation listed (the 2 done)").toHaveCount(2);
+    await go(at(page, "turnWait"));
+    await expect(at(page, "rows"), "J16: expected: every conversation listed (the 9 waiting)").toHaveCount(9);
   });
 });

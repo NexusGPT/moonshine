@@ -1,7 +1,8 @@
 /* The window that asks why people are selected or skipped: a line for each, and one that answers for all who have none of their own. */
-import { useEffect, useRef, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { Selector } from "@astryxdesign/core/Selector";
+import { useEffect, useRef, useState } from "react";
 import type { App, Need, Person } from "../../../../src/screen-types.ts";
 import { Html } from "../../_kit/react/kit.tsx";
 import { openView } from "../../_kit/react/view.ts";

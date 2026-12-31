@@ -10,8 +10,9 @@ import type {
   WindowGroup,
   WindowKit
 } from "../../../server/connectors/contracts/_shapes.ts";
-import { actOn, type Card } from "./connector-row.ts";
 import type { Choices, Option } from "./connector-pick.ts";
+import { actOn, type Card } from "./connector-row.ts";
+import { asideOf } from "./settings/aside.ts";
 
 export type KitAnswer = { result?: string; reason?: string; next?: string; sending?: number; told?: true } | undefined;
 export type KitWindow = {
@@ -43,6 +44,8 @@ export type WindowDeps = {
   admin: boolean;
   /** the services of this part; null for a member */
   choices: Choices | null;
+  /** the service to open on, when another than the one in use was picked */
+  start?: string;
   leave: { words: string; go: () => Promise<string | undefined> } | null;
   /** the CRMs whose people are in the lists now, for the window of another one, and whether the sample is still there */
   leaves?: { crms: { name: string | null; label: string }[]; sample?: boolean };
@@ -205,8 +208,12 @@ async function draw(card: Card, d: WindowDeps): Promise<void> {
         });
       }
     });
+    asideOf(
+      card,
+      choices?.options.find(o => o.name === name)
+    );
   }
-  const start = first(card, choices);
+  const start = d.start && choices?.options.some(o => o.name === d.start) ? { name: d.start } : first(card, choices);
   if ("name" in start) return show(start.name);
   const which = (k: WindowKit, ctx: WindowCtx) => {
     const frame = k.frame({

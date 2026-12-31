@@ -1,9 +1,9 @@
 /* "No CRM connected", "The copy stopped.", "No one here yet": what stands in the place of something a screen cannot show, with the
    one thing to do. The words come from not-connected.ts, list-empty.ts and crm-requests.ts; this draws them. */
 import "./missing.css";
-import type { ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import type { ReactNode } from "react";
 import { Icon } from "../_kit/react/kit.tsx";
 import type { Act, Said } from "./not-connected.ts";
 

@@ -3,46 +3,49 @@
    REAL: need 0 (the need of data.ts), its four criteria, its ten people.
    Sources of a search: the people search and the CRM. The people an agency already knows join its need first (known.ts).
    SAMPLE: every other need, every team of a client, every search, week figure, task, CRM record and filter value. */
-import { hueOf, markOf } from "../_kit/mark.ts";
+
 import type {
   App,
-  CrmLine,
   Confirmation,
-  FoundRecord,
-  TeamGroup,
-  TeamPerson,
   Counts,
   Criterion,
   CritSpec,
+  CrmLine,
+  FoundRecord,
   Need,
   Needs,
   Person,
   ScoreRead,
   ScoreSettings,
   Search,
-  SearchField
+  SearchField,
+  TeamGroup,
+  TeamPerson
 } from "../../../src/screen-types.ts";
 import { DATA_VERSION } from "../_data/data.ts";
 import { readFifth } from "../_data/readings.ts";
-import { marksOf } from "./contact-marks.ts";
-import { APPBOOT, AppStore } from "./store.ts";
-import { inDemo } from "./demo.ts";
-import { APPSERVICE, APPWORDS } from "./words.ts";
+import { APP } from "../_kit/app.ts";
+import { hueOf, markOf } from "../_kit/mark.ts";
 import { TEAM } from "../_kit/team.ts";
-import { O01LOGOS } from "./logos/index.ts";
-import { O01NEEDPPL } from "./screen-need.ts";
+import { marksOf } from "./contact-marks.ts";
+import { withLevels } from "./criteria/levels.ts";
+import { inDemo } from "./demo.ts";
+import { qsa } from "./dom.ts";
 import { setAside, writeBack } from "./found-aside.ts";
 import { foundFields } from "./found-fields.ts";
-import { O01SEQSAMPLE } from "./screen-sequences.ts";
-import { APP } from "../_kit/app.ts";
-import { TYPED, shared } from "./shared.ts";
-import { answerOf } from "./read-ahead.ts";
-import { NOAI, UNREAD, mustRank, noScore, profileReader, verdictOf } from "./verdicts.ts";
+import { O01LOGOS } from "./logos/index.ts";
 import { nothingConnected, notReady } from "./not-connected.ts";
-import { emptyFields } from "./search-fields.ts";
-import { qsa } from "./dom.ts";
-import { callMe, who } from "./shell/who.ts";
 import { initials } from "./people/said.ts";
+import { answerOf } from "./read-ahead.ts";
+import { emptyScore, nothingCounts, scoreOfCounted } from "./score-of.ts";
+import { O01NEEDPPL } from "./screen-need.ts";
+import { O01SEQSAMPLE } from "./screen-sequences.ts";
+import { emptyFields } from "./search-fields.ts";
+import { shared, TYPED } from "./shared.ts";
+import { callMe, who } from "./shell/who.ts";
+import { APPBOOT, AppStore } from "./store.ts";
+import { mustRank, needKey, noScore, pointsOf, profileReader, verdictOf } from "./verdicts.ts";
+import { APPSERVICE, APPWORDS } from "./words.ts";
 
 export type ModeAnswer = { mode: string; available: boolean; reason: string | null; unread?: boolean; part?: string };
 export type SignedIn = {
@@ -460,7 +463,7 @@ export function start() {
           domain: DOM[g] || "",
           week: Math.max(1, Math.round((n.found || 0) * 0.2)),
           tone: ["ink", "blue", "soft"][g % 3],
-          col: ["#0078d7", "#4b5563", "#7cc4ea", "#aab2bd"][g % 4]
+          col: ["#2f5cf2", "#4b5563", "#7cc4ea", "#aab2bd"][g % 4]
         };
       }); /* SAMPLE: week = people found this week */
     const SEEDN0 = needs;
@@ -1259,11 +1262,12 @@ export function start() {
      The sample need's invented people carry their verdicts in their own record (evaluation) and are never read. A person of the need
      with no reading of these criteria yet is asked for in the background once the criteria are confirmed (askFor): never everyone the page
      holds, only who is in the need, or whom a screen names (X.judge). A screen learns of a new reading by "app:readings" ({ id }). */
-    const needKey = (n: Need) => `${(n && (n.need || n.title)) || "need"}|${(n && n.client) || ""}`;
     const openNeed = () => needs[UI.open] || needs.find(() => true);
+    /* the AI is asked about each criterion with the levels written for the open need */
+    const asked = () => withLevels(openNeed(), crit);
     const verdict = (p: Person, c: Criterion) => {
       const own = (p.evaluation || []).find(e => e.criterion === c.id); /* a criterion id is used by one need only */
-      return own ? { status: own.status, ev: own.evidence } : verdictOf(p, needKey(openNeed()), crit, c.id);
+      return own ? { status: own.status, ev: own.evidence } : verdictOf(p, needKey(openNeed()), asked(), c.id);
     };
     const reader = profileReader({
       ask: body => ST.ai("score-person", body),
@@ -1279,7 +1283,7 @@ export function start() {
         : reader(
             ps.filter(p => p?.id && crit.some(c => !verdict(p, c))),
             { key: needKey(n), title: n.need || "" },
-            crit
+            withLevels(n, crit)
           );
     const WAIT = new Set<Person>();
     /* a person drawn with no score: read when they are in the need */
@@ -1293,7 +1297,6 @@ export function start() {
       WAIT.add(p);
     };
     const rankOfMusts = (p: Person) => (p ? mustRank(musts.map(c => verdict(p, c)?.status)) : 0);
-    const READ = { met: 10, probable: 7, not_stated: null, not_met: 0 };
     const read = (p: Person, c: Criterion): ScoreRead => {
       const e = verdict(p, c);
       if (!e)
@@ -1305,7 +1308,7 @@ export function start() {
           computed: true,
           pending: true
         };
-      const v = READ[e.status];
+      const v = pointsOf(e);
       return {
         v: v ?? 0,
         sure: v == null ? 0 : 1,
@@ -1322,9 +1325,8 @@ export function start() {
     const pts = (p: Person, c: Criterion, w = SS.w, n = SS.neutral) => (w[c.id] * cnts(p, c, n)) / 10;
     /* null (no score) until the AI has read the person, and while there is no criterion to read */
     const score = (p: Person, w = SS.w, n = SS.neutral) => {
-      if (!crit.length || crit.some(c => !verdict(p, c))) return null;
-      const all = scored.reduce((a, c) => a + (w[c.id] || 0), 0);
-      return all ? Math.round((scored.reduce((a, c) => a + pts(p, c, w, n), 0) * 100) / all) : 0;
+      if (nothingCounts(scored, w) || crit.some(c => !verdict(p, c))) return null;
+      return Math.round(scoreOfCounted(scored, w, c => cnts(p, c, n)));
     };
     const apply = () =>
       K.P.forEach(p => {
@@ -1723,7 +1725,7 @@ export function start() {
         return p.score;
       },
       ringOf: (p: Person, s: number | undefined, n: Need | undefined) =>
-        X.scoreOf(p, n) == null ? X.noScore(s, critOK(n) ? (noAi() ? NOAI : UNREAD) : undefined) : K.ring(p, s),
+        X.scoreOf(p, n) != null ? K.ring(p, s) : emptyScore(X, s, !!critOK(n), noAi()),
       critLine: (n: Need | undefined) =>
         critOK(n)
           ? ""
@@ -2284,7 +2286,7 @@ export function start() {
     function sampleSame(s: SeqRow) {
       const R = typeof O01SEQSAMPLE === "function" ? O01SEQSAMPLE(String(s.id)) : null;
       if (!R) return true;
-      return s.state === R.state && (Number(s.people) || 0) === R.people && JSON.stringify(s.steps || null) === R.steps;
+      return s.state === R.state && R.holds(Number(s.people) || 0) && JSON.stringify(s.steps || null) === R.steps;
     }
     X.hideSequences = L => (!REAL || !HIDE_SAMPLE || !Array.isArray(L) ? L : hideList(L, s => sampleSeq(s)));
     X.real = REAL;

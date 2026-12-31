@@ -1,11 +1,8 @@
 /* "Get full info" for the people who are ticked: one request, and at most 50 people in it. */
 import type { App, Person } from "../../../../src/screen-types.ts";
-import { str, svcId } from "./base.ts";
 import { APPSERVICE } from "../words.ts";
+import { str, svcId } from "./base.ts";
 import {
-  RN,
-  STANDS,
-  type Stand,
   changed,
   cost,
   failure,
@@ -14,6 +11,9 @@ import {
   outWords,
   post,
   priceOf,
+  RN,
+  STANDS,
+  type Stand,
   take
 } from "./contact.ts";
 

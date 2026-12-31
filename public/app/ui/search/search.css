@@ -1,20 +1,8 @@
-/* The start of a search (search.tsx), its windows and the box of a sentence that was read; the page of a need and the page of a search draw
-   parts of it too. In no layer, so it wins over the app's older CSS and over Astryx; every class starts with sch-. */
-.sch-page {
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
-  gap: 24px 40px;
-}
-.sch-main,
-.sch-side,
 .sch-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 24px;
-}
-.sch-main {
-  max-width: 920px;
 }
 .sch-form {
   gap: 18px;
@@ -23,7 +11,6 @@
 .sch-toks,
 .sch-bar,
 .sch-words,
-.sch-ends,
 .sch-step {
   display: flex;
   flex-wrap: wrap;
@@ -39,10 +26,6 @@
 /* a choice that is not made still looks like a button */
 .sch-toks > .astryx-toggle-button {
   border: 1px solid var(--line);
-}
-:where(.sch-win .ms-win-f) > .ms-end {
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 :where(:is(.sch-form, .sch-man, .sch-box) small) .ic {
   vertical-align: -2px;
@@ -264,36 +247,6 @@
 :where(.sch-finds li:not(.z)) .ic {
   color: var(--good);
 }
-
-/* the other ways to start: four things that open a window, then sentences */
-.sch-ways {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-:where(.sch-ways) > .ms-press {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  height: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-  font-size: 13px;
-  text-align: left;
-  white-space: normal;
-}
-:where(.sch-ways) > .ms-press:where(:hover) {
-  border-color: var(--blue);
-}
-:where(.sch-ways) .ic {
-  margin-bottom: 4px;
-  color: var(--blue-ink);
-}
-:where(.sch-ways) b {
-  font-weight: 600;
-}
 :where(.sch-try) .ms-press {
   display: flex;
   align-items: baseline;
@@ -422,52 +375,6 @@
 :where(.sch-find) > .ms-press:where(:hover) {
   background: var(--hover);
 }
-.sch-list {
-  max-height: 330px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-:where(.sch-list > section) > small,
-:where(.sch-list) > small {
-  display: block;
-  padding: 8px 12px 2px;
-}
-:where(.sch-list) li {
-  display: flex;
-  align-items: center;
-  padding-right: 6px;
-}
-:where(.sch-list) li:is(:hover, .on) {
-  background: var(--hover);
-}
-:where(.sch-list li) > .ms-press {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  padding: 6px 12px;
-  text-align: left;
-  white-space: normal;
-}
-:where(.sch-list li) small {
-  display: block;
-}
-:where(.sch-list) > footer {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line-2);
-  background: #fff;
-}
-:where(.sch-list > footer) .ms-end {
-  margin-left: auto;
-}
 .sch-part {
   display: flex;
   flex-wrap: wrap;
@@ -477,19 +384,6 @@
 }
 :where(.sch-part) > .ms-end {
   margin-left: auto;
-}
-.sch-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 28px;
-}
-:where(.sch-two) small {
-  display: block;
-  margin-top: 6px;
-}
-:where(.sch-two) input[type="range"] {
-  width: 100%;
-  accent-color: var(--ink);
 }
 .sch-pyr {
   margin-top: 10px;
@@ -516,17 +410,10 @@
   height: 88px;
   border: 1px dashed var(--faint);
 }
-:where(.sch-code) textarea,
-.sch-expr {
+:where(.sch-code) textarea {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
   line-height: 1.6;
-}
-.sch-expr {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 .sch-parse,
 :where(.sch-parse) > span {
@@ -542,172 +429,33 @@
   font-size: 12px;
   font-weight: 600;
 }
-
-/* a range: how the people spread over it, its scale and its two ends */
-.sch-hist {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 96px;
-}
-:where(.sch-hist) i {
-  flex: 1;
-  border-radius: 3px 3px 0 0;
-  background: var(--line);
-}
-:where(.sch-hist) .on {
-  background: var(--c0);
-}
-.sch-axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: -12px;
-}
-/* the values of a field that has few: one line each, the share of the people beside it */
-:where(.sch-opts) > li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 36px;
-  border-top: 1px solid var(--line-2);
-}
-:where(.sch-opts) > li:first-child {
-  border-top: 0;
-}
-:where(.sch-opts) > li > :first-child {
-  flex: 1;
-}
-:where(.sch-opts) > li:not(:has(.ms-press)) {
-  padding: 8px 0;
-}
-:where(.sch-opts) .ms-press {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) minmax(40px, 120px) 56px;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  text-align: left;
-}
-:where(.sch-opts) .ms-press > small {
-  text-align: right;
-}
-:where(.sch-opts, .sch-lev) i {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--c0) calc(var(--v) * 100%), var(--line) 0);
-}
-:where(.sch-opts) [aria-checked="true"] {
-  font-weight: 500;
-}
-.sch-lev {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 6px;
-}
-:where(.sch-lev) .ms-press {
-  display: grid;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 12.5px;
-  text-align: left;
-  white-space: normal;
-}
-:where(.sch-lev) [aria-checked="true"] {
-  border-color: var(--ink);
-  font-weight: 600;
-}
-.sch-hint {
-  font-size: 12.5px;
-  color: var(--sub);
-}
-
-/* Select manually: the fields, the one that is open, the search so far */
-.sch-man {
-  display: grid;
-  grid-template-columns: 210px minmax(0, 1fr) 220px;
-  gap: 24px;
-  height: min(600px, 62dvh);
-  font-size: 13px;
-}
-:where(.sch-man) > * {
-  min-height: 0;
-  overflow: auto;
-}
-:where(.sch-man) > :is(nav, aside) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-:where(.sch-man) > :is(nav, aside) > * {
-  flex: none;
-}
-:where(.sch-man) nav .ms-press {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 8px 4px 24px;
-  border-radius: 8px;
-  text-align: left;
-}
-:where(.sch-man) nav .ms-press > span:not(.astryx-badge) {
-  flex: 1;
-}
-:where(.sch-man) nav [data-s-sec] {
-  padding-left: 4px;
-  font-weight: 600;
-}
-:where(.sch-man) nav .ms-press:where(:hover) {
-  background: var(--hover);
-}
-:where(.sch-man) nav [aria-current] {
-  background: var(--inset);
-  font-weight: 500;
-}
-.sch-sum {
-  display: grid;
-  gap: 2px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line-2);
-  text-align: left;
-  white-space: normal;
-}
-:where(.sch-sum) s {
-  margin-left: 6px;
-  color: var(--bad);
-}
-
-@container (max-width: 1060px) {
-  .sch-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 760px) {
-  .sch-ways,
-  .sch-two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sch-two,
   :where(.sch-rows) > div {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sch-lev {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* one under the other: the list of fields keeps its own scroll, the open field and the search so far follow */
-  .sch-man {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-  }
-  :where(.sch-man) > nav {
-    max-height: 240px;
-    border-bottom: 1px solid var(--line);
   }
   .sch-ask {
     flex-basis: 100%;
   }
+}
+.sw-describe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.sw-describe-bar small,
+.sw-first {
+  color: var(--g2);
+  font-size: 12px;
+}
+.sw-try {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  color: var(--g1);
+  font-size: 12.5px;
+}
+.sw-try li {
+  padding: 5px 0;
 }

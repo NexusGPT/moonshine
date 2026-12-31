@@ -1,7 +1,7 @@
 /* What a run will take and cost, said before the click that starts it. */
 import type { App, RunAnswer, SearchRec } from "../../../../src/screen-types.ts";
-import { closed } from "../search-asked.ts";
 import { O01RUNMAX } from "../screen-search-read.ts";
+import { closed } from "../search-asked.ts";
 import { APPBRAND } from "../words.ts";
 import { again, data, nf, noPDL, shown } from "./base.ts";
 import { pdlBody } from "./body.ts";

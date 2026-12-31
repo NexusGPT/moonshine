@@ -1,10 +1,10 @@
 import type { App } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
-import { R, again, clock, pl, shown, still } from "./base.ts";
+import { APPWORDS } from "../words.ts";
+import { again, clock, pl, R, shown, still } from "./base.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
 import { inNeed } from "./need-add.ts";
-import { APPWORDS } from "../words.ts";
 
 let TIMER: ReturnType<typeof setInterval> | null = null;
 /** the read-out of a run goes on */

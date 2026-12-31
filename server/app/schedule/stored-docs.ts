@@ -49,6 +49,9 @@ export type PersonRun = {
   stopped?: boolean | string;
   accepted?: boolean;
   wait?: string;
+  /** the day a person moved the next message to, and the mark that somebody read it: written by the queue's actions alone */
+  at?: { step: number; day: string; by: string | null; on: string };
+  ok?: { step: number; by: string | null; at: string };
   /** why the next step waits: the job's words, or the sentence of a connector's not-yet */
   held?: Why;
   /** the person's place in the campaign */
@@ -95,6 +98,10 @@ export type JobPerson = Partial<
   >
 > & {
   id?: string | number | null;
+  /** a line of an older People Data Labs search, kept whole in "data" */
+  pdl?: unknown;
+  /** of a person the seeded sample writes: their id in sample/roster.json */
+  roster?: unknown;
   bo?: Pick<BoRef, "id"> | null;
   positions?: Partial<Position>[];
   emails?: (string | { address?: string })[];

@@ -20,7 +20,7 @@ const rd = f => untypedText(path.join(UI, f)),
     return m;
   };
 const SN = rd("screen-need.ts"),
-  ND = rd("need-doc.ts"),
+  ND = rd("need-doc/store.ts"),
   RS = rd("reason.ts");
 const cuts = [
   line(SN, /^const NKEY = n =>/),

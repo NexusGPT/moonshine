@@ -3,7 +3,7 @@
    Run: node --test public/app/ui/profile/crm.test.ts */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type FunctionComponent, act, createElement } from "react";
+import { act, createElement, type FunctionComponent } from "react";
 import { createRoot } from "react-dom/client";
 import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
 import "../screen-need.ts"; /* first: the screens import each other */

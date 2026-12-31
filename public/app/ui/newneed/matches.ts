@@ -5,7 +5,7 @@ import { byScore, profileOf, rolesOf, span, type word, words } from "../calib/pe
 import type { Profile } from "../calib/types.ts";
 import { O01ME } from "../data.ts";
 import { crmClients } from "./copy.ts";
-import { S, draw, real } from "./state.ts";
+import { draw, real, S } from "./state.ts";
 
 type Label = Parameters<typeof word>[0];
 type Line = {

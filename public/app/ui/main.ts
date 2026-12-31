@@ -3,50 +3,49 @@
 import { shared } from "./shared.ts";
 import "./lists.ts";
 import * as dataData from "../_data/data.ts";
-import * as store from "./store.ts";
-import * as words from "./words.ts";
+import * as kitApp from "../_kit/app.ts";
+import { watchWindows } from "../_kit/back-windows.ts";
 import * as kitBrand from "../_kit/brand.ts";
-import * as aiBadge from "./ai-badge.ts";
-import * as aiSampleLine from "./ai-sample-line.ts";
 import * as kitTeam from "../_kit/team.ts";
 import * as kitTip from "../_kit/tip.ts";
-import * as logosIndex from "./logos/index.ts";
-import * as data from "./data.ts";
+import * as aiBadge from "./ai-badge.ts";
+import * as aiSampleLine from "./ai-sample-line.ts";
 import * as copy from "./copy.ts";
+import * as crmWrite from "./crm-write.ts";
+import * as data from "./data.ts";
+import { O01MODE } from "./data.ts";
+import { demoLine, keepDemoLocal } from "./demo.ts";
 import * as flow from "./flow.ts";
-import * as writerWait from "./writer-wait.ts";
-import * as screenHome from "./screen-home.ts";
-import * as screen from "./screen.ts";
-import * as screenNeed from "./screen-need.ts";
-import * as screenCriteria from "./screen-criteria.ts";
 import * as liPlaces from "./li-places.ts";
+import * as logosIndex from "./logos/index.ts";
+import { mountNotConnected } from "./not-connected.ts";
 import * as placePick from "./place-pick.ts";
-import * as screenSearchesProf from "./screen-searches-prof.ts";
-import * as screenSearches from "./screen-searches.ts";
-import * as screenSearchRead from "./screen-search-read.ts";
-import * as screenNeedSearch from "./screen-need-search.ts";
-import * as screenProfile from "./screen-profile.ts";
-import * as screenPerson from "./screen-person.ts";
-import * as screenSequences from "./screen-sequences.ts";
-import * as screenInbox from "./screen-inbox.ts";
-import * as screenConnections from "./screen-connections.ts";
-import * as screenTeam from "./screen-team.ts";
-import * as teamList from "./team-list.ts";
-import * as screenDash from "./screen-dash.ts";
-import * as screenNewneed from "./screen-newneed.ts";
-import * as screenPeople from "./screen-people.ts";
+import { readAhead, SETUP_URL } from "./read-ahead.ts";
+import { safeWords } from "./safe-words.ts";
 import * as screenClient from "./screen-client.ts";
 import * as screenClients from "./screen-clients.ts";
-import * as kitApp from "../_kit/app.ts";
-import { mountNotConnected } from "./not-connected.ts";
-import { demoLine, keepDemoLocal } from "./demo.ts";
-import { safeWords } from "./safe-words.ts";
+import * as screenConnections from "./screen-connections.ts";
+import * as screenDash from "./screen-dash.ts";
+import * as screenHome from "./screen-home.ts";
+import * as screenInbox from "./screen-inbox.ts";
+import * as screenNeed from "./screen-need.ts";
+import * as screenNeedSearch from "./screen-need-search.ts";
+import * as screenNewneed from "./screen-newneed.ts";
+import * as screenPeople from "./screen-people.ts";
+import * as screenPerson from "./screen-person.ts";
+import * as screenProfile from "./screen-profile.ts";
+import * as screenSearchRead from "./screen-search-read.ts";
+import * as screenSearches from "./screen-searches.ts";
+import * as screenSearchesProf from "./screen-searches-prof.ts";
+import * as screenSequences from "./screen-sequences.ts";
+import * as screenTeam from "./screen-team.ts";
 import * as shell from "./shell.ts";
-import * as crmWrite from "./crm-write.ts";
+import * as store from "./store.ts";
 import { APPBOOT, AppStore } from "./store.ts";
+import * as teamList from "./team-list.ts";
+import * as words from "./words.ts";
 import { APPBRAND } from "./words.ts";
-import { O01MODE } from "./data.ts";
-import { readAhead, SETUP_URL } from "./read-ahead.ts";
+import * as writerWait from "./writer-wait.ts";
 
 /* For the click tests and a developer's console: every module's exports by name, read live, and the shared values
    (window.moonshine.AppStore.flush()). The app itself reads none of it. */
@@ -65,9 +64,7 @@ const modules = [
   flow,
   writerWait,
   screenHome,
-  screen,
   screenNeed,
-  screenCriteria,
   liPlaces,
   placePick,
   screenSearchesProf,
@@ -149,13 +146,10 @@ copy.start();
 flow.start();
 writerWait.start();
 screenHome.start();
-screen.start();
 screenNeed.start();
-screenCriteria.start();
 liPlaces.start();
 placePick.start();
 screenSearchesProf.start();
-screenSearches.start();
 screenNeedSearch.start();
 screenProfile.start();
 screenPerson.start();
@@ -170,6 +164,7 @@ screenPeople.start();
 screenClient.start();
 screenClients.start();
 kitApp.start();
+watchWindows();
 /* what came to the Inbox shows within a minute of a page that is looked at, and as it is looked at again */
 const readInbox = () => {
   if (document.visibilityState === "visible") screenInbox.INBOX.readOn();

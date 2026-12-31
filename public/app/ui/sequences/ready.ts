@@ -1,4 +1,5 @@
 /* What a sequence is made of, and the ready sequences a member starts from. SAMPLE texts, invented, each with its variables. */
+import { CHANNEL_ICON } from "../../_kit/channel-icons.ts";
 import type { APPSERVICE } from "../words.ts";
 
 /** one timed step of a sequence */
@@ -43,7 +44,7 @@ export function readySequences(
       l: `${service.networkHead} invitation`,
       s: "Invitation",
       word: "invitation",
-      ic: "user-plus",
+      ic: CHANNEL_ICON.inv,
       from: "LinkedIn",
       max: 300
     },
@@ -51,7 +52,7 @@ export function readySequences(
       l: `${service.networkHead} message`,
       s: "Message",
       word: `${service.networkHead} message`,
-      ic: "message-square",
+      ic: CHANNEL_ICON.msg,
       from: "LinkedIn",
       max: 1900
     },
@@ -59,7 +60,7 @@ export function readySequences(
       l: "Paid message",
       s: "Paid message",
       word: "paid message",
-      ic: "mail-plus",
+      ic: CHANNEL_ICON.inm,
       from: "LinkedIn Recruiter",
       max: 1900,
       subj: true
@@ -68,7 +69,7 @@ export function readySequences(
       l: service.email === "e-mail" ? "Email" : `Email from ${service.email}`,
       s: "Email",
       word: "email",
-      ic: "mail",
+      ic: CHANNEL_ICON.out,
       from: "Outlook",
       subj: true
     }

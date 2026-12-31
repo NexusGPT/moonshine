@@ -1,11 +1,12 @@
 /* Everybody who asked the team to stop writing: their words, who said it and when, who lifted it and why, and the way back. */
-import { useEffect, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
+import { useEffect, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
-import { DoNotWriteWindow, Words } from "../do-not-write.tsx";
 import { keysOf, namedBy, readRefusals, refusals } from "../do-not-write.ts";
+import { DoNotWriteWindow, Words } from "../do-not-write.tsx";
 import { addressOf } from "../person/address.ts";
 
 export function Refusals({ K }: { K: App }) {
@@ -17,8 +18,10 @@ export function Refusals({ K }: { K: App }) {
   useEffect(() => void readRefusals().then(K.redraw), []);
   return (
     <section className="o01cw-rule" data-tm-refusals="">
-      <Title said="Nobody in the team writes to them, in any sequence, until someone lifts it.">
-        People who asked us to stop writing
+      <Title>
+        <span data-tip="Nobody in the team writes to them, in any sequence, until someone lifts it.">
+          People who asked us to stop writing
+        </span>
       </Title>
       {list.length ? (
         <ul className="dnw-list">

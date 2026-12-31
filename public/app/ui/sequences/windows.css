@@ -1,0 +1,281 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules of one part stand together */
+/* The windows of the Sequences screen (New sequence, Add people), its empty page and the text of a step. */
+:where(.o01sq-does) > .ms-end {
+  margin-left: auto;
+}
+/* things of one line, side by side */
+.o01sq-does {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o01sq-ok {
+  color: var(--good);
+}
+.o01sq-first {
+  padding: 14px 8px 4px;
+  text-align: left;
+}
+/* ---- a step's channel, and steps on a line ---- */
+.o01sq-ch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--sub);
+}
+.o01sq-chain {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+:where(.o01sq-chain) > span {
+  display: inline-flex;
+  align-items: center;
+}
+:where(.o01sq-chain) em {
+  margin: 0 5px;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--sub);
+}
+.o01sq-line {
+  display: grid;
+}
+:where(.o01sq-line) > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 14px;
+}
+:where(.o01sq-line) > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 12.5px;
+  width: 1px;
+  background: var(--line);
+}
+:where(.o01sq-line) > li:last-child {
+  padding-bottom: 0;
+}
+:where(.o01sq-line) .o01sq-ch {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+:where(.o01sq-line .done) .o01sq-ch {
+  color: var(--good);
+}
+:where(.o01sq-line .now) .o01sq-ch {
+  border-color: var(--c0);
+  color: var(--c0);
+}
+:where(.o01sq-line) b {
+  display: block;
+  font-size: 13px;
+}
+:where(.o01sq-line) small {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+/* what a step says, two lines of it */
+:where(.o01sq-line.short) small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* a variable in a text, and what it was filled with */
+.o01sq-var {
+  font-weight: 500;
+  color: var(--c0);
+}
+.o01sq-val {
+  border-bottom: 1px solid color-mix(in srgb, var(--c0) 45%, #fff);
+}
+.o01sq-val.miss {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+:where(.o01sq-steps > li) > .o01sq-ch {
+  position: absolute;
+  bottom: auto;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+}
+:where(.o01sq-steps > li:has(> .o01sq-wait)) > .o01sq-ch {
+  top: 42px;
+}
+.o01sq-text {
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+:where(.o01sq-steps) .o01sq-text {
+  cursor: pointer;
+}
+.o01sq-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  font-size: 13px;
+}
+:where(.o01sq-dots .done) .o01sq-ch {
+  color: var(--good);
+}
+:where(.o01sq-dots .now) .o01sq-ch {
+  color: var(--c0);
+}
+.o01sq-bubble {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: var(--inset);
+}
+.o01sq-dry {
+  display: block;
+  margin-top: 8px;
+}
+:where(.o01sq-ticks li) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid var(--line-2);
+}
+:where(.o01sq-ticks) .ms-who {
+  flex: 1;
+  cursor: pointer;
+}
+:where(.o01sq-ticks) .z {
+  opacity: 0.6;
+}
+.o01sq-ways {
+  padding-bottom: 14px;
+}
+.o01sq-nb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+}
+.o01sq-nb.one {
+  display: block;
+}
+.o01sq-starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+.o01sq-start {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+:where(.o01sq-start) :is(b, small) {
+  display: block;
+}
+:where(.o01sq-start) small:where(.num) {
+  display: flex;
+  justify-content: space-between;
+}
+:where(.o01sq-nb) > aside {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+@media (max-width: 760px) {
+  .o01sq-find {
+    width: 100%;
+  }
+  :where(.o01sq-list) .c-rep {
+    display: none;
+  }
+  /* a person takes two lines: who and how it stands, then the step and its hour */
+  .o01sq-people thead {
+    display: none;
+  }
+  .o01sq-people tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-2);
+  }
+  .o01sq-people td {
+    height: auto;
+    padding: 2px 0;
+    border: 0;
+  }
+  .o01sq-people .c-at {
+    grid-area: 2 / 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 40px;
+  }
+  :where(.o01sq-people) .o01sq-dots {
+    display: none;
+  }
+  .o01sq-people .c-next {
+    grid-area: 2 / 2;
+    display: flex;
+    gap: 6px;
+    justify-self: end;
+    font-size: 12px;
+  }
+  .o01sq-pvb,
+  .o01sq-nb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the word Today is wider than its bar */
+  :where(.o01sq-days :is(.on + li, li:has(+ .on))) small {
+    visibility: hidden;
+  }
+  .o01sq-lim {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o01sq-days {
+    height: 120px;
+  }
+  :where(.o01sq-kinds) :has(> .ic) {
+    display: none;
+  }
+  :where(.o01sq-first li) span {
+    white-space: normal;
+  }
+  /* the steps are one tap back: the step itself comes first */
+  :where(.o01sq-nav) > :not([data-sq-back]) {
+    display: none;
+  }
+  .o01sq-kinds [role="radio"] {
+    padding-inline: 8px;
+  }
+  /* where the person stands takes its own line */
+  :where(.o01sq-ticks li) {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px 0;
+  }
+  :where(.o01sq-ticks) .ms-who {
+    flex: 1 0 60%;
+  }
+  :where(.o01sq-ticks .ms-who + *) {
+    margin-left: 70px;
+  }
+}

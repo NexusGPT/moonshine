@@ -1,11 +1,11 @@
 /* What the page says of a conversation: who must answer and since when, who a message was written to, and on which channel. */
 import type { App } from "../../../../src/screen-types.ts";
-import type { Who } from "../inbox-team.ts";
-import type { Channel, Entry, Thread } from "./types.ts";
 import { refusedNow } from "../do-not-write.ts";
-import { APPSERVICE } from "../words.ts";
+import type { Who } from "../inbox-team.ts";
 import { dayTime } from "../last-contact.ts";
+import { APPSERVICE } from "../words.ts";
 import { asleep, whenIn } from "./times.ts";
+import type { Channel, Entry, Thread } from "./types.ts";
 
 type Rules = {
   CH: { [channel: string]: Channel };

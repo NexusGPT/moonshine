@@ -12,7 +12,7 @@ import type { ImportCheck, ImportDone, ImportField } from "../../../../src/contr
 import { plain } from "../../crm-copy/common.ts";
 import { referencesOf } from "../../crm-copy/contract-copy.ts";
 import { forgetKept } from "../../crm-copy/read/kept.ts";
-import type { Database } from "../../crm-copy/schema.ts";
+import { type Database, employersSql } from "../../crm-copy/schema.ts";
 import { FILE_SOURCE } from "../../crm-copy/sources.ts";
 import { searchSql } from "../../crm-copy/upsert.ts";
 import { forgetIndex } from "../../match/store.ts";
@@ -26,6 +26,7 @@ const ADD_SQL = `insert into crm_person (${COLUMNS}, search)
     first: "x.first_name",
     last: "x.last_name",
     title: "x.title",
+    company: employersSql("x.raw_technical", "x.raw_list"),
     skills: "x.skills",
     tools: "'[]'::jsonb",
     town: "x.town",

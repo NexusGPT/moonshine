@@ -100,7 +100,6 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
 
   await step("J36#2", async () => {
     await openTab(CLIENT, "notes");
-    await page.locator("[data-cl2r-newnote]").first().click();
     await page.locator("[data-cl2r-ntitle]").fill("Call about the rate card");
     await page.locator("[data-cl2r-ntext]").fill(NOTE);
     await page.locator("[data-cl2r-nsave]").click();
@@ -225,7 +224,7 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
     const msg = "J36: expected: the panel opens only on the click and sends nothing before Write";
     await open("view=o01-person&p=0");
     await expect(panel, msg).toHaveCount(0);
-    await page.locator("[data-crm-write]").first().click();
+    await page.locator("[data-pf-crm]").first().click();
     await expect(panel, msg).toBeVisible();
     await expect(write, msg).toBeEnabled();
     expect(crm.posts, msg).toEqual([]);
@@ -254,7 +253,7 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
   await step("J36#9", async () => {
     const msg = "J36: expected: a refusal and a fault are shown and not recorded as written";
     await page.locator("[data-bw-close]").first().click();
-    await page.locator("[data-crm-write]").first().click();
+    await page.locator("[data-pf-crm]").first().click();
     crm.answers.push(
       [422, { error: { message: "email is not valid (invented)" } }],
       [503, {}],
@@ -277,7 +276,7 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
     await page.locator("[data-bw-close]").first().click();
     crm.off = true;
     const before = crm.posts.length;
-    await page.locator("[data-crm-write]").first().click();
+    await page.locator("[data-pf-crm]").first().click();
     await expect(page.locator("[data-bw-off]"), msg).toContainText("switched off");
     await expect(write, msg).toBeDisabled();
     await write.click({ force: true });
@@ -286,7 +285,7 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
 
   await step("J36#11", async () => {
     const EACH = 50,
-      /* opens Needs, then the Dashboard, with that many needs of 50 people each: how long both take, in ms */
+      /* opens Needs, then Home, with that many needs of 50 people each: how long both take, in ms */
       took = async (needs: number) => {
         await plant.resetPageDocs();
         const people = Array.from({ length: needs * EACH }, (_, i) => ({
@@ -304,9 +303,11 @@ test("J36: What I save on a client stays", async ({ page, app }: Fixtures) => {
         );
         const began = performance.now();
         await page.goto(`${HOME}?view=o01-needs`);
-        await expect(page.locator("#view"), "J36: expected: the needs are there").toContainText(`${needs} open needs`);
-        await page.locator("[data-go=o01-dash]").first().click();
-        await expect(page.locator("#view"), "J36: expected: the Dashboard opens").toContainText("Team funnel");
+        await expect(page.locator("#view .o01nl-count"), "J36: expected: the needs are there").toHaveText(
+          String(needs)
+        );
+        await page.locator(".side [data-go=o01-home]").first().click();
+        await expect(page.locator("#view"), "J36: expected: Home opens").toContainText("Funnel");
         return Math.round(performance.now() - began);
       };
     const few = await took(10),

@@ -1,6 +1,7 @@
 /* How the People page says a day, a count and a state of the CRM. */
-import type { CopyEvent } from "./types.ts";
+
 import { fold } from "../fold.ts";
+import type { CopyEvent } from "./types.ts";
 
 export const many = (n: number) => n.toLocaleString("en-GB");
 const day = (t: Date) => t.toLocaleDateString("en-GB", { day: "numeric", month: "short" });

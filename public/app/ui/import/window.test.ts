@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { act } from "react";
-import type { ImportCheck } from "../../../../src/contracts/import.ts";
 import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
+import type { ImportCheck } from "../../../../src/contracts/import.ts";
 import { start as startCopy } from "../copy.ts";
 import { start as startStore } from "../store.ts";
 import { start as startWords } from "../words.ts";

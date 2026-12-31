@@ -1,0 +1,122 @@
+/* The notes on a person. Every class starts with pn-. In no layer, so it wins over the older CSS and Astryx. */
+.pn {
+  display: flex;
+  flex-direction: column;
+  max-width: 750px;
+  min-width: 0;
+}
+.pn-write {
+  padding: 10px 8px 6px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-2);
+  background: var(--soft);
+}
+.pn-write:focus-within {
+  border-color: var(--edge);
+  background: #fff;
+  box-shadow: var(--sh);
+}
+.pn-write .nt-field > :is(pre, textarea) {
+  min-height: 24px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.pn-write .nt-field textarea {
+  height: 0;
+  min-height: 100%;
+}
+.pn-write footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+  margin-left: -8px;
+}
+.pn-write footer .ms-btn.dark[aria-disabled="true"] {
+  color: var(--g2);
+  background: var(--line);
+  box-shadow: none;
+  opacity: 1;
+}
+.pn-sp {
+  flex: 1;
+}
+.pn-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 8px;
+}
+.pn .pn-topics button {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--soft);
+  font-size: var(--fs);
+}
+.pn .pn-topics button:hover {
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.pn-n {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  padding: 12px 0 11px;
+  border-top: 1px solid var(--line);
+}
+.pn-n header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  min-width: 0;
+}
+.pn-n header b {
+  font-weight: 540;
+  white-space: nowrap;
+}
+.pn-n header small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--g2);
+}
+.pn-n .pn-more {
+  margin: -3px 0;
+  opacity: 0;
+}
+.pn-n:hover .pn-more,
+.pn-n .pn-more:focus-visible {
+  opacity: 1;
+}
+.pn-n p {
+  margin: 2px 0 0;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pn-n .pn-write {
+  margin-top: 6px;
+}
+.pn-tag {
+  padding: 0 4px;
+  border-radius: 5px;
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.pn-crit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--blue-ink);
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .pn-n .pn-more {
+    opacity: 1;
+  }
+}

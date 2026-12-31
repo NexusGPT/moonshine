@@ -1,7 +1,7 @@
 import type { App, Person, RunAnswer, SearchRec, ServicePerson } from "../../../../src/screen-types.ts";
-import { pdlBody } from "./body.ts";
 import { APPSERVICE } from "../words.ts";
-import { PDL, R, again, shown, str, svcId, noPDL, clock, low } from "./base.ts";
+import { again, clock, low, noPDL, PDL, R, shown, str, svcId } from "./base.ts";
+import { pdlBody } from "./body.ts";
 import { decideAll, put, savePdl } from "./keep.ts";
 import { cap, keepPriv, liKey, pdlPerson, rnHead, shortName } from "./person.ts";
 import { PDL_MS } from "./run.ts";

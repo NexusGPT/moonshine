@@ -6,7 +6,8 @@
 
    O01CONN: accounts(), live(kind), refresh(), and the "o01conn" event after each answer. */
 import type { App } from "../../../src/screen-types.ts";
-import { connectorGroups, connectorRow, isSample, partName, type Card } from "./connector-row.ts";
+import { type Card, connectorGroups, connectorRow, isSample, partName } from "./connector-row.ts";
+
 export type { Card };
 export type Tone = "success" | "warning" | "error" | "neutral";
 /** what a test or a sign-in answered */
@@ -49,17 +50,18 @@ export type Body = {
   members?: { [id: string]: MemberAccounts };
   error?: { message?: string; field?: string; code?: string };
 };
-import { APPBOOT, AppStore } from "./store.ts";
-import { APPBRAND, APPSERVICE } from "./words.ts";
-import { O01X } from "./data.ts";
+
 import { APP } from "../_kit/app.ts";
-import { shared } from "./shared.ts";
-import { connectorChoices } from "./connector-pick.ts";
 import { connectionsDoc, ownOf, refusedCard, signInPage, signInWindow } from "./connect-part.ts";
-import { copyFollower, type CopyView, lineView } from "./crm-copy-state.ts";
-import { when } from "./when.ts";
+import { connectorChoices } from "./connector-pick.ts";
+import { type CopyView, copyFollower, lineView } from "./crm-copy-state.ts";
+import { O01X } from "./data.ts";
 import { accountSaid, type MeData } from "./own-account.ts";
 import { safeWords } from "./safe-words.ts";
+import { shared } from "./shared.ts";
+import { APPBOOT, AppStore } from "./store.ts";
+import { when } from "./when.ts";
+import { APPBRAND, APPSERVICE } from "./words.ts";
 
 export let O01CONN: { refresh(): Promise<AccountRow[]>; accounts(): AccountRow[]; live(kind: string): boolean };
 export let CONN: ReturnType<typeof model>;
@@ -521,7 +523,7 @@ function model() {
       ? r
       : { ...r, who: `${left.toLocaleString("en-US")} ${left === 1 ? "credit" : "credits"} left` };
   };
-  /* on a phone the history is below the connectors: the top bar's button goes to it */
+  /* H goes to the history, below the cards */
   const toHistory = () => {
     const h = document.getElementById("o01cx-history");
     h?.scrollIntoView({ block: "nearest" });
@@ -531,7 +533,6 @@ function model() {
   document.addEventListener("click", e => {
     if (!(e.target instanceof Element)) return;
     if (e.target.closest("[data-cx-history]")) toHistory();
-    else if (e.target.closest("[data-cx-all]:not([disabled])") && APP) testAll(APP);
   });
 
   shared.SCREENS = shared.SCREENS || {};
@@ -539,16 +540,13 @@ function model() {
     title: "Connections",
     icon: "plug",
     nav: "o01-connections",
-    states: [["loaded", "Loaded"]],
-    crumbs: () => `<b>Connections</b>`,
-    /* History is for the phone, where it is below the connectors (connections.css hides it elsewhere) */
-    acts: (K: App) =>
-      !N.cards || N.tab === "team"
-        ? ""
-        : `<button class="btn o01cx-to" data-cx-history>${K.ic("history")}<span class="lbl">History</span></button><button class="btn" data-cx-all ${N.all ? "disabled" : ""}>${N.all ? `Testing ${N.all.done} of ${N.all.of}` : `${K.ic("play")}<span class="lbl">Test all</span>${K.kbd("T")}`}</button>`,
+    states: [
+      ["loaded", "Loaded"],
+      ["account", "Your account"]
+    ],
     view: () => import("./connections/connections.tsx"),
     key(k, _e, K: App) {
-      if (N.tab === "team") return;
+      if (N.tab === "account") return;
       if (k === "t") testAll(K);
       else if (k === "h") toHistory();
       else return;

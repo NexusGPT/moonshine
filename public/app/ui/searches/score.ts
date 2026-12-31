@@ -1,7 +1,7 @@
 /* The assessment criteria beside the list: those of the need, else what the writer of New search proposes from the search's words. */
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { CW, cwConfirm, cwPropose } from "../search/crit.ts";
-import { R, again, data, shown } from "./base.ts";
+import { again, data, R, shown } from "./base.ts";
 import { decideAll, savePdl } from "./keep.ts";
 import { inList } from "./rows.ts";
 

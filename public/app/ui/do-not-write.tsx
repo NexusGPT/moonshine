@@ -1,13 +1,13 @@
 /* What a screen shows of a person who asked not to be written to again: their words, who said it and when, who lifted it and why; and
    the window that notes it or lifts it, which always asks why. */
 import "./do-not-write.css";
-import { useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { TextArea } from "@astryxdesign/core/TextArea";
+import { useState } from "react";
 import type { App, Person } from "../../../src/screen-types.ts";
 import { Icon } from "../_kit/react/kit.tsx";
 import { Window } from "../_kit/react/window.tsx";
-import { liftOf, personOf, type Refusal, refusalOf, refusedNow, stopPerson, sourceOf } from "./do-not-write.ts";
+import { liftOf, personOf, type Refusal, refusalOf, refusedNow, sourceOf, stopPerson } from "./do-not-write.ts";
 import { partState } from "./not-connected.ts";
 import { INBOX } from "./screen-inbox.ts";
 import { APPSERVICE } from "./words.ts";

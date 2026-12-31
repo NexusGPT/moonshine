@@ -1,9 +1,9 @@
 /* The Notes tab: the notes of the CRM and those a person of the app writes; the app's own are never sent to the CRM. */
-import { useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { useState } from "react";
 import { Face, Icon } from "../../_kit/react/kit.tsx";
 import { AppStore } from "../store.ts";
 import { APPBRAND } from "../words.ts";
@@ -41,48 +41,50 @@ function Note({ n, remove }: { n: Said; remove: () => void }) {
     long = n.text.length > 260;
   return (
     <article className="cl-note" data-cl2r-note={n.own ? "app" : "crm"}>
-      {n.title ? <b>{n.title}</b> : null}
-      <p className={long && !open ? "cut" : ""}>{n.text}</p>
-      {long ? (
+      <Face who={{ n: n.who, i: "" }} size={28} />
+      <div className="cl-said">
+        <header>
+          <b>{n.who}</b>
+          <small data-tip={n.own ? `Kept in ${APPBRAND.name}` : "From the CRM"}>
+            {whenAt(n.at)}
+            {n.own ? "" : ", from the CRM"}
+          </small>
+        </header>
+        {n.title ? <b>{n.title}</b> : null}
+        <p className={long && !open ? "cut" : ""}>{n.text}</p>
+        {long ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            label={open ? "Show less" : "Show more"}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          />
+        ) : null}
+      </div>
+      {n.own ? (
         <Button
           size="sm"
           variant="ghost"
-          label={open ? "Show less" : "Show more"}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          isIconOnly
+          label="Remove this note"
+          icon={<Icon name="trash-2" />}
+          data-tip="Remove this note"
+          data-cl2r-nrm=""
+          onClick={remove}
         />
       ) : null}
-      <footer>
-        <Face who={{ n: n.who, i: "" }} size={20} />
-        <small>
-          {n.who} · {whenAt(n.at)} · {n.own ? `kept in ${APPBRAND.name}` : "from the CRM"}
-        </small>
-        {n.own ? (
-          <Button
-            className="ms-end"
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            label="Remove this note"
-            icon={<Icon name="trash-2" />}
-            data-tip="Remove this note"
-            data-cl2r-nrm=""
-            onClick={remove}
-          />
-        ) : null}
-      </footer>
     </article>
   );
 }
 
-function Write({ v, done }: { v: Visit; done: () => void }) {
+function Write({ v }: { v: Visit }) {
   const [title, setTitle] = useKept("note-title"),
     [text, setText] = useKept("note-text"),
     { id } = v.rec.client,
     end = () => {
       setTitle("");
       setText("");
-      done();
     },
     save = () => {
       if (!text.trim()) return;
@@ -97,32 +99,22 @@ function Write({ v, done }: { v: Visit; done: () => void }) {
       again();
     };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape leaves the note from either of its fields
+    // biome-ignore lint/a11y/noStaticElementInteractions: Escape empties the note from either of its fields
     <div
       className="cl-write"
       onKeyDown={e => {
-        if (e.key !== "Escape") return;
+        if (e.key !== "Escape" || !(title || text)) return;
         e.stopPropagation();
         end();
       }}
     >
-      <TextInput
-        label="Title of the note"
-        isLabelHidden
-        placeholder="Title (optional)"
-        value={title}
-        onChange={t => setTitle(t.slice(0, 90))}
-        data-cl2r-ntitle=""
-      />
       <TextArea
         label="Text of the note"
         isLabelHidden
-        placeholder="What did you learn about this client?"
-        rows={4}
-        maxLength={4000}
-        hasAutoFocus
+        placeholder="Write a note"
+        rows={2}
         value={text}
-        onChange={setText}
+        onChange={t => setText(t.slice(0, 4000))}
         data-cl2r-ntext=""
         onKeyDown={e => {
           if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
@@ -130,20 +122,24 @@ function Write({ v, done }: { v: Visit; done: () => void }) {
           save();
         }}
       />
-      <div className="cl-foot">
-        <small>Kept in {APPBRAND.name} only, never sent to the CRM</small>
-        <span className="ms-end">
-          <Button size="sm" variant="ghost" label="Cancel" data-cl2r-ncancel="" onClick={end} />
-          <Button
-            size="sm"
-            variant="primary"
-            label="Save note"
-            isDisabled={!text.trim()}
-            data-tip="Save note  ⌘↵"
-            data-cl2r-nsave=""
-            onClick={save}
-          />
-        </span>
+      <div className="cl-write-bar">
+        <TextInput
+          label="Title of the note"
+          isLabelHidden
+          placeholder="Title (optional)"
+          value={title}
+          onChange={t => setTitle(t.slice(0, 90))}
+          data-cl2r-ntitle=""
+        />
+        <Button
+          size="sm"
+          variant="primary"
+          label="Add"
+          isDisabled={!text.trim()}
+          data-tip={`Kept in ${APPBRAND.name} only, never sent to the CRM  ⌘↵`}
+          data-cl2r-nsave=""
+          onClick={save}
+        />
       </div>
     </div>
   );
@@ -151,41 +147,20 @@ function Write({ v, done }: { v: Visit; done: () => void }) {
 
 export function Notes({ v }: { v: Visit }) {
   const [which, setWhich] = useKept("notes", "all"),
-    [draft] = useKept("note-text"),
-    [writing, setWriting] = useState(!!draft),
     { activity, client } = v.rec,
     all = notesOf(v.rec),
     own = all.filter(n => n.own).length,
     shown = all.filter(n => which === "all" || n.own === (which === "app")),
-    add = (
-      <Button
-        size="sm"
-        variant="secondary"
-        label="New note"
-        icon={<Icon name="plus" />}
-        data-cl2r-newnote=""
-        onClick={() => setWriting(true)}
-      />
-    ),
     remove = (id: string) => {
       const doc = docOf(client.id);
       doc.notes = doc.notes.filter(n => n.id !== id);
       saveDoc(client.id);
       again();
     };
-  if (!all.length && !writing)
-    return (
-      <EmptyState
-        icon={<Icon name="sticky-note" size={22} />}
-        title="No note yet"
-        description="The CRM holds no note for this client and nobody wrote one here."
-        actions={add}
-      />
-    );
   return (
-    <div className="cl-stack">
-      {writing ? <Write v={v} done={() => setWriting(false)} /> : null}
-      {all.length ? (
+    <div className="cl-stack cl-notes-tab">
+      <Write v={v} />
+      {own && own < all.length ? (
         <div className="cl-tools">
           <Which
             label="Which notes"
@@ -197,7 +172,6 @@ export function Notes({ v }: { v: Visit }) {
               { id: "app", label: `Kept in ${APPBRAND.name}`, n: own }
             ]}
           />
-          {writing ? null : <span className="ms-end">{add}</span>}
         </div>
       ) : null}
       <div className="cl-notes">
@@ -208,7 +182,7 @@ export function Notes({ v }: { v: Visit }) {
       {activity.total > activity.rows.length ? (
         <p className="cl-foot">
           <small>
-            The notes of the CRM come from the latest {activity.rows.length} of {activity.total} lines of its activity
+            Notes of the CRM from its latest {activity.rows.length} of {activity.total} actions
           </small>
         </p>
       ) : null}

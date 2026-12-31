@@ -1,7 +1,7 @@
 /* The Team screen in a browser, on the real start (node server/server.ts, the shipped settings, the local sign-in), on an
    empty scratch database ms_scratch_tpage_<pid>_<hex> made from DATABASE_URL and dropped at the end: the full screen of a
-   signed-in team lead (the head with its 5 figures, the members of the server with their roles and states, a member beside
-   the list, the Rules of contact tab), with the invitation and its code shown once, Change role, Remove, the last team lead
+   signed-in team lead (the head with its count, the members of the server as cards with their roles and states, a member's
+   panel, the Rules of contact tab), with the invitation and its code shown once, Change role, Remove, the last team lead
    kept, and the team of one. The browser: Playwright's chromium, else a headless shell already in the Playwright cache of
    this machine; with neither the test is skipped and says so. TEAM_PAGE_PICS=<folder> also saves the pictures (1440x900).
    Invented names, e-mails at example.com. */
@@ -139,14 +139,16 @@ async function teamPage(ctx, w = 1440, h = 900) {
   );
   return page;
 }
-/* a member row of the full Team screen: the name (and "you"), the e-mail, the role word with the state of an invitation */
+/* a member card of the Members tab: the name (and "you"), the e-mail, the role word with the state of an invitation, and
+   the whole card's words */
 const lines = page =>
   page.$$eval("[data-ta-row]", rows =>
     rows.map(r => ({
       name: r.querySelector("[data-tm-name]").textContent.trim(),
       you: !!r.querySelector("[data-tm-you]"),
-      email: r.querySelector(".ms-who > span > small").textContent.trim(),
-      role: r.querySelector("[data-ta-rolew]").textContent.trim()
+      email: r.querySelector(".st-t > small").textContent.replace(/^you /, "").trim(),
+      role: r.querySelector("[data-ta-rolew]").textContent.trim(),
+      words: r.textContent
     }))
   );
 const roleWords = page =>
@@ -159,7 +161,7 @@ const shot = async (page, name) => {
 };
 const openMember = async (page, who) => {
   await page.click(`[data-ta-row]:has-text('${who}')`);
-  await page.waitForSelector("aside.ms-side");
+  await page.waitForSelector("aside.ms-panel");
 };
 
 before(async () => {
@@ -175,7 +177,7 @@ after(async () => {
   await admin.end();
 });
 
-test("the full Team screen of a signed-in team lead: head, 5 figures, the members of the server with roles and states, a member beside the list, the Rules of contact tab; invite with a code, change role, remove; the team of one", async t => {
+test("the full Team screen of a signed-in team lead: head, the members of the server with roles and states, a member beside the list, the Rules of contact tab; invite with a code, change role, remove; the team of one", async t => {
   if (!browser) {
     t.skip(`no browser on this machine: ${why}`);
     return;
@@ -185,7 +187,8 @@ test("the full Team screen of a signed-in team lead: head, 5 figures, the member
   try {
     /* the team of one, before anyone is invited */
     let page = await teamPage(a.ctx);
-    assert.equal(await page.textContent("[data-ta-first]"), "Invite your first colleague.");
+    assert.equal(await page.locator("[data-ta-row]").count(), 1);
+    assert.equal(await page.locator("[data-tm-invite]").count(), 1, "one Invite, in the head");
     assert.equal(/No team yet/.test(await page.textContent("#view")), false);
     await shot(page, "team-of-one-1440.png");
     await page.close();
@@ -213,16 +216,17 @@ test("the full Team screen of a signed-in team lead: head, 5 figures, the member
       [W.lead, true, "lena.t@example.com"]
     );
     assert.deepEqual([by["Rex Recruiter"].role, by["Rex Recruiter"].email], [W.recruiter, "rex.recruiter@example.com"]);
-    assert.match(by["Ida Invited"].role, /^Recruiter ?Invited.*code ends \d{1,2} [A-Z][a-z]{2}$/);
-    assert.equal(await page.locator("[data-tm-figures] .ms-fig").count(), 5, "the 5 figures of the head");
+    assert.match(by["Ida Invited"].role, /^Recruiter ?Invited$/);
+    assert.match(by["Ida Invited"].words, /code ends \d{1,2} [A-Z][a-z]{2}/);
+    assert.match(await page.textContent(".ms-head"), /3 people ·/, "the head counts the members listed");
     await page.click("[data-ta-done]");
     await page.waitForTimeout(600);
-    await shot(page, "members-with-figures-1440.png");
+    await shot(page, "members-cards-1440.png");
     /* a member opens beside the list; the lead makes Rex a team lead behind a confirmation that names him and the new role */
     await openMember(page, "Rex Recruiter");
     await page.waitForTimeout(600); /* the panel slides in */
     await shot(page, "member-open-1440.png");
-    await page.click("aside.ms-side [data-ta-role]");
+    await page.click("aside.ms-panel [data-ta-role]");
     await page.waitForSelector("[data-ta='role']");
     const text = await page.textContent("[data-ta='role']");
     assert.ok(text.includes("Rex Recruiter") && text.toLowerCase().includes(W.lead.toLowerCase()), text);
@@ -239,7 +243,7 @@ test("the full Team screen of a signed-in team lead: head, 5 figures, the member
     /* the lead removes Rex, behind the confirmation that names him: his line goes, his session ends */
     await page.keyboard.press("Escape");
     await openMember(page, "Rex Recruiter");
-    await page.click("aside.ms-side [data-ta-remove]");
+    await page.click("aside.ms-panel [data-ta-remove]");
     await page.waitForSelector("[data-ta='remove']");
     assert.ok((await page.textContent("[data-ta='remove']")).includes("Rex Recruiter"));
     await page.click("[data-ta='remove'] button:last-child");
@@ -257,7 +261,7 @@ test("the full Team screen of a signed-in team lead: head, 5 figures, the member
     /* the last team lead keeps the role: Lena's Change role is off */
     await page.keyboard.press("Escape");
     await openMember(page, "Lena Lead");
-    assert.equal(await page.locator("aside.ms-side [data-ta-role]").isDisabled(), true);
+    assert.equal(await page.locator("aside.ms-panel [data-ta-role]").isDisabled(), true);
     await page.keyboard.press("Escape");
     /* the Rules of contact tab */
     await page.click('[data-s-tab="rules"]');
@@ -276,7 +280,7 @@ test("the full Team screen of a signed-in team lead: head, 5 figures, the member
       assert.equal(/InMail|LinkedIn|Recruiter seat|the firm/i.test(said), false, `outside product words: ${tab}`);
     }
     const listed = await page.locator("[data-ta-row]").count();
-    assert.match(await page.textContent('[data-s-tab="members"]'), new RegExp(`\\b${listed}$`));
+    assert.match(await page.textContent(".ms-head"), new RegExp(`(?<![0-9])${listed} (person|people) ·`));
     await page.close();
   } finally {
     await rexCtx?.close();

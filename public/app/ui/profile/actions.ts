@@ -1,16 +1,11 @@
-/* What is done to a person of a need on their page: a step, a yes or a no with its reason, a sequence, a record in the CRM. What is kept
+/* What is done to a person of a need on their page: a record in the CRM. What is kept
    for this page alone (its activity, a draft, what was written in a dry run) lives on the person, under the place of the need. */
 import type { App, Person, PersonNeedRecord } from "../../../../src/screen-types.ts";
 import { recordKey } from "../crm-links.ts";
 import { AppCrmWrite } from "../crm-write.ts";
-import { data, idx, isReal, steps } from "../people/members.ts";
+import { data, isReal } from "../people/members.ts";
 import { decode } from "../person/text.ts";
-import { blank, O01REASON } from "../reason.ts";
-import { O01NEEDPAGE as P, O01NEEDPPL } from "../screen-need.ts";
-import { O01SEQ } from "../screen-sequences.ts";
-import { AppStore } from "../store.ts";
-import { APPWORDS } from "../words.ts";
-import { S, around, show } from "./state.ts";
+import { O01NEEDPAGE as P } from "../screen-need.ts";
 
 const none = (): PersonNeedRecord => ({
   st: null,
@@ -38,87 +33,23 @@ export const log = (K: App, p: Person, icon: string, what: string, how: string) 
     r.act.unshift([icon, "", what, how, now()]);
   });
 
-/* ---- the step, and the reason behind a yes or a no ---- */
-
-function setStep(K: App, p: Person, to: number) {
-  const was = P.skipped(p) ? "" : steps()[P.stepOf(p)];
-  O01NEEDPPL.set(p, to, S.ask?.reason);
-  keep(K, p, r => {
-    r.out = false;
-    r.st = null;
-  });
-  /* the person's own mark, which the other screens read */
-  p.skipped = to < 0;
-  if (to >= 1 && !p.kept) {
-    p.kept = true;
-    p.stage ||= APPWORDS.KEY.sourced;
-  }
-  if (to < 0) log(K, p, "minus", "Skipped", "By you");
-  else
-    log(K, p, P.SIC[to], `Status changed to ${steps()[to]}`, was ? `By you, was ${was}` : "By you, back in the need");
-}
 export const closed = (K: App) => !!data(K).needClosed(data(K).open);
-export function ask(K: App, kind: "yes" | "no" | null) {
-  S.ask = kind && { kind, reason: blank() };
-  K.redraw();
-}
-/** Selected and Skipped ask why first, as on the page of the need */
-export function changeStep(K: App, p: Person, to: number) {
-  if (to < 0) return ask(K, "no");
-  if (to === 1 && P.stepOf(p) < 1) return ask(K, "yes");
-  setStep(K, p, to);
-  K.toast(`Status: ${steps()[to]}`);
-  K.redraw();
-}
-export function saveReason(K: App, p: Person) {
-  const { ask: asked } = S;
-  if (!asked || !O01REASON.valid(asked.reason)) return;
-  const { after, before } = around(K, p),
-    next = after ?? before;
-  O01REASON.save(data(K).open, p, asked.kind, asked.reason);
-  setStep(K, p, asked.kind === "yes" ? 1 : -1);
-  S.ask = null;
-  if (asked.kind === "yes") {
-    K.toast(`${K.first(p)} selected for this need, with your reason`);
-    return K.redraw();
-  }
-  K.toast(`${K.first(p)} skipped, with your reason${next ? ". Next person" : ""}`);
-  if (!show(K, next)) K.redraw();
-}
-
-/* ---- a sequence ---- */
-
 /** the sequence they are in, by name; "" for none */
 export const sequenceOf = (p: Person) => P.seqOf(p);
-export function openSequences(K: App, on: boolean) {
-  S.sheet = on;
-  K.redraw();
-}
-export async function addTo(K: App, p: Person, sequence: { id: string; name: string }) {
-  openSequences(K, false);
-  await P.addToSequence([idx(K, p)], sequence);
-  /* the question of the reason can be cancelled: then nothing changed */
-  if (!O01SEQ.of(p.id).some(s => s.id === sequence.id)) return;
-  log(K, p, "workflow", `Added to the sequence ${sequence.name}`, "By you");
-  S.tab = "messages";
-  K.redraw();
-}
 
 /* ---- the CRM ---- */
 
 const WRITE = "/api/v3/crm/write";
 const OFF = "Writing to the CRM is not on yet";
-/** whether the CRM connector takes a new record: asked once per page load. named: it says which fields, so the window shows and writes
-    them (../crm-write.ts); one that names none takes the record this page shows */
-const writer: { on: boolean; named: boolean; why: string; asked: boolean; busy: boolean } = {
+/** whether the CRM connector takes a new record: asked once, and again when it did not answer. named: it says which fields, so this page shows no record of
+    its own guess; the window shows the fields that will be written (../crm-write.ts) */
+const writer: { on: boolean; named: boolean; why: string; asked: boolean } = {
   on: false,
   named: false,
   why: OFF,
-  asked: false,
-  busy: false
+  asked: false
 };
-type Written = { written?: boolean; exists?: boolean; crmId?: string | number; available?: boolean; reason?: string };
-const drawn = () => document.body.dataset.cur === "o01-profile";
+const drawn = () => /^o01-(person|profile)$/.test(document.body.dataset.cur ?? "");
 async function askWriter(K: App) {
   writer.asked = true;
   try {
@@ -128,13 +59,18 @@ async function askWriter(K: App) {
     writer.named = !!a.fields;
     writer.why = a.reason || OFF;
   } catch {
-    /* no answer: it stays off */
+    /* no answer is not a "no": it is asked again at the next drawing, a few seconds on */
+    writer.why = "The CRM did not answer. It is asked again";
+    setTimeout(() => {
+      writer.asked = false;
+      if (drawn()) K.redraw();
+    }, 5000);
   }
-  if (writer.on && drawn()) K.redraw();
+  if (drawn()) K.redraw();
 }
 export function crmWriter(K: App) {
   if (isReal(K) && !writer.asked) void askWriter(K);
-  return isReal(K) ? writer : { on: true, named: false, why: "", busy: false };
+  return isReal(K) ? writer : { on: true, named: false, why: "" };
 }
 export const inCrm = (K: App, p: Person) =>
   isReal(K) ? !!recordKey(p) : kept(K, p).bo || P.addedToCrm(p) || P.inCrm(p) || P.stepOf(p) >= 5;
@@ -148,44 +84,8 @@ export function crmFields(p: Person) {
     place: decode(p.location).trim()
   };
 }
-async function write(K: App, p: Person) {
-  const fields = Object.entries({ ...crmFields(p), linkedin: p.linkedin }).filter(([, v]) => String(v ?? "").trim()),
-    r = await fetch(WRITE, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        kind: "candidate",
-        person: {
-          id: String(p.id ?? idx(K, p)),
-          name: decode(p.name) || null,
-          linkedin: p.linkedin || null,
-          crmId: null
-        },
-        fields: Object.fromEntries(fields),
-        leftOut: []
-      })
-    }),
-    a: Written = await r.json().catch(() => ({}));
-  if (a.crmId != null && ((r.status === 200 && a.written) || (r.status === 409 && a.exists))) {
-    p.bo = { id: String(a.crmId), kind: "candidate", since: now(), state: { label: "Candidate" } };
-    log(K, p, "database", "Added to the CRM", a.exists ? "By you, the record was there" : "By you, record created");
-    AppStore.flush();
-    S.tab = "crm";
-    return `${K.first(p)} added to the CRM`;
-  }
-  return a.available === false ? a.reason || OFF : `The CRM did not take the record (${r.status})`;
-}
-export async function addToCrm(K: App, p: Person) {
-  if (!isReal(K)) {
-    S.tab = "crm";
-    log(K, p, "database", "Added to the CRM", "By you, record created. Sample: the CRM is not connected");
-    return P.addToCrm([idx(K, p)]);
-  }
-  if (!writer.on || writer.busy) return;
-  if (writer.named) return void AppCrmWrite.open(p, { need: data(K).open.need });
-  writer.busy = true;
-  K.redraw();
-  K.toast(await write(K, p).catch(() => "The server did not answer"));
-  writer.busy = false;
-  if (drawn()) K.redraw();
+/** the window that shows what will be written: nothing reaches the CRM before "Write" there */
+export function addToCrm(K: App, p: Person) {
+  if (isReal(K) && !writer.on) return;
+  AppCrmWrite.open(p, { need: data(K).open?.need });
 }

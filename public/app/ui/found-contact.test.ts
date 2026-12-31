@@ -2,10 +2,11 @@
    on the press and once, then shown, or "No email or phone found", or the server's refusal in its words. Invented people and
    placeholder addresses only.
    Run: node --test public/app/ui/found-contact.test.ts */
-import { beforeEach, test } from "node:test";
+
 import assert from "node:assert/strict";
-import { STANDS, askReach, linksOf, outWords, reachOf } from "./searches/contact.ts";
+import { beforeEach, test } from "node:test";
 import { OUT_OF_CREDITS } from "../../../server/app/found/people-connector.ts";
+import { askReach, linksOf, outWords, reachOf, STANDS } from "./searches/contact.ts";
 import { pdlPerson } from "./searches/person.ts";
 import { shared } from "./shared.ts";
 import { APPSERVICE, start as words } from "./words.ts";

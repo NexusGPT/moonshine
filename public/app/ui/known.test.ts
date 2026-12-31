@@ -305,8 +305,7 @@ test("somebody of a file whom the need holds is not given again as the person of
 });
 
 test("a page left before its first search answered asks for the same: as many people at the most, and none of those the agency knows", async () => {
-  const { readRun } = await import("./newneed/run.ts"),
-    { S } = await import("./newneed/state.ts"),
+  const { resumeFirstRun } = await import("./newneed/run.ts"),
     X = data(APP),
     n: Need = { ...X.needs[0], uid: "need-left", added: [], gone: [], i: X.needs.length };
   X.needs.push(n);
@@ -318,12 +317,10 @@ test("a page left before its first search answered asks for the same: as many pe
     ruledOut: []
   };
   answers["/api/v3/people-search/run"] = { runId: "run-left", status: "done", people: [] };
-  S.madeAt = X.searches.length - 1;
-  await readRun(APP);
+  await resumeFirstRun(APP, n);
   const body = JSON.parse(sent["/api/v3/people-search/run"]);
   assert.deepEqual([body.key, body.max, body.criteria], ["nn-left", 40, criteria]);
   assert.ok(body.exclude.includes("inv-known"));
-  S.madeAt = null;
   X.needs.pop();
   X.searches.pop();
 });

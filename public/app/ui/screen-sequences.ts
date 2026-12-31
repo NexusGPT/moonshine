@@ -2,33 +2,35 @@
    paid message, e-mail), and this file holds the list, what is open, each rule and what each control does. sequences/sequences.tsx
    draws it. In sample mode the first sequence runs on the need of the data with its ten people; the others are invented, and so
    are the ready sequences (sequences/ready.ts). The overview's figures are x.sequences' own (sequence-figures.ts). */
+
+import { keptUpTo } from "../../../src/contracts/sequence-places.ts";
 import type { App, Member, Need, Person, Position } from "../../../src/screen-types.ts";
-import type { Step } from "./sequences/ready.ts";
-import type { Run, Runs, Seq, SeqDoc, Where } from "./sequences/types.ts";
-import { AppStore } from "./store.ts";
-import { APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
+import { APP } from "../_kit/app.ts";
 import { asTemplate, draftOf, noAi } from "./ai-draft.ts";
-import { notReady } from "./not-connected.ts";
 import { O01X } from "./data.ts";
+import { type Wrote, wroteTo } from "./last-contact.ts";
+import { notReady } from "./not-connected.ts";
+import { keepInAddress, namedIn } from "./page-address.ts";
 import { O01REASON } from "./reason.ts";
-import { O01NEEDPPL } from "./screen-need.ts";
 import { O01CONN } from "./screen-connections.ts";
+import { O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM } from "./screen-team.ts";
-import { spread, weekdays } from "./needs/angles.ts";
-import { wroteTo, type Wrote } from "./last-contact.ts";
-import { answered, figuresOf, LIMITS, nextStep, sentByWeek, sentSteps } from "./sequence-figures.ts";
+import { answered, nextStep, sentSteps } from "./sequence-figures.ts";
 import { campaignRules } from "./sequences/campaign.ts";
+import { added, draftSaid, joinable, joinedSaid, joinInto, offeredOf } from "./sequences/joining.ts";
+import { ownerIn } from "./sequences/owner.ts";
+import { whyKept } from "./sequences/places.ts";
+import type { Step } from "./sequences/ready.ts";
 import { readySequences } from "./sequences/ready.ts";
 import { filtersOf, recordsOf, settleStep, toSettle } from "./sequences/records.ts";
 import { accountOf, dayAt, figuresOfSteps, fill, gist, initials, linesOf, sector, stopped } from "./sequences/said.ts";
-import { firstDoc, sampleOf } from "./sequences/sample.ts";
-import { added, draftSaid, joinable, joinedSaid, offeredOf } from "./sequences/joining.ts";
-import { ownerIn } from "./sequences/owner.ts";
+import { firstDoc, holdPeople, sampleOf } from "./sequences/sample.ts";
 import { sendingTimes } from "./sequences/times.ts";
+import type { Run, Runs, Seq, SeqDoc, Where } from "./sequences/types.ts";
 import { FRESH } from "./sequences/types.ts";
-import { APP } from "../_kit/app.ts";
-import { keepInAddress, namedIn } from "./page-address.ts";
 import { shared } from "./shared.ts";
+import { AppStore } from "./store.ts";
+import { APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
 
 /** what the other screens read */
 export type SeqApi = {
@@ -47,7 +49,7 @@ export type SeqApi = {
 };
 
 export let O01SEQ: SeqApi;
-export let O01SEQSAMPLE: (id: string) => { steps: string; state: string; people: number } | null;
+export let O01SEQSAMPLE: (id: string) => { steps: string; state: string; holds(people: number): boolean } | null;
 /** the screen's state, rules and controls, for sequences/*.tsx */
 export let SEQ: ReturnType<typeof model>;
 
@@ -73,7 +75,7 @@ function model() {
 
   const { campaigns, kinds, locked, FIRST, LOCKED, fit, offers } = campaignRules(APPSERVICE, CH),
     times = sendingTimes(APPSENDING, APPSERVICE, () => new Date()),
-    { plan, dueDay, goesAt, clock, nextAt, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
+    { dueDay, goesAt, clock, goesFirst, dryRuns, dryNote, goesFrom, firstStep, rule, hours } = times,
     { waitsFor, planOf, stateOf, sentAt, doneLine, runLine, planned, guide, fitNote } = linesOf(
       campaigns,
       times,
@@ -94,7 +96,7 @@ function model() {
   const SAMPLE = sampleOf(readyOf, steps => withTexts(steps, sampleTexts), APPSERVICE.email);
   O01SEQSAMPLE = SAMPLE.untouched;
   /* real mode: no invented sequence, the list starts empty */
-  const sample = (K: App) => (data(K).real ? [] : SAMPLE.list(data(K).needs, K.P.length));
+  const sample = (K: App) => (data(K).real ? [] : SAMPLE.list(data(K).needs));
 
   /* ---------- the saved document "x.sequences" (store.ts) ----------
      { list, enrolled: { <sequence id>: [person ids] }, runs, tests }; runs[<sequence id>][<person id>] = { steps: { <step index>:
@@ -109,12 +111,12 @@ function model() {
     if (DOC) return DOC;
     if (!K?.P || !shared.O01 || !AppStore) return null;
     const everyone = K.P.map(p => ({ id: pid(K, p), stage: K.stage(p) }));
-    DOC = AppStore.get(KEY, () => firstDoc(sample(K), everyone, REPLIED), 1);
+    DOC = AppStore.get(KEY, () => firstDoc(sample(K), everyone, REPLIED, SAMPLE.story), 1);
     if (!Array.isArray(DOC.list)) DOC.list = sample(K);
     /* a sample written before its steps held their texts names each text by its key */
     for (const s of DOC.list) s.steps = withTexts(s.steps || [], sampleTexts);
-    DOC.enrolled ||= {};
-    DOC.runs ||= {};
+    /* a sample saved with a figure and no list gets its people; the real sequences are never filled */
+    holdPeople(DOC, data(K).real ? null : everyone, REPLIED, SAMPLE.story);
     return DOC;
   }
   /* the states "draft" and "add" of the drawings work on a copy, so opening them never adds a draft to the database */
@@ -161,16 +163,12 @@ function model() {
       const D = doc(),
         s = D && shownOf(D.list).find(x => x.id === sequenceId);
       if (!D || !s) return "This sequence is no longer there: nobody was added";
-      const now = D.enrolled[sequenceId] ?? [],
-        all = added(now, personIds.map(String)),
-        n = all.length - now.length;
+      const { n, out } = joinInto(D.enrolled, s, personIds, APP.P, p => keptOf(APP, s, p));
       if (n) {
-        D.enrolled[sequenceId] = all;
-        s.people = all.length;
         AppStore.save(KEY);
         if (Q.K && document.body.dataset.cur === VIEW) Q.K.redraw();
       }
-      return joinedSaid(n, s, firstStep(s));
+      return joinedSaid(n, s, firstStep(s), out);
     },
     of: personId =>
       shownOf(doc()?.list ?? [])
@@ -227,6 +225,7 @@ function model() {
     return s;
   };
   const openStep = () => openSeq().steps[Q.step];
+  const placeWhy = (s: Seq, i: number) => whyKept(Q.D.runs[s.id], i);
   const set = (K: App, to: Partial<State>) => {
     Object.assign(Q, to);
     if (Q.last !== "new" || (to.over ?? "new") === "new") return K.redraw();
@@ -238,14 +237,15 @@ function model() {
   /** whether a colleague removed the step open in the editor; a step they only moved keeps being the open one */
   const gone = (K: App) => {
     const s = seq();
-    if (!s || !Q.drawn || Q.mode !== "step") return false;
+    if (!s || !Q.drawn || Q.mode !== "open" || Q.tab !== "path") return false;
     const i = s.steps.indexOf(Q.drawn);
     if (i > -1) {
       Q.step = i;
       return false;
     }
     K.toast("A colleague removed this step");
-    set(K, { mode: "open", over: "" });
+    Q.drawn = null;
+    set(K, { over: "" });
     return true;
   };
   /** a change of the open step: not made when a colleague removed it, or when the sequence keeps its steps */
@@ -284,15 +284,8 @@ function model() {
   /** the people of a sequence who answered it, with a no too (the sequences job and the campaign's moves write it); a sample sequence keeps its own figure */
   const replied = (s: Seq, runs: Runs = Q.D.runs) =>
     ran(s, runs) ? Object.values(runs[s.id] || {}).filter(answered).length : s.replied || 0;
-  const reached = (s: Seq) => Math.min(s.people, s.sent);
-  const share = (s: Seq) => (reached(s) ? replied(s) / reached(s) : 0);
-  const rate = (s: Seq) => Math.round(share(s) * 100);
   /** SAMPLE: a sequence of the sample holds figures and no record of its steps */
   const ran = (s: Seq, runs: Runs = Q.D.runs) => s.real && (!!runs[s.id] || data(APP).real);
-  /** the steps sent in each of the last eight weeks */
-  const weeksOf = (s: Seq) =>
-    ran(s) ? sentByWeek(Q.D.runs[s.id] ?? {}) : spread(s.sent, s.state === "paused" ? 3 : s.own[0] % 3);
-
   const valuesFor = (K: App, s: Seq, p?: Person): { [variable: string]: string } => {
     const n = needOf(K, s);
     return {
@@ -346,57 +339,6 @@ function model() {
     return { ...w, ...l, next: l ? "" : next || (w.next === "When accepted" ? w.next : ""), day: plan0?.day };
   }
   const FILTERS = filtersOf(dueDay);
-  /* ---------- the figures ---------- */
-  const listed = (tab = Q.state) =>
-    list().filter(s =>
-      tab === "all" ? !["draft", "archived"].includes(s.state) : s.state === (tab === "arch" ? "archived" : tab)
-    );
-  const rows = (K: App) => listed().filter(s => Q.scope !== "mine" || owners(K, s).some(b => b.me));
-  function overview(K: App) {
-    const S = listed("all").filter(s => !needClosed(K, s)),
-      { enrolled, runs } = Q.D,
-      F = figuresOf({ list: S.map(planOf), enrolled, runs }, APPSENDING.zone, new Date(), dueDay()),
-      limit: { [k: string]: number } = { ...LIMITS, ...(O01TEAM?.rules().lim ?? {}) },
-      today = plan().day === "Today",
-      told = weekdays(
-        S.reduce((a, s) => a + (ran(s) ? 0 : (weeksOf(s).at(-1) ?? 0)), 0),
-        F.days.slice(0, 7)
-      ),
-      ppl = S.reduce((a, s) => a + s.people, 0),
-      rep = S.reduce((a, s) => a + replied(s), 0);
-    return {
-      sequences: S.length,
-      people: ppl,
-      /* SAMPLE: a sample sequence keeps its own figure, as in its line of the list */
-      sent30: S.reduce((a, s) => a + (ran(s) ? 0 : s.sent), F.sent30),
-      dry30: F.dry30,
-      replied: rep,
-      share: Math.round((rep / Math.max(1, ppl)) * 100),
-      weeks: S.map(weeksOf).reduce((a, by) => a.map((v, i) => v + by[i]), Array<number>(8).fill(0)),
-      due: F.due[7] + (today ? 0 : F.due[8]),
-      dueName: `Due ${plan().day.toLowerCase()}`,
-      next: nextAt(F),
-      days: F.labels.map((label, i) => ({
-        label,
-        sent: F.sent[i] + (told[i] ?? 0),
-        due: F.due[i],
-        today: i === 7
-      })),
-      limits: [
-        ["Invitations", "inv"],
-        ["Messages", "msg"],
-        ["Paid messages", "inm"],
-        [APPSERVICE.emailHead, "mail"]
-      ].map(([label, k]) => ({ label, used: F.used[k], of: limit[k] }))
-    };
-  }
-  /** the first sends to come, at most three */
-  const nextSends = (K: App, s: Seq) =>
-    people(K, s)
-      .map(p => ({ p, w: where(K, s, p) }))
-      .filter(x => x.w.next && x.w.day)
-      .sort((a, b) => String(a.w.day).localeCompare(String(b.w.day)))
-      .slice(0, 3);
   const figures = (s: Seq) => figuresOfSteps(s, Q.D.runs[s.id] ?? {});
   const records = (K: App, s: Seq) => recordsOf(Q.D.runs[s.id] ?? {}, new Map(K.P.map(p => [pid(K, p), p])));
   /* ---------- Write with AI: POST ai/write-message; the step changes only on a real answer (ai-draft.ts) ---------- */
@@ -518,9 +460,13 @@ function model() {
     const at = (x: Need, p: Person) => (O01NEEDPPL.out(x, p) ? -1 : of.has(p) ? O01NEEDPPL.step(x, p) : undefined);
     return offeredOf(K.P, n, at, p => !Q.D.enrolled[s.id]?.includes(String(p.id)) && data(K).canContact(p));
   };
+  /** the client that keeps a person out of this sequence, else "": the rules page's own reading (screen-team.ts keptOut) */
+  const keptOf = (K: App, s: Seq, p: Person) => O01TEAM.keptOut(K, K.idx(p), needOf(K, s) ?? undefined) ?? "";
   /** ticked at first: only those already selected for the need of the sequence, never the whole pool */
   const tickSelected = (K: App, s: Seq) =>
-    new Set(offered(K, s).flatMap(({ p, step }) => (step === 1 && !contacted(K, p) ? [K.idx(p)] : [])));
+    new Set(
+      offered(K, s).flatMap(({ p, step }) => (step === 1 && !contacted(K, p) && !keptOf(K, s, p) ? [K.idx(p)] : []))
+    );
   function reset(K: App, st: string) {
     const D0 = doc(K);
     if (!D0) throw new Error("The sequences document is not loaded");
@@ -529,19 +475,19 @@ function model() {
     Object.assign(Q, FRESH, { D, seqs: shownOf(D.list), ai: null, add: new Set(), drawn: null });
     /* an address that names a state opens the sample's first sequence when it shows, else the first that shows: never a hidden one */
     const first = (list().find(s => s.id === "s1") || list()[0])?.id ?? "";
-    if (st === "panel") Q.sel = first;
+    if (st === "queue") Q.view = "queue";
     if (["open", "step", "preview", "people"].includes(st) && first)
       Object.assign(Q, {
         sel: first,
-        mode: st === "step" || st === "preview" ? "step" : "open",
-        over: st === "preview" ? "preview" : "",
-        tab: st === "people" ? "people" : "steps",
-        step: 1
+        mode: "open",
+        tab: st === "people" ? "people" : "path",
+        show: st === "preview",
+        step: st === "open" ? 0 : 1
       });
     if (st === "new") Q.over = "new";
     if (Q.copy) {
       const s = make(K);
-      Object.assign(Q, { sel: s.id, mode: "open", over: st === "add" ? "add" : "" });
+      Object.assign(Q, { sel: s.id, mode: "open", tab: "path", over: st === "add" ? "add" : "" });
       if (st === "add") {
         for (const x of s.steps) x.ok = true;
         Q.add = tickSelected(K, s);
@@ -561,7 +507,8 @@ function model() {
       Object.assign(Q, { ...FRESH, sel: asked, mode: "open" });
     keepInAddress("seq", whole()?.id ?? null);
     /* the people of a sequence are those in it now, a colleague's additions included; the sample's others keep their own figure */
-    for (const s of Q.D.list) s.people = Q.D.enrolled[s.id]?.length || s.people;
+    /* a number is the length of the list one can open */
+    for (const s of Q.D.list) if (Q.D.enrolled[s.id]) s.people = people(K, s).length;
     const s = seq();
     if (s) {
       Q.step = Math.min(Q.step, s.steps.length - 1);
@@ -572,15 +519,31 @@ function model() {
 
   /* ---------- what a control does ---------- */
   const toList = (K: App) => set(K, { mode: "list", sel: "", person: -1 });
+  /** the page of one sequence, on the path */
+  const openOne = (K: App, id: string, step = 0) =>
+    set(K, { sel: id, mode: "open", tab: "path", step, person: -1, over: "", show: false });
+  /** running and paused, as the switch of a line turns them; a draft and an archived one do not move. `back`: the "Undo" of that
+   *  switch, with the owner as it was; the server takes it as an undo (keepSequences) */
+  const turn = (K: App, id: string, to: "active" | "paused", back?: Pick<Seq, "owner">) => {
+    const s = list().find(x => x.id === id);
+    if (!s || s.state === to || (s.state !== "active" && s.state !== "paused")) return false;
+    if (to === "active" && (notReady("messaging") || needClosed(K, s))) return false;
+    Object.assign(s, { state: to, undo: !!back }, back && { owner: back.owner });
+    save(to === "active" && !back ? s : undefined);
+    return true;
+  };
   const does = {
     startNew,
     toList,
-    pickState: (K: App, state: string) => set(K, { state, sel: "" }),
-    pickScope: (K: App, scope: string) => set(K, { scope, sel: "" }),
-    /** the panel of a sequence beside the list; the same one again closes it */
-    pick: (K: App, id: string) => set(K, { sel: Q.sel === id ? "" : id }),
-    openOne: (K: App) => set(K, { mode: "open", tab: "steps" }),
+    openOne,
+    turn,
+    /** the list of sequences or the queue of messages */
+    pickView: (K: App, view: string) => set(K, { view, sel: "", mode: "list" }),
+    selectStep: (K: App, step: number) => set(K, { step, mode: "open", tab: "path" }),
+    /** the message as a person receives it, or as fields */
+    pickShow: (K: App, show: boolean) => set(K, { show }),
     pickTab: (K: App, tab: string) => set(K, { tab, person: -1 }),
+    pickFilter: (K: App, filter: string) => set(K, { filter }),
     rename(name: string) {
       const v = name.replace(/\s+/g, " ").trim();
       if (!v) return;
@@ -609,27 +572,33 @@ function model() {
       Q.D.list.unshift(c);
       save();
       K.toast("Duplicated as a draft. Check each step, then add people");
-      set(K, { seqs: shownOf(Q.D.list), sel: c.id, mode: "open", tab: "steps" });
+      set(K, { seqs: shownOf(Q.D.list), sel: c.id, mode: "open", tab: "path", step: 0 });
     },
-    archive(K: App) {
-      const s = openSeq();
-      if (s.state === "archived") {
-        s.state = s.prev || "paused";
-        K.toast("Restored from the archive");
-      } else {
+    /** into the archive, or back to where it was */
+    setArchived(s: Seq, on: boolean) {
+      if (on === (s.state === "archived")) return;
+      if (on) {
         s.prev = s.state === "active" ? "paused" : s.state;
         s.state = "archived";
-        Object.assign(Q, { mode: "list", sel: "", state: "arch" });
-        K.toast("Archived. Nothing goes out from it");
-      }
+      } else s.state = s.prev || "paused";
       save();
+    },
+    archive(K: App) {
+      const s = openSeq(),
+        on = s.state !== "archived";
+      does.setArchived(s, on);
+      if (on) Object.assign(Q, { mode: "list", sel: "", view: "list" });
       K.redraw();
+      K.toast(on ? "Archived. Nothing goes out from it" : "Restored from the archive", () => {
+        does.setArchived(s, !on);
+        K.redraw();
+      });
     },
     pause(K: App) {
       const s = openSeq();
       /* asked again here: a button drawn before the messaging was taken away starts nothing either */
       if (s.state === "paused" && notReady("messaging")) return;
-      s.state = s.state === "paused" ? "active" : "paused";
+      Object.assign(s, { state: s.state === "paused" ? "active" : "paused", undo: false });
       save(s.state === "active" ? s : undefined);
       K.toast(
         s.state === "paused"
@@ -651,12 +620,12 @@ function model() {
     },
 
     /* the steps */
-    edit: (K: App, step: number, focus = false) => set(K, { step, focus, mode: "step" }),
+    edit: (K: App, step: number) => set(K, { step, mode: "open", tab: "path", show: false }),
     preview(K: App, step: number) {
-      if (!gone(K)) set(K, { step, mode: "step", over: "preview" });
+      if (!gone(K)) set(K, { step, mode: "open", tab: "path", show: true });
     },
-    /** one layer back: what lies over the page, then the editor */
-    back: (K: App) => set(K, Q.over ? { over: "" } : { mode: "open" }),
+    /** one layer back: what lies over the page, then the list */
+    back: (K: App) => (Q.over ? set(K, { over: "" }) : toList(K)),
     check(K: App) {
       if (gone(K)) return;
       const s = openSeq(),
@@ -666,7 +635,6 @@ function model() {
       if (x.ok && s.fresh) {
         const n = s.steps.findIndex(y => !y.ok);
         if (n > -1) Q.step = n;
-        else Q.mode = "open";
         K.toast(
           n > -1 ? `Step ${n + 1} of ${s.steps.length}: check it next` : "Every step is checked. Add people to start"
         );
@@ -677,7 +645,59 @@ function model() {
       if (gone(K)) return;
       openStep().ok = true;
       save();
-      set(K, { over: "" });
+      K.redraw();
+    },
+    /** how long the job waits before step `i` */
+    setWait(K: App, i: number, d: number) {
+      const s = openSeq();
+      if (gone(K)) return;
+      if (locked(s)) return void K.toast(LOCKED);
+      s.steps[i].d = Math.max(3, Math.min(28, d));
+      save(s);
+      K.redraw();
+    },
+    /** a step added before place `at`; a campaign keeps its first step first */
+    insertStep(K: App, at: number) {
+      const s = openSeq();
+      if (gone(K)) return;
+      if (locked(s)) return void K.toast(LOCKED);
+      const i = campaigns() ? Math.max(1, at) : at;
+      if (placeWhy(s, i)) return void K.toast(placeWhy(s, i));
+      const was = structuredClone(s.steps);
+      s.steps.splice(i, 0, { ch: "msg", d: i ? 7 : 0, b: "{first}, ", subj: "", ok: false });
+      if (!i && s.steps[1]) s.steps[1].d = 3;
+      save(s);
+      set(K, { step: i, mode: "open", tab: "path", show: false });
+      K.toast("Step added", () => {
+        s.steps = was;
+        save(s);
+        set(K, { step: Math.min(i, was.length - 1) });
+      });
+    },
+    /** a step carried to another place: the waits stay where they are, the steps change places */
+    moveStep(K: App, from: number, to: number) {
+      const s = openSeq();
+      if (gone(K) || from === to) return;
+      if (locked(s)) return void K.toast(LOCKED);
+      const why = placeWhy(s, Math.min(from, to));
+      if (why) return void K.toast(why);
+      if (campaigns() && (from === 0 || to === 0)) return void K.toast(`Step 1 stays: ${FIRST}`);
+      const was = structuredClone(s.steps),
+        waits = s.steps.map(x => ({ d: x.d, cond: x.cond })),
+        [x] = s.steps.splice(from, 1);
+      s.steps.splice(to, 0, x);
+      s.steps.forEach((step, i) => {
+        step.d = waits[i].d;
+        if (i && s.steps[i - 1].ch === "inv") step.cond = "Once the invitation is accepted";
+        else delete step.cond;
+      });
+      save(s);
+      set(K, { step: to });
+      K.toast("Step moved", () => {
+        s.steps = was;
+        save(s);
+        set(K, { step: from });
+      });
     },
     setChannel: (K: App, ch: string) =>
       change(K, x => {
@@ -700,21 +720,20 @@ function model() {
       }),
     removeStep(K: App) {
       if (openSeq().steps.length < 2) return;
+      if (placeWhy(openSeq(), Q.step)) return void K.toast(placeWhy(openSeq(), Q.step));
       if (campaigns() && Q.step === 0) return void K.toast(`Step 1 stays: ${FIRST}`);
       change(K, (_, s) => {
-        s.steps.splice(Q.step, 1);
+        const was = structuredClone(s.steps),
+          at = Q.step;
+        s.steps.splice(at, 1);
         s.steps[0].d = 0;
-        Q.step = Math.max(0, Q.step - 1);
-        K.toast("Step removed");
+        Q.step = Math.max(0, at - 1);
+        K.toast("Step removed", () => {
+          s.steps = was;
+          save(s);
+          set(K, { step: at });
+        });
       });
-    },
-    addStep(K: App) {
-      const s = openSeq();
-      if (gone(K)) return;
-      if (locked(s)) return void K.toast(LOCKED);
-      s.steps.push({ ch: "msg", d: 7, b: "{first}, ", subj: "", ok: false });
-      save();
-      set(K, { step: s.steps.length - 1, mode: "step" });
     },
     setDraftLang(K: App, lang: string) {
       ui().lang[`${Q.sel}:${Q.step}`] = lang;
@@ -729,7 +748,7 @@ function model() {
     },
 
     /* the people */
-    pickFilter: (K: App, filter: string) => set(K, { filter }),
+    closePerson: (K: App) => set(K, { person: -1 }),
     pickPerson: (K: App, i: number) => set(K, { person: Q.person === i ? -1 : i }),
     stop(K: App, p: Person) {
       ((Q.D.runs[Q.sel] ??= {})[pid(K, p)] ??= { steps: {} }).stopped = true;
@@ -746,7 +765,7 @@ function model() {
       K.redraw();
     },
     askPeople(K: App) {
-      if (Q.sel) set(K, { over: "add", add: tickSelected(K, openSeq()) });
+      if (Q.sel && openSeq().state !== "archived") set(K, { over: "add", add: tickSelected(K, openSeq()) });
     },
     tick(K: App, i: number) {
       if (!Q.add.delete(i)) Q.add.add(i);
@@ -755,8 +774,9 @@ function model() {
     /** adds the ticked people and starts the sequence; the open needs they are not in yet first ask why each person fits */
     async addPeople(K: App) {
       if (notReady("messaging")) return;
-      const s = openSeq(),
-        ps = [...Q.add].flatMap(i => K.P[i] ?? []).filter(p => data(K).canContact(p));
+      const s = openSeq();
+      if (s.state === "archived") return void K.toast("Restore it from the archive first");
+      const ps = [...Q.add].flatMap(i => K.P[i] ?? []).filter(p => data(K).canContact(p) && !keptOf(K, s, p));
       set(K, { asking: true });
       const go = await O01REASON.askSequence(K, O01X, ps, s.name, needOf(K, s));
       Q.asking = false;
@@ -786,22 +806,17 @@ function model() {
       const s = make(K);
       save();
       K.toast(draftSaid(s));
-      set(K, { sel: s.id, mode: "open", over: "", tab: "steps", name: "" });
+      set(K, { sel: s.id, mode: "open", over: "", tab: "path", step: 0, name: "" });
     }
   };
 
-  /* the top bar draws its buttons as text: their clicks come here */
+  /* the empty page draws its starts as lines of a list: their clicks come here */
   document.addEventListener("click", e => {
     const { K } = Q,
-      t =
-        e.target instanceof Element
-          ? e.target.closest<HTMLElement>("[data-sq-new],[data-sq-list],[data-sq-top]")
-          : null;
+      t = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-sq-new]") : null;
     if (!t || !K || document.body.dataset.cur !== VIEW) return;
     e.preventDefault();
-    if (t.dataset.sqNew != null) startNew(K, t.dataset.sqPick);
-    else if (t.dataset.sqList != null) toList(K);
-    else does.askPeople(K);
+    startNew(K, t.dataset.sqPick);
   });
 
   shared.SCREENS ||= {};
@@ -811,9 +826,9 @@ function model() {
     nav: VIEW,
     states: [
       ["loaded", "The list"],
-      ["panel", "A sequence beside the list"],
-      ["open", "One sequence, its steps"],
-      ["step", "A step being edited"],
+      ["queue", "The queue of messages"],
+      ["open", "One sequence, its path"],
+      ["step", "A step chosen"],
       ["preview", "The message for one person"],
       ["people", "The people in it"],
       ["new", "New: blank or from a ready one"],
@@ -821,23 +836,13 @@ function model() {
       ["add", "Add people, then it starts"]
     ],
     view: () => import("./sequences/sequences.tsx"),
-    /* data-go too: on a phone the top bar shows the link as its back arrow */
-    crumbs: K =>
-      whole() ? `${K.ic("arrow-left")}<a data-sq-list data-go="${VIEW}">All sequences</a>` : "<b>Sequences</b>",
-    acts(K) {
-      const s = whole(),
-        /* the one main button of the page; a draft whose steps are not checked has its own, under the painting */
-        add = !!s && !(s.fresh && s.steps.some(x => !x.ok)),
-        fresh = `<button class="btn ${s ? "" : "pri"}" data-sq-new>${K.ic("plus")}<span class="lbl">New sequence</span>${K.kbd("N")}</button>`;
-      return s
-        ? `${fresh}<button class="btn ${add ? "pri" : ""}" data-sq-top ${needClosed(K, s) ? `disabled data-tip="The need is closed"` : ""}>${K.ic("user-plus")}<span class="lbl">Add people</span></button>`
-        : fresh;
-    },
+    /* each page of the screen draws its own head, and one sequence its own way back */
+    crumbs: () => "",
     esc(K) {
       if (Q.asking) return;
-      if (Q.over || Q.mode === "step") does.back(K);
+      if (Q.over) does.back(K);
       else if (Q.person > -1) set(K, { person: -1 });
-      else if (Q.mode === "list" && Q.sel) set(K, { sel: "" });
+      else if (Q.mode === "open") toList(K);
       else return;
       return true;
     },
@@ -846,15 +851,21 @@ function model() {
         startNew(K);
         return true;
       }
-      if (Q.over === "preview" && ["arrowright", "arrowleft", "j", "k"].includes(k)) {
-        does.reader(K, k === "arrowright" || k === "j" ? 1 : -1);
+      const s = whole();
+      if (!s || Q.over || Q.tab !== "path") return;
+      const by = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
+      if (by) {
+        set(K, { step: Math.max(0, Math.min(s.steps.length - 1, Q.step + by)) });
         return true;
       }
     }
   };
-
   return {
     ...does,
+    placeWhy,
+    keptUpTo: (s: Seq) => keptUpTo(Q.D.runs[s.id]),
+    /** the person a sequence document names by this id */
+    personOf: (K: App, id: string) => K.P.find(p => pid(K, p) === id),
     Q,
     CH,
     VARS,
@@ -873,10 +884,6 @@ function model() {
     guide,
     added,
     replied,
-    reached,
-    share,
-    weeksOf,
-    rate,
     rule,
     hours,
     firstStep,
@@ -908,17 +915,16 @@ function model() {
     where,
     stopped,
     planned,
-    listed,
-    rows,
-    overview,
+    ran,
     gist,
-    nextSends,
     figures,
     records,
     draftLang,
     openNeeds,
     contacted,
+    interviewed: (K: App, p: Person) => K.stage(p) === "Interview",
     offered,
+    keptOf,
     texts: (steps: Step[]) => withTexts(steps),
     isEmpty: (K: App) => data(K).real && !data(K).count(list())
   };

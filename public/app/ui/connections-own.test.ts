@@ -2,15 +2,16 @@
    again) asks the sign-in action for a link and opens it, naming only the product: the server takes the member from the
    session. Invented data only.
    Run: node --test public/app/ui/connections-own.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
 import { connectorChoices } from "./connector-pick.ts";
-import { connectorGroups, connectorRow, isSample, partName, type Card } from "./connector-row.ts";
+import { type Card, connectorGroups, connectorRow, isSample, partName } from "./connector-row.ts";
 import { accountSaid } from "./own-account.ts";
 import { safeWords } from "./safe-words.ts";
 import type { CONN } from "./screen-connections.ts";

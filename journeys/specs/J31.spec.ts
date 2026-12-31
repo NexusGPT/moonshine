@@ -6,6 +6,7 @@
    this machine is aborted and counted. */
 
 import { test, expect, step } from "../lib/journey.ts";
+import { entrance, fieldNames, marked, plantAnswer } from "../lib/welcome-form.ts";
 import path from "node:path";
 
 const L2_WORDS =
@@ -32,13 +33,10 @@ const SIGN_IN_ANSWER = {
   signUpClosed: SENT.closed
 };
 const OUTSIDE_NAMES = /\b(Google|GitHub|Microsoft|Okta|Auth0|Better Auth|Nexus|LinkedIn|Slack|Azure|Apple)\b/;
-// the left half's entrance: its animations, by name
-const ENTRANCE = ["in"];
 // Welcome's address, with the hash of a state (#team, #invited) or none
 const ON_WELCOME = /\/app\/welcome\/index\.html(#[a-z]+)?$/;
 
 export type Page = import("@playwright/test").Page;
-export type Locator = import("@playwright/test").Locator;
 export type StartCopy = (dir: string, o: { settings: string }) => Promise<{ url: string }>;
 
 /** The runner's part L2, or null when the runner has none. The fixtures reach a test untyped, so the part is checked here. */
@@ -47,33 +45,6 @@ function partL2(app: unknown): StartCopy | null {
   const start = app.startCopy;
   return async (dir, o) => ({ url: String((await start(dir, o))?.url ?? "") });
 }
-
-/** The names of the fields of Welcome's form, in order. */
-const fieldNames = (p: Page) => p.locator("#f input").evaluateAll(es => es.map(e => e.getAttribute("name")));
-
-/** The element has a visible focus mark (a ring or an outline). */
-const marked = (l: Locator) =>
-  l.evaluate(e => {
-    const cs = getComputedStyle(e);
-    return cs.boxShadow !== "none" || (cs.outlineStyle !== "none" && cs.outlineWidth !== "0px");
-  });
-
-/** A planted answer: every request to a matching path gets this status, body and headers. */
-const plantAnswer = (p: Page, re: RegExp, status: number, body: object, headers: { [name: string]: string } = {}) =>
-  p.route(
-    u => re.test(u.pathname),
-    r => r.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(body) })
-  );
-
-/** The play states of the left half's entrance animations. */
-const entrance = (p: Page) =>
-  p.evaluate(
-    names =>
-      [...(document.querySelector(".l")?.getAnimations({ subtree: true }) ?? [])]
-        .filter(a => a instanceof CSSAnimation && names.includes(a.animationName))
-        .map(a => a.playState),
-    ENTRANCE
-  );
 
 /** The fixtures this test uses. The runner's app and repoCopy reach a test untyped: partL2 and the first step check them. */
 export type Fixtures = { page: Page; app?: unknown; repoCopy?: unknown };
@@ -450,16 +421,15 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
   await step("J31#5", async () => {
     const msg = "J31: expected: the account menu opens above the chip with the name, the e-mail and Sign out";
     const signOut = page.locator("[data-me-out]");
-    await expect(chip, msg).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(chip, msg).toHaveAttribute("aria-haspopup", "menu");
     await expect(chip, msg).toHaveAttribute("aria-expanded", "false");
     expect(await chip.evaluate(e => e.tagName), msg).toBe("BUTTON");
     await chip.click();
     await expect(pop, msg).toBeVisible();
-    await expect(page.locator(".me-mh b"), msg).toHaveText(A.name);
-    await expect(page.locator(".me-mh small"), msg).toHaveText(A.email);
-    await expect(page.locator(".me-mh small"), msg).toHaveAttribute("title", A.email);
+    await expect(page.locator("[data-me-mine]"), msg).toHaveAttribute("data-tip", A.email);
     expect(await pop.locator("[role=menuitem]").allTextContents(), msg).toEqual([
-      "Your account",
+      "Account",
+      "Settings",
       "Explore the demo",
       "Sign out"
     ]);
@@ -470,7 +440,8 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await expect(chip, msg).toBeFocused();
     // Enter on the chip opens it with the focus on its first line; the down arrow goes to Sign out
     await page.keyboard.press("Enter");
-    await expect(pop.getByRole("menuitem", { name: "Your account" }), msg).toBeFocused();
+    await expect(pop.getByRole("menuitem", { name: "Account", exact: true }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(signOut, msg).toBeFocused();
@@ -592,7 +563,8 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await page.goto(APP());
     await chip.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("menuitem", { name: "Your account" }), msg).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: "Account", exact: true }), msg).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("[data-me-out]"), msg).toBeFocused();
@@ -762,24 +734,57 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
     await signIn(other, NEW.password);
     await expect(other.locator(".side [data-me-menu]"), msg).toHaveAttribute("aria-label", `Account of ${NEW.name}`);
     await elsewhere.close();
-    const toTeam = () => page.locator('.side .nav a.ni[data-go="o01-team"]').click();
+    /* Team stands under Settings, in the person's own menu */
+    const toTeam = async () => {
+      await page.locator(".side [data-me-menu]").click();
+      await page.locator("[data-me-settings]").click();
+      await page.locator('[data-st-tab="members"]').click();
+    };
     await toTeam();
     await expect(page.locator(".ms-head h1"), msg).toHaveText(A.team);
     await page.locator("[data-tm-rename]").click();
     await page.getByRole("textbox", { name: "Team name" }).fill(NEW.team);
     await page.keyboard.press("Enter");
     await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
-    await expect(page.locator("[data-me-sub]"), msg).toContainText(NEW.team);
+    await expect(page.locator("[data-me-role]"), msg).toHaveAttribute("title", new RegExp(NEW.team));
     await page.goto(APP());
     await toTeam();
     await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
     await expect(page.locator(".ms-head p"), msg).toContainText(NEW.name);
+    // no e-mail service here: the button makes a code, and one press copies the message to send oneself
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Invite a member" }).click();
+    await page
+      .locator("[data-s-mail]")
+      .locator("input")
+      .or(page.locator("input[data-s-mail]"))
+      .fill("third.jar@example.com");
+    await expect(page.locator("[data-s-send]"), msg).toHaveText("Create the code");
+    await page.locator("[data-s-send]").click();
+    const made = await page.locator("[data-ta-codev]").innerText();
+    await page.getByRole("button", { name: "Copy the message" }).click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    for (const part of [made, "third.jar@example.com", st.base, NEW.team])
+      expect(copied, `${msg} (the message to send)`).toContain(part);
+    await page.locator("[data-ta-done]").click();
+    // each part of Settings has its own address: a reload stays on it
+    await page.locator('[data-st-tab="rules"]').click();
+    await page.reload();
+    await expect(page.locator('[data-rule="wait"]'), `${msg} (a reload stays on Rules of contact)`).toBeVisible();
+    await page.locator('[data-st-tab="account"]').click();
+    await page.reload();
+    await expect(page.locator(".ms-head h1"), `${msg} (a reload stays on Account)`).toHaveText("Account");
     await page.evaluate(() =>
       fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
     );
   });
 
   await step("J31#13", async () => {
+    const toSettingsTeam = async (on: typeof page) => {
+      await on.locator(".side [data-me-menu]").click();
+      await on.locator("[data-me-settings]").click();
+      await on.locator('[data-st-tab="members"]').click();
+    };
     const msg = "J31: expected: who forgot their password chooses a new one with a code of the team lead";
     const signIn = async (email: string, password: string) => {
       await page.goto(WEL());
@@ -788,7 +793,7 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
       await page.locator("#x-password").press("Enter");
     };
     await signIn(A.email, NEW.password);
-    await page.locator('.side .nav a.ni[data-go="o01-team"]').click();
+    await toSettingsTeam(page);
     await page.locator("[data-ta-row]").filter({ hasText: B.name }).click();
     await page.getByRole("button", { name: "Reset password" }).click();
     await expect(page.getByRole("alertdialog"), msg).toContainText(`Let ${B.name} choose a new password?`);

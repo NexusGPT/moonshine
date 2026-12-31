@@ -3,10 +3,11 @@
    REAL: a signed-in person's members (the server's, team-list.ts), their accounts and sends (their connection rows), the needs
    each one owns, the people of the needs and which of them work at a client of the agency (computed from their profiles).
    SAMPLE, without a sign-in: the accounts, the sends and the last activity of the kit's own members. */
-import type { App, Member, Need, Needs, Person } from "../../../src/screen-types.ts";
-import type { SeqApi } from "./screen-sequences.ts";
+
 import { clientOf, employersNow, NO_CLIENT } from "../../../src/at-client.ts";
+import type { App, Member, Need, Needs, Person } from "../../../src/screen-types.ts";
 import { fold } from "./fold.ts";
+import type { SeqApi } from "./screen-sequences.ts";
 export type Acc = [state: string, detail: string];
 export type Today = { [limit: string]: number };
 type Accounts = { network?: boolean; email?: boolean; week?: number[]; today?: Today };
@@ -73,20 +74,21 @@ export type MemberRow = {
   sends: number;
 };
 export type AtClient = { p: Person; i: number; c: string };
-import { AppStore } from "./store.ts";
-import { dayIn } from "./sequence-figures.ts";
-import { APPBRAND, APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
+
+import { APP } from "../_kit/app.ts";
 import { TEAM } from "../_kit/team.ts";
 import { O01CLOCK, O01MODE } from "./data.ts";
-import { O01NEEDPPL } from "./screen-need.ts";
-import { interviewedThisWeek } from "./step-days.ts";
-import { O01SEQ } from "./screen-sequences.ts";
-import { O01FIG } from "./screen-dash.ts";
-import { APP } from "../_kit/app.ts";
-import { shared } from "./shared.ts";
-import { O01TLIST } from "./team-list.ts";
-import type { Ask, TeamMember } from "./team-list.ts";
 import { answerOf } from "./read-ahead.ts";
+import { O01FIG } from "./screen-dash.ts";
+import { O01NEEDPPL } from "./screen-need.ts";
+import { O01SEQ } from "./screen-sequences.ts";
+import { dayIn } from "./sequence-figures.ts";
+import { shared } from "./shared.ts";
+import { interviewedThisWeek } from "./step-days.ts";
+import { AppStore } from "./store.ts";
+import type { Ask, TeamMember } from "./team-list.ts";
+import { O01TLIST } from "./team-list.ts";
+import { APPBRAND, APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
 
 /** The needs document the screens share; it is built before any screen draws. */
 const needsOf = (K: App) => {
@@ -102,6 +104,8 @@ export let O01TEAM: {
   accounts(id: string | number): Acc[] | null;
   me(): { idx: number; n: string } | null;
   rules(): Rules;
+  /** the client of person `i` that keeps them from a sequence of this need, else null */
+  keptOut(K: App, i: number, need?: Pick<Need, "need" | "client">): string | null;
   /** the member with this account; undefined until the server has answered, and for one who left */
   ofUser(userId: string): { n: string } | undefined;
 };
@@ -341,7 +345,8 @@ function model() {
         .then(j => {
           if (!j || !j.members || typeof j.members !== "object") return;
           ACCS.members = j.members;
-          if (document.body.dataset.cur === "o01-team") APP.redraw();
+          /* Home shows the same week in its Team table */
+          if (["o01-team", "o01-home"].includes(document.body.dataset.cur ?? "")) APP.redraw();
         })
         .catch(e => console.info("[app team] accounts: " + ((e && e.message) || e)));
     }
@@ -458,6 +463,17 @@ function model() {
       c: clientOf(employersNow(p), list)
     })).filter(hasClient);
 
+  /** the client a person works at, when that keeps them from a sequence of this need; null otherwise. The same reading as the
+   *  server's at the send (server/app/rules/own-clients.ts): the need's own client counts too, and one brought back does not. */
+  function keptOut(K: App, i: number, need?: Pick<Need, "need" | "client">) {
+    const company = clientOf(
+      employersNow(K.P[i]),
+      [need?.client, ...notFrom(K)].filter(c => c !== NO_CLIENT)
+    );
+    const scope = company && isBack(K, i) ? R.why[pk(K, i)]?.scope : undefined;
+    return !company || (scope && (scope === "every need" || scope === need?.need)) ? null : company;
+  }
+
   /* ---------- what the screen shows now ---------- */
   const draftNow = (K: App) => ({
     lim: { ...R.lim },
@@ -472,9 +488,8 @@ function model() {
     /** the state of the address the rest belongs to; another one starts it again */
     of: string;
     tab: string;
-    /** the member beside the list, or on the whole page when `full` */
+    /** the member whose panel is open */
     sel: number | null;
-    full: boolean;
     manage: boolean;
     newTeam: string;
     /** the question asked before a member of the server changes */
@@ -495,7 +510,6 @@ function model() {
     of: "",
     tab: "members",
     sel: null,
-    full: false,
     manage: false,
     newTeam: "",
     ask: null,
@@ -526,7 +540,6 @@ function model() {
       of: state,
       tab: /^(rules|rule-edit|ruled-out)$/.test(state) ? "rules" : "members",
       sel: state === "member" ? 2 : null,
-      full: false,
       manage: false,
       invite: state === "invite" ? newInvite() : null,
       edit: state === "rule-edit" ? "wait" : null,
@@ -535,8 +548,8 @@ function model() {
     });
   }
   const newInvite = () => ({ mail: "", role: "recruiter", share: [] });
-  const tab = (to: string) => set({ tab: to, sel: null, full: false, ro: null, edit: null });
-  const open = (i: number | null) => set({ sel: i, full: UI.full && i != null, manage: false });
+  const tab = (to: string) => set({ tab: to, sel: null, ro: null, edit: null });
+  const open = (i: number | null) => set({ sel: i, manage: false });
   const step = (K: App, by: number) => open(Math.max(0, Math.min(members(K).length - 1, (UI.sel ?? 0) + by)));
 
   /* ---------- the head and the figures ---------- */
@@ -556,26 +569,6 @@ function model() {
       return a + interviewedThisWeek(O01NEEDPPL.of(n).people, key, APPSENDING.zone);
     }, 0);
   }
-  function figures(K: App, ms: MemberRow[]) {
-    /* each need once: two members can share one */
-    const needs = data(K)
-        .openNeeds()
-        .map(o => o.n),
-      all = sumCounts(K, needs),
-      seat = ms.reduce((a, m) => a + seats(m), 0),
-      bad = ms.reduce((a, m) => a + accBad(m), 0);
-    return {
-      sends: ms.reduce((a, m) => a + m.sends, 0),
-      week: DAYS.map((_, i) => ms.reduce((a, m) => a + m.week[i], 0)),
-      replies: all[3],
-      interviews: interviews(K, needs, all[4]),
-      target: ms.reduce((a, m) => a + (m.b.active && !m.b.partner ? m.b.target : 0), 0),
-      seats: seat,
-      bad,
-      out: atClient(K, notFrom(K)).filter(x => !isBack(K, x.i)).length
-    };
-  }
-
   /** Whether the signed-in person runs the team on the server. */
   const leads = () => {
     const d = serverTeam();
@@ -632,7 +625,7 @@ function model() {
   ];
   const now = (K: App, rule: Rule) => (UI.edit === rule ? UI.draft : draftNow(K));
   /** The days a wait can have; the one in force, which the settings can set, can be picked again. */
-  const waits = () => [...new Set([3, 5, 7, 10, 14, waitOf()])].sort((a, b) => a - b);
+  const waits = () => [...new Set([3, 5, 7, 10, 14, 21, 30, 60, 90, waitOf()])].sort((a, b) => a - b);
   /** The four limits, each with the sends of today of the members who have such an account. */
   const limits = (K: App, ms: MemberRow[]) =>
     LIMS.map(([key, acc, icon, name]) => {
@@ -758,7 +751,6 @@ function model() {
     leads,
     meName,
     head,
-    figures,
     seats,
     accBad,
     newInvite,
@@ -777,6 +769,7 @@ function model() {
     startEdit,
     saveRule,
     ruledOut,
+    keptOut,
     openPerson,
     bringBack,
     ruleOutAgain
@@ -790,6 +783,7 @@ export function start() {
   CREW = model();
   const { ui, set } = CREW;
   O01TEAM = {
+    keptOut: (K, i, need) => CREW.keptOut(K, i, need),
     rows: K => CREW.members(K),
     names: K => new Set((CREW.signedIn() ? CREW.serverMembers() : K.T.members).map(m => m.n)),
     ofUser: userId => CREW.serverMembers().find(m => m.userId === userId),
@@ -830,19 +824,12 @@ export function start() {
       ["rule-edit", "A rule being changed"],
       ["ruled-out", "A person ruled out, and the way back"]
     ],
-    crumbs: () => "<b>Team</b>",
-    /* a team of one invites from its own line in the list */
-    acts: K =>
-      CREW.signedIn() && (CREW.members(K).length < 2 || !CREW.leads())
-        ? ""
-        : `<button class="btn ${ui.edit || ui.ro != null ? "" : "pri"}" data-tm-invite>${K.ic("user-plus")}<span class="lbl">Invite a member</span>${K.kbd("I")}</button>`,
     view: () => import("./team/team.tsx"),
     esc() {
       /* the page hears Escape before a dialog does */
       if (ui.ask) set({ ask: null });
       else if (ui.invite) set({ invite: null });
       else if (ui.edit) set({ edit: null });
-      else if (ui.full) set({ full: false });
       else if (ui.sel != null || ui.ro != null) set({ sel: null, ro: null });
       else return;
       return true;

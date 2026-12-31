@@ -1,11 +1,11 @@
-import type { RawDoc, RdState } from "./types.ts";
 import type { App, Person, RunAnswer, SearchRec, ServicePerson } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
-import { PRIV, R, ST, again, noPDL, shown, str, svcId } from "./base.ts";
-import { RAWV, decideAll } from "./keep.ts";
+import { again, noPDL, PRIV, R, ST, shown, str, svcId } from "./base.ts";
+import { decideAll, RAWV } from "./keep.ts";
 import { model } from "./model.ts";
 import { keepPriv, pdlPerson } from "./person.ts";
 import { rowsOf } from "./rows.ts";
+import type { RawDoc, RdState } from "./types.ts";
 
 /*
  The lite people are completed in place (the list and the open panel keep their references), then decided again. */

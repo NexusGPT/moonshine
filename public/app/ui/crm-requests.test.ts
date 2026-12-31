@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 import { saidHtml } from "../../../scripts/lib/said-html.ts";
 import { requestsRead, requestsWait } from "./crm-requests.ts";
 import { readAnew } from "./read-ahead.ts";
-import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
+import { APPBOOT, startAddresses, start as startStore } from "./store.ts";
 import { start as startWords } from "./words.ts";
 
 const settle = (ms = 30) => new Promise(ok => setTimeout(ok, ms));

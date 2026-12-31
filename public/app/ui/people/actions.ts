@@ -1,20 +1,21 @@
 /* What a person does on the People page: add someone by hand, put people in a need, a sequence or the CRM, remove and restore them. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App, CrmLine, Need, Person } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
+import { isFromFile } from "../copy-ids.ts";
 import { AppCrmWrite } from "../crm-write.ts";
 import { handleAt } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
+import { changed } from "../import/undo.ts";
 import { putAt } from "../need-join.ts";
 import { O01REASON } from "../reason.ts";
 import { O01SEQ } from "../screen-sequences.ts";
-import { TYPED, noDetails, shared } from "../shared.ts";
+import { noDetails, shared, TYPED } from "../shared.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, plural } from "../words.ts";
-import { isFromFile } from "../copy-ids.ts";
-import { changed } from "../import/undo.ts";
-import { CP, byRecord, forgetLinks } from "./copy.ts";
+import { byRecord, CP, forgetLinks } from "./copy.ts";
+import { plainName } from "./doubles.ts";
 import {
-  Q,
   again,
   data,
   idx,
@@ -29,10 +30,10 @@ import {
   openPlace,
   page,
   placeOf,
+  Q,
   recordOf,
   table
 } from "./members.ts";
-import { plainName } from "./doubles.ts";
 import { open, openSheet } from "./state.ts";
 import type { NewPerson } from "./types.ts";
 
@@ -83,9 +84,16 @@ export function ticked(K: App): Person[] {
   );
   return [...new Set(found)].filter(p => !!p);
 }
+/** the ticked whom the app holds already: what the bar draws from. A tick alone brings nobody in; a press on an action does */
+export function tickedHeld(K: App): Person[] {
+  const found = [...table().state.tick].map(id =>
+    String(id).includes(":") ? byRecord(K).get(String(id)) : K.P[placeOf(id)]
+  );
+  return [...new Set(found)].filter(p => !!p);
+}
 
 /** the sample fills the form with a person it makes up: its sources are not connected */
-export const SAMPLES: { [source: string]: Omit<NewPerson, "src" | "link"> } = {
+export const SAMPLES: { [source: string]: Pick<NewPerson, "name" | "title" | "company" | "city"> } = {
   linkedin: {
     name: "Lina Verbrugge",
     title: "Contract manager",
@@ -122,6 +130,9 @@ export function addPerson(K: App) {
   if (!name) return K.toast("Type a name first");
   const link = webLink(f.link);
   if (f.link.trim() && !link) return K.toast("The link is not a web address");
+  const email = f.email.trim(),
+    need = f.need;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return K.toast("The email is not an address");
   const there = hasLink(K, link);
   if (there > -1) {
     const { name: known, bo } = K.P[there];
@@ -155,6 +166,7 @@ export function addPerson(K: App) {
     stage: "",
     rank: K.P.length + 1
   };
+  if (email) p.contact = { workEmail: email };
   K.D.people.push(p);
   p.score = data(K).model.score(p);
   added(p);
@@ -164,6 +176,11 @@ export function addPerson(K: App) {
   K.toast(`${name} added to People`);
   table().ask(true);
   again();
+  /* into the need chosen in the window, at its first step; the reason is asked where the need asks one */
+  if (need != null) {
+    Q.add = { ids: [idx(K, p)], to: need, st: 0 };
+    void addToNeed(K);
+  }
 }
 
 /* ---- into a need ---- */
@@ -227,15 +244,17 @@ export async function addToSequence(K: App, ps: Person[], { id, name }: { id: st
   }
   again();
 }
-/** the write panel shows what it would write for one person at a time; the next one opens when it is closed */
-function writeEach(ps: Person[]) {
-  const [p, ...rest] = ps;
+/** the write panel shows what it would write for one person at a time; the next one opens when it is closed. Closed with nothing
+    written, it stops the series and says how many were added */
+function writeEach(K: App, ps: Person[], done = 0) {
+  const p = ps[done];
   if (!p) return;
   AppCrmWrite.open(p);
   const wait = setInterval(() => {
     if (AppCrmWrite.isOpen()) return;
     clearInterval(wait);
-    writeEach(rest);
+    if (inCrm(K, p)) writeEach(K, ps, done + 1);
+    else if (ps.length > 1) K.toast(`Stopped: ${done} of ${ps.length} added to the CRM`);
   }, 300);
 }
 /** the ones the CRM does not hold yet; how many it holds is said */
@@ -245,11 +264,11 @@ function newToCrm(K: App, ps: Person[]) {
   if (there) K.toast(`${people(there)} already in the CRM left out`);
   return fresh;
 }
-export const writeToCrm = (K: App, ps: Person[]) => writeEach(newToCrm(K, ps));
+export const writeToCrm = (K: App, ps: Person[]) => writeEach(K, newToCrm(K, ps));
 export function addToCrm(K: App, ps: Person[]) {
   const fresh = newToCrm(K, ps);
   table().state.tick = new Set();
-  if (mode.copy || isReal(K)) writeEach(fresh);
+  if (mode.copy || isReal(K)) writeEach(K, fresh);
   else {
     for (const p of fresh) Q.crm.add(idx(K, p));
     K.toast(

@@ -1,24 +1,459 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules of each part stand with the part */
 /* The page of one client (client.tsx). In no layer, so it wins over the app's older CSS and over Astryx; every class starts with cl-. What
    the list of clients shares with it is in parts.css. */
-.cl-title {
+/* the page is the facts at the left and the parts at the right, under a bar of its own */
+.cl-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.cl-top.ms-head {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0 24px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cl-end {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
+.cl-nx {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.cl-nx small {
+  margin-right: 8px;
+}
+.cl-sp {
+  flex: 1;
+}
+.cl-grid {
+  display: grid;
+  grid-template-columns: 368px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.cl-id {
+  border-right: 1px solid var(--line);
+  padding-bottom: 24px;
+}
+.cl-co {
+  height: 66px;
+  background:
+    radial-gradient(circle at 1px 1px, #ffffff60 1px, #0000 1.4px) 0 0 / 7px 7px,
+    linear-gradient(100deg, color-mix(in srgb, var(--hue) 55%, #fff), var(--hue));
+}
+.cl-who,
+.cl-acts,
+.cl-id dl {
+  padding-inline: 18px;
+}
+.cl-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cl-mk {
+  display: block;
+  width: 100%;
+  margin-top: -34px;
+}
+.cl-mk :is(.tile, .o01lgo, .o01lg) {
+  width: 74px;
+  height: 74px;
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 3.5px #fff,
+    0 8px 18px -10px #14204080;
+}
+.cl-who h1 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 610;
+  letter-spacing: -0.031em;
+}
+.cl-acts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin: 14px 0 12px;
+}
+.cl-acts button {
+  justify-content: center;
+}
+.cl-id dl {
+  margin: 0 0 14px;
+}
+.cl-id dl > div {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: center;
+  min-height: 29px;
+}
+.cl-id dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sub);
+}
+.cl-id dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cl-id a {
+  color: var(--blue-ink);
+}
+.cl-main {
+  min-width: 0;
+}
+.cl-tabs {
+  overflow-x: auto;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.cl-bd {
+  padding: 18px 24px 40px;
+}
 :where(.cl-page) .ms-end {
   margin-left: auto;
 }
-:where(.cl-page) .ms-page {
-  gap: 18px;
-}
-.cl-two {
+
+/* the Overview: cards in two columns */
+.cl-ov {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   align-items: start;
-  gap: 40px;
 }
+.cl-ov > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.cl-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cl-h h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 580;
+}
+.cl-h > span {
+  margin-left: auto;
+  align-self: center;
+}
+.cl-go {
+  display: block;
+  width: calc(100% + 16px);
+  height: auto;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  text-align: left;
+}
+.cl-go:hover {
+  background: var(--hover);
+}
+.cl-go > span,
+.cl-go > span > span,
+.cl-go .cl-ln {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.cl-ln {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 0;
+}
+.cl-ln > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.cl-ln b,
+.cl-ln small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-ln b {
+  font-weight: 540;
+}
+.cl-ln em {
+  color: var(--sub);
+  font-style: normal;
+  white-space: nowrap;
+}
+.cl-ln .o01nl-dl {
+  margin: 0;
+  background: var(--soft);
+}
+.cl-ln .o01nl-dl.w {
+  background: var(--or-soft);
+}
+.cl-ln .o01nl-fu {
+  width: 62px;
+  height: 22px;
+}
+.cl-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.cl-figs > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.cl-figs b {
+  font-size: 19px;
+  font-weight: 540;
+}
+.cl-tms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cl-tm {
+  display: block;
+  height: auto;
+  padding: 9px 11px;
+  text-align: left;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+  min-width: 0;
+}
+.cl-tmi {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+}
+.cl-tm b {
+  font-weight: 550;
+}
+.cl-tm small {
+  color: var(--sub);
+}
+.cl-tm.on {
+  background: var(--blue-soft);
+  box-shadow: 0 0 0 1px var(--blue-line);
+}
+.cl-tmf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 20px;
+}
+.cl-tmf em {
+  font-style: normal;
+}
+
+/* the map of the teams */
+.cl-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 306px;
+  gap: 18px;
+  align-items: start;
+}
+.cl-org {
+  position: relative;
+  min-height: 480px;
+  padding: 56px 14px 22px;
+  overflow: auto;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--line);
+  background: radial-gradient(#e2e7f0 1px, #0000 1.2px) 0 0 / 16px 16px;
+  text-align: center;
+}
+.cl-org .cl-newtm {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+}
+.cl-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 15px 0 9px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh);
+}
+.cl-org ul {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  min-width: max-content;
+  margin: 0;
+  padding: 22px 0 0;
+  list-style: none;
+}
+.cl-org ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 11px;
+  border-left: 1.5px solid #cbd4e4;
+}
+.cl-org li {
+  position: relative;
+  width: max-content;
+}
+.cl-org li::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -5px;
+  right: -5px;
+  height: 11px;
+  border-top: 1.5px solid #cbd4e4;
+}
+.cl-org li::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  height: 11px;
+  border-left: 1.5px solid #cbd4e4;
+}
+.cl-org li:first-child::before {
+  left: 50%;
+}
+.cl-org li:last-child::before {
+  right: 50%;
+}
+.cl-org li:only-child::before {
+  display: none;
+}
+.cl-org .cl-tm {
+  display: block;
+  width: 160px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+.cl-org .cl-tm.on {
+  background: var(--blue-soft);
+}
+.cl-side header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cl-side h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 590;
+}
+.cl-side h4 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.cl-side p {
+  color: var(--sub);
+  margin: 4px 0 0;
+}
+.cl-at {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cl-ct {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 0;
+}
+.cl-ct > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.cl-ct b {
+  display: block;
+  font-weight: 540;
+}
+.cl-hs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: a;
+}
+.cl-hs li {
+  counter-increment: a;
+  height: 26px;
+  padding: 0 10px 0 5px;
+  border-radius: 8px;
+  background: var(--frame);
+  line-height: 26px;
+}
+.cl-hs li::before {
+  content: counter(a);
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 7px;
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--blue-ink);
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 17px;
+}
+.cl-past {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+}
+.cl-new-team {
+  display: grid;
+  gap: 10px;
+}
+.cl-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cl-pick button {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--frame);
+}
+.cl-pick button.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-weight: 520;
+}
+
 .cl-stack,
-.cl-rail,
 .cl-wait {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -26,31 +461,6 @@
 }
 .cl-wait {
   gap: 12px;
-}
-.cl-meta {
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-.cl-meta :is(dt, dd) {
-  min-height: 24px;
-  padding-block: 2px;
-  line-height: 20px;
-}
-.cl-all {
-  display: grid;
-  gap: 10px;
-}
-.cl-fig {
-  display: flex;
-  align-items: center;
-  min-height: 27.5px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.cl-none {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
 }
 .cl-foot {
   display: flex;
@@ -74,7 +484,7 @@
 }
 
 /* the words of a line of a list start where its heading does */
-:where(.cl-stack, .cl-rail, .cl-team, .cl-files) .astryx-list {
+:where(.cl-stack, .cl-ov, .cl-files) .astryx-list {
   margin-inline: -8px;
 }
 /* the choice of a list and its search on one line */
@@ -123,8 +533,7 @@
   height: 8px;
   border-radius: 2px;
 }
-.cl-cols,
-.cl-teams {
+.cl-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 28px 32px;
@@ -175,57 +584,43 @@
   margin-top: 0;
 }
 .cl-note {
-  padding-block: 14px;
+  display: flex;
+  gap: 12px;
+  padding-block: 12px;
   border-top: 1px solid var(--line-2);
 }
-.cl-note:first-child {
-  padding-top: 0;
-  border-top: 0;
+.cl-said {
+  flex: 1;
+  min-width: 0;
+}
+.cl-note header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.cl-note header small {
+  color: var(--faint);
 }
 :where(.cl-note) b {
-  font-weight: 600;
+  display: block;
+  font-weight: 560;
 }
 :where(.cl-note) p {
-  max-width: 72ch;
+  margin: 2px 0 0;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 :where(.cl-note) p.cut {
   display: -webkit-box;
   overflow: hidden;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
 }
-:where(.cl-note) footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  margin-top: 4px;
-}
-
-/* the files; an open one stands beside the list, in the place of what the CRM says */
 .cl-files > section {
   display: grid;
   gap: 12px;
 }
-.cl-slot:empty {
-  display: none;
-}
-.cl-files:has(.cl-slot:not(:empty)) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 32px;
-}
-.cl-two:has(.cl-slot:not(:empty)) {
-  grid-template-columns: minmax(0, 1fr);
-}
-:where(.cl-two):has(.cl-slot:not(:empty)) > .cl-rail {
-  display: none;
-}
 @container (max-width: 960px) {
-  .cl-two,
-  .cl-files:has(.cl-slot:not(:empty)) {
+  .cl-two {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -266,4 +661,204 @@
   .cl-table .cl-act {
     margin-left: auto;
   }
+}
+
+@media (max-width: 1180px) {
+  .cl-ov,
+  .cl-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cl-grid {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cl-id {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cl-top.ms-head {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+  }
+  .cl-bd {
+    padding: 14px 14px 90px;
+  }
+}
+
+/* links in blue */
+.cl-page .cl-lk {
+  color: var(--blue-ink);
+}
+.cl-set {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+.cl-own {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cl-ask {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.cl-crm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* the small heads and lists of the tabs, as drawn */
+.cl-bd .cl-h {
+  margin-bottom: 8px;
+}
+.cl-nothing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  min-height: 34px;
+}
+.cl-list {
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-list li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 46px;
+  padding: 6px 0;
+}
+.cl-list li + li {
+  border-top: 1px solid var(--line-2);
+}
+.cl-grow {
+  flex: 1;
+  min-width: 0;
+}
+.cl-grow b,
+.cl-grow small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-grow b {
+  font-weight: 540;
+}
+.cl-grow small,
+.cl-gone {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.cl-acts-list {
+  max-width: 760px;
+}
+.cl-acts-list section + section {
+  border-top: 1px solid var(--line-2);
+}
+.cl-past-t {
+  max-width: 1160px;
+}
+.cl-past-t tr[data-open] {
+  cursor: pointer;
+}
+.cl-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-tiles li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 66px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh);
+}
+.cl-tiles li.on {
+  background: var(--blue-soft);
+}
+.cl-tiles li.cl-add {
+  padding: 0;
+  border: 1.5px dashed var(--edge);
+  box-shadow: none;
+}
+.cl-tiles .cl-open {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  text-align: left;
+}
+.cl-tiles .cl-open > span,
+.cl-tiles .cl-open > span > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.cl-tile-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.cl-add label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 63px;
+  color: var(--blue-ink);
+  cursor: pointer;
+}
+.cl-add label small {
+  color: var(--faint);
+}
+.cl-add input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cl-add:focus-within {
+  outline: 2px solid var(--blue);
+}
+.cl-notes-tab {
+  max-width: 760px;
+}
+.cl-write-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cl-write-bar > :first-child {
+  flex: 1;
+}
+.cl-list small::first-letter {
+  text-transform: uppercase;
 }

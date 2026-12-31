@@ -1,0 +1,1630 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: each part's states stand with the part */
+/* The table with cells (grid.tsx). Every class starts with mt-. */
+.mt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  overflow: hidden;
+}
+.mt-note {
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--sub);
+  font-size: 11.5px;
+}
+.mt-scroll {
+  position: relative;
+  overflow: auto;
+  max-height: calc(100dvh - 190px);
+  outline: 0;
+  overscroll-behavior: contain;
+}
+.mt {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: 400 var(--fs) / 1.35 var(--font);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mt th,
+.mt td {
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--line-2);
+  border-right: 1px solid var(--line-2);
+  background: var(--bg);
+  padding: 0 9px;
+  text-align: left;
+  vertical-align: middle;
+}
+.mt th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 34px;
+  overflow: visible;
+  background: #fbfcfd;
+  font-weight: 500;
+  color: var(--sub);
+  cursor: grab;
+  touch-action: none;
+}
+.mt td {
+  position: relative;
+  height: 44px;
+  cursor: default;
+}
+.mt.den td {
+  height: 32px;
+}
+.mt .mt-z {
+  border-right: 0;
+}
+.mt tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-shadow: calc(var(--moved, 0) * 6px) 0 8px -6px #14204030;
+}
+.mt thead tr > :first-child,
+.mt tfoot tr > :first-child {
+  z-index: 6;
+}
+.mt tbody tr:hover > td {
+  background: #fafbfd;
+}
+.mt tbody tr.on > td {
+  background: #f2f5fe;
+}
+.mt th button,
+.mt td button,
+.mt-menu button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.mt-hb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 4px);
+  height: 26px;
+  vertical-align: middle;
+}
+.mt-hb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-hb.on {
+  color: var(--ink);
+  font-weight: 530;
+}
+.mt th .mt-hb.on svg:last-of-type {
+  color: var(--blue);
+}
+.mt-hb b {
+  font-size: 11px;
+  color: var(--blue);
+  margin-left: -4px;
+}
+.mt th:first-child .mt-hb {
+  margin-left: 8px;
+}
+.mt .mt-hm {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #fbfcfd;
+  opacity: 0;
+  box-shadow: -6px 0 6px #fbfcfd;
+}
+.mt th:hover .mt-hm,
+.mt .mt-hm:focus-visible {
+  opacity: 1;
+}
+.mt .mt-hm:hover {
+  background: var(--line);
+  box-shadow: none;
+}
+.mt-hr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 9px;
+  cursor: col-resize;
+  z-index: 2;
+}
+.mt-hr:hover {
+  background: linear-gradient(90deg, transparent 3px, var(--blue) 3px 6px, transparent 6px);
+}
+.mt th[data-hl] {
+  background: #eaf0ff;
+}
+.mt th[data-hl] .mt-hm {
+  background: #eaf0ff;
+  box-shadow: none;
+}
+.mt td[data-mt-cell][data-sel] {
+  background: #eef3ff;
+}
+.mt td[data-mt-cell][data-act] {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  background: var(--bg);
+  overflow: visible;
+}
+.mt td[data-mt-cell][data-act] > :not(.mt-fill) {
+  max-width: 100%;
+}
+.mt td[data-copied] {
+  background: #dbe6ff;
+}
+.mt td[data-filling] {
+  background: #f1f5ff;
+  box-shadow: inset 0 0 0 1px var(--blue-line);
+}
+.mt-fill {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  background: var(--blue);
+  border: 1px solid #fff;
+  border-radius: 2px;
+  cursor: crosshair;
+  z-index: 2;
+}
+.mt td.mt-nm {
+  padding: 0 8px 0 10px;
+}
+.mt td.mt-nm > span:not(.mt-count) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mt td.mt-nm > span > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.mt .mt-tick {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  background: var(--bg);
+  vertical-align: middle;
+}
+.mt .mt-tick svg {
+  opacity: 0;
+}
+.mt .mt-tick[aria-pressed="true"] {
+  background: var(--blue);
+  box-shadow: none;
+  color: #fff;
+}
+.mt .mt-tick[aria-pressed="true"] svg {
+  opacity: 1;
+}
+.mt tbody .mt-tick {
+  opacity: 0;
+}
+.mt tbody tr:hover .mt-tick,
+.mt .mt-tick[aria-pressed="true"],
+.mt .mt-tick:focus-visible {
+  opacity: 1;
+}
+.mt.free td.mt-nm {
+  cursor: grab;
+}
+.mt tr[data-up] > td {
+  opacity: 0.4;
+}
+.mt tr[data-drop] > td {
+  background: #e4ecff;
+}
+.mt tr.mt-group > td {
+  position: sticky;
+  top: 34px;
+  z-index: 3;
+  height: 32px;
+  background: #fbfcfd;
+  overflow: visible;
+}
+.mt-group td > span {
+  position: sticky;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mt-group small {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+.mt tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  height: 30px;
+  background: #fbfcfd;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.mt tfoot button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+}
+.mt tfoot b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.mt tfoot button.no {
+  opacity: 0;
+}
+.mt tfoot tr:hover button.no,
+.mt tfoot button.no:focus-visible {
+  opacity: 0.7;
+}
+.mt mark {
+  background: #ffe9a8;
+  color: inherit;
+  border-radius: 3px;
+}
+
+/* what a cell holds */
+.mt-txt,
+.mt-num {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.mt-chips {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.mt-chip,
+.mt-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 99px;
+  font-style: normal;
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--soft);
+}
+.mt-chip.t0 {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.mt-chip.t1 {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.mt-chip.t2 {
+  background: var(--or-soft);
+  color: var(--or-ink);
+}
+.mt-chip.t3 {
+  background: #f1ecfd;
+  color: #5b3fc4;
+}
+.mt-box {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  cursor: pointer;
+}
+.mt-box svg {
+  opacity: 0;
+}
+.mt-box.on {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: none;
+}
+.mt-box.on svg {
+  opacity: 1;
+}
+.mt-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mt-link a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--blue-ink);
+  text-decoration: none;
+}
+.mt-link a:hover {
+  text-decoration: underline;
+}
+.mt .mt-link button {
+  flex: none;
+  opacity: 0;
+  color: var(--faint);
+}
+.mt td:hover .mt-link button {
+  opacity: 1;
+}
+.mt-person {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mt-person b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 9.5px;
+}
+.mt-pct {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-pct i {
+  width: 52px;
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--blue) calc(var(--v) * 100%), var(--line) 0);
+}
+
+/* the editor, menus, what is carried */
+.mt-edit {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  inset: auto;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+  font: 400 var(--fs) / 1.4 var(--font);
+  color: var(--ink);
+  overflow: hidden;
+}
+.mt-edit.typed {
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--blue),
+    var(--sh-pop);
+}
+.mt-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 9px;
+}
+.mt-field input,
+.mt-field textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  resize: vertical;
+}
+.mt-field textarea {
+  padding: 9px 0;
+}
+.mt-field small {
+  color: var(--faint);
+}
+.mt-wrong {
+  margin: 0;
+  padding: 5px 9px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 11.5px;
+}
+.mt-opts {
+  max-height: 260px;
+  overflow: auto;
+  padding: 4px;
+  border-top: 1px solid var(--line-2);
+}
+.mt-opts button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mt-opts button.at {
+  background: var(--hover);
+}
+.mt-opts button > svg:last-child {
+  margin-left: auto;
+}
+.mt-opts small {
+  margin-left: 6px;
+  color: var(--faint);
+}
+.mt-opts p {
+  margin: 0;
+  padding: 8px;
+  color: var(--sub);
+}
+.mt-cal {
+  padding: 8px;
+  border-top: 1px solid var(--line-2);
+}
+.mt-cal header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mt-cal header b {
+  flex: 1;
+  font-weight: 560;
+}
+.mt-cal button {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 7px;
+  min-height: 26px;
+}
+.mt-cal > div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin: 6px 0;
+  text-align: center;
+}
+.mt-cal small {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+.mt-cal button:hover {
+  background: var(--hover);
+}
+.mt-cal .out {
+  color: var(--faint);
+}
+.mt-cal .now {
+  font-weight: 700;
+  color: var(--blue);
+}
+.mt-cal .on {
+  background: var(--blue);
+  color: #fff;
+}
+.mt-cal footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line-2);
+  padding-top: 4px;
+}
+.ms-pop.mt-pop {
+  min-width: 232px;
+  max-width: 320px;
+}
+.mt-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 220px;
+}
+.mt-menu h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--sub);
+}
+.mt-menu h3 > button:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--blue);
+}
+.mt-menu hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  margin: 3px 0;
+}
+.mt-menu p {
+  margin: 0;
+  padding: 6px 9px;
+  max-width: 280px;
+  color: var(--sub);
+}
+.mt-menu .ms-mi.on {
+  color: var(--blue-ink);
+}
+.mt-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 2px 4px;
+  padding: 0 8px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.mt-name input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  background: none;
+}
+.mt-scrollbox {
+  max-height: 300px;
+  overflow: auto;
+}
+.mt-types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+}
+.mt-choices {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.mt-choices input {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: inherit;
+}
+.mt-new footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 4px 2px;
+}
+.mt-menu > footer:not(:has(.ms-btn)) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--line-2);
+}
+.mt-menu > footer > span {
+  flex: 1;
+  color: var(--sub);
+}
+.mt-menu > footer button,
+.mt-so > button {
+  padding: 0 8px;
+  min-height: 24px;
+  border-radius: 99px;
+}
+.mt-menu > footer button.on,
+.mt-so > button.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.mt-cl,
+.mt-so {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--bg);
+  cursor: grab;
+}
+.mt-cl > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mt-cl.off {
+  cursor: default;
+  color: var(--sub);
+  padding-left: 27px;
+}
+.mt-cl.at,
+.mt-so.at {
+  position: relative;
+  z-index: 2;
+  box-shadow: var(--sh-pop);
+}
+.mt-cl .grip,
+.mt-so .grip {
+  color: var(--faint);
+}
+.mt-menu button[role="switch"] i {
+  display: block;
+  width: 26px;
+  height: 15px;
+  border-radius: 99px;
+  background: var(--edge);
+  position: relative;
+}
+.mt-menu button[role="switch"] i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 99px;
+  background: #fff;
+  transition: transform 0.16s;
+}
+.mt-menu button[role="switch"] i.on {
+  background: var(--blue);
+}
+.mt-menu button[role="switch"] i.on::after {
+  transform: translateX(11px);
+}
+.mt-so .mt-by {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-point {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+}
+.mt-said {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font: 500 var(--fs) / 1.4 var(--font);
+  box-shadow: var(--sh-lg);
+}
+.mt-said button {
+  border: 0;
+  background: none;
+  color: #9db8ff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mt-measure {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: max-content;
+  white-space: nowrap;
+}
+.mt.mt-measure.mt-measure * {
+  max-width: none;
+  overflow: visible;
+}
+.mt-guide {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2px;
+  background: var(--blue);
+  z-index: 50;
+  pointer-events: none;
+}
+.mt-guide b {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font: 500 11px / 1.4 var(--font);
+  white-space: nowrap;
+}
+.mt-guide.fits {
+  background: var(--good);
+}
+.mt-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mt-ghost > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--line-2);
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.mt-ghost > div.h {
+  background: #fbfcfd;
+  font-weight: 530;
+}
+.mt-ghost > div > * {
+  max-width: 100%;
+}
+.mt-ghost .mt-hm,
+.mt-ghost .mt-hr {
+  display: none;
+}
+.mt-ghost p {
+  display: none;
+}
+.mt-ghost.mt-ghost.out {
+  opacity: 0.7;
+  height: 62px;
+}
+.mt-ghost.out p {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 6px;
+  text-align: center;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.mt-hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+  font: 500 var(--fs) / 1.4 var(--font);
+}
+.mt-hand em {
+  font-style: normal;
+  color: var(--sub);
+  font-weight: 400;
+}
+.mt-bar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 2px;
+  background: var(--blue);
+  z-index: 45;
+  pointer-events: none;
+}
+body.mt-carrying,
+body.mt-carrying * {
+  cursor: grabbing;
+}
+body.mt-sizing,
+body.mt-sizing * {
+  cursor: col-resize;
+}
+body.mt-choosing,
+body.mt-choosing * {
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .mt-scroll {
+    max-height: none;
+  }
+}
+
+/* over the table: views on the page, then the search and the tools */
+.mt-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  font: 400 var(--fs) / 1.35 var(--font);
+}
+.mt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.mt-head > small {
+  margin-left: auto;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.mt-views {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.mt-views .ms-tabs {
+  border-bottom: 0;
+}
+.mt-views .ms-tabs .mt-at {
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+  border-radius: 8px;
+}
+.mt-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.mt-find {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 200px;
+  min-height: 31px;
+  padding: 1px 10px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.mt-find:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.mt-find > svg {
+  color: var(--faint);
+}
+.mt-find > input {
+  flex: 1;
+  min-width: 120px;
+  height: 27px;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  background: none;
+}
+.mt-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.mt-tag.armed {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.mt-tag button {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  height: 22px;
+  padding: 0 3px 0 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mt-tag button + button {
+  padding: 0 7px 0 3px;
+}
+.mt-tag small {
+  opacity: 0.7;
+  margin-right: 3px;
+}
+.mt-offer {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 280px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+}
+.mt-offer > small {
+  display: block;
+  padding: 4px 9px;
+  color: var(--faint);
+}
+.mt-offer i {
+  font-style: normal;
+  margin-right: 8px;
+}
+.mt-tools > .mt-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 29px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font: inherit;
+  color: var(--sub);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mt-tools > .mt-tool:hover {
+  background: var(--hover);
+}
+.mt-tool b {
+  font-weight: 530;
+  color: var(--ink);
+}
+.mt-ops {
+  display: flex;
+  gap: 2px;
+  padding: 0 6px 4px;
+}
+.mt-ops button {
+  border: 0;
+  border-radius: 99px;
+  min-height: 24px;
+  padding: 0 9px;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+.mt-ops button.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.mt-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mt-body[hidden] {
+  display: none;
+}
+.mt-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 44px 16px;
+  text-align: center;
+  font: 400 var(--fs) / 1.4 var(--font);
+}
+.mt-empty p {
+  margin: 0;
+  color: var(--sub);
+}
+.mt-empty > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.mt-drop {
+  border: 0;
+  border-radius: 99px;
+  min-height: 28px;
+  padding: 0 12px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  background: var(--bg);
+  font: inherit;
+  cursor: pointer;
+}
+.mt-wait {
+  height: 160px;
+}
+
+/* over the lines, so that ticking a line moves none */
+.ms-bulk.mt-bulk {
+  position: fixed;
+  top: auto;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 99px;
+  color: var(--ink);
+  background: var(--bg);
+  box-shadow: var(--sh-pop);
+}
+.mt.den td.mt-nm small {
+  display: none;
+}
+.mt.den td.mt-nm * {
+  line-height: 1.3;
+}
+
+/* a line of a menu reads from its start */
+.mt-menu .ms-mi,
+.mt-opts button,
+.mt-offer .ms-mi {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+.mt-menu .ms-mi em {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .mt-tools {
+    flex-wrap: wrap;
+  }
+  .mt-find {
+    flex-basis: 100%;
+  }
+}
+
+/* tags with small corners, a grey search without a line round it, the picked word in blue */
+.mt-chip,
+.mt-file,
+.mt-tag,
+.mt-tag button {
+  border-radius: 6px;
+}
+.mt-find {
+  min-height: 34px;
+  border-radius: var(--r-md);
+  background: var(--soft);
+  box-shadow: none;
+}
+.mt-find:focus-within {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.mt-tool b {
+  color: var(--blue);
+}
+/* a name has the whole of its column */
+.mt td.mt-nm .ms-open,
+.mt td.mt-nm .ms-press {
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 3px;
+}
+
+.mt-offer {
+  max-height: 340px;
+  overflow: auto;
+}
+.mt-offer .ms-mi.at {
+  background: var(--hover);
+}
+.mt-offer .ms-mi em {
+  margin-left: auto;
+  font-style: normal;
+  color: var(--faint);
+}
+.mt-find > .mt-help {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+.mt-hist {
+  display: grid;
+  gap: 4px;
+  width: 240px;
+  padding: 4px 8px 8px;
+}
+.mt-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 44px;
+}
+.mt-bars i {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--line);
+}
+.mt-bars i.on {
+  background: var(--blue);
+}
+.mt-pull {
+  position: relative;
+  height: 16px;
+}
+.mt-pull input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.mt-pull input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1.5px var(--blue),
+    var(--sh-xs);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.mt-pull input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1.5px var(--blue);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.mt-ends {
+  display: flex;
+  justify-content: space-between;
+}
+.mt-ends label {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.mt-ends input {
+  width: 90px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 8px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: inherit;
+}
+.mt-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 28px;
+  font: 400 var(--fs) / 1.4 var(--font);
+}
+.mt-keys h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.mt-keys p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.mt-keys kbd {
+  font: inherit;
+  color: var(--sub);
+  white-space: nowrap;
+}
+
+/* cards in place of lines, on a wide screen */
+.mt-card.bare {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.mt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 4px 0 16px;
+  list-style: none;
+}
+.mt-grid > li {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--bg);
+}
+.mt-grid > li.mt-after {
+  border-style: dashed;
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+}
+.mt-grid > li:hover {
+  box-shadow: var(--sh);
+}
+.mt-layout {
+  flex: none;
+}
+
+.mt-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--edge);
+  cursor: pointer;
+}
+.mt-stars b.on {
+  color: var(--blue);
+}
+.mt-stars b.on svg {
+  fill: currentColor;
+}
+
+/* the room of the lines that are not drawn */
+.mt tr.mt-space > td {
+  position: static;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* what is cut ends with dots, in a cell the list draws itself too */
+.mt td[data-mt-cell] :where(span, small, b, a, em) {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* a figure under a column loses its end, never its start */
+.mt tfoot button {
+  justify-content: safe flex-end;
+}
+.mt tfoot .mt-of {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mt tfoot b {
+  flex: none;
+}
+
+/* a head is as wide as its words, with a little air: Astryx's boxes measure a few pixels short */
+.mt th .mt-hb {
+  width: auto;
+  min-width: fit-content;
+  padding-right: 8px;
+}
+
+/* the lines, and beside them the place of the + of a new column, which no column goes under */
+.mt-lines {
+  flex-direction: row;
+}
+.mt-lines > .mt-scroll {
+  flex: 1;
+  min-width: 0;
+}
+.mt-plus {
+  flex: none;
+  width: 36px;
+}
+.mt-plus > button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  border-radius: 0;
+  background: #fbfcfd;
+  color: var(--sub);
+  cursor: pointer;
+}
+.mt tbody:focus {
+  outline: none;
+}
+
+/* the empty end of a line asks for no width of its own */
+.mt th.mt-z,
+.mt td.mt-z {
+  padding: 0;
+}
+
+/* the last edge stays inside the table: hung over its end, it made the table scroll sideways by itself */
+.mt thead th:nth-last-child(2) .mt-hr {
+  right: 0;
+}
+
+/* the empty end of the heads has their ground and stays with them; a td, as it names no column */
+.mt thead td.mt-z {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #fbfcfd;
+}
+
+/* a name the column cuts ends with dots, though its button holds it in boxes of its own */
+.mt.mt td.mt-nm button:not([data-mt-tick]) span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt td.mt-nm .ms-open > span:first-of-type > span:first-of-type {
+  display: block;
+  white-space: nowrap;
+}
+
+/* the head of a list is never wider than its page: the views scroll in their own row */
+.ms-tbox,
+.mt-wrap,
+.mt-head,
+.mt-views {
+  min-width: 0;
+}
+.mt-head:not(.nd-part *) .mt-views {
+  flex: 1 1 0;
+}
+/* the empty end of the heads is a cell of their line, as high as they are */
+.mt thead td.mt-z {
+  height: 34px;
+}
+.mt td.mt-nm .ms-open > span:first-of-type > span:first-of-type {
+  font-weight: 540;
+}
+
+/* a picture stands alone under the box of the head; under the pointer, or ticked, the box stands alone in its place */
+.mt th:first-child .mt-tick {
+  margin-left: 6px;
+}
+.mt .mt-tick {
+  width: 18px;
+  height: 18px;
+}
+.mt td.mt-nm > span {
+  position: relative;
+}
+.mt td.mt-nm .av,
+.mt td.mt-nm .tile {
+  box-shadow: none;
+}
+.mt.mt td.mt-nm > span > .mt-tick:has(~ * :is(.av, .tile, .sq-pool)) {
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  box-shadow: none;
+  background: transparent;
+  color: #fff;
+}
+.mt td.mt-nm > span > .mt-tick:has(~ * :is(.av, .tile, .sq-pool))::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+.mt td.mt-nm > span > .mt-tick:has(~ * :is(.av, .tile, .sq-pool))[aria-pressed="true"]::before {
+  background: var(--blue);
+  box-shadow: none;
+}
+.mt tbody tr:hover td.mt-nm > span > .mt-tick ~ * :is(.av, .tile, .sq-pool),
+.mt td.mt-nm > span > .mt-tick:is([aria-pressed="true"], :focus-visible) ~ * :is(.av, .tile, .sq-pool) {
+  visibility: hidden;
+}
+.mt td.mt-nm > span > .mt-tick > :not([role="status"]) {
+  position: relative;
+}
+/* the button's silent words take no room, or the check mark would stand high in its box */
+.mt td.mt-nm > span > .mt-tick > [role="status"] {
+  position: absolute;
+}
+/* the button that opens the line, at the end of the name under the pointer */
+.mt.mt td.mt-nm > span > .mt-open {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  margin-top: -14px;
+  padding: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--bg);
+  color: var(--sub);
+  opacity: 0;
+  pointer-events: none;
+}
+.mt.mt td.mt-nm > span:has(.o01nl-dots) > .mt-open {
+  right: 34px;
+}
+.mt.mt tbody tr:hover td.mt-nm > span > .mt-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* the tools: Sort has its pale ground, the words weigh a little more, the key of the search is named */
+.mt-tools > .mt-tool {
+  font-weight: 480;
+}
+.mt-tools > .mt-tool[data-mt-sorts] {
+  background: var(--soft);
+}
+.mt-find > .mt-help kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--bg);
+  font: inherit;
+  font-size: 12px;
+}
+.mt-layout [data-mt-layout] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mt-layout [data-mt-layout]::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.mt-layout [data-mt-layout="table"]::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18M3 15h18'/%3E%3C/svg%3E");
+}
+.mt-sorts > .mt-none {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--sub);
+}
+
+/* the bar of the ticked lines: each action keeps its width; those that do not fit stand above it, behind "..." */
+.mt-bulk > * {
+  flex: none;
+}
+.ms-bulk.mt-bulk > .mt-over {
+  display: none;
+}
+.ms-bulk.mt-bulk.mt-more > .mt-over {
+  display: inline-flex;
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 8px + var(--at) * 36px);
+  box-shadow: var(--sh-pop);
+  white-space: nowrap;
+}
+/* while lines are ticked the list has room for the bar under its totals */
+.ms-tbox:has(> .mt-bulk) {
+  padding-bottom: 56px;
+}
+/* a list that fills the window ends above the bar; the lines keep their places */
+.ms-tbox:has(> .mt-bulk) .mt-scroll {
+  max-height: calc(100dvh - 246px);
+}
+
+/* by touch: the search's key and the two buttons of the views have their 40 px, and the name cell is 44 px to press
+   (a press anywhere in it opens the line: gestures.ts) */
+@media (pointer: coarse) {
+  .mt-find > .mt-help {
+    width: 40px;
+    min-height: 34px;
+  }
+  .mt-views > .ms-btn {
+    min-width: 40px;
+  }
+  .mt td.mt-nm > span {
+    min-height: 43px;
+  }
+  .mt td.mt-nm > span > .mt-tick::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}
+
+/* a lane's wrapper round an action is not the spacer of the plain bar (_kit/react/page.css): it keeps its width and its colour */
+.ms-bulk.mt-bulk > span:not([data-mt-own]) {
+  flex: none;
+  overflow: visible;
+  opacity: 1;
+}
+
+/* a message stands above the bar of the ticked lines, never over its buttons */
+body:has(.mt-bulk) .toast:not(.o01tst-up) {
+  bottom: 72px;
+}
+@media (max-width: 760px) {
+  .ms-bulk.mt-bulk {
+    bottom: calc(var(--o01bb-h, 0px) + 8px);
+  }
+  body:has(.mt-bulk) .toast:not(.o01tst-up) {
+    bottom: calc(var(--o01bb-h, 0px) + 60px);
+  }
+}

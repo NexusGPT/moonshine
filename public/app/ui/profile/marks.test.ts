@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { quoteOf, sentences } from "./marks.ts";
 
 test("a quote is found as whole words, in any case, with the end of the last word", () => {

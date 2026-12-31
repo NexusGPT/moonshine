@@ -16,7 +16,7 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
   await page.setViewportSize({ width: 390, height: 844 });
 
   const view = page.locator("#view"),
-    side = page.locator(".ms-side"),
+    side = page.locator(".ms-side, .ms-panel"),
     at = (name: string) => page.evaluate(n => new URLSearchParams(location.search).get(n), name),
     open = async (query: string) => {
       await page.goto(`${HOME}?${query}&nostore=1`);
@@ -49,14 +49,17 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     /* on a small laptop: the people start high, and somebody who is out still reads, the reason first */
     const out = "J42: expected: the must-have a person fails is named, in words that read";
     await page.setViewportSize({ width: 1366, height: 768 });
+    /* in the table the criterion's own mark says it, with the must-have and the answer in words in its name and its tip */
     const lines = view.locator("tbody tr"),
-      failed = lines.filter({ has: page.locator("[data-s-gate=fails]") }).first();
-    await expect(failed.locator("[data-s-gate=fails]"), out).toHaveText("Fails: 5 years contract or claim");
+      failed = lines.filter({ has: page.getByRole("img", { name: "5 years contract or claim: No" }) }).first(),
+      mark = failed.getByRole("img", { name: "5 years contract or claim: No" });
+    await expect(mark, out).toBeVisible();
+    await expect(mark, out).toHaveAttribute("data-tip", /5 years contract or claim/);
     expect(
       await failed.evaluate(
-        tr => [...tr.querySelectorAll(".ms-open, [data-s-gate]")].filter(e => +getComputedStyle(e).opacity < 1).length
+        tr => [...tr.querySelectorAll(".ms-open, .nd-mk")].filter(e => +getComputedStyle(e).opacity < 1).length
       ),
-      `${out} (the name and the reason are not faded)`
+      `${out} (the name and the mark are not faded)`
     ).toBe(0);
     const fifth = await lines.nth(4).boundingBox();
     expect((fifth?.y ?? 999) + (fifth?.height ?? 0), "J42: expected: five people on the first screen").toBeLessThan(
@@ -82,8 +85,10 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
 
   await step("J42#3", async () => {
     const said = view.locator("[data-ib-conversation]");
-    /* the sample opens on the conversation that waits the longest */
+    /* on a phone the list opens alone: a press on a line opens its conversation */
     await open("view=o01-inbox");
+    await expect(said).toHaveCount(0);
+    await view.locator("[data-s-th]").first().click();
     await expect(said).toBeVisible();
     await page.goBack();
     await expect(said, "J42: expected: Back shows the list").toHaveCount(0);
@@ -100,10 +105,9 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
   });
 
   await step("J42#4", async () => {
-    const title = view.locator("h1");
+    const title = view.locator("[data-sq-name]"); // the name is changed where it stands
     await open("view=o01-sequences");
-    await view.locator(".ms-open").nth(1).click();
-    await side.locator("[data-sq-open]").first().click();
+    await view.locator("[data-sq-row]").nth(1).click();
     await expect.poll(() => at("seq"), "J42: expected: the address names the sequence").toBeTruthy();
     const name = (await title.textContent()) ?? "";
     await page.reload();

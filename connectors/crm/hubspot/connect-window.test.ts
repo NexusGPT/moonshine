@@ -22,7 +22,7 @@ const [CONTACTS, COMPANIES, DEALS, OWNERS] = [
   "crm.objects.owners.read"
 ];
 const READS = [CONTACTS, COMPANIES, DEALS, OWNERS];
-const SCOPES = [...READS, "crm.objects.contacts.write"];
+const SCOPES = [...READS, "crm.objects.contacts.write", "crm.objects.companies.write"];
 const NO_DEALS = {
   state: "failed",
   code: "refused" as const,
@@ -102,7 +102,7 @@ test("five steps at once, a link to HubSpot's page in a new tab, and one box tha
   assert.equal(el(w.doc, ".ck-test").textContent, "Connect");
 });
 
-test("the permissions, one per line in one order, are those the connector reads with, then the one that saves a person", async () => {
+test("the permissions, one per line in one order, are those the connector reads with, then those that save a person and a company", async () => {
   const refused = async () => Response.json({ status: "error", category: "MISSING_SCOPES" }, { status: 403 });
   const answer = await createHubspot({ key: TYPED, fetch: refused }).connect.test();
   assert.ok("missing" in answer && answer.missing, "the connector names each permission of its table of reads");

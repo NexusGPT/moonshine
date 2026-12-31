@@ -1,10 +1,15 @@
 /* What a new need holds while it is made (state.ts), and the answers it is made from. */
+
+import type { App, Needs } from "../../../../src/screen-types.ts";
 import type {
   NewNeedCriterion,
   NewNeedFollowUp,
   NewNeedPick,
   NewNeedSearch
 } from "../../../../src/screen-types-answers.ts";
+import type { Level9 } from "../criteria/assess-types.ts";
+import type { Field } from "../need/facts.ts";
+import type { SearchValue } from "../search/values.ts";
 
 /** an open request of the CRM, as the lists of the flow show it */
 export type Request = {
@@ -42,8 +47,18 @@ export type FirstRun = {
 
 /** what the form keeps while the person types, so that a reload gives it back */
 export type Kept = {
-  /** the furthest step reached */
-  max: number;
+  /** the values saved in the window of the search, by field: from then on they are the search (draft-search.ts) */
+  sfields: SearchValue["fields"] | null;
+  /** the written levels of the criteria, by criterion */
+  levels: { [criterionId: string]: Level9[] };
+  /** facts of the need typed or chosen on the page: asked by, start, on site, contract, salary, how many to hire */
+  facts: { [id in PageFact]?: string };
+  /** the windows the person opened: criteria filled from the text are "to check" until then */
+  seen: { search?: boolean; assess?: boolean; rows?: string[] };
+  /** what was typed under a question for the call, by the question */
+  answers: { [question: string]: string };
+  /** the criteria read from the text that the person removed, by name */
+  dropped: string[];
   client: string | null;
   team: string | null;
   /** no client: people for the pool */
@@ -133,6 +148,10 @@ export type State = Kept & {
   writing: boolean;
   /** the text that was last read by itself */
   autoRead: string | null;
+  /** the facts the job text filled, so that each can be taken back */
+  fromText: { [id in Filled]?: boolean };
+  /** "Read the text" was pressed and nothing on the page changed */
+  nothingNew: boolean;
   tw: Tweak | null;
   twq: string;
   /** the prompt being written, and its brief */
@@ -141,6 +160,8 @@ export type State = Kept & {
   undo: { c: NewNeedCriterion; at: number; w: { [criterionId: string]: number } } | null;
   /** what the last reading did to the weights */
   wline: string;
+  /** the text changed and the person's own search was kept: "Read again" is offered; "before" holds the search it replaced */
+  again: { before?: Pick<Kept, "srch" | "sfields" | "boolTxt" | "rsnap"> } | null;
   /** a draft of before, offered on opening */
   offer: { title: string } | null;
   created: boolean;
@@ -153,3 +174,8 @@ export type State = Kept & {
 export type Draft = {
   [F in keyof Kept]?: Kept[F] extends Set<infer V> ? V[] : Kept[F];
 } & { made?: { at: number | null; frun: FirstRun | null } };
+/** what a part of the page is given */
+export type StepOf = { K: App; X: Needs };
+/** the lines of the page that are kept on the need once it is made */
+export type Filled = "place" | "contract" | "onsite" | "salary";
+export type PageFact = Extract<Field, "contact" | "start" | "onsite" | "contract" | "salary" | "hire">;

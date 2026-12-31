@@ -1,9 +1,9 @@
 import type { App, RunAnswer, RunToken, SearchMiss, SearchRec } from "../../../../src/screen-types.ts";
 import { O01RUNMAX, pressKey, tellStop } from "../screen-search-read.ts";
-import { HELD, R, again, data, noPDL, shown, svcId } from "./base.ts";
+import { again, data, HELD, noPDL, R, shown, svcId } from "./base.ts";
 import { pdlBody } from "./body.ts";
 import { put } from "./keep.ts";
-import { model } from "./model.ts";
+import { model, place } from "./model.ts";
 import { boughtFor, needOfS } from "./need-add.ts";
 import { RD } from "./reads.ts";
 import { addRunPeople } from "./run-more.ts";
@@ -55,9 +55,12 @@ export const endState = (S: SearchRec, st: string | undefined) => {
 export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown?: boolean) {
   const M = model(K),
     S = M.L[i];
-  if ((noPDL() && !window.__appPdlAsk) || !R.run || R.run.s !== i)
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
+  if ((noPDL() && !window.__appPdlAsk) || !R.run || R.run.s !== at())
     return; /* __appPdlAsk: a check that answers the route inside the page */
-  if (!more && simOf(K, S)) return askSim(K, i); /* a Find similar search runs the similar search only */
+  if (!more && simOf(K, S)) return askSim(K, at()); /* a Find similar search runs the similar search only */
   /* a run that did not run (refused, no answer in time, no credits) or found nobody: its click key is spent, so a draw of the page
    never sends it again by itself (the open of a search asks with a kept key only while no answer came); Run now asks afresh */
   const miss = (m: SearchMiss) => {
@@ -67,8 +70,8 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       S.people = [];
       S.found = 0;
       S.pool = 0;
-      if (R.run && R.run.s === i) R.run.tot = 1;
-    } else if (R.run && R.run.s === i) {
+      if (R.run && R.run.s === at()) R.run.tot = 1;
+    } else if (R.run && R.run.s === at()) {
       stopTimer();
       R.run = null;
     } /* the list stays, so the run's read-out ends now (it would count through every row held) */
@@ -126,7 +129,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
   const gone = () => {
     S.o01skGo = false;
     S.runLost = true;
-    if (R.run && R.run.s === i) {
+    if (R.run && R.run.s === at()) {
       stopTimer();
       R.run = null;
     }
@@ -252,14 +255,14 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     }
     addRunPeople(
       K,
-      i,
+      at(),
       j.people || [],
       false,
       j.runId || runId || S.runId
     ); /* a new run adds to what the search holds; it never replaces it */
     /* one counter while a run is going: the people of each page are listed at once and the run's own line counts; the old
          row-by-row read-out ("N of M read", grey rows, the chat's "Reading N of M profiles") ends with the first page */
-    if (R.run && R.run.s === i && !timing())
+    if (R.run && R.run.s === at() && !timing())
       R.run =
         null; /* the read-out goes on through the rows that arrived (the run line: search, read, score) and ends by itself; only this search's */
     if (shown()) again(K); /* the page's people and the run's line, at once */
@@ -273,7 +276,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       endState(S, "stopped");
       S.readAt = 0;
       put(K, S, ["run", "state", "readAt"]);
-      if (R.run && R.run.s === i) {
+      if (R.run && R.run.s === at()) {
         stopTimer();
         R.run = null;
       }
@@ -292,7 +295,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     }
     if (!j.progress.done && j.status === "running" && !stopped())
       return j.waiting ? later(step, j.runId, waitOf(j)) : step(j.runId);
-    if (R.run && R.run.s === i) R.run.wait = false;
+    if (R.run && R.run.s === at()) R.run.wait = false;
     S.o01skGo = false;
     {
       const z = zeroOf(S.runP, exclude.length);
@@ -300,7 +303,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
         S.pdlMiss = z;
         endState(S, "done");
         put(K, S, ["pdlMiss", "found", "last", "state"]);
-        if (R.run && R.run.s === i) {
+        if (R.run && R.run.s === at()) {
           stopTimer();
           R.run = null;
         }
@@ -312,7 +315,7 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     S.pdlMiss = null;
     endState(S, "done");
     put(K, S, ["pdlMiss", "found", "last", "state"]);
-    if (R.run && R.run.s === i && !timing())
+    if (R.run && R.run.s === at() && !timing())
       R.run = null; /* the run is done: its read-out reads the listed rows to the end, then marks the new people */
     if (shown()) again(K);
   };
@@ -320,7 +323,6 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
   R.runTok = tok;
   S.o01skTok = tok;
   S.o01skStop = false;
-  R.runGo = true;
   S.o01skCancel = () => {
     cut = true;
     clearTimeout(wait);

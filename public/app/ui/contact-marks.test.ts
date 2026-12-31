@@ -1,8 +1,8 @@
 /* How a person may be reached (contact-marks.ts), as the copy of the CRM says it. Invented data only.
    Run: node --test public/app/ui/contact-marks.test.ts */
 import assert from "node:assert/strict";
-import { type TestContext, beforeEach, test } from "node:test";
-import { type FunctionComponent, act, createElement } from "react";
+import { beforeEach, type TestContext, test } from "node:test";
+import { act, createElement, type FunctionComponent } from "react";
 import { createRoot } from "react-dom/client";
 import { emptyPage } from "../../../scripts/lib/load-tsx.ts";
 import { O01COPY, O01COPYMAKE, start } from "./copy.ts";

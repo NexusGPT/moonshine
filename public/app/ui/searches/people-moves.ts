@@ -1,13 +1,14 @@
 /* What is done to the people of the open search: put in the need, skipped, walked through, looked up. */
 import type { App, Person } from "../../../../src/screen-types.ts";
-import { R, again, data, per, personOf, pid } from "./base.ts";
+import { tellFits } from "../found-feedback.ts";
 import { skipIn } from "../need-join.ts";
-import { addMsg, askYes, heldOf, keepAdded, needAsk } from "./need-add.ts";
+import { again, data, per, personOf, pid, R } from "./base.ts";
+import { keptPlace } from "./crm.ts";
 import { model } from "./model.ts";
+import { addMsg, askYes, heldOf, keepAdded, needAsk } from "./need-add.ts";
 import { ticked, untick, walk } from "./people-table.ts";
 import { isOut } from "./rows.ts";
 import { widen } from "./widen.ts";
-import { tellFits } from "../found-feedback.ts";
 
 /** puts people in the need at its first step; the page shows them there at once, then says what the store kept */
 function add(K: App, places: number[], tail = "") {
@@ -23,8 +24,14 @@ function add(K: App, places: number[], tail = "") {
   again(K);
   return kept;
 }
+/** the place of a person, the app holding them: a line of the CRM joins the people first */
+function keptHere<P extends number | null>(K: App, i: P): P | number {
+  const S = R.sel == null ? null : model(K).L[R.sel];
+  return S && i != null ? keptPlace(K, S, i) : i;
+}
 /** Add to the need: a person who fails a must-have is asked about first; `anyway` is the answer */
-export function addPerson(K: App, i: number, anyway = false) {
+export function addPerson(K: App, at: number, anyway = false) {
+  const i = keptHere(K, at);
   if (!anyway && isOut(K, per(K, i))) {
     R.askAdd = i;
     return again(K);
@@ -35,7 +42,7 @@ export function addPerson(K: App, i: number, anyway = false) {
   });
 }
 export function addTicked(K: App, anyway = false) {
-  const places = ticked();
+  const places = ticked().map(i => keptHere(K, i));
   if (!anyway && places.some(i => per(K, i) && isOut(K, per(K, i)))) {
     R.askSel = true;
     return again(K);
@@ -51,7 +58,7 @@ export function addTicked(K: App, anyway = false) {
 export function step(K: App, d: number) {
   const ids = walk(),
     i = R.person == null ? -1 : ids.indexOf(R.person);
-  R.person = ids[Math.max(0, Math.min(ids.length - 1, i + d))] ?? R.person;
+  R.person = keptHere(K, ids[Math.max(0, Math.min(ids.length - 1, i + d))] ?? R.person);
   again(K);
 }
 /** Skipped in the need of the search, where the next person opens, or back in it. */

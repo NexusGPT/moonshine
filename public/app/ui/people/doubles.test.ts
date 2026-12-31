@@ -89,3 +89,26 @@ test("the app held the CRM's person too, and that one is in the need: the line s
   assert.equal(ms(K, crms).length, 1);
   assert.equal(byRecord(K).get(CRM), crms);
 });
+
+test("Merge sends the pair on screen, also when an earlier pair of the server cannot be shown", async () => {
+  mode.copy = true;
+  Q.dup.i = 0;
+  const shown = K.P[0].id;
+  answers["/api/v3/copy/doubles"] = {
+    available: true,
+    total: 2,
+    pairs: [
+      { ref: "nobody-here", pair: "9~9", copy, why: ["name"] },
+      { ref: shown, pair: "3~4", copy, why: ["name"] }
+    ]
+  };
+  DB.key = "";
+  await readPairs(K);
+  Object.assign(answers, {
+    "/api/v3/copy/doubles/decide": { available: true },
+    "/api/v3/copy/doubles": { available: true, total: 0, pairs: [] }
+  });
+  Q.dup.done.clear();
+  await settle(K, false);
+  assert.equal(JSON.parse(sent["/api/v3/copy/doubles/decide"]).pair, "3~4");
+});

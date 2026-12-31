@@ -1,7 +1,8 @@
 /* The days and hours of the sends, in the zone of the sending hours, and how they are said. */
-import type { APPSENDING, APPSERVICE } from "../words.ts";
+
 import { notReady } from "../not-connected.ts";
 import { dayAfter, dayIn, sendDay, sendTime } from "../sequence-figures.ts";
+import type { APPSENDING, APPSERVICE } from "../words.ts";
 import type { Seq } from "./types.ts";
 
 export function sendingTimes(sending: typeof APPSENDING, service: typeof APPSERVICE, now: () => Date) {

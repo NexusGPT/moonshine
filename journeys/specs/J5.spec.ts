@@ -222,7 +222,9 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     await expect(page.locator("img").first(), msg).toHaveAttribute("src", /lumenhal-logo\.svg/);
     // side menu: group "Setup" > "Team": a[data-go="o01-team"]. Signed in, the Team screen draws one row [data-ta-row] per person of the team (public/app/ui/screen-team.ts, line()).
     await expect(page.locator("[data-ta-row]"), msg).toHaveCount(0);
-    await page.locator('a[data-go="o01-team"]').click();
+    await page.locator("[data-me-menu]").click();
+    await page.locator("[data-me-settings]").click();
+    await page.locator('[data-st-tab="members"]').click();
     await expect(page.locator("[data-ta-row]").first(), msg).toBeVisible();
   });
 
@@ -250,7 +252,8 @@ test("J5: make my agency's own copy by settings", async ({ page, app, ids, repoC
     // side menu "Setup" > "Connections": a[data-go="o01-connections"] (routes.ts:14). The Connections screen (public/app/ui/screen-connections.ts):
     // one row per connector of the settings, [data-cx-tile="<kind>/<name>"] with aria-label "<name>: <state>"; its button [data-cx-open]
     // opens the connector's own window [data-ck-veil], where a key is typed and tested; an accepted key is kept on the server.
-    await page.locator('.side a[data-go="o01-connections"]').click();
+    await page.locator("[data-me-menu]").click();
+    await page.locator("[data-me-settings]").click();
     await expect(page.locator("[data-cx-tile]").first(), msg).toBeVisible();
     const bodies: Promise<string>[] = [];
     page.on("response", r => {

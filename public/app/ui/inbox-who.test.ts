@@ -1,31 +1,34 @@
 /* The Inbox in real mode names a conversation's person only by the id the conversation stored (`who`); a stored place alone
    (`person` with no `who`) names nobody. Invented people only.
    Run: node --test public/app/ui/inbox-who.test.ts */
-import { mock, test } from "node:test";
+
 import assert from "node:assert/strict";
 import path from "node:path";
-import vm from "node:vm";
+import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { messagesIn, needAt, type Wrote } from "./last-contact.ts";
-import { channels } from "./inbox/channels.ts";
+import vm from "node:vm";
+import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
+import { fold } from "./fold.ts";
 import { askNeed, askReply } from "./inbox/ask.ts";
-import { dayOf, meansOf, sayings } from "./inbox/said.ts";
+import { channels } from "./inbox/channels.ts";
+import { offers, tagsKeep, wordsKeep } from "./inbox/filters.ts";
+import { practiceDraft } from "./inbox/practice.ts";
 import { serverThreads } from "./inbox/received.ts";
-import { postHand, postReply, readMessages } from "./inbox/server.ts";
+import { byMail, dayOf, LANGS, meansOf, sayings } from "./inbox/said.ts";
 import { sampleThreads } from "./inbox/sample.ts";
+import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { entryOf, isOpenNeed, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
 import { tab } from "./inbox/tab.ts";
-import { fold } from "./fold.ts";
-import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
+import { asleep, dayLabel, msOf, timeOf, tomorrowAt9 } from "./inbox/times.ts";
 import { colleagues, firstName, nameIn } from "./inbox-team.ts";
-import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
+import { messagesIn, needAt, type Wrote } from "./last-contact.ts";
 
 const part = v => v;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /* the page file is a plain browser script: it runs in a context whose window holds the few parts it reads at a load */
 type Line = { id: string; msgs: { by?: string; t?: string }[]; [field: string]: unknown };
 type Desk = {
-  Q: { text: { [id: string]: string }; q: string };
+  Q: { text: { [id: string]: string }; q: string; turn: string };
   open(k: object, state: string): Line | undefined;
   go(k: object, id: string): void;
   done(k: object): void;
@@ -36,8 +39,12 @@ type Desk = {
   folk(k: object): object[];
   locked(t: Line): boolean;
   thread(id: string): Line;
-  groups(k: object): { ts: Line[] }[];
+  groups(k: object): { day: string; ts: Line[] }[];
   write(id: string, v: string): void;
+  send(k: object, t: Line): boolean;
+  suggest(k: object, t: Line, tone: string): Promise<void>;
+  textOf(t: Line): string;
+  stamp(t: Line): string;
   reading(): string;
   readOn(): Promise<void>;
   archive(k: object, t: Line): void;
@@ -56,7 +63,11 @@ function page(
   fetch: ((url: string, init?: { body: string }) => Promise<object>) | undefined = undefined,
   needs: { need: string; client: string; i: number }[] = [],
   memberId: string | undefined = undefined,
-  wrote: Wrote[] = []
+  wrote: Wrote[] = [],
+  /** real sending is on and the connection answers conversations itself */
+  live = false,
+  /** what the AI step "write a message" answers, instead of the real call */
+  writes: (() => Promise<{ text: string; sample: boolean }>) | undefined = undefined
 ) {
   const win: { [name: string]: unknown; O01INBOX?: Inbox; INBOX?: Desk } = {
     addEventListener() {},
@@ -69,10 +80,14 @@ function page(
     firstName,
     fold,
     nameIn,
+    offers,
+    tagsKeep,
+    wordsKeep,
     askNeed,
-    askReply,
+    askReply: writes ?? askReply,
     asleep,
     dayLabel,
+    msOf,
     tomorrowAt9,
     dayOf,
     isOpenNeed,
@@ -101,8 +116,16 @@ function page(
       emailHead: "E-mail",
       searchHead: "The people search",
       networkName: "network account",
-      emailName: "e-mail account"
+      emailName: "e-mail account",
+      replies: live,
+      live
     },
+    notReady: () => false,
+    LANGS,
+    practiceDraft,
+    timeOf,
+    stopOf: () => "",
+    byMail,
     AppStore: {
       get: (k: string, make: () => unknown) => (k === "x.inbox" ? saved : make()),
       save() {},
@@ -518,11 +541,91 @@ test("a reply that comes while the page is open shows without a reload, after th
   mock.restoreAll();
 });
 
+test("each conversation sends on its own while another send is on its way, and never twice", async () => {
+  const item = (threadId: string, person: string) => ({
+      kind: "thread",
+      threadId,
+      person: { id: person },
+      connectionId: "acc",
+      waiting: true,
+      lastMessage: { at: "2026-01-02T09:00:00Z", text: "Hello (invented)", direction: "in" }
+    }),
+    posted: string[] = [];
+  const { desk } = page(
+    { c: {} },
+    async (url: string, init?: { body: string }) => {
+      /* the answer of a send never comes: both are on their way at once */
+      if (url === "/api/actions/reply-message") {
+        posted.push(JSON.parse(init?.body ?? "{}").threadId);
+        return new Promise<Response>(() => {});
+      }
+      return Response.json({
+        data: { items: [item("t-1", "sample-1"), item("t-2", "sample-2")], accounts: [{ connectionId: "acc" }] }
+      });
+    },
+    [],
+    "m-1",
+    [],
+    true
+  );
+  desk.open(used, "");
+  await new Promise(r => setTimeout(r, 20));
+  desk.open(used, "");
+  const send = (id: string) => {
+    desk.write(id, `Invented answer to ${id}`);
+    return desk.send(used, desk.thread(id));
+  };
+  assert.equal(send("t-1"), true);
+  assert.equal(send("t-2"), true);
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(posted, ["t-1", "t-2"], "the second conversation does not wait for the first");
+  assert.equal(send("t-1"), false, "the same one is already on its way");
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(posted, ["t-1", "t-2"]);
+  mock.restoreAll();
+});
+
+test("a sample answer is written for nobody: the box holds the person's name alone, and Send asks once", async () => {
+  const { desk } = page({ c: { a: entry({ who: "id:sample-2" }) } }, undefined, [], undefined, [], false, async () => ({
+      text: "Invented letter about a wind farm role. Send me your CV.",
+      sample: true
+    })),
+    k = { ...used, first: () => "Orla" };
+  desk.open(k, "");
+  desk.go(k, "a");
+  desk.open(k, "");
+  await desk.suggest(k, desk.thread("a"), "friendly");
+  const text = desk.textOf(desk.thread("a"));
+  assert.doesNotMatch(text, /wind|CV/, "nothing of the invented answer");
+  assert.match(text, /^Hello Orla,/);
+  assert.equal(desk.send(k, desk.thread("a")), false, "the first press only asks");
+  assert.equal(desk.thread("a") && desk.textOf(desk.thread("a")), text);
+  assert.equal(desk.send(k, desk.thread("a")), true, "the second one sends it as it is");
+});
+
+test("a line stands under the day of the time it shows: an old message answered today is of today", () => {
+  const now = new Date(),
+    msgs = [
+      { by: "them", at: new Date(now.getTime() - 9 * 864e5).toISOString(), t: "Hello (invented)" },
+      { by: 0, at: now.toISOString(), t: "Answered (invented)" }
+    ],
+    { desk } = page({ c: { a: entry({ who: "id:sample-2", status: "answered", msgs }) } });
+  desk.open(used, "");
+  desk.Q.turn = "cand";
+  assert.deepEqual(
+    [...desk.groups(used)].map(g => g.day),
+    ["Today"]
+  );
+  assert.equal(desk.stamp(desk.thread("a")), now.toTimeString().slice(0, 5));
+});
+
 test("the conversations that wait on nobody show the newest first", () => {
   const at = (who: string, day: string) =>
       entry({ who, status: "answered", msgs: [{ by: "them", at: `2026-01-${day}T10:00:00Z`, t: "Hello (invented)" }] }),
     { desk } = page({ c: { old: at("id:sample-1", "02"), recent: at("id:sample-2", "09") } });
   desk.open(used, "");
+  /* answered ones stand in the tab Waiting */
+  desk.Q.turn = "cand";
   assert.deepEqual(
     [...desk.groups(used)].map(g => g.ts[0].id),
     ["recent", "old"]

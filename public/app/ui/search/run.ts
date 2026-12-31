@@ -1,17 +1,18 @@
 /* From what was written or picked to a search: the reading of a text by the AI, the count of people and its cost, and the one click that
    starts the run. The cost shows before that click, and a click while a text is being read starts nothing. */
-import type { SearchCrit, SearchFieldState } from "../../../../src/screen-types-search.ts";
+
 import type { App, Needs } from "../../../../src/screen-types.ts";
+import type { SearchCrit, SearchFieldState } from "../../../../src/screen-types-search.ts";
 import { critOf } from "../screen-search-read.ts";
 import { O01SRGO } from "../screen-searches.ts";
 import { notAsked, pdlBody } from "../searches/body.ts";
 import { PSV, psVendor } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { parseB } from "./lists.ts";
-import { newSession } from "./service.ts";
-import { spFields, spKey, spS, spSaveUse, SPU, swOff } from "./similar.ts";
 import { addRead, eitherSaid, manWhen, readOf } from "./sentence.ts";
-import { M, WAYS, asked, data, everySource, way } from "./state.ts";
+import { newSession } from "./service.ts";
+import { SPU, spFields, spKey, spS, spSaveUse, swOff } from "./similar.ts";
+import { asked, data, everySource, M, WAYS, way } from "./state.ts";
 import type { ReadOut } from "./types.ts";
 
 /** the longest the page waits for the AI that reads a text: it answers in 19 to 25 s */

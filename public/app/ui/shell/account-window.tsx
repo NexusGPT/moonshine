@@ -1,8 +1,9 @@
 /* The window of the signed-in person's own account, from the account menu. */
-import { useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Window } from "../../_kit/react/window.tsx";
 import { O01ME } from "../data.ts";

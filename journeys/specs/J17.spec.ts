@@ -6,11 +6,12 @@ import { test, expect, step } from "../lib/journey.ts";
 
 // LOC-BEGIN
 const LOC = {
+  menuMe: { sel: "[data-me-menu]", src: "public/app/ui/shell/account.tsx", screen: "o01-home", pre: [] },
   menuConnections: {
-    sel: '.side .nav [data-go="o01-connections"]',
-    src: "public/app/ui/shell.ts:14",
+    sel: "[data-me-settings]",
+    src: "public/app/ui/shell/account.tsx (Settings opens on Connections)",
     screen: "o01-home",
-    pre: []
+    pre: ["[data-me-menu]"]
   },
   tiles: {
     sel: "[data-cx-tile]",
@@ -44,13 +45,13 @@ const LOC = {
   },
   sheet: { sel: "[data-ck-veil]", src: "public/app/_kit/connect-kit.js", screen: "o01-connections", pre: [] },
   testBanner: {
-    sel: "[data-cx-all][disabled]",
+    sel: '[data-cx-all][aria-disabled="true"]',
     src: 'public/app/ui/screen-connections.ts:211 ("Testing N of M" while Test all runs)',
     screen: "o01-connections",
     pre: ["key:t"]
   },
   testLines: {
-    sel: "[data-cx-open][disabled], [data-cx-all][disabled]",
+    sel: '[data-cx-open][aria-disabled="true"], [data-cx-all][aria-disabled="true"]',
     src: "public/app/ui/connector-row.ts (the row under test: its button waits), screen-connections.ts (Test all)",
     screen: "o01-connections",
     pre: ["key:t"]
@@ -147,6 +148,7 @@ test("J17: Connect my accounts and repair one that stopped", async ({ page, app,
       await plantOwn(who.email);
     }
     await page.goto("/app/ui/index.html");
+    await go(at(page, "menuMe"));
     await go(at(page, "menuConnections"));
     // the account a recruiter connects: messaging (the fixture connector). The sample people search reaches no outside
     // account (noAccount): it says "Sample data" from the start, though the planted own account pd is "off" (issue 1.4)
@@ -154,10 +156,10 @@ test("J17: Connect my accounts and repair one that stopped", async ({ page, app,
     const says = (kind, state) => at(page, "tileOf", kind).and(page.locator(`[aria-label$=": ${state}"]`));
     const saysConnected = kind => says(kind, "Connected");
     await expect(at(page, "tiles"), MSG).not.toHaveCount(0);
-    // the page counts its groups, and draws each connector once
-    const counts = await page.locator("section:has([data-cx-tile]) [data-cx-n]").allTextContents();
-    await expect(at(page, "tiles"), `${MSG} (each connector once)`).toHaveCount(
-      counts.reduce((a, n) => a + Number(n), 0)
+    // one card per connector of the settings: the "All" count is those and the services offered beside them
+    const offers = await page.locator("[data-cx-offer]").count();
+    await expect(page.locator('[data-cx-filter="all"] em'), `${MSG} (each connector once)`).toHaveText(
+      String((await at(page, "tiles").count()) + offers)
     );
     await expect(
       saysConnected("messaging"),

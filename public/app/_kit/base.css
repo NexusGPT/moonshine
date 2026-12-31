@@ -1,4 +1,4 @@
-/* The ten alternatives restyle these in skins.css. */
+/* The tokens and the frame of the app. Text styles and colours come from here; docs/KIT.md lists them. */
 @font-face {
   font-family: Inter;
   src: url(../_vendor/InterVariable.woff2) format("woff2");
@@ -14,49 +14,69 @@ body {
   height: 100%;
 }
 :root {
-  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808080' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
-  --ink: #141414;
-  --text: #17191c;
-  --sub: #5b616b;
-  --faint: #8b929e;
-  --bg: #f3f4f6;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236a7180' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  /* ink and greys, on one white ground */
+  --ink: #14161b;
+  --navy: #262b3a;
+  --text: #14161b;
+  --g1: #4a505c;
+  --g2: #6a7180;
+  --sub: #5f6878;
+  --faint: #8b93a3;
+  --bg: #fff;
   --canvas: #fff;
-  --side-fg: #3c4149;
-  --side-on-bg: #141414;
-  --side-on-fg: #fff;
-  --line: #e6e8ec;
-  --line-2: #eef0f3;
-  --inset: #f5f6f8;
-  --hover: #f7f8fa;
-  --blue: #0078d7;
-  --blue-ink: #005fb0;
-  --sky: #2aabd9;
-  --blue-soft: #eaf4fd;
-  --blue-line: #cfe5f8;
-  --good: #0f7b55;
+  --soft: #f5f6f9;
+  --inset: #f5f6f9;
+  --hover: #f5f6f9;
+  --frame: #f3f5f9; /* the frame of a card with two layers */
+  --line: #e9ebf0;
+  --line-2: #eef0f4;
+  /* the edge of a control */
+  --edge: #e1e4ea;
+  /* one blue; the brand colour of the settings takes its place (brand.ts) */
+  --blue: #2f5cf2;
+  --blue-ink: #2347cf;
+  --blue-soft: #e8eeff;
+  --blue-line: #c6d3f7;
+  --pale: #7db4f5;
+  --sky: #7db4f5;
+  /* orange only says late, or a target */
+  --or: #dd7f16;
+  --or-ink: #a4520a;
+  --or-soft: #fdf0dd;
+  --good: #0f7a4a;
   --good-soft: #e8f6ef;
   --good-line: #c5e8d6;
-  --warn: #9a5b06;
-  --warn-soft: #fdf4e3;
-  --warn-line: #f1deb4;
+  --warn: #a4520a;
+  --warn-soft: #fef6ea;
+  --warn-line: #f3d9b4;
   --bad: #b3261e;
   --bad-soft: #fdeeec;
   --bad-line: #f5cdc8;
+  --veil: rgb(14 21 43 / 0.45);
+  --side-fg: #4a505c;
+  --side-w: 204px;
+  --side-slim: 60px;
   --r: 14px;
   --r-md: 10px;
-  --sh-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --sh: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px -8px rgba(16, 24, 40, 0.12);
-  --sh-lg: 0 24px 48px -12px rgba(16, 24, 40, 0.22), 0 4px 12px rgba(16, 24, 40, 0.06);
-  --row: 54px;
-  --fs: 13px;
-  --pad: 18px;
+  --r-lg: 20px;
+  --ctl: 31px; /* the height of a control */
+  --sh-xs: 0 1px 2px #1420400f;
+  --sh: 0 1px 2px #14204012, 0 6px 16px -10px #14204030;
+  --sh-pop: 0 0 0 1px #dfe4ee, 0 18px 44px -12px #14204045;
+  --sh-lg: 0 30px 80px -20px #0e152b90;
+  --row: 49px;
+  --fs: 12.5px;
+  --pad: 24px;
   --gap: 12px;
   --font: Inter, ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
   --num: var(--font);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.3, 0.9, 0.25, 1);
+  --ease-menu: cubic-bezier(0.32, 0.72, 0, 1);
 }
 body {
-  font: 400 var(--fs) / 1.45 var(--font);
+  font: 430 var(--fs) / 1.45 var(--font);
+  letter-spacing: -0.008em;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -102,14 +122,21 @@ select {
   flex: none;
 }
 
-/* shell */
+/* shell: the menu and the page share one white ground. The menu's two widths, and the movement between them, are here;
+   the menu itself is drawn in ui/shell/. */
 .app {
   display: grid;
   height: 100vh;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "tnav tnav tnav" "side main ai";
-  --ai-w: 372px;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "side main";
+}
+.app.collapsed {
+  grid-template-columns: var(--side-slim) minmax(0, 1fr);
+}
+/* only once the first page stands, so a menu kept closed does not close in front of the person */
+.app.ready {
+  transition: grid-template-columns 0.3s var(--ease-menu);
 }
 .logo {
   height: 25px;
@@ -223,16 +250,35 @@ select {
 [data-hue="7"] {
   --hue: #3d5a80;
 }
+/* the darkened, blurred page behind every window, the menu included */
+dialog::backdrop {
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 15px / 1 var(--font);
+  letter-spacing: -0.02em;
+  flex: none;
+}
+.m {
+  container-type: inline-size;
+  container-name: mod;
+}
 .av.self {
   background: var(--ink);
   color: #fff;
 }
 .main {
   grid-area: main;
-  margin: 8px 8px 8px 0;
   background: var(--canvas);
-  border: 1px solid var(--line);
-  border-radius: 16px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -240,49 +286,53 @@ select {
   position: relative;
   overflow: hidden;
   container-type: inline-size;
-  box-shadow: var(--sh-xs);
+  container-name: main;
 }
+/* The head of a screen that still hands its crumbs and buttons to the frame (app.ts): no strip, no line under it. A screen
+   with its own Head (_kit/react/page.tsx) keeps here only what that head does not say: the way back and its buttons. */
 .top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 52px;
-  padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line-2);
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px var(--pad) 0;
   flex: none;
 }
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  color: var(--sub);
+  color: var(--g2);
   white-space: nowrap;
   overflow: hidden;
 }
 .crumbs b {
-  color: var(--text);
-  font-weight: 600;
-  font-size: 13.5px;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 610;
+  line-height: 26px;
+  letter-spacing: -0.031em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .crumbs a {
   cursor: pointer;
+  padding: 4px 7px;
+  margin: 0 -5px 0 -7px;
+  border-radius: 8px;
 }
 .crumbs a:hover {
-  color: var(--text);
+  background: var(--soft);
+  color: var(--ink);
 }
 .crumbs .ic {
   width: 13px;
   height: 13px;
-  color: var(--faint);
+  color: #b0b7c6;
 }
 .crumbs .lead {
-  width: 15px;
-  height: 15px;
-  color: var(--sub);
-  margin-right: 2px;
+  display: none;
 }
 .crumbs .logo {
   height: 23px;
@@ -294,6 +344,25 @@ select {
   align-items: center;
   gap: 6px;
   flex: none;
+}
+@media (max-width: 760px) {
+  /* the phone's bar says the name of the page, and the tag beside it */
+  .ms-head .sample-tag {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  /* one title only: the screen's own head says the name of the page */
+  .main:has(> .view .ms-head) .crumbs > b,
+  .main:has(> .view .ms-head) .top .sample-tag {
+    display: none;
+  }
+  .main:has(> .view .ms-head) .top {
+    min-height: 44px;
+  }
+  .main:has(> .view .ms-head) .top:not(:has(.tacts > *, .crumbs a)) {
+    display: none;
+  }
 }
 .vsep {
   width: 1px;
@@ -325,41 +394,40 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: #fff;
+  height: var(--ctl);
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 0;
+  background: linear-gradient(#fff, #fafbfc);
   color: var(--text);
-  font: 500 12.5px / 1 var(--font);
+  font: 510 12.5px / 1 var(--font);
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: var(--sh-xs);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sh-xs);
   transition:
     background 0.15s,
-    border-color 0.15s,
-    transform 0.08s,
-    box-shadow 0.15s;
+    box-shadow 0.15s,
+    transform 0.08s;
   flex: none;
 }
 .btn:hover {
-  background: var(--hover);
-  border-color: #d5d9e0;
+  background: var(--soft);
 }
 .btn:active {
   transform: scale(0.97);
 }
 .btn.pri {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: linear-gradient(#41454f, #16181d 85%);
   color: #fff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(0, 0, 0, 0.22);
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 0 0 1px #0e1014,
+    0 2px 5px rgb(20 22 27 / 0.22);
 }
 .btn.pri:hover {
-  background: #2b2d31;
-  border-color: #2b2d31;
+  background: linear-gradient(#4b505b, #1e2127 85%);
 }
 .btn.pri kbd {
   background: rgba(255, 255, 255, 0.14);
@@ -371,26 +439,31 @@ select {
 }
 .btn.sm {
   height: 28px;
-  padding: 0 9px;
+  padding: 0 10px;
   font-size: 12px;
-  border-radius: 8px;
 }
 .btn.xs {
   height: 24px;
-  padding: 0 7px;
+  padding: 0 8px;
   font-size: 11.5px;
-  border-radius: 7px;
   gap: 4px;
-  box-shadow: none;
+  box-shadow: 0 0 0 1px var(--edge);
 }
 .btn.icon {
-  width: 28px;
+  width: var(--ctl);
   padding: 0;
   justify-content: center;
+}
+.btn.sm.icon {
+  width: 28px;
 }
 .btn .ic {
   width: 14px;
   height: 14px;
+  color: var(--g1);
+}
+.btn.pri .ic {
+  color: inherit;
 }
 .btn.xs .ic {
   width: 12px;
@@ -500,7 +573,7 @@ kbd {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .tile.t-blue {
-  background: #0078d7;
+  background: var(--blue);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
@@ -554,7 +627,7 @@ kbd {
   display: inline-grid;
   place-items: center;
   flex: none;
-  background: conic-gradient(var(--blue) calc(var(--v) * 1%), var(--line) 0);
+  background: conic-gradient(var(--blue) calc(var(--v) * 1%), var(--line-2) 0);
 }
 .ring b {
   width: calc(var(--s) - 6px);
@@ -832,22 +905,24 @@ kbd {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
-  transform: translate(-50%, 20px);
+  bottom: 22px;
+  transform: translate(-50%, 16px);
   opacity: 0;
   pointer-events: none;
   background: var(--ink);
   color: #fff;
-  padding: 8px 8px 8px 13px;
-  border-radius: 12px;
+  padding: 8px 15px;
+  border-radius: 99px;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
-  font-size: 12.5px;
   box-shadow: var(--sh-lg);
-  transition: 0.24s var(--ease);
+  transition:
+    opacity 0.22s var(--ease),
+    transform 0.22s var(--ease);
   z-index: 60;
   white-space: nowrap;
+  max-width: calc(100vw - 24px);
 }
 .toast.on {
   opacity: 1;
@@ -856,24 +931,21 @@ kbd {
 }
 .toast button {
   border: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 7px;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
+  background: none;
+  color: #a9c0ff;
+  font-weight: 540;
+  margin: -3px -5px -3px 0;
+  padding: 3px 6px;
+  border-radius: 99px;
   cursor: pointer;
-  font-size: 12px;
+}
+.toast button:hover {
+  background: rgb(255 255 255 / 0.12);
 }
 .toast kbd {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.18);
   color: #fff;
-}
-.toast > span {
-  padding-right: 4px;
 }
 
 /* motion */

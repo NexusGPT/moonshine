@@ -12,29 +12,11 @@ const LOC = {
     screen: "o01-home",
     pre: []
   },
-  kpiBox: { sel: ".o01sq-ov .ms-fig", src: "public/app/ui/sequences/", screen: "o01-sequences", pre: [] },
+  kpiBox: { sel: ".sq-stage", src: "public/app/ui/sequences/", screen: "o01-sequences", pre: [] },
   limits: { sel: "[data-sq-limits]", src: "public/app/ui/sequences/", screen: "o01-sequences", pre: [] },
-  row: { sel: "[data-sq-row]", src: "public/app/ui/sequences/", screen: "o01-sequences", pre: [] },
-  panel: {
-    sel: "aside.o01sq-panel",
-    src: "public/app/ui/sequences/",
-    screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]']
-  },
-  panelSteps: {
-    sel: "aside.o01sq-panel .o01sq-line > li",
-    src: "public/app/ui/sequences/",
-    screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]']
-  },
+  row: { sel: "tr[data-t-row]:has([data-sq-row])", src: "public/app/ui/sequences/", screen: "o01-sequences", pre: [] },
   panelNext: {
     sel: "[data-sq-next]",
-    src: "public/app/ui/sequences/",
-    screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]']
-  },
-  expand: {
-    sel: "aside.o01sq-panel [data-sq-open]",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
     pre: ['[data-sq-row="s1"]']
@@ -43,127 +25,80 @@ const LOC = {
     sel: ".o01sq-steps > li",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0"]
+    pre: ['[data-sq-row="s1"]']
   },
   wait: {
     sel: "[data-sq-wait]",
     src: "journeys/seed-drives/drive-sequences.mjs:44",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0"]
+    pre: ['[data-sq-row="s1"]']
   },
   editStep2: {
-    sel: '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
+    sel: '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0"]
+    pre: ['[data-sq-row="s1"]']
   },
   editor: {
-    sel: ".o01sq-ed",
+    sel: "aside.o01sq-ed",
     src: "journeys/seed-drives/drive-sequences.mjs:52",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   channels: {
     sel: "[data-sq-ch]",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   days: {
-    sel: "[data-sq-days]",
+    sel: "[data-sq-wait] b >> nth=0",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   daysPlus: {
-    sel: '.o01sq-daysin [data-direction="increment"]',
+    sel: "[data-sq-days] >> nth=0",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   varButtons: {
     sel: "[data-sq-var]",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   varCompany: {
     sel: '[data-sq-var="company"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   varChip: {
     sel: "[data-sq-tx] .o01sq-var",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   charCount: {
     sel: "[data-sq-cnt] b",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
-  },
-  stepList: {
-    sel: '.o01sq-nav [data-sq-step="1"]',
-    src: "public/app/ui/sequences/",
-    screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   previewBtn: {
-    sel: ".o01sq-ed > footer [data-sq-prev]",
+    sel: '[data-sq-prev="1"]',
     src: "journeys/seed-drives/drive-sequences.mjs:52",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
-    ]
+    pre: ['[data-sq-row="s1"]', '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0']
   },
   preview: {
-    sel: "dialog:has([data-sq-preview])",
+    sel: "[data-sq-preview]",
     src: "journeys/seed-drives/drive-sequences.mjs:55",
     screen: "o01-sequences",
     pre: [
       '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
       '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
       ".o01sq-ed > footer [data-sq-prev]"
     ]
@@ -174,18 +109,16 @@ const LOC = {
     screen: "o01-sequences",
     pre: [
       '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
       '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
       ".o01sq-ed > footer [data-sq-prev]"
     ]
   },
   previewFilled: {
-    sel: "dialog .o01sq-bubble .o01sq-val",
+    sel: "[data-sq-preview] .o01sq-val",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
     pre: [
       '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
       '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
       ".o01sq-ed > footer [data-sq-prev]"
     ]
@@ -196,90 +129,68 @@ const LOC = {
     screen: "o01-sequences",
     pre: [
       '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
       '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
       ".o01sq-ed > footer [data-sq-prev]"
     ]
   },
   stepChecked: {
-    sel: '[data-sq-si="checked"][data-selected]',
+    sel: '[data-sq-ok][aria-pressed="true"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
     pre: [
       '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
       '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0',
       ".o01sq-ed > footer [data-sq-prev]",
       "[data-sq-okpv]"
-    ]
-  },
-  allSteps: {
-    sel: "[data-sq-back]",
-    src: "public/app/ui/sequences/",
-    screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '.o01sq-steps > li >> nth=1 >> [data-sq-step="1"] >> nth=0'
     ]
   },
   tabPeople: {
     sel: '[data-sq-tab="people"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0"]
+    pre: ['[data-sq-row="s1"]']
   },
   personRow: {
     sel: "[data-sq-pp]",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0", '[data-sq-tab="people"]']
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]']
   },
   filterAll: {
     sel: '[data-sq-flt="all"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0", '[data-sq-tab="people"]']
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]']
   },
   filterDue: {
     sel: '[data-sq-flt="due"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0", '[data-sq-tab="people"]']
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]']
   },
   filterWait: {
     sel: '[data-sq-flt="wait"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0", '[data-sq-tab="people"]']
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]']
   },
   filterStop: {
     sel: '[data-sq-flt="stop"]',
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: ['[data-sq-row="s1"]', "aside.o01sq-panel [data-sq-open] >> nth=0", '[data-sq-tab="people"]']
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]']
   },
   stopBtn: {
-    sel: "[data-sq-stopp]:not([disabled])",
+    sel: "[data-sq-pp] >> nth=5 >> [data-sq-stopp]",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '[data-sq-tab="people"]',
-      "[data-sq-pp] >> nth=5"
-    ]
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]', "[data-sq-pp] >> nth=5"]
   },
   personOn: {
     sel: "[data-sq-pp].on",
     src: "public/app/ui/sequences/",
     screen: "o01-sequences",
-    pre: [
-      '[data-sq-row="s1"]',
-      "aside.o01sq-panel [data-sq-open] >> nth=0",
-      '[data-sq-tab="people"]',
-      "[data-sq-pp] >> nth=5"
-    ]
+    pre: ['[data-sq-row="s1"]', '[data-sq-tab="people"]', "[data-sq-pp] >> nth=5"]
   },
   newSheet: {
     sel: "dialog:has([data-sq-newbox])",
@@ -604,51 +515,27 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
   });
 
   await step("J15#1", async () => {
-    MSG = "J15: expected: the sequence opens beside the list";
-    // entry: side menu Outreach > Sequences (shell.ts:12). Signed in as R1 through the runner's sign-in once it exists (L3).
+    MSG = "J15: expected: the list of sequences with its strip";
+    // entry: side menu Sequences. Signed in as R1 through the runner's sign-in once it exists (L3).
     if (typeof app.signIn === "function") await app.signIn(page, "R1");
     else await page.goto("/app/ui/index.html");
-    await expect(
-      at(page, "menuSequences"),
-      "J15: expected: the sequence opens beside the list (the menu entry Outreach > Sequences)"
-    ).toBeVisible();
+    await expect(at(page, "menuSequences"), MSG + " (the menu entry Sequences)").toBeVisible();
     await go(at(page, "menuSequences"));
-    await expect(at(page, "kpiBox"), "J15: expected: the sequence opens beside the list (four numbers)").toHaveCount(4);
-    await expect(
-      at(page, "limits"),
-      "J15: expected: the sequence opens beside the list (the limits of the week)"
-    ).toBeVisible();
-    // the planted S1 is in the list (red today: the page draws its own sample)
-    await expect(
-      page.locator("[data-sq-row]", { hasText: S1_NAME }),
-      "J15: expected: the sequence opens beside the list"
-    ).toHaveCount(1);
-    const peopleK = await at(page, "kpiBox").first().locator("b").innerText();
+    await expect(at(page, "kpiBox"), MSG + " (added, contacted, replied, interview)").toHaveCount(4);
+    await expect(page.locator("[data-sq-row]", { hasText: S1_NAME }), MSG).toHaveCount(1);
+    const peopleK = await at(page, "kpiBox").first().locator("b.num").innerText();
     const rowPeople = await at(page, "row").locator("[data-sq-people]").first().innerText();
-    expect(
-      Number(peopleK),
-      "J15: expected: the sequence opens beside the list (people = the rows' people, compare M17)"
-    ).toBe(Number(rowPeople));
-    await expect(
-      at(page, "panel"),
-      "J15: expected: the sequence opens beside the list (absent before the click)"
-    ).toHaveCount(0);
-    await go(page.locator("[data-sq-row]", { hasText: S1_NAME }));
-    await expect(at(page, "panel"), "J15: expected: the sequence opens beside the list").toHaveCount(1);
+    expect(Number(peopleK), MSG + " (people = the rows' people, compare M17)").toBe(Number(rowPeople));
+    await page.locator("[data-sq-queue]").click();
+    await expect(at(page, "limits"), MSG + " (the limits of the day, over the queue)").toBeVisible();
+    await page.getByRole("button", { name: "Sequences", exact: true }).first().click();
   });
 
   await step("J15#2", async () => {
     MSG = "J15: expected: the sequence on the whole area";
-    await expect(
-      at(page, "panelSteps"),
-      "J15: expected: the sequence on the whole area (3 steps and the stop line in the panel)"
-    ).toHaveCount(4);
-    await expect(
-      at(page, "timelineStep"),
-      "J15: expected: the sequence on the whole area (absent before expand)"
-    ).toHaveCount(0);
-    await go(at(page, "expand").first());
-    await expect(at(page, "timelineStep"), "J15: expected: the sequence on the whole area").toHaveCount(4);
+    await expect(at(page, "timelineStep"), MSG + " (absent before the press)").toHaveCount(0);
+    await go(page.locator("[data-sq-row]", { hasText: S1_NAME }));
+    await expect(at(page, "timelineStep"), MSG + " (3 steps on the path)").toHaveCount(3);
   });
 
   await step("J15#3", async () => {
@@ -656,46 +543,46 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
     // the wait line draws "Wait <b>3 days</b>" and its condition in its own <em> (screen-sequences.ts:253)
     const [waitWords, waitCond] = WAIT_TEXT.split(", ");
     await expect(
-      at(page, "wait").filter({ hasText: waitWords }).locator("em"),
+      at(page, "wait")
+        .filter({ hasText: waitWords.replace("Wait ", "") })
+        .locator("em"),
       "J15: expected: the step editor (the timeline holds the wait)"
     ).toHaveText(new RegExp(`^${waitCond}$`, "i"));
-    await expect(at(page, "editor"), "J15: expected: the step editor (absent before Edit)").toHaveCount(0);
+    await expect(at(page, "editor"), "J15: expected: the step editor (step 1 before the press)").toHaveAttribute(
+      "aria-label",
+      "Step 1"
+    );
     await go(at(page, "editStep2"));
-    await expect(at(page, "editor"), "J15: expected: the step editor").toHaveCount(1);
+    await expect(at(page, "editor"), "J15: expected: the step editor").toHaveAttribute("aria-label", "Step 2");
   });
 
   await step("J15#4", async () => {
     MSG = "J15: expected: the step with its new wait";
-    await expect(at(page, "channels"), "J15: expected: the step with its new wait (four channels)").toHaveCount(4);
-    await expect(at(page, "varButtons"), "J15: expected: the step with its new wait (6 variables)").toHaveCount(6);
-    await expect(at(page, "days"), "J15: expected: the step with its new wait (3 days before)").toHaveValue("3");
+    await page.locator("[data-sq-chmenu]").click();
+    await expect(at(page, "channels"), MSG + " (four channels)").toHaveCount(4);
+    await page.keyboard.press("Escape");
+    await page.locator("[data-sq-detail]").click();
+    await expect(at(page, "varButtons"), MSG + " (6 variables)").toHaveCount(6);
+    await expect(at(page, "days"), MSG + " (3 days before)").toHaveText("3 days");
     const before = Number(await at(page, "charCount").first().innerText());
-    await go(at(page, "daysPlus"));
     await go(at(page, "varCompany"));
-    await expect(at(page, "days"), "J15: expected: the step with its new wait").toHaveValue("4");
-    await expect(
-      at(page, "stepList").first(),
-      "J15: expected: the step with its new wait (Wait 4 days in the list of steps)"
-    ).toContainText("4 days");
+    await at(page, "wait").first().hover();
+    await go(at(page, "daysPlus"));
+    await expect(at(page, "days"), MSG).toHaveText("4 days");
     expect(
       Number(await at(page, "charCount").first().innerText()),
-      "J15: expected: the step with its new wait (the character count grows)"
+      MSG + " (the character count grows)"
     ).toBeGreaterThan(before);
     await page.evaluate(() => window.moonshine.AppStore.flush()); // the store writes its changes grouped, 0.4 s after the last one (store.ts:128)
     await page.reload();
-    // a reload stays on the sequence that was open (the address names it): its timeline is read
-    await expect(at(page, "wait").nth(0), "J15: expected: the step with its new wait (after a reload)").toContainText(
-      "Wait 4 days"
-    );
-    await go(at(page, "editStep2")); // back in the editor of step 2, where J15.5 begins
-    await expect(at(page, "editor"), "J15: expected: the step with its new wait (the editor again)").toHaveCount(1);
+    // a reload stays on the sequence that was open (the address names it): its path is read
+    await expect(at(page, "wait").nth(0), MSG + " (after a reload)").toContainText("4 days");
+    await go(at(page, "editStep2")); // back at step 2, where J15.5 begins
+    await expect(at(page, "editor"), MSG + " (the editor again)").toHaveCount(1);
     const rows = await plant.sql("select value from app_state where key = $1", ["x.sequences"]);
     const s1 = rows[0].value.d.list.find(s => s.id === seqId);
-    expect(s1.steps[1].d, "J15: expected: the step with its new wait (data home x.sequences: wait 4)").toBe(4);
-    expect(
-      s1.steps[1].b,
-      "J15: expected: the step with its new wait (data home x.sequences: the variable in the text)"
-    ).toContain("{company}");
+    expect(s1.steps[1].d, MSG + " (data home x.sequences: wait 4)").toBe(4);
+    expect(s1.steps[1].b, MSG + " (data home x.sequences: the variable in the text)").toContain("{company}");
   });
 
   await step("J15#5", async () => {
@@ -726,7 +613,6 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
 
   await step("J15#6", async () => {
     MSG = 'J15: expected: the person shows "Stopped by you"';
-    await go(at(page, "allSteps"));
     await go(at(page, "tabPeople"));
     await expect(at(page, "personRow"), 'J15: expected: the person shows "Stopped by you" (the 10 people)').toHaveCount(
       10
@@ -735,11 +621,28 @@ test("J15: Follow up with a sequence", async ({ page, app, ids, plant }) => {
     await expect(row, 'J15: expected: the person shows "Stopped by you" (absent before the stop)').not.toContainText(
       "Stopped"
     );
-    await go(row);
-    await go(at(page, "stopBtn"));
-    await expect(page.locator("[data-sq-pp].on"), 'J15: expected: the person shows "Stopped by you"').toContainText(
-      "Stopped by you"
+    // the search over the list
+    await page.locator("[data-sq-find]").fill(P[5].name);
+    await expect(at(page, "personRow"), "J15: expected: the search finds one person").toHaveCount(1);
+    await page.locator("[data-sq-find]").fill("");
+    await expect(at(page, "personRow"), "J15: expected: the list is whole again").toHaveCount(10);
+    // a press on the line opens it: each step with its day, and the next message as this person will get it
+    await row.locator(".sq-hit").click({ position: { x: 4, y: 4 } });
+    await expect(row.locator("[data-sq-steps] ol li"), "J15: expected: the steps of the person").toHaveCount(3);
+    await expect(
+      row.locator("[data-sq-steps] ol li small").first(),
+      "J15: expected: the steps of the person"
+    ).not.toBeEmpty();
+    await expect(row.locator("[data-sq-nextm]"), "J15: expected: the next message, filled").toContainText(
+      P[5].firstName
     );
+    await row.locator(".sq-hit").click({ position: { x: 4, y: 4 } });
+    await expect(row.locator("[data-sq-steps]"), "J15: expected: the line closes").toHaveCount(0);
+    await go(at(page, "stopBtn"));
+    /* it cannot be undone, so it asks once; until the answer nothing is stopped */
+    await expect(row, "J15: expected: nothing stopped before the answer").not.toContainText("Stopped by you");
+    await go(page.getByRole("dialog").getByRole("button", { name: "Stop", exact: true }));
+    await expect(row, 'J15: expected: the person shows "Stopped by you"').toContainText("Stopped by you");
     await go(at(page, "filterStop"));
     await expect(
       at(page, "personRow"),

@@ -1,8 +1,9 @@
 /* The line a reason is written on: the criteria picked so far, then the words. Its list offers the criteria of the need, the ones that speak
    for the choice first; the typed words can become a new criterion. */
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Person } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";

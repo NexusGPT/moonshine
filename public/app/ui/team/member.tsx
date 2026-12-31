@@ -1,19 +1,20 @@
 /* One member of the team: the panel beside the list, the same on the whole page, and what a team lead changes of them. */
-import { useState, type ReactNode } from "react";
+
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
-import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { type ReactNode, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Face, Icon } from "../../_kit/react/kit.tsx";
-import { Head, Title } from "../../_kit/react/page.tsx";
-import { Side, Walk } from "../../_kit/react/side.tsx";
+import { Title } from "../../_kit/react/page.tsx";
+import { Panel } from "../../_kit/react/panel.tsx";
+import { Walk } from "../../_kit/react/side.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { O01TLIST } from "../team-list.ts";
-import { APPWORDS, plural } from "../words.ts";
+import { APPWORDS } from "../words.ts";
 import { change, newTeam, rename, rights, setRole, setTarget, setTeam, toggleActive } from "./edits.ts";
 import { Accounts, MemberWeek, NeedsOf, Sample } from "./parts.tsx";
 
@@ -25,7 +26,6 @@ const about = (m: MemberRow) => {
   return [m.role, ...m.b.ind, seen].filter(Boolean).join(" · ");
 };
 
-/** Previous and next member, as the keys K and J. */
 /** What can be changed of a member of the team document; each change is saved at once. */
 function Edit({ m }: { m: MemberRow }) {
   const [name, setName] = useState(m.d.n),
@@ -143,26 +143,15 @@ const needsTitle = (m: MemberRow) => (m.b.partner ? "Needs of the team" : "Needs
 
 export function MemberPanel({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[] }) {
   return (
-    <Side
+    <Panel
       key={m.d.id}
       label={nameOf(m)}
       mark={<Face who={{ n: m.b.n, i: m.b.i, me: m.b.me }} size={36} />}
       title={nameOf(m)}
       sub={about(m)}
-      bar={<Walk at={m.i} of={ms.length} by={n => CREW.step(K, n)} />}
+      end={<Walk at={m.i} of={ms.length} by={n => CREW.step(K, n)} />}
       onClose={() => CREW.open(null)}
-      footer={
-        <>
-          <Changes m={m} />
-          <Button
-            variant="secondary"
-            label="Full page"
-            icon={<Icon name="maximize-2" />}
-            onClick={() => set({ full: true })}
-            data-s-full=""
-          />
-        </>
-      }
+      footer={<Changes m={m} />}
     >
       {ui.manage ? <Edit key={m.d.id} m={m} /> : null}
       <Part title={needsTitle(m)} said={m.needs.length || null}>
@@ -174,62 +163,7 @@ export function MemberPanel({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[
       <Part title="Accounts" said={<Sample />}>
         <Accounts m={m} />
       </Part>
-    </Side>
-  );
-}
-
-/** The same on the whole page, with the rules the member works under. */
-export function MemberPage({ K, m, ms }: { K: App; m: MemberRow; ms: MemberRow[] }) {
-  const { lim, who } = CREW.R;
-  return (
-    <div className="ms-screen">
-      <Head title={nameOf(m)} said={about(m)}>
-        <Button
-          variant="secondary"
-          label="Back to the members"
-          icon={<Icon name="arrow-left" />}
-          onClick={() => set({ full: false })}
-        />
-        <div className="ms-end">
-          <Walk at={m.i} of={ms.length} by={n => CREW.step(K, n)} />
-        </div>
-      </Head>
-      <div className="ms-page o01cw-two">
-        <div>
-          {" "}
-          <Part title="This week">
-            <MemberWeek m={m} all={ms} />
-          </Part>
-          <Part title={needsTitle(m)} said={m.needs.length || null}>
-            <NeedsOf K={K} m={m} />
-          </Part>
-        </div>
-        <div>
-          {" "}
-          <Part title="Accounts" said={<Sample />}>
-            <Accounts m={m} />
-          </Part>
-          <section>
-            <Title
-              said="the same for the whole team"
-              end={<Button size="sm" variant="secondary" label="Open" onClick={() => CREW.tab("rules")} />}
-            >
-              Rules of contact
-            </Title>
-            <MetadataList>
-              <MetadataListItem label="Daily limits">
-                {lim.inv} invitations, {lim.msg} messages, {lim.inm} paid messages, {lim.mail} emails
-              </MetadataListItem>
-              <MetadataListItem label="Second contact">after {CREW.waitOf()} days without a reply</MetadataListItem>
-              <MetadataListItem label="Not recruited from">
-                {plural(CREW.notFrom(K).length, "company", "companies")}
-              </MetadataListItem>
-              <MetadataListItem label="Already contacted by a colleague">{CREW.WHO[who][0]}</MetadataListItem>
-            </MetadataList>
-          </section>
-        </div>{" "}
-      </div>
-    </div>
+    </Panel>
   );
 }
 

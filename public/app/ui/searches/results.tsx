@@ -1,11 +1,12 @@
 /* The people of the open search in the big table of the app (table/): how each column reads, what is done to the ticked ones, and the
    lines under it. */
-import { useState } from "react";
+
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Token } from "@astryxdesign/core/Token";
+import { useState } from "react";
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { plus } from "../../_kit/react/page.tsx";
@@ -16,7 +17,7 @@ import { None, PersonMarks, Pill, PlaceYears, Profile, Text, Tokens, Two } from 
 import type { Col } from "../table/model.ts";
 import { BigTable, type Draw } from "../table/table.tsx";
 import { APPSERVICE } from "../words.ts";
-import { R, again, data, nf, per, pid, pl, pos, str } from "./base.ts";
+import { again, data, nf, per, pid, pl, pos, R, str } from "./base.ts";
 import { askBulk, bulkOf } from "./contact-bulk.ts";
 import { isReading } from "./crm.ts";
 import { code, found, inRole, mail, otw, tel, words } from "./facts.ts";
@@ -25,17 +26,17 @@ import { model } from "./model.ts";
 import { readMore } from "./moves.ts";
 import { fitHere } from "./need-add.ts";
 import { source, toRead } from "./notes.ts";
-import { REASONS, matchOf } from "./own.ts";
+import { matchOf, REASONS } from "./own.ts";
 import { addTicked, widenBy } from "./people-moves.ts";
-import { MISS, OUT, education, isRunning, peopleTable, ticked } from "./people-table.ts";
+import { education, isRunning, MISS, OUT, peopleTable, ticked } from "./people-table.ts";
 import { nm, profOf } from "./person.ts";
 import { Said } from "./person.tsx";
 import { isOut, rowsOf } from "./rows.ts";
 import { openPanel } from "./score.ts";
 import { simOf } from "./similar-run.ts";
 import { Miss } from "./strip.tsx";
-import { FIRSTL, WK, isWd, labelsOf, wdOf, wdTot } from "./widen.ts";
 import { rnOf } from "./why.ts";
+import { FIRSTL, isWd, labelsOf, WK, wdOf, wdTot } from "./widen.ts";
 
 /** which search of the list found this person: the first one, or one it was widened by */
 function FoundBy({ S, p }: { S: SearchRec; p: Person }) {

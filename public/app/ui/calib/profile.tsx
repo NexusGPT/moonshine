@@ -1,13 +1,15 @@
 /* A candidate as the calibration shows them, without a name until it is asked for: what the AI read, then their record. A section the
    record lacks is left out. */
-import { useLayoutEffect, useRef, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon, Press } from "../../_kit/react/kit.tsx";
 import { Logo } from "../need-parts.tsx";
 import { score } from "./engine.ts";
+import { capital } from "./person.ts";
 import type { Config, Profile, Weights } from "./types.ts";
 
 type Shown = { K: App; p: Profile; cfg: Config; weights: Weights; blind: boolean; label: string; single?: boolean };
@@ -52,8 +54,10 @@ function Assessment({ p, cfg, weights, single }: Shown) {
       </p>
     );
   const match = Math.round(score(p, weights)),
-    met = (id: string) => p.musts?.[id] !== false,
-    unread = (id: string) => p.scores[id] == null || cfg.people.every(q => !((q.scores[id] ?? 0) > 0)),
+    met = (id: string) => p.musts?.[id],
+    saidOf = (id: string) => (met(id) === undefined ? "Not stated" : met(id) ? "Yes" : "No"),
+    markOf = (id: string) => (met(id) === undefined ? "minus" : met(id) ? "check" : "x"),
+    unread = (id: string) => p.scores[id] == null || cfg.people.every(q => q.silent?.[id] === "unread"),
     proof = (id: string, none: boolean) => {
       const said = p.proof?.[id] ?? [];
       if (said.length)
@@ -61,7 +65,7 @@ function Assessment({ p, cfg, weights, single }: Shown) {
           <small>
             {said
               .slice(0, 4)
-              .map(s => `“${s}”`)
+              .map(s => `“${capital(s)}”`)
               .join(", ")}
           </small>
         );
@@ -81,8 +85,12 @@ function Assessment({ p, cfg, weights, single }: Shown) {
         </b>
         <ProgressBar label="Match" isLabelHidden value={match} />
         {cfg.musts.map(m => (
-          <span key={m.id} className={met(m.id) ? "" : "w"} data-tip={`${m.name}: ${met(m.id) ? "yes" : "no"}`}>
-            <Icon name={met(m.id) ? "check" : "x"} />
+          <span
+            key={m.id}
+            className={met(m.id) === false ? "w" : met(m.id) ? "" : "z"}
+            data-tip={`${m.name}: ${saidOf(m.id).toLowerCase()}`}
+          >
+            <Icon name={markOf(m.id)} />
           </span>
         ))}
         <Icon name={open ? "chevron-up" : "chevron-down"} />
@@ -93,8 +101,8 @@ function Assessment({ p, cfg, weights, single }: Shown) {
             {cfg.musts.map(m => (
               <li key={m.id} data-must={m.id}>
                 <span>{m.name}</span>
-                <b>{met(m.id) ? "Yes" : "No"}</b>
-                {proof(m.id, !met(m.id))}
+                <b className={met(m.id) === undefined ? "z" : undefined}>{saidOf(m.id)}</b>
+                {proof(m.id, met(m.id) === false)}
               </li>
             ))}
             {cfg.criteria.map(c => (
@@ -104,11 +112,15 @@ function Assessment({ p, cfg, weights, single }: Shown) {
                   <span className="z" data-unread="">
                     not read yet
                   </span>
+                ) : p.silent?.[c.id] ? (
+                  <span className="z" data-unread="">
+                    not stated, counts {p.scores[c.id]} of 10
+                  </span>
                 ) : (
                   <b className="num">{p.scores[c.id] * 10}%</b>
                 )}
                 <small className="num">counts for {weights[c.id] ?? 0}%</small>
-                {unread(c.id) ? null : proof(c.id, !p.scores[c.id])}
+                {unread(c.id) || p.silent?.[c.id] ? null : proof(c.id, !p.scores[c.id])}
               </li>
             ))}
           </ul>

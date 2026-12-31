@@ -57,11 +57,13 @@
   .o01tb-name {
     flex: 1;
     min-width: 0;
-    font: 600 16px / 1.2 var(--font);
+    font: 600 15px / 1.2 var(--font);
     color: var(--ink);
-    white-space: nowrap;
+    /* a title that says a figure takes two lines before it is cut */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
   .top .tacts {
     margin-left: 0;
@@ -70,8 +72,10 @@
   .top .tacts > *:not(.btn.pri, [data-o01tb]) {
     display: none;
   }
+  /* the drawn face stays 32 px; the finger has 44 */
   .top .tacts .btn {
-    height: 44px;
+    position: relative;
+    height: 32px;
     min-width: 44px;
     justify-content: center;
     font-size: 14px;
@@ -140,5 +144,12 @@
   .o01ov[popover]:popover-open > * {
     animation: none;
     transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .top .tacts .btn::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
   }
 }

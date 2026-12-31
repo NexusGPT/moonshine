@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shared } from "../shared.ts";
+import { MUSTS } from "../verdicts.ts";
 import { sc } from "./base.ts";
 import { takeScores } from "./need-add.ts";
-import { MUSTS } from "../verdicts.ts";
 import { isOut, mustRankOf, rowsOf } from "./rows.ts";
 
 /* the few parts of a page's object that a test needs */

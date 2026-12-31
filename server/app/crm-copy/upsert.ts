@@ -23,21 +23,24 @@ export type Queryable = import("../db/database.ts").Queryable;
 
 const q = (c: string) => `"${c}"`;
 
+import { employersSql } from "./schema.ts";
+
 /** The tools' names of a jsonb list of { tool, level } or of texts, as one text, for the search column. */
 const toolNames = (jsonExpr: string) =>
   `coalesce((select string_agg(coalesce(e ->> 'tool', e #>> '{}'), ' ') from jsonb_array_elements(${jsonExpr}) e), '')`;
 
-/** The search column: name, title, skills, tools, town and summary, lower case words without accents. */
+/** The search column: name, title, current employer, skills, tools, town and summary, lower case words without accents. */
 export const searchSql = ({
   first,
   last,
   title,
+  company,
   skills,
   tools,
   town,
   summary
-}: Record<"first" | "last" | "title" | "skills" | "tools" | "town" | "summary", string>) =>
-  `to_tsvector('simple', unaccent(concat_ws(' ', ${first}, ${last}, ${title}, ${skills}, ${toolNames(tools)}, ${town}, ${summary})))`;
+}: Record<"first" | "last" | "title" | "company" | "skills" | "tools" | "town" | "summary", string>) =>
+  `to_tsvector('simple', unaccent(concat_ws(' ', ${first}, ${last}, ${title}, ${company}, ${skills}, ${toolNames(tools)}, ${town}, ${summary})))`;
 
 export const SPECS = {
   company: {
@@ -188,6 +191,7 @@ const personSearch = (src: string) =>
     first: `${src}.first_name`,
     last: `${src}.last_name`,
     title: `${src}.title`,
+    company: employersSql(`${src}.raw_technical`, `${src}.raw_list`),
     skills: `${src}.skills`,
     tools: `${src}.tools`,
     town: `${src}.town`,
@@ -205,7 +209,7 @@ export function upsertSql(spec: ListSpec) {
     "removed_at = null",
     ...(spec.search
       ? [
-          `search = ${searchSql({ first: "excluded.first_name", last: "excluded.last_name", title: "excluded.title", skills: "excluded.skills", tools: "excluded.tools", town: "excluded.town", summary: `${spec.table}.summary` })}`
+          `search = ${searchSql({ first: "excluded.first_name", last: "excluded.last_name", title: "excluded.title", company: employersSql(`${spec.table}.raw_technical`, "excluded.raw_list"), skills: "excluded.skills", tools: "excluded.tools", town: "excluded.town", summary: `${spec.table}.summary` })}`
         ]
       : [])
   ].join(", ");
@@ -326,7 +330,7 @@ export function detailSql(spec: DetailSpec) {
     ...(spec.info ? ["raw = t.raw || jsonb_build_object('information', x.information)"] : []),
     ...(spec.search
       ? [
-          `search = ${searchSql({ first: "t.first_name", last: "t.last_name", title: pick("title"), skills: pick("skills"), tools: pick("tools"), town: pick("town"), summary: "x.summary" })}`
+          `search = ${searchSql({ first: "t.first_name", last: "t.last_name", title: pick("title"), company: employersSql("x.raw_technical", "t.raw_list"), skills: pick("skills"), tools: pick("tools"), town: pick("town"), summary: "x.summary" })}`
         ]
       : []),
     "detail_synced_at = now()"

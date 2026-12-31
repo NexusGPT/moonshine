@@ -53,3 +53,6 @@ export const profileOf = (K: App, p: Person): Profile => ({
 /** best match first, as the ranking of the need has them */
 export const byScore = (K: App, people: Person[]) =>
   [...people].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || K.idx(a) - K.idx(b));
+
+/** a line of a record as it is shown: its first letter a capital; the stored words stay as they are */
+export const capital = (line: string) => line.charAt(0).toUpperCase() + line.slice(1);

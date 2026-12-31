@@ -1,0 +1,449 @@
+/* The Inbox (view o01-inbox): the list and the conversation on the whole page. In no layer, so it wins over the app's older CSS
+   and over Astryx. Every class starts with ib-. */
+.ib-page {
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.ib-list,
+.ib-conv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.ib-list {
+  border-right: 1px solid var(--line);
+}
+.ib-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ib-sp {
+  flex: 1;
+}
+
+/* head, turns */
+.ib-list .ms-head {
+  flex: none;
+  flex-wrap: nowrap;
+  min-height: 50px;
+  padding: 8px 12px 0 20px;
+}
+.ib-list .ms-head h1 {
+  font-size: 19px;
+  font-weight: 610;
+  letter-spacing: -0.03em;
+}
+.ib-turns {
+  flex: none;
+  padding: 0 12px;
+}
+
+/* the search */
+.ib-s {
+  position: relative;
+  flex: none;
+  padding: 12px 18px 2px;
+}
+.ib-box {
+  display: flex;
+  align-items: flex-start;
+  min-height: 38px;
+  padding: 4px 5px 4px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  cursor: text;
+}
+.ib-box:focus-within {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.ib-box > .ic {
+  flex: none;
+  margin: 8px 6px 0 0;
+  color: var(--g2);
+}
+.ib-m {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.ib-s input {
+  flex: 1 1 36px;
+  min-width: 36px;
+  height: 28px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+}
+.ib-s input::placeholder {
+  color: var(--g2);
+}
+.ib-t {
+  display: flex;
+  align-items: stretch;
+  max-width: 196px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.ib-t button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-height: 0;
+  padding: 0 3px 0 8px;
+  color: inherit;
+  white-space: nowrap;
+}
+.ib-t b {
+  overflow: hidden;
+  font-weight: 540;
+  text-overflow: ellipsis;
+}
+.ib-t > button:first-child {
+  min-width: 0;
+}
+.ib-t .ib-tx {
+  flex: none;
+  padding: 0 6px 0 2px;
+}
+.ib-d {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 5px);
+  right: 18px;
+  left: 18px;
+  max-height: min(400px, 56vh);
+  overflow: auto;
+  padding: 5px;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: var(--sh-pop);
+}
+.ib-d header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 2px 6px;
+}
+.ib-d p {
+  padding: 8px 10px;
+  color: var(--g2);
+}
+.ib-of.at {
+  background: var(--soft);
+}
+.ib-of em {
+  color: var(--g2);
+  font-style: normal;
+}
+.ib-of small {
+  color: var(--g2);
+}
+
+/* channels */
+.ib-cb {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 9px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ib-ch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  min-height: 0;
+  gap: 7px;
+  padding: 0 5px;
+  border-radius: 12px;
+  background: var(--soft);
+  white-space: nowrap;
+}
+.ib-ch em {
+  padding-right: 4px;
+  color: var(--g1);
+  font-style: normal;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.ib-ch > :is(span) {
+  gap: 7px;
+}
+.ib-ch.all {
+  padding: 0 11px;
+}
+.ib-ch.z {
+  opacity: 0.5;
+}
+.ib-ch.on {
+  flex: 1 0 auto;
+  background: color-mix(in srgb, var(--k, var(--blue)) 15%, #fff);
+}
+.ib-ch.all.on {
+  flex: 0 0 auto;
+}
+.ib-ch b {
+  font-weight: 560;
+}
+.ib-ch.on:not(.all) em {
+  margin-left: auto;
+  color: var(--ink);
+}
+.ib-ch.li,
+.ib-c.li {
+  --k: #2f7fd6;
+}
+.ib-ch.rec,
+.ib-c.rec {
+  --k: #8f63e4;
+}
+.ib-ch.ol,
+.ib-c.ol {
+  --k: #ee9741;
+}
+.ib-ch.web,
+.ib-c.web {
+  --k: #17a589;
+}
+.ib-ch.job,
+.ib-c.job {
+  --k: #77849b;
+}
+
+/* the list */
+.ib-il {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 2px 8px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #dfe3ea transparent;
+}
+.ib-il h2 {
+  position: sticky;
+  z-index: 2;
+  top: -2px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 6px 12px 0;
+  background: #fff;
+  color: var(--g1);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.ib-il h2 small {
+  color: var(--faint);
+  font-weight: 430;
+}
+.ib-rw {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 11px 10px 12px;
+  border-radius: 13px;
+  text-align: left;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 79px;
+}
+.ib-rw > span:first-of-type,
+.ib-rw > span:first-of-type > span:first-of-type {
+  gap: 14px;
+  align-items: flex-start;
+}
+.ib-rw:hover {
+  background: var(--soft);
+}
+.ib-rw.on {
+  --ib-ring: var(--blue-soft);
+  background: var(--blue-soft);
+}
+.ib-av {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+}
+.ib-av .ms-html {
+  display: block;
+  line-height: 0;
+}
+.ib-av .av {
+  width: 32px;
+  height: 32px;
+}
+.ib-av .ms-sign {
+  --in: 8.5px;
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--ib-ring, #fff);
+}
+.ib-av .ms-sign .ic {
+  width: 9px;
+  height: 9px;
+  stroke-width: 2.4;
+}
+
+.ib-ch .ms-sign {
+  pointer-events: none;
+  color: var(--k);
+  background: color-mix(in srgb, var(--k) 13%, #fff);
+  box-shadow: none;
+}
+.ib-ch.on .ms-sign {
+  color: #fff;
+  background: var(--k);
+}
+.ib-rb {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ib-l1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ib-l1 > b {
+  overflow: hidden;
+  font-weight: 530;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-rw.un .ib-l1 > b {
+  font-weight: 640;
+}
+.ib-l1 > i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.ib-l1 time {
+  margin-left: auto;
+  color: var(--g2);
+  white-space: nowrap;
+}
+.ib-l1 time.wr {
+  color: var(--or-ink);
+}
+.ib-prev {
+  overflow: hidden;
+  color: var(--g1);
+  font-style: normal;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-went {
+  color: var(--bad);
+  font-weight: 510;
+}
+.ib-l3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  margin-top: 2px;
+  color: var(--g2);
+  white-space: nowrap;
+}
+.ib-l3 [data-ib-need] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ib-l3 .tile {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 7px;
+}
+.ib-none {
+  padding: 30px 0;
+  color: var(--g2);
+  text-align: center;
+}
+@media (max-width: 1330px) {
+  .ib-page {
+    grid-template-columns: 344px minmax(0, 1fr);
+  }
+  .ib-cb {
+    gap: 3px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .ib-s {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+@media (max-width: 760px) {
+  /* the app's own strip says the title here: the control of the head stands at the end of the turns */
+  .ib-list {
+    position: relative;
+  }
+  .ib-list .ms-head {
+    position: absolute;
+    z-index: 3;
+    top: 1px;
+    right: 0;
+    min-height: 40px;
+    padding: 4px 8px 0;
+  }
+  .ib-list .ms-said {
+    display: none;
+  }
+  /* the head is only the pencil here: the bar of a head on a phone spreads past its box */
+  .ib-list .ms-head .ms-bar {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .ib-turns {
+    padding-right: 44px;
+  }
+  .ib-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .ib-list,
+  .ib-conv {
+    flex: 1;
+    border: 0;
+  }
+  /* an open conversation has the whole window: the bar at the bottom would cover its box */
+  body:has(.ib-page.one) .o01bb,
+  .ib-page.one .ib-list,
+  .ib-page:not(.one) .ib-conv {
+    display: none;
+  }
+}

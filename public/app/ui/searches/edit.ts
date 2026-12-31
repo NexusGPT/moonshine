@@ -3,7 +3,7 @@ import type { App, Needs, SearchCrit, SearchRec } from "../../../../src/screen-t
 import type { Edit } from "../search/rows.tsx";
 import { again } from "./base.ts";
 import { fieldsOf, put } from "./keep.ts";
-import { type KwState, gdel, kst, norm, offer } from "./keywords.ts";
+import { gdel, type KwState, kst, norm, offer } from "./keywords.ts";
 
 const critAt = (X: Needs, S: SearchRec, id: string) => {
   const had = S.crit.find(c => c.id === id);

@@ -2,7 +2,7 @@
    with its Undo. The one small menu of the box is worked out here, so the mouse and the keyboard walk the same rows. */
 import type { Needs, SearchField } from "../../../../src/screen-types.ts";
 import { alts, article, finds, nrm, rank } from "./lists.ts";
-import { F21, SN, YW, fld, nw, piecesOf, wordOf } from "./marks.ts";
+import { F21, fld, nw, piecesOf, SN, wordOf, YW } from "./marks.ts";
 import { setSentence } from "./service.ts";
 import { B, EX, M, OV } from "./state.ts";
 

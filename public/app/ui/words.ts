@@ -16,9 +16,10 @@
                       and that zone in words ("Brussels"): the settings' sending_hours, as the server's jobs read them
    With no answer at all (the server is not reached), the words of the product itself: Moonshine, Recruiter,
    Team lead and the six stage names below. */
-import { APPBOOT } from "./store.ts";
+
 import type { WindowLogo } from "../../../server/connectors/contracts/_shapes.ts";
 import { answerOf } from "./read-ahead.ts";
+import { APPBOOT } from "./store.ts";
 
 export type Brand = { name: string; logo: string | null; colour: string; accent: string; chart: string };
 export type SearchWords = { defaultPlace: string; typedPlaces: boolean };
@@ -97,7 +98,7 @@ export function start() {
         "Interviewed",
         "Submitted"
       ] /* the funnel's six steps (screen-need.ts STEPS) */,
-      brand: { name: "Moonshine", logo: null, colour: "#141414", accent: "#F2B33D", chart: "#0078d7" },
+      brand: { name: "Moonshine", logo: null, colour: "#141414", accent: "#F2B33D", chart: "#2f5cf2" },
       sending: { start: "09:00", end: "17:00", zone: "Europe/Brussels", place: "Brussels" }
     };
     function read() {

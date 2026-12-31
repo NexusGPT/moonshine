@@ -17,7 +17,8 @@ export type Writer = {
   label?: string;
   when?: { [fieldId: string]: string };
 };
-import { type KwState, kst, norm, offer, gdel } from "./searches/keywords.ts";
+
+import { gdel, type KwState, kst, norm, offer } from "./searches/keywords.ts";
 
 /** The most people one run reads: RUN_MAX_LIMIT of server/app/routes/v3/people-run.ts, change both together. */
 export const O01RUNMAX = 10000;

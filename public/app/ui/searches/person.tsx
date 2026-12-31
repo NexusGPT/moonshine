@@ -1,9 +1,10 @@
 /* A person of the open search beside the list: why they are here, how they read on the criteria, and what the search holds of them. */
-import type { ReactNode } from "react";
+
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Token } from "@astryxdesign/core/Token";
+import type { ReactNode } from "react";
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
 import { Side, Walk } from "../../_kit/react/side.tsx";
@@ -12,16 +13,16 @@ import { Jobs } from "../person/parts.tsx";
 import { PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { saidOf } from "../verdicts.ts";
 import { APPSERVICE, APPWORDS } from "../words.ts";
-import { EV, R, again, data, nameOf, pid, pst, sc, str } from "./base.ts";
+import { again, data, EV, nameOf, pid, pst, R, sc, str } from "./base.ts";
 import { canAsk, isWhole, reachOf } from "./contact.ts";
 import { Contact } from "./contact.tsx";
-import { Ring } from "./marks.tsx";
 import { fitOf, fitSays } from "./judged.ts";
+import { Ring } from "./marks.tsx";
 import { fitHere, inNeed, isSkipped } from "./need-add.ts";
 import { addPerson, closePerson, skip, step, widenBy } from "./people-moves.ts";
 import { walk } from "./people-table.ts";
 import { cap, profOf, recent, spanOf } from "./person.ts";
-import { RNF, loadRn } from "./reads.ts";
+import { loadRn, RNF } from "./reads.ts";
 import { isWd, profileOf } from "./widen.ts";
 
 type Of = { K: App; S: SearchRec; p: Person };

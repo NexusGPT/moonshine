@@ -1,23 +1,38 @@
 /* The Messages part: the sequence they are in, what was said, and the box that answers. With messaging connected its send is a dry run; without, nothing goes; with real sending on, the Inbox answers. */
-import { useLayoutEffect, useRef, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextArea } from "@astryxdesign/core/TextArea";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import "../inbox/inbox.css";
 import { noAiLine, notReached } from "../ai-draft.ts";
-import { SaidLine } from "../missing.tsx";
-import { held, notReady, nothingConnected } from "../not-connected.ts";
 import { refusedNow } from "../do-not-write.ts";
 import { DoNotWrite } from "../do-not-write.tsx";
-import { isReal, noContact } from "../people/members.ts";
+import { SaidLine } from "../missing.tsx";
+import { held, nothingConnected, notReady } from "../not-connected.ts";
+import { addToSequence } from "../people/actions.ts";
+import { data, isReal, noContact } from "../people/members.ts";
 import { O01INBOX } from "../screen-inbox.ts";
+import { AddToSequence } from "../sequences/pick.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
-import { closed, openSequences } from "./actions.ts";
-import { LANGS, type Said, ai, keepDraft, langOf, notSent, send, setLang, talkOf, writeDraft } from "./talk.ts";
+import { closed } from "./actions.ts";
+import {
+  ai,
+  keepDraft,
+  LANGS,
+  langOf,
+  notSent,
+  type Said,
+  send,
+  setLang,
+  takeDraft,
+  talkOf,
+  writeDraft
+} from "./talk.ts";
 
 type Of = { K: App; p: Person };
 
@@ -41,7 +56,7 @@ export const Letter = ({ K, p, m, from }: Of & { m: Said; from?: string }) => (
   </article>
 );
 
-function Answer({ K, p }: Of) {
+export function Answer({ K, p }: Of) {
   const [, draw] = useState(0),
     /* read here, not passed in: typing draws this box alone */
     draft = talkOf(K, p).draft ?? "",
@@ -68,7 +83,7 @@ function Answer({ K, p }: Of) {
         <Button
           size="sm"
           variant="secondary"
-          label="Write a draft"
+          label="Draft with AI"
           icon={<Icon name="sparkles" />}
           isLoading={mine === "wait"}
           data-pf-write=""
@@ -80,6 +95,16 @@ function Answer({ K, p }: Of) {
           </small>
         ) : null}
       </div>
+      {mine === "offer" && ai.need === data(K).open ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          label="Use the AI draft"
+          data-tip={ai.offer}
+          data-pf-offer=""
+          onClick={() => takeDraft(K, p)}
+        />
+      ) : null}
       {mine === "sample" && draft ? <Html html={AiSampleLine.html(true)} /> : null}
       <TextArea
         label={`Answer ${K.first(p)}`}
@@ -99,7 +124,7 @@ function Answer({ K, p }: Of) {
       <div className="o01ib-foot">
         {notReady("messaging") ? null : (
           <small>
-            <Icon name="shield-check" size={12} /> Dry run: nothing leaves {APPBRAND.name}
+            <Icon name="shield-check" size={12} /> Practice: nothing leaves {APPBRAND.name}
           </small>
         )}
         <span className="ms-end">
@@ -169,12 +194,14 @@ export function Messages({ K, p }: Of) {
           description={sequence ? undefined : `Add ${first} to a sequence. Each step is shown here before it goes.`}
           actions={
             sequence || closed(K) ? undefined : (
-              <Button
-                size="sm"
-                variant="secondary"
-                label="Add to a sequence"
-                icon={<Icon name="workflow" />}
-                onClick={() => openSequences(K, true)}
+              <AddToSequence
+                K={K}
+                people={[p]}
+                onPick={async one => {
+                  await addToSequence(K, [p], one);
+                  K.redraw();
+                }}
+                button={{ label: "Add to a sequence" }}
               />
             )
           }

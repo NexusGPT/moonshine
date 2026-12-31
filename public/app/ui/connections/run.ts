@@ -4,12 +4,12 @@
 import type { App } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
 import { connectPart, keepOwn } from "../connect-part.ts";
-import { canTest } from "../connector-row.ts";
 import { stillSending } from "../connector-pick.ts";
+import { canTest } from "../connector-row.ts";
 import { windowKit } from "../connector-window.ts";
 import { keepRefusedStart } from "../crm-copy-state.ts";
 import { messagingService, offerSignIn } from "../own-account.ts";
-import { CONN, type Card } from "../screen-connections.ts";
+import { type Card, CONN } from "../screen-connections.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 
 const { N, ME, COPY, OFFLINE, API, cards, choices, here, keyOf, load, loadMe, nameOf, post, redraw, safeMsg, why } =
@@ -17,7 +17,9 @@ const { N, ME, COPY, OFFLINE, API, cards, choices, here, keyOf, load, loadMe, na
 
 /** The row is drawn again after a window or a test: the focus goes back to its button, whatever the button says now. */
 function toRow(k: string) {
-  const b = document.querySelector(`[data-cx-tile="${CSS.escape(k)}"] .o01cx-do button`);
+  const b = document.querySelector(
+    `[data-cx-tile="${CSS.escape(k)}"] [data-cx-open], [data-cx-tile="${CSS.escape(k)}"] [data-cx-try]`
+  );
   if (b instanceof HTMLElement && !document.querySelector("[data-ck-veil]")) b.focus({ preventScroll: true });
 }
 
@@ -85,13 +87,14 @@ export const nextStep = () =>
     signIn: CONN.signIn
   });
 /** Opens the connector's own window. Connected changes the row there and then. */
-export function connect(c: Card) {
+export function connect(c: Card, start?: string) {
   const k = keyOf(c);
   N.says[k] = "";
   return connectPart(c.kind, {
     held: { card: c, admin: !!N.me?.admin, choices: choices() },
     redraw,
     say: safeMsg,
+    start,
     async answered(a) {
       /* "Copy now" in the window: started before the page is read again, and its row says how it goes */
       if (a.copy) await COPY.start(a.told ? "first" : "manual");

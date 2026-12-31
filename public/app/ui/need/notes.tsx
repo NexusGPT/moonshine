@@ -1,116 +1,165 @@
-/* The Notes part: every note of the need, a line to write one, and the client beside. The notes are kept by the need's document. */
-import { useRef, useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { TextArea } from "@astryxdesign/core/TextArea";
-import { ToggleButton } from "@astryxdesign/core/ToggleButton";
-import { Html, Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
-import { near } from "../dom.ts";
+/* The Notes part of one need: a note or a task to write, the notes, and the tasks at the right. They are kept by the need's document;
+   a name written with "@" is a mark, and a person of the need opens their panel. */
+import { useEffect, useState } from "react";
+import type { Member } from "../../../../src/screen-types.ts";
+import { TEAM } from "../../_kit/team.ts";
 import { O01NEEDDOC } from "../need-doc.ts";
-import { Client } from "./client.tsx";
-import { isReal } from "./facts.ts";
+import { PersonPanel } from "../person/panel.tsx";
+import { initials } from "../person-notes.ts";
+import { O01NEEDPPL, O01NEEDPAGE as P } from "../screen-need.ts";
+import { addTask, book, editNote, removeFile, removeNote, tasksOf, tickTask, topNote, written } from "./notes/book.ts";
+import { Compose, EMPTY, useDraft } from "./notes/compose.tsx";
+import { Files } from "./notes/files.tsx";
+import { type ListDoes, type Note, NoteList, type Which } from "./notes/list.tsx";
+import { Player } from "./notes/player.tsx";
+import { addRecording, recordings, removeRecording } from "./notes/recordings.ts";
+import { Tasks } from "./notes/tasks.tsx";
+import type { Mentionable } from "./notes/writer.tsx";
 import { docId, noteList } from "./notes-of.ts";
 import type { PartOf } from "./parts.tsx";
+import "./notes/notes.css";
 
-export function Notes(part: PartOf) {
-  const { n, bump } = part,
-    id = docId(n),
-    slot = useRef<HTMLDivElement>(null),
-    [which, setWhich] = useState("all"),
-    [text, setText] = useState(""),
-    [forClient, setForClient] = useState(false),
-    list = noteList(n).filter(o => which === "all" || o.tag === "Client"),
-    add = () => {
-      if (!text.trim()) return;
-      O01NEEDDOC.addNote(id, text.trim(), forClient ? "Client" : "");
-      setText("");
-      setForClient(false);
+export function Notes({ K, n, bump }: PartOf) {
+  const id = docId(n),
+    [draft, change] = useDraft(String(id)),
+    [which, setWhich] = useState<Which>("all"),
+    [person, setPerson] = useState<string | null>(null),
+    [recording, setRecording] = useState<string | null>(null),
+    all = noteList(n),
+    { files, me } = book(id),
+    team: Member[] = TEAM?.members ?? [],
+    people: Mentionable[] = [
+      ...team.map(m => ({
+        name: m.n,
+        said: m.me ? "You" : (TEAM?.name ?? ""),
+        group: "Team" as const,
+        initials: m.i
+      })),
+      ...O01NEEDPPL.of(n).people.map(p => ({
+        name: p.name,
+        said: p.headline || p.current || "",
+        group: "People in this need" as const,
+        initials: p.initials || initials(p.name),
+        id: String(p.id)
+      }))
+    ],
+    whoOf = (o: Note): Member => team.find(m => m.n === o.who) ?? { n: o.who, i: initials(o.who), me: o.who === me };
+
+  /* a window left open goes with the tab */
+  useEffect(() => () => O01NEEDDOC.closeViewer(), []);
+
+  const add = () => {
+    const text = draft.text.trim();
+    if (!text) return;
+    if (draft.task) {
+      const named = team.find(m => text.includes(`@${m.n}`))?.n,
+        said = named ? text.replace(`@${named}`, "").replace(/\s+/g, " ").trim() || text : text;
+      addTask(id, said, draft.who || named || me, draft.due);
+    } else O01NEEDDOC.addNote(id, text, draft.client ? "Client" : "");
+    change(EMPTY);
+    setWhich("all");
+    bump();
+    K.toast(draft.task ? "Task added" : "Note saved");
+  };
+
+  const does: ListDoes = {
+    person: setPerson,
+    file: fid => {
+      O01NEEDDOC.openFile(id, fid);
+    },
+    recording: noteId => {
+      O01NEEDDOC.openRecording(id, noteId, bump);
+    },
+    save: (noteId, text) => {
+      editNote(id, noteId, text);
       bump();
-    };
+    },
+    top: noteId => {
+      topNote(id, noteId);
+      bump();
+    },
+    remove: noteId => {
+      const back = removeNote(id, noteId);
+      bump();
+      if (back)
+        K.toast("Note removed", () => {
+          back();
+          bump();
+        });
+    }
+  };
+
   return (
-    <div className="nd-two-col">
-      <section data-s-notes="">
-        <Title
-          end={
-            <SegmentedControl size="sm" label="Which notes" value={which} onChange={setWhich}>
-              <SegmentedControlItem value="all" label="All" data-s-nf="all" />
-              <SegmentedControlItem value="Client" label="Client" data-s-nf="client" />
-            </SegmentedControl>
-          }
-        >
-          Notes
-        </Title>
-        <div className="nd-write" data-s-comp="">
-          <TextArea
-            label="Write a note"
-            isLabelHidden
-            placeholder="Write a note"
-            rows={2}
-            value={text}
-            onChange={setText}
-            data-s-notein=""
-            onKeyDown={e => {
-              if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
-              e.preventDefault();
-              add();
-            }}
-          />
-          <ToggleButton
-            size="sm"
-            label="About the client"
-            icon={<Icon name="building-2" />}
-            isPressed={forClient}
-            onPressedChange={setForClient}
-            data-s-notecl=""
-          />
-          <Button
-            className="ms-end"
-            size="sm"
-            variant="secondary"
-            label="Add note"
-            isDisabled={!text.trim()}
-            data-tip="Add note  ⌘↵"
-            data-s-noteadd=""
-            onClick={add}
-          />
-        </div>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the notes are HTML of the document, their ticks and recordings are its own controls */}
-        <div
-          className="ned ned-nlt"
-          data-s-nlist=""
-          onClick={e => {
-            const row = near(e.nativeEvent, "[data-nid]")?.dataset.nid ?? "",
-              tick = near(e.nativeEvent, "[data-ned-nck]"),
-              task = tick && near(e.nativeEvent, ".ned-td");
-            if (task) {
-              O01NEEDDOC.tickNote(id, row, Number(task.dataset.nt));
-              return bump();
-            }
-            if (near(e.nativeEvent, "[data-ned-nrec]")) O01NEEDDOC.openRecording(id, row, slot.current);
-          }}
-        >
-          {list.map(o => (
-            <Html
-              key={o.id}
-              className="nd-note"
-              html={O01NEEDDOC.noteHTML(id, o).replace('class="ned-note"', 'class="ned-note" data-s-note')}
-            />
-          ))}
-          {list.length ? null : <small data-s-nonote="">No note yet. A note is signed with your name.</small>}
-        </div>
-        <p className="nd-rec">
-          <Icon name="mic" />
-          <small>
-            Meeting recorder: {isReal() ? "no meeting" : "1 meeting"} linked to this need. It is connected in a later
-            version.
-          </small>
-        </p>
-      </section>
-      <div className="nd-rail">
-        <Client {...part} />
+    <div className="nt" data-s-notes="">
+      <div className="nt-main">
+        <Compose draft={draft} onChange={change} people={people} team={team} me={me} onAdd={add} />
+        <NoteList
+          notes={written(all)}
+          which={which}
+          onWhich={setWhich}
+          whoOf={whoOf}
+          people={people}
+          files={files}
+          does={does}
+        />
       </div>
-      <div className="nd-slot" data-s-vslot="" ref={slot} />
+      <div className="nt-side">
+        <Tasks
+          tasks={tasksOf(all)}
+          people={people}
+          off={P.shut(n)}
+          onTick={(noteId, i) => {
+            tickTask(id, noteId, i);
+            bump();
+          }}
+        />
+        <Files
+          recordings={recordings(id)}
+          onRecording={setRecording}
+          onLink={link => {
+            addRecording(id, link);
+            bump();
+          }}
+          onRemoveRecording={rid => {
+            const back = removeRecording(id, rid);
+            setRecording(r => (r === rid ? null : r));
+            bump();
+            if (back)
+              K.toast("Recording removed", () => {
+                back();
+                bump();
+              });
+          }}
+          files={files}
+          off={P.shut(n)}
+          onAdd={async picked => {
+            for (const f of picked) if (!(await O01NEEDDOC.addFile(id, f))) K.toast(`${f.name}: 5 MB at most`);
+            bump();
+          }}
+          onOpen={does.file}
+          onRemove={fid => {
+            const back = removeFile(id, fid);
+            bump();
+            if (back)
+              K.toast("File removed", () => {
+                back();
+                bump();
+              });
+          }}
+        />
+      </div>
+      {recording ? (
+        <Player need={id} id={recording} off={P.shut(n)} onClose={() => setRecording(null)} onChange={bump} />
+      ) : null}
+      {person ? (
+        <PersonPanel
+          key={person}
+          K={K}
+          person={person}
+          need={P.data(K).needs.indexOf(n)}
+          onClose={() => setPerson(null)}
+        />
+      ) : null}
     </div>
   );
 }

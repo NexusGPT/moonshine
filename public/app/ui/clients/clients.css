@@ -1,88 +1,41 @@
-/* The Clients page (clients.tsx). In no layer, so it wins over the app's older CSS and over Astryx; every class starts with cls-. */
-:where(.cls-figs) .ms-figs {
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-}
-.cls-rel {
-  gap: 8px;
-  padding-right: 24px;
-}
-:where(.cls-rel) > div {
+/* The Clients page. In no layer, so it wins over the app's older CSS and over Astryx; every class starts with cls-. */
+.cls-nl {
   display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 4px;
+  gap: 4px;
   overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
 }
-:where(.cls-rel) > p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
+.cls-nl i {
+  flex: none;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--soft);
+  font-style: normal;
+  line-height: 23px;
+  white-space: nowrap;
 }
-:where(.cls-rel) p small {
+.cls-own {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
-:where(.cls-rel) i {
-  background: var(--s0);
+.cls-rel {
+  height: 24px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #ffffffe0;
+  line-height: 24px;
 }
-:where(.cls-rel) p i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-:where(.cls-rel) b {
-  font-weight: 500;
-  color: var(--text);
-}
-/* the strongest is the darkest */
-:where(.cls-rel) i[data-l="top"] {
-  background: var(--c0);
-}
-:where(.cls-rel) i[data-l="strong"] {
-  background: rgb(from var(--c0) r g b / 0.65);
-}
-:where(.cls-rel) i[data-l="average"] {
-  background: rgb(from var(--c0) r g b / 0.4);
-}
-:where(.cls-rel) i[data-l="low"] {
-  background: rgb(from var(--c0) r g b / 0.2);
-}
-.cls-wait {
+.cls-new {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
-.cls-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
+.cls-new p {
+  margin: 0;
+  color: var(--sub);
 }
-:where(.cls) .ms-head small {
-  color: #fff;
-}
-@container (max-width: 900px) {
-  :where(.cls-figs) .ms-figs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .cls-rel {
-    grid-column: 1 / -1;
-    padding-right: 0;
-  }
-  .cls-rel + .ms-fig {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-@media (max-width: 760px) {
-  .ms-fig.cls-rel {
-    padding: 0;
-  }
-}
-/* a client without a sector keeps the height of the others; the search leaves room for the filters on one line */
-:where(.cls) .ms-twho {
-  min-height: 36px;
-}
-:where(.cls) .ms-tfind {
-  width: 232px;
+.cls-new p.w {
+  color: var(--bad);
 }

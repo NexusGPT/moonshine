@@ -223,5 +223,10 @@
       "owner": "journeys/specs/J44.spec.ts"
     }
   },
-  "seams": {}
+  "seams": {
+    "sideways": {
+      "from": 1450000,
+      "to": 1459999
+    }
+  }
 }

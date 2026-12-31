@@ -25,6 +25,8 @@ export type Seq = {
   own: number[];
   /** the account of who last changed what it sends, which it sends from: the server writes it (server/app/routes/v3/state.ts keepSequences) */
   owner?: string | null;
+  /** set by the list's "Undo" of its switch, read and dropped by the server */
+  undo?: boolean;
   state: string;
   people: number;
   sent: number;
@@ -50,12 +52,16 @@ export type Where = Said & { at: number; done: number; next: string; day?: strin
 
 /** the state of the screen when it opens */
 export const FRESH = {
-  /** the page: "list", "open" (one sequence) or "step" (its editor) */
+  /** the page: "list" or "open" (one sequence) */
   mode: "list",
+  /** the list of sequences or the queue of messages */
+  view: "list",
+  /** the message of a step as a person receives it */
+  show: false,
   /** what lies over the page: "new", "add", "preview" or nothing */
   over: "",
   sel: "",
-  tab: "steps",
+  tab: "path",
   step: 0,
   /** the person of the preview, and the person whose panel is open */
   who: 0,

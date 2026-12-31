@@ -8,7 +8,7 @@
    shows it, else in a line of its own (copyLine). */
 import type { SetupAnswer, SetupPart, Skippable } from "../../../src/contracts/setup.ts";
 import { actOn, PARTS, partName } from "./connector-row.ts";
-import { copyFollower, type CopySaid, copySaid, type CopySeen, homeSaid, lineView } from "./crm-copy-state.ts";
+import { type CopySaid, type CopySeen, copyFollower, copySaid, homeSaid, lineView } from "./crm-copy-state.ts";
 import { type Act, partState } from "./not-connected.ts";
 import type { OwnSaid } from "./own-account.ts";
 import { answerOf, readAnew, SETUP_URL } from "./read-ahead.ts";

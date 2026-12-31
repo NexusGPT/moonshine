@@ -1,6 +1,7 @@
 /* What the parts of the page of one need share. */
-import { Press } from "../../_kit/react/kit.tsx";
+
 import type { App, Need } from "../../../../src/screen-types.ts";
+import { Press } from "../../_kit/react/kit.tsx";
 
 /** what each part of the page gets; `bump` draws the page again when only what is on it changed */
 export type PartOf = { K: App; n: Need; bump: () => void };

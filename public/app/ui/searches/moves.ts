@@ -1,20 +1,21 @@
 /* What the buttons of the page do to a search: open, run, stop, pause, plan, name, copy, archive, and change its fields. */
 import type { App, SearchField, SearchRec } from "../../../../src/screen-types.ts";
+import type { SearchValue } from "../search/values.ts";
 import { askedOf, closed } from "../search-asked.ts";
 import { APPBRAND } from "../words.ts";
-import { HELD, MY, R, ST, again, data, itemOf, nameOf, okOf, still } from "./base.ts";
+import { again, data, HELD, itemOf, MY, nameOf, okOf, R, ST, still } from "./base.ts";
 import { runCrm, runWords } from "./crm.ts";
 import { runApp } from "./in-app.ts";
-import { critFrom, fieldsOf, put } from "./keep.ts";
-import { regroup } from "./keywords.ts";
+import { critFrom, fieldsOf, freshCopy, put } from "./keep.ts";
+import { offOf, regroup } from "./keywords.ts";
 import { lzGo } from "./loosen.ts";
 import { model } from "./model.ts";
+import { nextOf } from "./overview.ts";
 import { best, byFree, runBest } from "./own.ts";
 import { fresh } from "./people-table.ts";
 import { RD, RNF, rdLite, rdNext, rdStart } from "./reads.ts";
 import { askPDL } from "./run.ts";
 import { runStop } from "./run-more.ts";
-import { nextOf } from "./overview.ts";
 import { doneOf, draftOf, schedText } from "./schedule.ts";
 import { startRun, stopTimer } from "./timer.ts";
 import { isGoing, openAt, openOne, toList } from "./visit.ts";
@@ -161,7 +162,7 @@ export function duplicate(K: App, S: SearchRec) {
     it = itemOf(K, S);
   if (!it) return;
   const copy = {
-    ...structuredClone(it),
+    ...freshCopy(it),
     name: `${S.name} (copy)`,
     sched: S.sched ?? "",
     f: structuredClone(S.f),
@@ -282,6 +283,44 @@ export function saveFields(K: App, S: SearchRec) {
   K.toast(
     `${nameOf(S)}: ${S.crit.length} search criteria saved${src === "Moonshine" ? `. Run it to read the people in ${APPBRAND.name}` : ""}`
   );
+  again(K);
+}
+
+/** which option of the window's "when" is which value of a search (search/sheet.tsx, data.ts opt) */
+export const WHEN_OPT: { [field: string]: string[] } = {
+  titles: ["current", "any", "past"],
+  comp: ["current", "past", "any"],
+  lang: ["any", "all"]
+};
+const whenSaid = (fields: SearchValue["fields"]) =>
+  Object.fromEntries(
+    Object.entries(WHEN_OPT).flatMap(([id, values]) =>
+      fields[id] ? [[id, values[fields[id].oi ?? 0] ?? values[0]]] : []
+    )
+  );
+
+/** the window "Search criteria" gives its values back: the search keeps them, and its keywords in their groups */
+export function saveValue(K: App, S: SearchRec, v: SearchValue) {
+  const X = data(K),
+    key = v.fields.key,
+    src = S.src === "Moonshine" ? S.src : v.sources.join(" and ") || S.src;
+  S.crit = critFrom(X, v.fields, S.crit);
+  Object.assign(S, {
+    kg: key?.groups ? key.groups.map(g => [...g]) : null,
+    kgl: key?.labels?.slice() ?? [],
+    kgo: offOf(key?.more)
+  });
+  Object.assign(S, regroup(S));
+  Object.assign(S, {
+    fields: structuredClone(v.fields),
+    when: { ...S.when, ...whenSaid(v.fields) },
+    src,
+    ic: src === "CRM" ? "database" : src === "Moonshine" ? "users" : "search",
+    cls: src === "CRM" ? "b" : "a"
+  });
+  put(K, S, ["fields", "kg", "kgl", "kgf", "kgo", "src", "ic", "when"]);
+  if (src !== "CRM" && askedOf(src) === "crm" && HELD.m) HELD.m.n = -1;
+  flush();
   again(K);
 }
 

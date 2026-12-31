@@ -5,7 +5,7 @@ import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { plus } from "../../_kit/react/page.tsx";
 import { Side } from "../../_kit/react/side.tsx";
-import { R, again, data } from "./base.ts";
+import { again, data, R } from "./base.ts";
 import { inList } from "./rows.ts";
 import { confirm, lines } from "./score.ts";
 

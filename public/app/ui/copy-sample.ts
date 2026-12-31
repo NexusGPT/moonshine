@@ -6,8 +6,8 @@
    States of the drawings: "synced" (the default), "importing" (a run is reading), "noanswer" (the copy does not answer), "empty" (no import yet). */
 import type { CopyQuery } from "../../../src/screen-types.ts";
 import { CLIENTS_ROWS, type SampleContactRow, type SampleRequestRow } from "./copy-sample-clients.ts";
-import { shared } from "./shared.ts";
 import { fold } from "./fold.ts";
+import { shared } from "./shared.ts";
 
 export type SampleJob = [title: string, company: string, from: string, to: string | null];
 export type SamplePersonRow = [

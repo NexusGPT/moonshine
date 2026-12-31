@@ -11,10 +11,15 @@ export type Own = {
   need: [title: string, place: number] | null;
   own: number[];
   state: string;
+  /** how many it holds: the length of its own list */
   people: number;
-  sent?: number;
-  replied?: number;
+  /** what it held before every sample sequence had its own list: a store saved then is still the sample's (data.ts sampleSame) */
+  before: number;
+  /** who is in it and how far: the first sequence holds everyone of the data, with its own record (sampleRuns) */
+  story?: Story;
 };
+/** the person by their place among the data's people, the steps that went, how many days ago the first one did, 1: they replied */
+export type Story = [person: number, done: number, ago: number, replied?: 1][];
 export const sampleSequences = (email: string): Own[] => [
   {
     id: "s1",
@@ -24,8 +29,7 @@ export const sampleSequences = (email: string): Own[] => [
     own: [0, 1],
     state: "active",
     people: 10,
-    sent: 17,
-    replied: 3
+    before: 10
   },
   {
     id: "s2",
@@ -34,9 +38,18 @@ export const sampleSequences = (email: string): Own[] => [
     need: ["Bid Manager", 1],
     own: [1],
     state: "active",
-    people: 24,
-    sent: 41,
-    replied: 7
+    people: 8,
+    before: 24,
+    story: [
+      [3, 2, 9, 1],
+      [0, 1, 9, 1],
+      [5, 3, 12, 1],
+      [1, 3, 12],
+      [4, 2, 6],
+      [6, 2, 5],
+      [7, 1, 1],
+      [9, 0, 0]
+    ]
   },
   {
     id: "s3",
@@ -45,9 +58,18 @@ export const sampleSequences = (email: string): Own[] => [
     need: null,
     own: [2, 0],
     state: "active",
-    people: 41,
-    sent: 88,
-    replied: 14
+    people: 8,
+    before: 41,
+    story: [
+      [0, 2, 14, 1],
+      [3, 3, 15, 1],
+      [1, 3, 18],
+      [5, 2, 3],
+      [4, 2, 7],
+      [7, 2, 4],
+      [6, 1, 2],
+      [9, 0, 0]
+    ]
   },
   {
     id: "s4",
@@ -56,9 +78,15 @@ export const sampleSequences = (email: string): Own[] => [
     need: ["Validation Engineer", 2],
     own: [3],
     state: "active",
-    people: 18,
-    sent: 30,
-    replied: 2
+    people: 5,
+    before: 18,
+    story: [
+      [7, 2, 20, 1],
+      [4, 1, 3],
+      [6, 1, 3],
+      [1, 2, 8],
+      [9, 0, 0]
+    ]
   },
   {
     id: "s5",
@@ -67,9 +95,14 @@ export const sampleSequences = (email: string): Own[] => [
     need: ["HSE Advisor", 3],
     own: [0],
     state: "paused",
-    people: 12,
-    sent: 19,
-    replied: 6
+    people: 4,
+    before: 12,
+    story: [
+      [5, 2, 16, 1],
+      [1, 1, 15, 1],
+      [6, 2, 14],
+      [3, 2, 19]
+    ]
   },
   {
     id: "s6",
@@ -78,42 +111,90 @@ export const sampleSequences = (email: string): Own[] => [
     need: ["Bid Manager", 1],
     own: [1, 2],
     state: "draft",
-    people: 0
+    people: 0,
+    before: 0
   }
 ];
 
-/** the sample as it is first saved: the first sequence holds everyone of the data */
-export const sampleList = (own: Own[], N: Need[], everyone: number, readyOf: (id: string) => Ready): Seq[] =>
-  own.map(({ id, ready, name, need, own, state, people, sent = 0, replied = 0 }) => ({
+type People = { id: string; stage: string }[];
+/** a day `ago` days back at nine; weekdays only: what falls on a weekend went on the Friday */
+function sentOn(now: Date, ago: number) {
+  const on = new Date(now.getTime() - ago * 864e5);
+  on.setUTCDate(on.getUTCDate() - ([2, 0, 0, 0, 0, 0, 1][on.getUTCDay()] ?? 0));
+  on.setUTCHours(8, 0, 0, 0);
+  return on.toISOString();
+}
+/** the people of a sample sequence and what happened to each, on the sequence's own steps */
+export function storyOf(steps: Step[], story: Story, people: People, now: Date = new Date()) {
+  const enrolled: string[] = [],
+    runs: { [person: string]: Run } = {};
+  for (const [at, done, ago, replied] of story) {
+    const id = people[at]?.id;
+    if (id === undefined) continue;
+    enrolled.push(id);
+    const n = Math.min(done, steps.length);
+    if (!n) continue;
+    let wait = 0;
+    const went = steps.slice(0, n).map((step, i) => {
+      wait += i ? step.d : 0;
+      return [i, { ch: step.ch, at: "09:00", on: sentOn(now, Math.max(1, ago - wait)), dry: false }];
+    });
+    runs[id] = {
+      ...(steps[0].ch === "inv" ? { accepted: true } : {}),
+      ...(replied ? { stopped: "replied" } : {}),
+      steps: Object.fromEntries(went)
+    };
+  }
+  return { enrolled, runs };
+}
+const answeredRun = (r: Run) => r.stopped === "replied";
+/** every figure of a line, counted from its list and its record */
+export function withPeople(s: Seq, held: { enrolled: string[]; runs: { [person: string]: Run } }): Seq {
+  const all = Object.values(held.runs);
+  return Object.assign(s, {
+    people: held.enrolled.length,
+    sent: all.reduce((a, r) => a + Object.keys(r.steps ?? {}).length, 0),
+    replied: all.filter(answeredRun).length,
+    real: true
+  });
+}
+
+/** the sample as it is first saved, its lines without their people yet (firstDoc) */
+export const sampleList = (own: Own[], N: Need[], readyOf: (id: string) => Ready): Seq[] =>
+  own.map(({ id, ready, name, need, own, state, people }) => ({
     id,
     name: name(N),
     need: need && (N.find(n => n.need === need[0])?.i ?? need[1]),
     steps: readyOf(ready).steps,
     own,
     state,
-    people: id === "s1" ? everyone : people,
-    sent,
-    replied,
+    people,
+    sent: 0,
+    replied: 0,
     ready: readyOf(ready).name,
-    ...(id === "s1" ? { real: true } : {})
+    real: true
   }));
 
 /** The sample's sequences with their texts. `untouched`: the steps, state and people of one nobody changed, by which data.ts tells it from
  *  one a person made their own; built once per id, as the check runs on every read of the list. */
 export function sampleOf(readyOf: (id: string) => Ready, withTexts: (steps: Step[]) => Step[], email: string) {
   const own = sampleSequences(email),
-    known: { [id: string]: { steps: string; state: string; people: number } | null } = {};
+    known: { [id: string]: { steps: string; state: string; holds(people: number): boolean } | null } = {};
   return {
     untouched(id: string) {
       const o = own.find(x => x.id === id);
       if (known[id] === undefined)
         known[id] = o
-          ? { steps: JSON.stringify(withTexts(readyOf(o.ready).steps)), state: o.state, people: o.people }
+          ? {
+              steps: JSON.stringify(withTexts(readyOf(o.ready).steps)),
+              state: o.state,
+              holds: (n: number) => n === o.people || n === o.before
+            }
           : null;
       return known[id];
     },
-    list: (N: Need[], everyone: number) =>
-      sampleList(own, N, everyone, id => ({ ...readyOf(id), steps: withTexts(readyOf(id).steps) }))
+    story: (id: string) => own.find(o => o.id === id)?.story,
+    list: (N: Need[]) => sampleList(own, N, id => ({ ...readyOf(id), steps: withTexts(readyOf(id).steps) }))
   };
 }
 
@@ -140,13 +221,37 @@ export function sampleRuns(
   ];
   const answered = (p: { stage: string }) => p.stage === replied || p.stage === "Interview",
     first = [...people.filter(answered), ...people.filter(p => !answered(p))];
-  return Object.fromEntries(first.map(({ id }, i) => [id, told[i] ?? { steps: { 0: sent("inv", 5) } }]));
+  return Object.fromEntries(
+    first.map(({ id }, i) => [id, told[i] ?? { accepted: i % 3 !== 0, steps: { 0: sent("inv", 5) } }])
+  );
 }
 
-/** the document before anything was saved: everyone in the first sequence, with its record; no sequence, no record */
-export const firstDoc = (list: Seq[], people: { id: string; stage: string }[], replied: string): SeqDoc => ({
-  list,
-  enrolled: { s1: people.map(p => p.id) },
-  runs: list.length ? { s1: sampleRuns(people, replied) } : {},
-  tests: []
-});
+/** Gives each sample line its people and their record, and counts its figures from them: the first sequence holds everyone of
+ *  the data. A line that already has a list is left as it is. No people (the real sequences are never filled): only the parts a
+ *  saved document may miss. */
+export function holdPeople(
+  doc: SeqDoc,
+  people: People | null,
+  replied: string,
+  storyFor: (id: string) => Story | undefined
+): SeqDoc {
+  doc.enrolled ||= {};
+  doc.runs ||= {};
+  for (const s of people ? doc.list : []) {
+    if (!people || doc.enrolled[s.id]) continue;
+    const story = storyFor(s.id),
+      held =
+        s.id === "s1"
+          ? { enrolled: people.map(p => p.id), runs: sampleRuns(people, replied) }
+          : story && storyOf(s.steps, story, people);
+    if (!held) continue;
+    doc.enrolled[s.id] = held.enrolled;
+    doc.runs[s.id] = held.runs;
+    withPeople(s, held);
+  }
+  return doc;
+}
+
+/** the document before anything was saved */
+export const firstDoc = (list: Seq[], people: People, replied: string, storyFor: (id: string) => Story | undefined) =>
+  holdPeople({ list, enrolled: {}, runs: {}, tests: [] }, people, replied, storyFor);

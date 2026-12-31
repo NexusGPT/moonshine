@@ -8,9 +8,10 @@
    adds: a picked place whole, else what was typed, cut at each comma or semicolon; a town typed with its country ("Ghent, Belgium") is
    one place too. Every screen's Enter reads it. nameOf: the picker's own name for a value, or null: a place the picker offers is a place of the people search, and every
    screen sends it as it is written, whatever the page's own place list holds (searches/body.ts listVal). */
+
+import { fold } from "./fold.ts";
 import { O01PLACES } from "./li-places.ts";
 import { placesTyped } from "./town-country.ts";
-import { fold } from "./fold.ts";
 
 export type Suggestion = { name: string; kind: string; n: number };
 export type Place = { name: string; n: number; f: string };

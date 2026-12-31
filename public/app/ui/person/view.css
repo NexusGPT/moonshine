@@ -1,0 +1,755 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: each part is written together; the classes never meet on one element */
+/* The side panel and the full page of a person. */
+.ms-panel.pr-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(424px, calc(100vw - 20px));
+  right: 12px;
+  top: 12px;
+  bottom: 12px;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 0;
+  font-size: var(--fs);
+}
+.pr-cover {
+  position: relative;
+  height: 74px;
+  flex: none;
+  background: linear-gradient(100deg, #7ea6ff, #2f5cf0 46%, #2450dc);
+  color: #fff;
+}
+.pr-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 2px 2px, #fff 1.15px, #fff0 1.5px) 0 0 / 6px 6px;
+  mask-image: linear-gradient(75deg, #000, #0005 45%, #0000 78%);
+}
+.pr-top {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 9px 0;
+}
+.pr-top small {
+  color: #fff;
+  margin-right: 6px;
+}
+.pr-top .ms-btn {
+  color: #fff;
+  background: none;
+  box-shadow: none;
+}
+.pr-top .ms-btn:hover:not(:disabled) {
+  background: #ffffff2e;
+}
+.pr-id {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: -44px;
+  padding: 0 20px;
+  flex: none;
+}
+.av.pr-av {
+  position: relative;
+  overflow: hidden;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  font-size: calc(var(--s) / 3);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 6px 18px -6px #14204050;
+}
+.pr-av img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pr-who {
+  padding: 0 20px;
+  flex: none;
+}
+.pr-who h2 {
+  margin: 8px 0 0;
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.026em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-who p {
+  margin: 0;
+  line-height: 19px;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-who small,
+.pr-no,
+.pr-empty {
+  color: var(--g2);
+}
+.pr-ac {
+  display: flex;
+  gap: 7px;
+  padding: 12px 20px 5px;
+  flex: none;
+}
+.pr-ac > * {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.pr-panel .dnw {
+  margin: 10px 20px 0;
+}
+.pr-tabs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.pr-tabs button {
+  position: relative;
+  height: 36px;
+  padding: 0;
+  color: var(--g1);
+  font-weight: 480;
+  white-space: nowrap;
+}
+.pr-tabs button span,
+.pr-step-none {
+  gap: 5px;
+}
+.pr-tabs small {
+  margin-left: 4px;
+  color: var(--g2);
+  font-size: 12px;
+}
+.pr-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 560;
+  box-shadow: inset 0 -2px 0 var(--ink);
+  border-radius: 0;
+}
+.pr-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  padding: 8px 20px 24px;
+}
+.pr-ft {
+  display: flex;
+  gap: 8px;
+  padding: 11px 20px 16px;
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.pr-ft .ms-btn {
+  flex: 1;
+  height: 35px;
+  justify-content: center;
+}
+.pr-ft .ms-btn.dark {
+  flex: 1.4;
+}
+.pr-hi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px 0 10px;
+}
+.pr-h.ms-flat {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh-xs);
+  padding: 10px 13px 11px;
+  height: auto;
+  min-width: 0;
+  text-align: left;
+}
+.pr-hb {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  justify-items: start;
+}
+.pr-h b {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+}
+.pr-h small {
+  color: var(--g1);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-fs {
+  margin: 0;
+  padding-bottom: 6px;
+}
+.pr-f {
+  display: grid;
+  grid-template-columns: 14px 86px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 29px;
+}
+.pr-f > svg {
+  color: #7b8393;
+}
+.pr-f dt {
+  color: var(--g2);
+}
+.pr-f dd {
+  margin: 0;
+  font-weight: 480;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-f a {
+  color: var(--blue-ink);
+  text-decoration: none;
+}
+.pr-chips {
+  display: flex;
+  gap: 4px;
+}
+:is(.pr-over, .pg) .pr-chips span {
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.pr-chips em {
+  font-style: normal;
+  color: var(--g2);
+}
+.pr-s {
+  border-top: 1px solid var(--line);
+  padding: 6px 0 8px;
+}
+.pr-s:first-child {
+  border: 0;
+}
+.pr-s > h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 570;
+}
+.pr-s > h3 small {
+  font-weight: 430;
+  color: var(--g2);
+}
+.pr-end {
+  margin-left: auto;
+}
+.pr-q {
+  padding: 10px 13px 6px;
+  border-radius: 13px;
+  background: #eef3ff;
+}
+.pr-q p {
+  margin: 0;
+  line-height: 18px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pr-q .ms-btn {
+  margin-left: -8px;
+  color: var(--blue-ink);
+}
+.pr-about.ms-flat {
+  height: auto;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+  color: var(--g1);
+  font-weight: 430;
+}
+.pr-ab {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 100%;
+  line-height: 18.5px;
+}
+.pr-about.open .pr-ab {
+  display: block;
+}
+.pr-sum {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 12px;
+}
+.pr-sum > span:last-child > b {
+  display: block;
+  font-weight: 560;
+}
+:is(.pr-over, .pg) .pr-sum > span:last-child > small {
+  /* two facts under "met" stand on a line each */
+  display: block;
+  color: var(--g2);
+}
+.pr-crit.ms-flat {
+  display: flex;
+  width: 100%;
+  height: auto;
+  padding: 6px 0;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+}
+:is(.pr-over, .pg) .pr-crit > span {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  width: 100%;
+}
+:is(.pr-over, .pg) .pr-crit span span {
+  min-width: 0;
+  flex: 1;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-crit b {
+  display: block;
+  font-weight: 520;
+}
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-crit small {
+  display: block;
+  color: var(--g1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 430;
+}
+.pr-crit small.open {
+  white-space: normal;
+}
+.pr-tk {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: #f0f2f6;
+  color: var(--g1);
+}
+.pr-tk.is-y {
+  background: #e0f4e9;
+  color: #0c6a40;
+}
+.pr-tk.is-l {
+  background: #e8eeff;
+  color: #2347cf;
+}
+.pr-tk.is-n {
+  background: #fdecea;
+  color: #a3352e;
+}
+.pr-j {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  padding: 6px 0;
+  align-items: start;
+}
+.pr-lg {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--g1);
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-j b {
+  display: block;
+  font-weight: 520;
+}
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-j small {
+  display: block;
+  color: var(--g2);
+}
+.pr-j p {
+  margin: 5px 0 2px;
+  color: var(--g1);
+  line-height: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pr-tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pr-tl li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 4px 0;
+}
+.pr-tl i {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f0f2f6;
+  color: var(--g1);
+}
+.pr-tl header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+  align-items: center;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-tl b {
+  font-weight: 500;
+}
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-tl small,
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-tl p {
+  color: var(--g2);
+  margin: 0;
+}
+.pr-wr {
+  margin: 8px 0 12px;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh-xs);
+  padding: 11px 11px 9px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.pr-wr:focus-within {
+  box-shadow: 0 0 0 1.5px #a9bdf8;
+}
+.pr-wr textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font: inherit;
+  line-height: 18px;
+}
+.pr-n {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-n p {
+  margin: 0 0 6px;
+  line-height: 18px;
+  white-space: pre-wrap;
+}
+:is(.pr-over, .pg) :is(.pr-over, .pg):is(.pr-over, .pg) .pr-n small {
+  color: var(--g2);
+}
+.pr-step {
+  padding: 2px 9px;
+  border-radius: 7px;
+  font-weight: 520;
+  background: var(--soft);
+}
+.pr-step.t-blue {
+  background: #e8eeff;
+  color: #2347cf;
+}
+.pr-step.t-orange {
+  background: #fdf0dd;
+  color: #a4520a;
+}
+.pr-step.t-good {
+  background: #e0f4e9;
+  color: #0c6a40;
+}
+.pr-step.t-bad {
+  background: #fdecea;
+  color: #a3352e;
+}
+.pr-stepb.ms-flat {
+  height: 28px;
+  padding: 0 4px;
+}
+.pr-nd {
+  padding: 8px 10px;
+  margin-top: 6px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pr-nd.on {
+  background: #f1f5ff;
+  box-shadow: 0 0 0 1px #dfe8ff;
+}
+.pr-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+}
+@media (max-width: 760px) {
+  .ms-panel.pr-panel {
+    inset: 0;
+    width: auto;
+    border-radius: 0;
+  }
+}
+.pr-panel .pr-hi .pr-h.ms-flat {
+  height: 84px;
+}
+.pr-tabs .ms-flat {
+  gap: 0;
+}
+.pr-ft .ms-btn kbd,
+.pg-d .ms-btn kbd {
+  font: 500 11px var(--num);
+  min-width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: #eef0f5;
+  color: var(--g1);
+  margin-left: 5px;
+}
+.pr-ft .ms-btn.dark kbd,
+.pg-d .ms-btn.dark kbd {
+  background: #ffffff29;
+  color: #fff;
+}
+.ms-btn.white.pr-picked {
+  background: #fdf1df;
+  color: #96580a;
+}
+.pr-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pr-invite.ms-flat {
+  height: 24px;
+  padding: 0 6px;
+  margin-left: -6px;
+  color: var(--g2);
+  font-weight: 430;
+}
+.pr-edit.ms-flat {
+  height: 22px;
+  padding: 0 6px;
+  opacity: 0;
+}
+.pr-edit i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--g2);
+}
+.pr-f:hover .pr-edit,
+.pr-edit:focus-visible {
+  opacity: 1;
+}
+.pr-in {
+  width: 100%;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 8px;
+  margin-left: -8px;
+  box-shadow: 0 0 0 1.5px #a9bdf8;
+  outline: 0;
+  font: inherit;
+}
+.pr-fs .pr-chips span.asked {
+  background: #e8eeff;
+  color: #2347cf;
+}
+.pr-avh .av {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 6px 18px -6px #14204050;
+}
+/* the key stands beside its word, both in the middle */
+.pr-ft .ms-btn > span:first-of-type {
+  flex: 0 1 auto;
+}
+
+/* what one scored criterion gives, at the end of its line */
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-crit span.pr-pts {
+  flex: none;
+  text-align: right;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-crit .pr-pts b {
+  font-weight: 560;
+  color: var(--blue-ink);
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-crit .pr-pts small {
+  color: var(--g2);
+}
+.pr-cr > .ms-btn-quiet,
+.pr-cr > button:last-child:not(.pr-crit) {
+  margin: 0 0 4px 32px;
+}
+:is(.pr-over, .pg) .pg-why {
+  flex-basis: 100%;
+  color: var(--g2);
+}
+
+/* a card's title is a line of the card, never a heading of the page */
+.pg .pg-c h2,
+.pr-over .pr-s h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:is(.pg, .pr-over) .pr-ac {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+:is(.pg, .pr-over) .pr-ac > * {
+  min-width: 0;
+  padding-inline: 7px;
+}
+:is(.pg, .pr-over) .pr-ac [data-pf-seq] svg:last-child:not(:first-child) {
+  display: none;
+}
+:is(.pg, .pr-over) .pr-ac > * {
+  height: var(--ctl);
+}
+
+/* the sentence on the person, the list to check, and why somebody was skipped */
+:is(.pr-over, .pg) .pr-why {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+}
+:is(.pr-over, .pg) .pr-all {
+  display: flex;
+  justify-content: flex-end;
+}
+:is(.pr-over, .pg) .pr-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  justify-content: space-between;
+}
+:is(.pr-over, .pg) .pr-skip {
+  display: flex;
+  align-items: center;
+  flex-basis: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 20px;
+  color: var(--g2);
+}
+.pg .pg-l .pr-skip {
+  margin: 0;
+}
+
+/* the line of a need: the logo and the figures choose it, the name opens it */
+.pr-nl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl > .ms-flat {
+  height: auto;
+  padding: 0;
+  text-align: left;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl > .pr-nlo {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-nm,
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-cl {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-nm {
+  font-weight: 540;
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-nlo:hover .pr-nm {
+  color: var(--blue-ink);
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-cl,
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-said {
+  color: var(--g2);
+}
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-tail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* on the chosen need's pale ground the ring keeps its whole circle */
+.pr-nd.on .ring,
+.pg-nd.on .ring {
+  --line-2: #d3dcf0;
+}
+
+/* a long need name is cut with dots: the kit's two spans in a button may shrink too */
+:is(.pr-over, .pg):is(.pr-over, .pg) .pr-nl .pr-nlo span {
+  min-width: 0;
+  max-width: 100%;
+}
+/* a name or a job title longer than anyone would choose breaks inside itself, never past the window */
+.pr-id > * {
+  min-width: 0;
+}
+.pr-id .pr-nm,
+.pr-id .pr-cl {
+  overflow-wrap: anywhere;
+}
+/* a line of a need in the panel or the page ends in dots: its boxes may be narrower than its words */
+.pr-nl .pr-nlo > span,
+.pr-nl .pr-nlo > span > span,
+.pr-nl .pr-nlo > span > span > span {
+  min-width: 0;
+  overflow: hidden;
+}
+/* a value and its pencil stay in their line */
+.pr-val,
+.pr-val .pr-edit,
+.pr-val .pr-edit > span,
+.pr-val .pr-edit > span > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

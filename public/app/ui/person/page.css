@@ -1,0 +1,337 @@
+/* The full page of a person. */
+.scr:has(> * > .pg),
+.scr:has(.pg) {
+  overflow: hidden;
+}
+.pg {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: var(--fs);
+}
+.ms-head.pg-h {
+  display: flex;
+  margin: 0;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  height: 52px;
+  padding: 0 24px 0 16px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.pg-nx {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding-left: 11px;
+  border-left: 1px solid var(--line);
+  color: var(--g2);
+}
+.pg-nx small {
+  margin-right: 5px;
+  font-size: 13px;
+}
+.pg-d {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.pg-d small {
+  color: var(--g2);
+  font-size: 13px;
+  margin-right: 5px;
+}
+.pg-g {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 368px minmax(0, 1fr);
+}
+.pg-l {
+  border-right: 1px solid var(--line);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  padding-bottom: 22px;
+}
+.pg-l .pr-cover {
+  height: 66px;
+}
+.pg-l .pr-id {
+  margin-top: -34px;
+}
+.pg-l .pr-ac {
+  flex-wrap: wrap;
+  padding: 12px 18px 4px;
+}
+.pg-needs,
+.pg-fs {
+  padding: 0 18px;
+}
+.pg-needs h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 0;
+  height: 30px;
+  font-size: 13.5px;
+  font-weight: 570;
+}
+.pg-nd {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+  margin-top: 6px;
+}
+.pg-nd.on {
+  background: #f1f5ff;
+  box-shadow: 0 0 0 1px #dfe8ff;
+}
+.pg-nd > .pr-nl {
+  padding: 8px 10px;
+}
+.pg-nd footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 8px 6px;
+}
+.pg-fs {
+  padding-top: 10px;
+}
+.pg-r {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pr-tabs.pg-tabs {
+  justify-content: flex-start;
+  gap: 20px;
+  padding: 0 24px;
+}
+.pg-tabs .ms-flat {
+  height: 42px;
+}
+/* a pressed tab leaves no ground behind it */
+.pr-tabs.pg-tabs .ms-flat:not(:hover),
+.pr-tabs.pg-tabs .ms-flat:not(:hover)::before,
+.pr-tabs.pg-tabs .ms-flat:not(:hover)::after {
+  background: transparent;
+}
+.pg-b {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 18px 24px 28px;
+  scrollbar-width: thin;
+}
+.pg-match,
+.pg-career,
+.pg-activity,
+.pg-notes,
+.pg-files {
+  max-width: 848px;
+}
+.pg-g2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1160px;
+}
+.pg-g2 > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.pr-s.pg-c {
+  border: 0;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--sh-xs);
+  padding: 9px 15px 14px;
+}
+.pg-m {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.pg-m header {
+  display: flex;
+  justify-content: space-between;
+}
+.pg-m p,
+.pg-p {
+  margin: 2px 0 0;
+  line-height: 20px;
+  white-space: pre-wrap;
+}
+.pg-m small {
+  color: var(--g2);
+}
+.pg-q.ms-flat {
+  display: flex;
+  width: 100%;
+  height: auto;
+  padding: 6px 0;
+  text-align: left;
+}
+.pg-qr {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+}
+.pg .pg-qr .pr-tk + b {
+  font-weight: 520;
+}
+.pg-qr small {
+  color: var(--g2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1330px) {
+  .pg-g {
+    grid-template-columns: 326px minmax(0, 1fr);
+  }
+}
+/* a phone, and a phone turned on its side: one column that scrolls */
+@media (max-width: 760px), (max-height: 500px) {
+  .scr:has(.pg) {
+    overflow: auto;
+  }
+  .pg,
+  .pg-g {
+    display: block;
+    height: auto;
+  }
+  .ms-head.pg-h {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+  }
+  .pg-d {
+    width: 100%;
+  }
+  .pg-d small {
+    display: none;
+  }
+  .pg-d .ms-btn {
+    flex: 1;
+    height: 40px;
+  }
+  .pg-l {
+    border: 0;
+    overflow: visible;
+  }
+  .pg-b {
+    overflow: visible;
+    padding: 14px;
+  }
+  .pg-g2 {
+    display: block;
+  }
+  .pg-g2 > div + div,
+  .pg-g2 > div > * + * {
+    margin-top: 16px;
+  }
+}
+
+/* what is left to do */
+.pg-td.ms-flat {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: 0;
+  text-align: left;
+}
+.pg-tdr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.pg-tdr i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #b9c3d3;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.done .pg-tdr i {
+  background: #1f9d63;
+  box-shadow: none;
+}
+.done .pg-tdr span {
+  color: var(--g2);
+}
+.pg .pg-tdr > span {
+  flex: 1;
+  min-width: 0;
+}
+.pg-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  color: var(--g2);
+}
+.pg-add input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+/* the career on one line of years */
+.pg-y {
+  position: relative;
+  height: 22px;
+  margin-top: 4px;
+}
+.pg .pg-y button {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--blue-line);
+  cursor: pointer;
+  /* the names of the jobs are read out and shown on hover, the line itself is bare */
+  font-size: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.pg .pg-y button.odd {
+  background: color-mix(in srgb, var(--blue-line) 65%, #fff);
+}
+.pg .pg-y button.now {
+  background: var(--blue);
+}
+.pg-yl {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 8px;
+  color: var(--g2);
+  font-size: 11.5px;
+}
+.pg .pg-yl {
+  margin-top: 6px;
+}
+/* the way back names the need: a long name ends in dots */
+.pg-h > .ms-btn:first-child,
+.pg-h > .ms-btn:first-child > span,
+.pg-h > .ms-btn:first-child > span > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

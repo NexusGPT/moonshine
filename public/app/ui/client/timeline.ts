@@ -1,7 +1,7 @@
 /* Everything that happened with a client, on one line of time: the actions of the CRM, the people proposed and their answers, the needs
    opened and closed, and what is still to come. The page of the client and the panel of the list both read it, so they count the same. */
-import { short, daysTo, due } from "./days.ts";
-import { nameOf, flat, talksOf, teamSaid, yourTurn } from "./record.ts";
+import { daysTo, due, short } from "./days.ts";
+import { flat, nameOf, talksOf, teamSaid, yourTurn } from "./record.ts";
 import type { Action, Proposal, Talk, Visit } from "./types.ts";
 
 export const KINDS = {

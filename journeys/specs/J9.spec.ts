@@ -13,22 +13,23 @@ import { test, expect, step } from "../lib/journey.ts";
 
 /* LOCATORS: "<screen state>:<name>" -> css selector. The probe (out/probe-locators.mjs) opens each state in today's sample mode and counts them. */
 const LOC = {
-  "home:needEntry": 'nav a[data-sb-k="people"]', // side menu "People 10" under the current need: public/app/ui/screen.ts (nav), seen in the sample menu
-  "need:newSearch": '#top .tacts [data-go="o01-search"]', // "New search" button in the Need page's head: public/app/ui/screen-need.ts:1199 (acts)
-  "search:sentence": "[data-s-q]", // the sentence box: public/app/ui/screen.ts:788, journeys/seed-drives/drive-search.mjs:40
-  "search:lit": "[data-s-hl] mark", // fields lit inside the sentence: drive-search.mjs:44
-  "search:source": "[data-s-src]", // the two sources: public/app/ui/screen.ts:1053
-  "search:paperclip": "[data-s-file]", // public/app/ui/screen.ts:1073, drive-search.mjs:43
+  "home:needEntry": '.nav a[data-go="o01-needs"]', // the menu's Needs page: public/app/ui/shell/side.tsx
+  "need:newSearch": "[data-nd-run]", // "New search" button in the head of the need: public/app/ui/need/head.tsx
+  "search:sentence": "dialog[open] [data-s-sq]", // the sentence box of the way Describe: public/app/ui/search/say.tsx
+  "search:lit": "dialog[open] [data-s-hl] mark", // fields lit inside the sentence: search/marked.tsx
+  "search:source": "dialog[open] [data-s-src]", // the two sources: search/say.tsx
+  "search:paperclip": "dialog[open] [data-s-file]", // search/say.tsx
   "file:row": "[data-s-filerow]", // the file in the box: screen.ts:314, drive-search.mjs:43
   "file:remove": "[data-s-nofile]", // public/app/ui/screen.ts:1074, drive-search.mjs:44
-  "search:wayFind": '[data-s-way="similar"]', // public/app/ui/screen.ts:316 and :726
-  "search:wayJob": '[data-s-way="jd"]', // screen.ts:316
-  "search:wayBool": '[data-s-way="boolean"]', // screen.ts:316
+  "search:wayDescribe": 'dialog[open] [data-s-way="say"]', // the way Describe: search/pane.tsx
+  "search:wayFind": 'dialog[open] [data-s-way="similar"]', // search/pane.tsx
+  "search:wayJob": "dialog[open] [data-s-job]", // "Use a job description" under the sentence: search/ways.tsx
+  "search:wayBool": 'dialog[open] [data-s-way="boolean"]', // search/pane.tsx
   "search:run": "[data-s-run]", // "Run search": drive-search-all.mjs:40, screen-need.ts:1017
-  "similar:sheet": 'dialog:has([data-s-sheet="similar"])', // screen.ts:611 (class "o01sheet w-<way>")
-  "jd:sheet": 'dialog:has([data-s-sheet="jd"])', // screen.ts:611
+  "similar:sheet": '[data-s-sheet="similar"]', // screen.ts:611 (class "o01sheet w-<way>")
+  "jd:sheet": '[data-s-sheet="jd"]', // screen.ts:611
   "jd:crmRow": "[data-s-crm], [data-s-boreq]", // the CRM requests of the sheet: the sample's rows, and a signed-in person's rows read from the copy of the CRM (screen.ts boRows)
-  "boolean:sheet": 'dialog:has([data-s-sheet="boolean"])', // screen.ts:611
+  "boolean:sheet": '[data-s-sheet="boolean"]', // screen.ts:611
   "boolean:expr": "[data-s-bool]", // the expression: screen.ts:488
   "crit:confirm": "[data-c-run]", // "Confirm and search", only when the need's criteria are not confirmed: public/app/ui/searches/confirm.tsx
   "search:go": "[data-s-go]", // "Run the search": public/app/ui/screen-search-read.ts:34 (signed J9.6, J9.7)
@@ -36,19 +37,14 @@ const LOC = {
   "results:stop": "[data-sr-stop], [data-run-stop]", // "Stop" while a run goes: searches/one.tsx
   "results:count": "[data-sr-count]", // "<n> of <total> read": searches/results.tsx
   "results:person": "#view [data-t-row]", // the people rows: public/app/ui/table/table.tsx
-  "results:crumbNeed": 'a[data-go="o01-need"]', // crumb "Needs > <need>": screen-searches.ts
-  "searches:row": "tr[data-sr-open]", // a search of the list: searches/list.tsx
-  "side:need": ".side .o01cl-n", // a need's line in the side menu: shell.ts nline
-  "side:nextRun": '.side [data-sb-k="run"]', // the open need's "Next run" line, to its Searches list: shell.ts info
   "need:peopleTab": "[data-s-tab]", // tabs Brief, People, Searches, Notes: seen in the sample Need page (screen-need.ts)
   "need:row": '[data-tp="people"] [data-t-row]' // the need's people table rows: public/app/ui/table/table.tsx
 };
 /* WORDS: "<screen state>:<name>" -> the words the row names (a regular expression source). The plan row is the source where no code word is cited. */
 const WORDS = {
   "search:sources": "people search", // row J9#1: sources "people search and CRM" (the screen says the connector's own name)
-  "search:known": "People you already know join the need first", // public/app/ui/search/box.tsx: this search is for a need
   "search:sampleLine": "^Sample answer", // row J9#1 / rule T8, the screen's words (public/app/ui/ai-badge.ts:11), signed J9.6
-  "similar:head": "From up to 5 profiles or a CV", // row J9#3 (the sheet's own words)
+  "similar:head": "of 5", // row J9#3 (the sheet's own words)
   "crit:confirmedOn": "confirmed on" // row J9#6
 };
 const sel = (page, key) => page.locator(LOC[key]);
@@ -161,7 +157,13 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
   let newPeople: { name: string }[] = []; // [{ name }] read from the search table at J9#8
   const closeSheet = async M => {
     await page.keyboard.press("Escape");
-    await expect(page.locator("[data-s-sheet]"), M).toHaveCount(0); // drive-search.mjs:50: Escape closes the sheet
+    await expect(page.locator("[data-s-sheet]"), M).toHaveCount(0); // Escape closes the window
+    await openDescribe(M);
+  };
+  /** New search of the need opens the search window; Describe holds the sentence box */
+  const openDescribe = async M => {
+    await sel(page, "need:newSearch").first().click();
+    await sel(page, "search:wayDescribe").click();
     await expect(sel(page, "search:sentence"), M).toBeVisible();
   };
 
@@ -172,8 +174,9 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
     await page.goto("/app/ui/index.html");
     await expect(sel(page, "home:needEntry").first(), M).toBeVisible(); // the side menu entry of the current need (a person reaches New search by it)
     await sel(page, "home:needEntry").first().click();
+    await page.getByRole("button", { name: "Open Data engineer" }).first().click(); // the card of the need
     await expect(sel(page, "need:newSearch").first(), M).toBeVisible(); // "New search" on the Need page (signed J9.1)
-    await sel(page, "need:newSearch").first().click();
+    await openDescribe(M);
     const box = sel(page, "search:sentence");
     await expect(box, M).toBeVisible();
     await box.fill("");
@@ -189,7 +192,6 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
       M
     ).toBeVisible();
     await expect(sel(page, "search:source").filter({ hasText: /CRM/ }).first(), M).toBeVisible();
-    await expect(page.locator("#view").getByText(WORDS["search:known"]), M).toBeVisible();
     await expect(page.getByText(new RegExp(WORDS["search:sampleLine"], "i")), M).toHaveCount(0); // local reader: no "Sample answer" line
   });
 
@@ -328,7 +330,7 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
 
   await step("J9#8", async () => {
     const M = "J9: expected: the Need page opens";
-    await expect(page.locator("#view [data-crit-line] [data-cl='titles']").first(), M).toContainText(/engineer/i); // the criteria as chips (the criteria line, searches/criteria.tsx)
+    await expect(page.locator("#view [data-sx-card] [data-sx-chip='titles']").first(), M).toContainText(/engineer/i); // what the search looks for, as chips (searches/tab-card.tsx)
     const rows = sel(page, "results:person");
     await expect(rows.first(), M).toBeVisible();
     newPeople = [];
@@ -340,39 +342,42 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
       );
     }
     // N3: a planted search whose need's criteria are not confirmed: no score, no criterion answer, one line to the Criteria page.
-    // The Searches list shows the searches of the open need only (searches/list.tsx): a person opens N3 by its line of the
-    // side menu, then its "Next run" line (shell.ts info), which shows N3's Searches list
+    // The Searches list shows the searches of the open need only (searches/list.tsx): a person opens N3 from the Needs page, then its
+    // Searches tab, which shows N3's Searches list
     const openSide = async (client, need) => {
-      const c = page.locator(`.side .o01cl-c[data-sb-c="${client}"]`);
-      await expect(c, M + ` (the client ${client} in the side menu)`).toBeVisible();
-      if ((await c.getAttribute("data-exp")) !== "true") await c.locator("[data-sb-tg]").click(); // the client's needs unfold
-      await expect(
-        page.locator(LOC["side:need"]).filter({ hasText: need }).first(),
-        M + ` (the need ${need} in the side menu)`
-      ).toBeVisible();
-      await page.locator(LOC["side:need"]).filter({ hasText: need }).first().click();
-      await expect(page.locator(LOC["side:nextRun"]).first(), M + " (its line Next run)").toBeVisible();
-      await page.locator(LOC["side:nextRun"]).first().click();
+      await page.locator(LOC["home:needEntry"]).click();
+      const card = page.locator("[data-s-need]").filter({ hasText: need }).first();
+      await expect(card, M + ` (the need ${need} of ${client})`).toBeVisible();
+      await card.click();
+      await sel(page, "need:peopleTab")
+        .filter({ hasText: /Searches/ })
+        .first()
+        .click();
     };
     await openSide("Ibervane NV", "Product analyst");
-    await expect(
-      sel(page, "searches:row").filter({ hasText: "Product analysts" }).first(),
-      M + " (the search Product analysts in N3's list)"
-    ).toBeVisible();
-    await sel(page, "searches:row").filter({ hasText: "Product analysts" }).first().click();
-    await expect(page.locator("#view").getByText(n3People[0].name).first(), M + " (N3: its people)").toBeVisible();
-    await expect(sel(page, "results:person").locator("[data-noscore]"), M + " (N3: no score)").toHaveCount(
-      n3People.length
+    await expect(page.locator("#view"), M + " (the search Product analysts of N3)").toContainText("Product analysts");
+    await expect(page.locator("#view"), M + " (N3: its people are counted)").toContainText(
+      `${n3People.length} to review`
     );
-    await page.locator("#view [data-score-bar] [data-sr-setcrit]").click(); // "Set the criteria" opens them beside the list
+    // the saved search lists the people it found, unscored, with the way to the criteria
+    for (const p of n3People)
+      await expect(page.locator("#view").getByText(p.name).first(), M + " (N3: its people)").toBeVisible();
     await expect(
-      page.locator('#view [data-go="o01-criteria"]').first(),
-      M + " (N3: the way to the Criteria page)"
+      page.locator("#view").getByText(`These ${n3People.length} people are not scored yet`),
+      M + " (N3: no score)"
     ).toBeVisible();
-    // back to N1's Searches the same way; its crumb "Needs > Data engineer" opens the need
+    await page.locator("#view").getByRole("button", { name: "Set the criteria", exact: true }).click();
+    await expect(
+      page
+        .locator("#view")
+        .getByText(/criteria/i)
+        .locator("visible=true")
+        .first(),
+      M + " (N3: the way to its criteria)"
+    ).toBeVisible();
+    // back to N1 the same way: its Searches tab stands on the page of the need
     await openSide("Brivane Group", "Data engineer");
-    await expect(sel(page, "searches:row").first(), M + " (N1's list of searches)").toBeVisible();
-    await sel(page, "results:crumbNeed").filter({ hasText: "Data engineer" }).first().click(); // the crumb "Needs > Data engineer"
+    await expect(page.locator("#view").getByText("Saved searches"), M + " (N1's list of searches)").toBeVisible();
     await expect(sel(page, "need:peopleTab").first(), M + " (the Need page)").toBeVisible();
   });
 

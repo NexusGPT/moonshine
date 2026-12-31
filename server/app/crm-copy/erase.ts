@@ -148,6 +148,22 @@ const CHOICES_SQL = `update app_state set updated_at = now(), updated_by = 'crm-
   where left(key, 8) = 'choices.' and jsonb_typeof(value -> 'd') = 'array'
     and exists (select 1 from jsonb_array_elements(value -> 'd') c where ${THEIRS})`;
 
+/** What a team added to them in fields of its own (x.field-values.person, keyed by the person's id). */
+const FIELD_VALUES_SQL = `update app_state set updated_at = now(), updated_by = 'crm-copy', value = jsonb_set(value, '{d}', (value -> 'd') - $1::text[])
+  where key = 'x.field-values.person' and jsonb_typeof(value -> 'd') = 'object' and (value -> 'd') ?| $1::text[]`;
+
+/* The files of those fields: the content of each stands under its own key (src/contracts/documents.ts fileValueSchema). Only
+   such a key is ever deleted, and one that another record still names stays (a file value can be copied to another line). */
+const FILE_KEY = "needdoc-f.field-";
+const VALUES_OF = (
+  doc: string
+) => `jsonb_each(case when jsonb_typeof(${doc}.value -> 'd') = 'object' then ${doc}.value -> 'd' else '{}' end) r,
+  jsonb_each(case when jsonb_typeof(r.value) = 'object' then r.value else '{}' end) f`;
+const THEIR_FILES_SQL = `select distinct f.value ->> 'key' as key from app_state a, ${VALUES_OF("a")}
+  where a.key = 'x.field-values.person' and r.key = any($1::text[]) and starts_with(f.value ->> 'key', '${FILE_KEY}')`;
+const DROP_FILES_SQL = `delete from app_state c where c.key = any($1::text[]) and not exists
+  (select 1 from app_state a, ${VALUES_OF("a")} where starts_with(a.key, 'x.field-values.') and f.value ->> 'key' = c.key)`;
+
 async function erasePeople(tx: Queryable, ids: string[], now: Date) {
   const before = overBefore(now);
   const { rows: spared }: Rows<{ id: string }> = await tx.query(
@@ -168,6 +184,9 @@ async function erasePeople(tx: Queryable, ids: string[], now: Date) {
   await dropKept(tx, ids);
   for (const sql of PAGES) await tx.query(sql, [ids, spared.map(r => r.id)]);
   await tx.query(CHOICES_SQL, [ids]);
+  const { rows: files }: Rows<{ key: string }> = await tx.query(THEIR_FILES_SQL, [ids]);
+  await tx.query(FIELD_VALUES_SQL, [ids]);
+  if (files.length) await tx.query(DROP_FILES_SQL, [files.map(f => f.key)]);
 }
 
 async function eraseClients(tx: Queryable, ids: string[], now: Date) {

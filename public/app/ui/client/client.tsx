@@ -1,22 +1,24 @@
-/* The page of one client: the painting with its name, its nine tabs and what the CRM says of it beside them. page.ts holds the state. */
-import { useEffect, useState } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
+/* The page of one client: the client and its facts at the left, its parts at the right. page.ts holds the state. */
+
 import { Card } from "@astryxdesign/core/Card";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { useEffect, useState } from "react";
 import type { App, ScreenView } from "../../../../src/screen-types.ts";
-import { Icon } from "../../_kit/react/kit.tsx";
-import { Blank, Head } from "../../_kit/react/page.tsx";
-import { Beside, Side, Walk } from "../../_kit/react/side.tsx";
+import { Button } from "../../_kit/react/button.tsx";
+import { Html, Icon } from "../../_kit/react/kit.tsx";
+import { Blank } from "../../_kit/react/page.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
+import { Tabs } from "../../_kit/react/tabs.tsx";
+import { order } from "../clients/list.ts";
 import { ownClient } from "../clients/own.ts";
 import { OwnClientPage } from "../clients/own.tsx";
 import { notReady } from "../not-connected.ts";
-import { CP, byRecord } from "../people/copy.ts";
-import { PersonPanel } from "../people/panel.tsx";
+import { personOf } from "../people/actions.ts";
 import { beside } from "../people/state.ts";
-import { LeftCrm } from "../table/cells.tsx";
+import { PersonPanel } from "../person/panel.tsx";
+import { sampleTag } from "../sample-tag.ts";
+import { O01NEED } from "../screen-need.ts";
 import { Activity } from "./activity.tsx";
 import { submittedHere } from "./answers.ts";
 import { Candidates } from "./candidates.tsx";
@@ -25,74 +27,75 @@ import { Conversations } from "./conversations.tsx";
 import { Files } from "./files-tab.tsx";
 import { needLines } from "./needs.ts";
 import { Needs } from "./needs-tab.tsx";
-import { Notes, countNotes } from "./notes.tsx";
+import { countNotes, Notes } from "./notes.tsx";
+import { teamsOf } from "./orgs.ts";
 import { Overview } from "./overview.tsx";
 import {
-  LIST,
-  Q,
-  TABS,
   arrive,
   enter,
+  LIST,
   nameSaid,
+  newNeed,
   openPerson,
   pickTab,
+  Q,
   reload,
+  TABS,
+  type TabId,
   tabNow,
-  walk,
-  type TabId
+  walk
 } from "./page.ts";
 import { LineState, Mark } from "./parts.tsx";
 import { Rail } from "./rail.tsx";
 import { data, docOf, needsOf, talksOf, visitOf } from "./record.ts";
-import { Teams } from "./teams.tsx";
+import { NewTeam, Teams } from "./teams.tsx";
 import { timeline } from "./timeline.ts";
 import type { ClientMissing, Visit } from "./types.ts";
-import "../people/people.css";
-import { O01NEED } from "../screen-need.ts";
 import "./client.css";
 
-const VIEWS: { [tab in TabId]: (of: { v: Visit }) => React.ReactNode } = {
+const VIEWS: { [tab in Exclude<TabId, "teams">]: (of: { v: Visit }) => React.ReactNode } = {
   overview: Overview,
   activity: Activity,
   conversations: Conversations,
   candidates: Candidates,
   needs: Needs,
-  teams: Teams,
   contacts: Contacts,
   notes: Notes,
   files: Files
 };
+const ORDER: TabId[] = [
+  "overview",
+  "needs",
+  "teams",
+  "contacts",
+  "activity",
+  "conversations",
+  "candidates",
+  "notes",
+  "files"
+];
 const countsOf = (v: Visit): { [tab in TabId]: number | null } => ({
   overview: null,
   activity: timeline(v, Q.more).length,
   conversations: talksOf(v).length,
   candidates: v.rec.proposals.total + submittedHere(v).length,
-  needs: needLines(v).length,
-  teams: v.rec.teams.length,
+  needs: needLines(v).filter(l => l.open).length,
+  teams: teamsOf(v).length,
   contacts: v.rec.contacts.filter(c => !c.removedAt).length,
   notes: countNotes(v.rec),
   files: docOf(v.rec.client.id).files.length
 });
 
-/** a person of Candidates beside the page: the panel of the People page, once their record is read */
+/** a person of Candidates over the page: the panel every page opens, once their record is read */
 function Person({ K, id }: { K: App; id: string }) {
   const { record } = beside,
-    line = record?.person ?? CP.byId.get(id),
-    way = { ids: Q.ids, walk, close: () => openPerson(null), list: LIST };
-  if (line) return <PersonPanel K={K} r={{ id, line, p: byRecord(K).get(id) }} way={way} />;
+    person = K.P.find(x => String(x.id) === id) ?? personOf(K, id, beside.id === id ? record?.person : undefined),
+    at = Q.ids.indexOf(id);
+  if (!person) return null;
   return (
-    <Side
-      label="A person"
-      title={record?.fail ? "This person could not be read" : "Reading the record"}
-      sub={record?.fail}
-      onClose={way.close}
-      bar={<Walk at={Q.ids.indexOf(id)} of={Q.ids.length} by={walk} />}
-    >
-      {record?.fail ? null : <Wait lines={6} />}
-    </Side>
+    <PersonPanel K={K} person={person} onClose={() => openPerson(null)} nav={{ at, of: Q.ids.length, by: walk }} />
   );
 }
-
 const Wait = ({ lines }: { lines: number }) => (
   <div className="cl-wait" role="status" aria-label="Reading the client">
     {Array.from({ length: lines }, (_, i) => (
@@ -149,12 +152,7 @@ function Gone({ K, a }: { K: App; a: ClientMissing }) {
       does={
         <>
           {failed ? <Button label="Try again" onClick={reload} /> : null}
-          <Button
-            label="Back to Clients"
-            icon={<Icon name="building-2" />}
-            data-cl2-toclients=""
-            onClick={() => K.go("o01-clients")}
-          />
+          <Button label="Back to Clients" icon="building-2" data-cl2-toclients="" onClick={() => K.go("o01-clients")} />
         </>
       }
     >
@@ -180,30 +178,95 @@ function Gone({ K, a }: { K: App; a: ClientMissing }) {
   );
 }
 
-function Header({ K, v }: { K: App; v: Visit | null }) {
-  const c = v?.rec.client,
-    since = /^\d{4}/.exec(c?.since ?? "")?.[0],
-    said = [c?.sector, [c?.town, c?.country].filter(Boolean).join(", "), since && `In the CRM since ${since}`];
+/** the way back, the place among the clients and what can be done */
+function Top({ K, v }: { K: App; v: Visit }) {
+  const [more, setMore] = useState<HTMLElement | null>(null),
+    ids = order(),
+    at = ids.indexOf(v.rec.client.id),
+    go = (by: number) => K.go("o01-client", `client=${encodeURIComponent(ids[at + by])}`);
   return (
-    <Head
-      title={
-        <span className="cl-title">
-          {c ? <Mark K={K} name={c.name} id={c.id} domain={c.domain} size="sm" /> : null}
-          <span data-cl2-name="">{nameSaid()}</span>
+    <header className="ms-head cl-top">
+      <Button kind="quiet" small icon="arrow-left" label="Clients" data-go="o01-clients" />
+      {sampleTag() ? <Html html={sampleTag()} /> : null}
+      {at >= 0 ? (
+        <span className="cl-nx">
+          <small>
+            {at + 1} of {ids.length}
+          </small>
+          <Button
+            kind="icon"
+            small
+            icon="chevron-up"
+            label="Client before"
+            isDisabled={at < 1}
+            onClick={() => go(-1)}
+          />
+          <Button
+            kind="icon"
+            small
+            icon="chevron-down"
+            label="Next client"
+            isDisabled={at >= ids.length - 1}
+            onClick={() => go(1)}
+          />
         </span>
-      }
-      said={said.filter(Boolean).join(" · ") || null}
-    >
-      {c?.state?.label ? <Badge label={c.state.label} /> : null}
-      {c?.removedAt ? <LeftCrm /> : null}
-      <Button
-        size="sm"
-        variant="secondary"
-        label="Find people"
-        icon={<Icon name="user-plus" />}
-        onClick={() => K.go("o01-people")}
-      />
-    </Head>
+      ) : null}
+      <span className="cl-sp" />
+      <Button kind="icon" icon="ellipsis" label="More" aria-haspopup="menu" onClick={e => setMore(e.currentTarget)} />
+      {more ? (
+        <Menu
+          by={more}
+          label="More"
+          onClose={() => setMore(null)}
+          items={[
+            { label: "Find people", icon: "user-plus", run: () => K.go("o01-people") },
+            { label: "Read again from the CRM", icon: "refresh-cw", run: reload }
+          ]}
+        />
+      ) : null}
+      <Button kind="dark" icon="plus" label="New need" data-cl2-newneed="" onClick={() => newNeed(v.name)} />
+    </header>
+  );
+}
+
+function Body({ K, v }: { K: App; v: Visit }) {
+  const tab = tabNow(),
+    counts = countsOf(v),
+    [team, setTeam] = useState(false),
+    View = tab === "teams" ? null : VIEWS[tab];
+  return (
+    <>
+      <Top K={K} v={v} />
+      <div className="cl-grid">
+        <Rail key={Q.key} v={v} team={() => setTeam(true)} />
+        <div className="cl-main">
+          <Tabs
+            label="Parts of the client"
+            className="cl-tabs"
+            value={tab}
+            onChange={pickTab}
+            items={ORDER.map(id => ({
+              id,
+              label: TABS.find(t => t.id === id)?.label ?? id,
+              ...(counts[id] == null ? {} : { count: counts[id] ?? 0 }),
+              hooks: { "data-cl2-tab": id }
+            }))}
+          />
+          <div className="cl-bd" role="tabpanel" data-cl2-panel={tab} key={`${Q.key}:${tab}`}>
+            {View ? <View v={v} /> : <Teams v={v} create={() => setTeam(true)} />}
+          </div>
+        </div>
+      </div>
+      {team ? (
+        <NewTeam
+          v={v}
+          done={id => {
+            setTeam(false);
+            if (id) pickTab("teams");
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -211,55 +274,20 @@ const ClientPage: ScreenView = ({ K }) => {
   enter();
   useState(() => arrive());
   useEffect(() => LIST.follow());
-  const v = Q.rec && visitOf(K, Q.rec),
-    tab = tabNow(),
-    View = VIEWS[tab],
-    counts = v && countsOf(v);
+  const v = Q.rec && visitOf(K, Q.rec);
   if (!v && Q.gone && !Q.gone.matches?.length) {
     const own = unread(Q.gone) ? undefined : ownClient(K, nameSaid());
     return own ? <OwnClientPage K={K} c={own} /> : <Gone K={K} a={Q.gone} />;
   }
   return (
-    <Beside className="cl-page" side={Q.person ? <Person key={Q.person} K={K} id={Q.person} /> : null}>
-      <Header K={K} v={v} />
-      <div className="ms-page">
-        {!v ? (
-          Q.gone ? (
-            <Gone K={K} a={Q.gone} />
-          ) : (
-            <Wait lines={7} />
-          )
-        ) : (
-          <>
-            <TabList
-              role="tablist"
-              edge="outsetStart"
-              value={tab}
-              onChange={pickTab}
-              hasDivider
-              aria-label="Parts of the client"
-            >
-              {TABS.map(t => (
-                <Tab
-                  key={t.id}
-                  value={t.id}
-                  label={counts?.[t.id] == null ? t.label : `${t.label} ${counts[t.id]?.toLocaleString("en-GB")}`}
-                  icon={<Icon name={t.icon} />}
-                  panelId="cl-tab"
-                  data-cl2-tab={t.id}
-                />
-              ))}
-            </TabList>
-            <div className="cl-two">
-              <div id="cl-tab" role="tabpanel" data-cl2-panel={tab} key={`${Q.key}:${tab}`}>
-                <View v={v} />
-              </div>
-              <Rail key={Q.key} v={v} />
-            </div>
-          </>
-        )}
-      </div>
-    </Beside>
+    <div className="ms-screen cl-page">
+      {!v ? (
+        <div className="ms-page">{Q.gone ? <Gone K={K} a={Q.gone} /> : <Wait lines={7} />}</div>
+      ) : (
+        <Body K={K} v={v} />
+      )}
+      {Q.person && v ? <Person key={Q.person} K={K} id={Q.person} /> : null}
+    </div>
   );
 };
 

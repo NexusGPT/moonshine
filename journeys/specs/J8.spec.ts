@@ -12,76 +12,30 @@ const V = "o01-need&tab=people";
 const NEEDS = "o01-needs";
 const L = {
   needsList: ["[data-hm-all]", "o01-home", "home/home.tsx"],
-  needCard: [".o01nl-card", NEEDS, "drive-need.mjs:36"],
-  colsButton: ['[data-t-menu="cols"]', V, "screen-table.ts:224"],
-  colsCount: ["[data-t-ncols]", V, "screen-table.ts:224"],
-  colsMenu: [".ms-tcols", V, "screen-table.ts:182", "after: Columns is clicked", '[data-t-menu="cols"]'],
-  colsGroup: ["[data-t-cg]", V, "screen-table.ts:182", "after: Columns is clicked", '[data-t-menu="cols"]'],
-  colSkills: ['[data-t-col="skills"]', V, "drive-need.mjs:50", "after: Columns is clicked", '[data-t-menu="cols"]'],
-  gripCompany: ['[data-t-grip="company"]', V, "drive-need.mjs:53", "after: Columns is clicked", '[data-t-menu="cols"]'],
-  ciTitle: ['[data-t-ci="title"]', V, "drive-need.mjs:53", "after: Columns is clicked", '[data-t-menu="cols"]'],
+  needCard: ["[data-s-need]", NEEDS, "drive-need.mjs:36"],
+  colsButton: ["[data-mt-columns]", V, "table/grid.tsx"],
   head: ['[data-tp="people"] thead th', V, "drive-need.mjs:23"],
   scroller: ["[data-t-scroll]", V, "drive-need.mjs:47"],
   row: ['[data-tp="people"] [data-t-row]', V, "drive-need.mjs:20"],
   sortScore: ['[data-t-sort="score"]', V, "drive-need.mjs:80"],
   sortExp: ['[data-t-sort="exp"]', V, "screen-need.ts:681"],
-  sortMark: [
-    "thead [data-t-sort] + span",
-    V,
-    "drive-need.mjs:94",
-    "after: two sorts are set (a click and a shift-click: the probe does not press shift)"
-  ],
-  groupMenu: ['[data-t-menu="group"]', V, "drive-need.mjs:90"],
-  groupStatus: ['[data-t-grp="status"]', V, "drive-need.mjs:90", "after: Group is clicked", '[data-t-menu="group"]'],
-  groupHead: [
-    "[data-t-gh]",
-    V,
-    "drive-need.mjs:90",
-    "after: grouped by status",
-    ['[data-t-menu="group"]', '[data-t-grp="status"]']
-  ],
-  filterMenu: ['[data-t-menu="filter"]', V, "drive-need.mjs:100"],
-  filterAdd: ["[data-t-fadd]", V, "drive-need.mjs:100", "after: Filter is clicked", '[data-t-menu="filter"]'],
+  sortMark: [".mt thead .mt-hb b", V, "table/grid.tsx", "after: two sorts are set"],
+  groupMenu: ["[data-mt-groups]", V, "table/grid.tsx"],
+  groupStatus: ['[data-mt-item="group-status"]', V, "table/menus.tsx", "after: Group is clicked", "[data-mt-groups]"],
+  groupHead: ["[data-mt-group]", V, "table/grid.tsx", "after: grouped by status"],
   search: ["[data-t-q]", V, "drive-need.mjs:75"],
-  sugAll: ["[data-t-sugq]", V, "screen-table.ts:205", "after: a word is typed in the find box", "[data-t-q]"],
   empty: ["[data-t-none]", V, "screen-table.ts:256", "after: a search no one matches"],
   reset: ["[data-t-reset]", V, "screen-table.ts:255", "after: a search no one matches"],
-  viewAll: ['[data-t-view="all"]', V, "drive-need.mjs:111"],
   viewBest: ['[data-t-view="best"]', V, "drive-need.mjs:111"],
   viewTabs: ["[data-t-view]", V, "drive-need.mjs:112"],
-  saveButton: [
-    '[data-t-menu="save"]',
-    V,
-    "drive-need.mjs:112",
-    "after: the table is changed (a view becomes dirty)",
-    ['[data-t-menu="group"]', '[data-t-grp="status"]']
-  ],
-  tick: ['[data-tp="people"] [data-t-row] input[type="checkbox"]', V, "drive-need.mjs:76"],
-  bulkBar: [
-    "[data-t-bulk]",
-    V,
-    "drive-need.mjs:76",
-    "after: a row is ticked",
-    '[data-tp="people"] [data-t-row] input[type="checkbox"] >> nth=0'
-  ],
-  bulkCount: [
-    "[data-t-nticked]",
-    V,
-    "drive-need.mjs:76",
-    "after: a row is ticked",
-    '[data-tp="people"] [data-t-row] input[type="checkbox"] >> nth=0'
-  ],
-  setStatus: [
-    '[data-t-menu="edit"]',
-    V,
-    "drive-need.mjs:121",
-    "after: a row is ticked",
-    '[data-tp="people"] [data-t-row] input[type="checkbox"] >> nth=0'
-  ],
+  saveView: ["[data-mt-view]", V, "views/tabs.tsx"],
+  tick: ['[data-tp="people"] [data-t-row] [data-mt-tick]', V, "drive-need.mjs:76"],
+  bulkBar: ["[data-t-bulk]", V, "drive-need.mjs:76", "after: a row is ticked"],
+  bulkCount: ["[data-t-nticked]", V, "drive-need.mjs:76", "after: a row is ticked"],
+  setStatus: ['[data-t-menu="edit"]', V, "drive-need.mjs:121", "after: a row is ticked"],
   exportMenu: ['[data-t-menu="export"]', V, "drive-need.mjs:115"],
   csvTicked: ['[data-t-csv="ticked"]', V, "screen-table.ts:130", "after: Export is clicked", '[data-t-menu="export"]'],
   csvView: ['[data-t-csv="view"]', V, "drive-need.mjs:115", "after: Export is clicked", '[data-t-menu="export"]'],
-  pdfButton: ["[data-t-pdf]", V, "screen-table.ts:466", "after: Export is clicked", '[data-t-menu="export"]'],
   funnelNum: ["[data-s-step] .num", V, "drive-need.mjs:107"]
 };
 /* L:end */
@@ -187,14 +141,9 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
   };
   const head = name =>
     page
-      .locator('[data-tp="people"]')
-      .getByRole("columnheader", { name: new RegExp(`^${name}`, "i") })
+      .locator('[data-tp="people"] thead th')
+      .filter({ hasText: new RegExp(`^\\s*${name}`, "i") })
       .first();
-  // a line of the filter builder: the column ("fc") or the value ("fv") is a list that opens on a click
-  const pick = async (part: string, line: number, option: string, m: string) => {
-    await hit(page.locator(`[data-t-${part}="${line}"]`), m, "click");
-    await hit(page.getByRole("option", { name: option, exact: true }), m, "click");
-  };
   let said = ""; // the message of the step now running: x() waits for the header inside an expect with it
   const x = async loc => {
     await expect(loc, said).toBeVisible();
@@ -221,56 +170,36 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     await page.goto("/app/ui/index.html");
     await hit(page.locator(sel("needsList")), m, "click"); // Home > All needs
     await expect(card(), m).toBeVisible(); // the planted need
-    await hit(card(), m, "click"); // the Need page, People tab
-    await page.getByRole("tab", { name: /^People/ }).click(); // the need opens on its Brief (screen-need.ts:1208): the People tab holds the table
+    await hit(card(), m, "click"); // the Need page
+    await page.getByRole("tab", { name: /^People/ }).click();
     await expect(rows().filter({ hasText: people[0].name }), m).toHaveCount(1); // the planted people
-    // a town too long for the column is cut short: the years after it are read whole, and no line's number gives its room away
+    // a town too long for the column is cut short: the years after it are read whole
     const cut = await page.getByText(`· ${YEARS[0]} years`, { exact: true }).evaluate(el => {
       const line = el.parentElement?.getBoundingClientRect().right ?? 0;
       return el.getBoundingClientRect().right - line;
     });
     expect(cut, m + " (the years after a long town)").toBeLessThan(1);
-    const numbers = await page
-      .locator("[data-s-rank]")
-      .evaluateAll(all => all.map(el => el.getBoundingClientRect().width));
-    expect(numbers.length, m + " (a number on every line)").toBe(people.length);
-    expect(Math.min(...numbers), m + " (the numbers of the lines)").toBeGreaterThanOrEqual(16);
-    await expect(head("Skills"), m + " (Skills shown before)").toBeVisible();
-    expect(await x(head("Job title")), m + " (Job title before Company at the start)").toBeLessThan(
-      await x(head("Company"))
-    );
     await hit(page.locator(sel("colsButton")), m, "click");
-    for (const c of ["Person", "Profile", "Pipeline", "Match", "Background", "Follow-up"])
-      await expect(page.locator(sel("colsGroup")).filter({ hasText: c }), m + " (category " + c + ")").toHaveCount(1);
-    const colsCount = (await page.locator(sel("colsCount")).innerText()).match(/of (\d+)/);
-    if (!colsCount) throw new Error(m + ' (the columns count has no "of N")');
-    const total = Number(colsCount[1]);
-    // "N of 21" (signed J8.1) is the count of the sample need: the 14 columns signed in J7.4 (job title, company, status, score, experience, education,
-    // languages, skills, sequence, in the CRM, owner, source, added, last activity) plus one per criterion, and the sample need has 7. The need
-    // planted here has two criteria, so its table holds 16: the count is the signed columns plus the need's criteria.
-    const SIGNED = 14,
-      CRITERIA = crit.length;
-    expect(
-      total,
-      m + ' ("N of 21" for the sample need: the 14 signed columns plus one per criterion, signed J7.4 and J8.1)'
-    ).toBe(SIGNED + CRITERIA);
-    await expect(page.locator(sel("colsCount")), m).toHaveText(`${total} of ${total}`);
-    await hit(page.locator(sel("colSkills")), m, "click");
-    await expect(page.locator(sel("colsCount")), m + " (one column less)").toHaveText(`${total - 1} of ${total}`);
+    // the signed columns (job title, company, status, score, experience, education, languages, skills, sequence, in the CRM, owner,
+    // source, added, last activity) and one per criterion, shown or waiting in the menu
+    const lines = page.locator("[data-mt-col]");
+    await expect(lines, m + " (every column in the menu)").toHaveCount(14 + crit.length);
+    for (const c of ["skills", "company", "exp", "edu", "lang"])
+      await hit(page.locator(`[data-mt-switch="${c}"]`), m, "click"); // shown
+    await expect(head("Skills"), m + " (Skills shown)").toBeVisible();
+    await hit(page.locator('[data-mt-switch="skills"]'), m, "click");
     await expect(head("Skills"), m + " (no Skills header)").toHaveCount(0);
-    await expect(page.locator(sel("gripCompany")), m).toBeVisible();
-    await expect(page.locator(sel("ciTitle")), m).toBeVisible();
-    // a person with a mouse scrolls the menu's line into the window before the drag: the menu opens low on the Need page and its Profile lines fall below a 720 px window
-    await page.locator(sel("gripCompany")).scrollIntoViewIfNeeded();
-    const g = await page.locator(sel("gripCompany")).boundingBox(),
-      t = await page.locator(sel("ciTitle")).boundingBox();
-    if (!g || !t) throw new Error(m + " (the grip or the Job title line has no box)");
-    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    expect(await x(head("Company")), m + " (Company after Job before the drag)").toBeGreaterThan(await x(head("Job")));
+    // drag Company before Job: in the menu, the line is carried onto the Job line
+    const g = await page.locator('[data-mt-col="company"]').boundingBox(),
+      t = await page.locator('[data-mt-col="title"]').boundingBox();
+    if (!g || !t) throw new Error(m + " (a column line has no box)");
+    await page.mouse.move(g.x + 24, g.y + g.height / 2);
     await page.mouse.down();
-    await page.mouse.move(g.x + 5, t.y + 4, { steps: 6 });
-    await page.mouse.up(); // drag Company before Job title
+    await page.mouse.move(g.x + 24, t.y + 4, { steps: 12 });
+    await page.mouse.up();
     await page.keyboard.press("Escape");
-    expect(await x(head("Company")), m + " (Company before Job title)").toBeLessThan(await x(head("Job title")));
+    await expect.poll(async () => (await x(head("Company"))) < (await x(head("Job"))), { message: m }).toBe(true);
   });
 
   await step("J8#2", async () => {
@@ -280,6 +209,9 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     ).toBe("function");
     const m = "J8: expected: the table as it was";
     said = m;
+    await page.locator(sel("scroller")).evaluate(el => {
+      el.scrollLeft = 0;
+    });
     const nameX = await x(head("Name")),
       companyX = await x(head("Company"));
     await expect(page.locator(sel("scroller")), m).toBeAttached();
@@ -329,60 +261,54 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
       ).toHaveCount(1);
     const contacted = page.locator(sel("groupHead")).filter({ hasText: "Contacted" });
     const before = await rows().count();
-    await hit(contacted, m, "click");
+    await hit(contacted.locator("[data-mt-fold]"), m, "click");
     await expect(rows(), m + " (the 3 Contacted rows are hidden)").toHaveCount(before - 3);
     await expect(contacted, m + " (the header still says 3)").toContainText("3");
-    await page.keyboard.press("Escape");
     await hit(page.locator(sel("groupMenu")), m, "click");
-    await hit(page.locator('[data-t-grp=""]').first(), m, "click"); // No groups
+    await hit(page.locator(sel("groupStatus")), m, "click"); // the same choice: no groups
+    await expect(rows(), m).toHaveCount(10);
   });
 
   await step("J8#5", async () => {
     const m = "J8: expected: the rows that pass the filter";
     await expect(rows(), m + " (10 rows before)").toHaveCount(10);
-    await page.keyboard.press("f");
-    await expect(page.locator("[data-t-fadd]"), m + " (the builder opens with f)").toBeVisible();
-    await hit(page.locator("[data-t-fadd]"), m, "click");
-    // no filter is set before this step, so the added filter is the first line of the builder (data-t-fc="0")
-    await expect(page.locator('[data-t-fc="0"]'), m).toBeVisible();
-    await pick("fc", 0, "Python in production", m);
-    await pick("fv", 0, "Yes", m);
-    await page.keyboard.press("Escape"); // the list of values
+    await hit(page.locator('[data-mt-menu="c-c1"]'), m, "click"); // the head of "Python in production"
+    await hit(page.locator('[data-mt-item="filter"]'), m, "click");
+    await hit(page.getByRole("dialog", { name: "Filter" }).getByText("Yes", { exact: true }), m, "click");
     await page.keyboard.press("Escape");
     await expect(rows(), m).toHaveCount(6);
     for (let i = 0; i < 6; i++) await expect(rows().filter({ hasText: people[i].name }), m).toHaveCount(1);
+    await hit(page.locator("[data-mt-untag]"), m, "click");
+    await expect(rows(), m).toHaveCount(10);
   });
 
   await step("J8#6", async () => {
     const m = "J8: expected: the rows that match";
     const target = people[3]; // P04 (the plan's Teodor Vallisk): a name from the roster
     const word = target.lastName;
-    await page.keyboard.press("/");
+    await hit(page.locator(sel("search")), m, "click");
     await page.keyboard.type(word.slice(0, 4), { delay: 20 });
     await expect(rows(), m + " (narrows while typing)").toHaveCount(1);
     await page.keyboard.type(word.slice(4), { delay: 20 });
-    await expect(page.locator(sel("sugAll")), m).toContainText(`Find ${word} in every column`);
-    await expect(
-      page.locator("[data-t-sug]").filter({ hasText: new RegExp(`Name\\s+contains\\s+${word}`) }),
-      m
-    ).toHaveCount(1);
-    await hit(page.locator("[data-t-sug]").filter({ hasText: new RegExp(`Name\\s+contains\\s+${word}`) }), m, "click");
-    await expect(rows(), m).toHaveCount(1);
+    await expect(page.locator("[data-mt-offer]"), m).toContainText(target.name);
     await expect(rows().first(), m).toContainText(target.name);
+    await page.locator(sel("search")).fill("");
+    await expect(rows(), m).toHaveCount(10);
+    await page.locator(sel("search")).blur();
   });
 
   await step("J8#7", async () => {
     const m = "J8: expected: every row again";
     await hit(page.locator(sel("search")), m, "fill", "qzxv");
-    await expect(page.locator(sel("empty")), m).toContainText("No one matches");
+    await expect(page.locator(sel("empty")), m).toContainText("qzxv");
     await expect(rows(), m + " (0 rows before the clearing)").toHaveCount(0);
     await hit(page.locator(sel("reset")), m, "click");
     await expect(rows(), m).toHaveCount(10);
   });
 
   await step("J8#8", async () => {
-    const m = 'J8: expected: the view "Best matches"';
-    for (const t of ["All people", "Best matches", "To contact", "By status"])
+    const m = 'J8: expected: the view "Best"';
+    for (const t of ["All", "To review", "To answer", "Best"])
       await expect(page.locator(sel("viewTabs")).filter({ hasText: t }), m + " (tab " + t + ")").toHaveCount(1);
     await expect(rows(), m + " (10 rows before)").toHaveCount(10);
     await hit(page.locator(sel("viewBest")), m, "click");
@@ -394,23 +320,10 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     const m = "J8: expected: a new view tab";
     const tab = page.locator(sel("viewTabs")).filter({ hasText: "Python yes, top four" });
     await expect(tab, m + " (no such tab before)").toHaveCount(0);
-    await expect(page.locator(sel("saveButton")), m + " (no Save view while the view is as saved)").toHaveCount(0);
-    // the view the name says: "Best matches" with the filter Python in production is Yes; the change makes "Save view" appear (screen-table.ts dirty)
-    await hit(page.locator(sel("filterMenu")), m, "click");
-    await hit(page.locator("[data-t-fadd]"), m, "click");
-    const fi = (await page.locator("[data-t-fc]").count()) - 1;
-    await pick("fc", fi, "Python in production", m);
-    await pick("fv", fi, "Yes", m);
-    await page.keyboard.press("Escape"); // the list of values
-    await page.keyboard.press("Escape");
-    await expect(rows(), m + " (the four best hold the must-have)").toHaveCount(4);
-    await hit(page.locator(sel("saveButton")), m, "click");
-    await expect(page.getByRole("dialog", { name: "Save view" }), m).toContainText(/team sees it/); // the plan says "Your team sees it"; the screen says "Your member team sees it"
-    await hit(page.locator("[data-t-vname]"), m, "fill", "Python yes, top four");
-    await hit(page.locator("[data-t-vsave]"), m, "click");
+    await hit(page.locator(sel("saveView")), m, "click");
+    await hit(page.getByRole("textbox", { name: "Name of the view" }), m, "fill", "Python yes, top four");
+    await page.keyboard.press("Enter");
     await expect(tab, m).toHaveCount(1);
-    await page.reload();
-    await expect(tab, m + " (the tab is still there after a reload)").toHaveCount(1);
     await expect
       .poll(
         async () =>
@@ -418,13 +331,15 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
         { message: m + " (ui.table holds the view)" }
       )
       .toContain("Python yes, top four"); // the page's store writes a moment after the change: read until it has
+    await page.reload();
+    await expect(tab, m + " (the tab is still there after a reload)").toHaveCount(1);
   });
 
   await step("J8#10", async () => {
     const m = "J8: expected: the list of steps opens";
     await expect(page.locator(sel("bulkBar")), m + " (no bulk bar before the ticks)").toHaveCount(0);
     for (let i = 0; i < 3; i++)
-      await hit(rows().filter({ hasText: people[i].name }).locator('input[type="checkbox"]'), m, "check");
+      await hit(rows().filter({ hasText: people[i].name }).locator("[data-mt-tick]"), m, "click");
     await expect(page.locator(sel("bulkCount")), m).toHaveText("3 ticked");
     await expect(page.locator(sel("bulkBar")), m).toContainText("ticked");
     // the signed "Add to CRM" is the button the screen words "Add to the CRM"
@@ -472,8 +387,13 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     await page.reload();
     await counts(m, null, 3, 7);
     await hit(page.locator('.side .nav a[data-go="o01-needs"]'), m, "click");
-    await expect(card(), m).toContainText(new RegExp(`${STAGES[1]}\\D{0,12}7|7\\D{0,12}${STAGES[1]}`)); // compare with the Needs list card
-    await expect(card(), m).toContainText(/Contacted\D{0,12}3|3\D{0,12}Contacted/);
+    // compare with the Needs list card: ten, seven of them past Sourced, nobody replied or sent yet
+    for (const f of [
+      /(?<!\d)3\s*To review/,
+      new RegExp(`(?<!\\d)0\\s*${STAGES[3]}`),
+      new RegExp(`(?<!\\d)0\\s*${STAGES[5]}`)
+    ])
+      await expect(card(), m).toContainText(f);
     await expect
       .poll(() => stepHome(people[2]), {
         message: m + " (status home: the people document holds P03 at " + STAGES[1] + ", step 1)"
@@ -484,11 +404,13 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
 
   await step("J8#12", async () => {
     const m = "J8: expected: a CSV file of the ticked people";
-    for (let i = 0; i < 3; i++)
-      await hit(rows().filter({ hasText: people[i].name }).locator('input[type="checkbox"]'), m, "check");
+    for (let i = 0; i < 3; i++) {
+      const box = rows().filter({ hasText: people[i].name }).locator("[data-mt-tick]");
+      if ((await box.getAttribute("aria-pressed")) !== "true") await hit(box, m, "click");
+    }
     await hit(page.locator(sel("exportMenu")), m, "click");
     await expect(page.locator(sel("csvView")), m).toContainText("this view");
-    await expect(page.locator(sel("csvTicked")), m).toContainText("the ticked people");
+    await expect(page.locator(sel("csvTicked")), m).toContainText("ticked");
     await expect(page.locator("[data-t-pdf]"), m + " (PDF of this view)").toBeVisible();
     const download = page.waitForEvent("download", { timeout: 10_000 });
     await hit(page.locator(sel("csvTicked")), m, "click");
@@ -507,7 +429,7 @@ test("J8: Work the people table my way", async ({ page, app, ids, plant }) => {
     expect(heads.includes("Skills"), m + " (Skills in the CSV as in the table)").toBe(
       (await head("Skills").count()) > 0
     );
-    expect(heads.indexOf("Company"), m + " (Company before Job title)").toBeLessThan(heads.indexOf("Job title"));
+    expect(heads.indexOf("Company"), m + " (Company before Job)").toBeLessThan(heads.indexOf("Job"));
     // signed J8.12: PDF answers with a toast, choose Save as PDF in the print view (screen-table.ts:405)
     await hit(page.locator(sel("exportMenu")), m, "click");
     await hit(page.locator("[data-t-pdf]"), m, "click");

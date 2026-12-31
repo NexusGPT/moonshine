@@ -1,7 +1,8 @@
 /* How a sequence and a person's run in it stand, in words. */
-import { notReady } from "../not-connected.ts";
+
 import type { Need } from "../../../../src/screen-types.ts";
 import { dayTime } from "../last-contact.ts";
+import { notReady } from "../not-connected.ts";
 import { dayAfter, sendDay, stepCounts } from "../sequence-figures.ts";
 import type { APPSERVICE } from "../words.ts";
 import type { sendingTimes } from "./times.ts";
@@ -162,11 +163,11 @@ export function linesOf(
     const { kind, st } = recordSaid(x);
     return `${st}${kind === "sent" ? "" : ","} ${dayTime(x.on)}`;
   };
-  /** a person's steps done, from their records: "dry run" only when every one of them was a dry run, those skipped aside */
+  /** a person's steps done, from their records: "practice" only when every one of them was a practice run, those skipped aside */
   const doneLine = (R: Run, s: Pick<Seq, "steps">, done: number): Where => {
     const n = s.steps.length,
       tried = Object.values(R.steps || {}).filter(x => !x?.skipped),
-      dry = tried.length && tried.every(x => x?.dry === true) ? ", dry run" : "",
+      dry = tried.length && tried.every(x => x?.dry === true) ? ", practice" : "",
       at = Math.min(done, n - 1),
       last = R.steps?.[done - 1];
     if (last?.skipped) {

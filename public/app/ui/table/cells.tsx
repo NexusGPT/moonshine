@@ -2,15 +2,15 @@
 import { Badge } from "@astryxdesign/core/Badge";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { isFromFile } from "../copy-ids.ts";
 import { type ContactMarks, optedOutIn, useMarks } from "../contact-marks.ts";
+import { isFromFile } from "../copy-ids.ts";
 import { type Linked, refusalOf, refusedNow, sourceOf } from "../do-not-write.ts";
 import { webLink } from "../dom.ts";
+import { fold } from "../fold.ts";
 import { useGone } from "../gone.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { knownSaid } from "../verdicts.ts";
 import { APPSERVICE } from "../words.ts";
-import { fold } from "../fold.ts";
 
 type Tone = "neutral" | "info" | "success" | "warning" | "error" | "cyan";
 /** the app's own names of the tones, as Astryx names them */

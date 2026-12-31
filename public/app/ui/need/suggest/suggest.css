@@ -1,0 +1,127 @@
+/* "Suggestions": the button beside the sheet's, and its window. Every class starts with nd-sg. */
+.nd-sg-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--or);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.nd-sg-all {
+  display: flex;
+  gap: 6px;
+}
+.nd-sg-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nd-sg-line {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.16s var(--ease),
+    opacity 0.16s var(--ease);
+}
+.nd-sg-line[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.nd-sg-line > div {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line-2);
+  padding: 10px 0;
+}
+.nd-sg-said {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-size: 13px;
+}
+:where(.nd-sg-said) b {
+  font-weight: 570;
+}
+:where(.nd-sg-said) small,
+:where(.nd-sg-said) q {
+  color: var(--sub);
+  font-size: 12px;
+}
+:where(.nd-sg-said) ul {
+  margin: 2px 0 0;
+  padding-left: 14px;
+}
+.nd-sg-said .ms-flat.nd-sg-qb {
+  height: 22px;
+  padding: 0;
+  color: var(--blue-ink);
+  font-size: 12px;
+}
+.nd-sg-w {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+:where(.nd-sg-w) b {
+  color: var(--ink);
+}
+.nd-sg-quiet {
+  margin: 10px 0 0;
+  color: var(--sub);
+}
+@media (max-width: 560px) {
+  .nd-sg-line > div {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+  /* the two answers stand side by side right under the words */
+  .nd-sg-ans {
+    grid-column: 2 / -1;
+  }
+}
+.nd-sg-ans {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-sg-line {
+    transition: none;
+  }
+}
+
+/* the two sets of criteria side by side */
+.nd-sg-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+.nd-sg-col h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+}
+.nd-sg-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nd-sg-col li {
+  display: flex;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.nd-sg-col li span {
+  display: grid;
+}

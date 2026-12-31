@@ -6,8 +6,8 @@ import { data, nf, pl } from "./base.ts";
 import { notAsked } from "./body.ts";
 import { best } from "./own.ts";
 import { RD } from "./reads.ts";
-import { RUN_MAX, atOnce } from "./run.ts";
-import { RNFULL, lbText, missOf, rnOf } from "./why.ts";
+import { atOnce, RUN_MAX } from "./run.ts";
+import { lbText, missOf, RNFULL, rnOf } from "./why.ts";
 
 export type Note = { k: string; icon: string; text: string; tip?: string };
 

@@ -3,19 +3,20 @@
    hands over how it is drawn again and how a message is said. Connections holds the cards itself and reads the whole page again
    when a service changed; under any other screen only what the start answer says of the services is read again, so what the
    person typed there stays. */
-import type { MeData } from "./own-account.ts";
-import type { Card } from "./connector-row.ts";
+
 import { APP } from "../_kit/app.ts";
 import { connectorChoices, stillSending } from "./connector-pick.ts";
+import type { Card } from "./connector-row.ts";
 import { partName } from "./connector-row.ts";
 import { openConnector, windowKit } from "./connector-window.ts";
-import { inDemo } from "./demo.ts";
 import { copyFollower, keepRefusedStart } from "./crm-copy-state.ts";
-import { readPageAgain } from "./typing.ts";
+import { inDemo } from "./demo.ts";
 import { openImport } from "./import/open.ts";
+import type { MeData } from "./own-account.ts";
 import { messagingService, offerSignIn, signInNext } from "./own-account.ts";
 import { readAnew, SETUP_URL } from "./read-ahead.ts";
 import { APPBOOT, AppStore, type BootApp } from "./store.ts";
+import { readPageAgain } from "./typing.ts";
 import { APPBRAND, APPSERVICE, start as readNames } from "./words.ts";
 
 type Account = {
@@ -50,6 +51,8 @@ type Connections = { cards?: Card[]; me?: { admin?: boolean } | null; leaves?: H
 export type ConnectPage = {
   /** draws the screen again; what a box of it holds must still be there after */
   redraw: () => void;
+  /** the service to open the window on, when not the one in use */
+  start?: string;
   say: (message: unknown, fallback: string) => string;
   answered?: (a: AfterConnect) => void | Promise<void>;
   /** the button that was pressed: it has the focus again when the window closes */
@@ -288,6 +291,7 @@ export async function connectPart(kind: string, page: ConnectPage): Promise<void
       brand: APPBRAND || {},
       admin,
       choices: choices.of(kind),
+      start: page.start,
       leave: words ? { words, go: () => choices.stop(kind) } : null,
       leaves: kind === "crm" ? leaves : undefined,
       say: page.say,

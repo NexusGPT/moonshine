@@ -79,7 +79,7 @@ test("words.ts: the roles and the six stages of the boot answer; the brand", () 
   );
   assert.equal(
     w.document.documentElement.style.getPropertyValue("--chart"),
-    "#0078d7",
+    "#2f5cf2",
     "no chart colour: the charts' own blue"
   );
   w.APPWORDS.setRoles({ lead: "The Team screen's word" });

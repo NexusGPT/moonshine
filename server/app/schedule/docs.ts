@@ -29,7 +29,8 @@ export async function readDoc<K extends keyof StoredDocs>(
 export async function updateDoc<K extends keyof StoredDocs>(
   db: Queryable,
   key: K,
-  change: (value: StoredDocs[K]) => StoredDocs[K] | null
+  change: (value: StoredDocs[K]) => StoredDocs[K] | null,
+  by: string = JOB_WRITER
 ): Promise<StoredDocs[K] | null> {
   for (let i = 0; i < TRIES; i++) {
     const cur = await readDoc(db, key);
@@ -38,7 +39,7 @@ export async function updateDoc<K extends keyof StoredDocs>(
     if (next == null) return null;
     const { rowCount } = await db.query(
       "update app_state set value = $2::jsonb, updated_at = now(), updated_by = $3 where key = $1 and updated_at::text = $4",
-      [key, JSON.stringify(next), JOB_WRITER, cur.at]
+      [key, JSON.stringify(next), by, cur.at]
     );
     if (rowCount === 1) return next;
   }

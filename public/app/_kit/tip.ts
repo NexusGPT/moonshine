@@ -42,6 +42,13 @@ export function start() {
         h = layer.offsetHeight,
         W = innerWidth,
         H = innerHeight;
+      /* a line of the closed menu says its name beside it */
+      if (el.getAttribute("data-tip-side") === "right") {
+        layer.style.left = Math.round(r.right + 11) + "px";
+        layer.style.top = Math.round(r.top + r.height / 2 - h / 2) + "px";
+        layer.dataset.side = "right";
+        return;
+      }
       let x = r.left + r.width / 2 - w / 2,
         y = r.bottom + GAP;
       const up = y + h > H - EDGE;

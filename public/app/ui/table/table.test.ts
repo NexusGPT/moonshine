@@ -1,7 +1,7 @@
 /* The rules and the state of a big table (rules.ts, model.ts), without a page: what is filtered, sorted, grouped, kept and exported. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tableModel, type Spec } from "./model.ts";
+import { type Spec, tableModel } from "./model.ts";
 import { countsOf, csvCell, csvOf } from "./rules.ts";
 
 type P = { id: number; name: string; step: string; score: number | null; skills: string[]; skipped?: boolean };

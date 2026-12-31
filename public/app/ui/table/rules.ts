@@ -5,8 +5,29 @@ import { fold } from "../fold.ts";
 export type TCell = string | number | string[] | null | undefined;
 export type TFilter = { c: string; op: string; v: string | string[] };
 export type TSort = { k: string; d: number };
-export type TView = { f: TFilter[]; sort: TSort[]; group: string | null; hide: string[] };
-export type TSaved = { id: string; name: string; ic?: string; mine?: boolean; st: TView };
+export type TView = {
+  f: TFilter[];
+  sort: TSort[];
+  group: string | null;
+  hide: string[];
+  /* the arrangement of a table whose cells are edited; a saved view holds the parts it changes */
+  order?: string[];
+  wd?: { [colId: string]: number };
+  /** how many columns after the name stay in place when the table moves sideways */
+  pin?: number;
+  /** the figure under a column */
+  calc?: { [colId: string]: string };
+  /** the own names of columns */
+  lab?: { [colId: string]: string };
+  /** 1: one row of text a line */
+  den?: number;
+  /** the own order of the lines, by id */
+  ord?: string[];
+  /** 1 or -1: the order of the groups */
+  gd?: number;
+};
+/** menu: a view that stands in the menu beside the tabs, and has a tab only while it is open */
+export type TSaved = { id: string; name: string; ic?: string; mine?: boolean; menu?: boolean; st: TView };
 /** what the database keeps for one table */
 export type TStored = {
   f: TFilter[];
@@ -19,6 +40,9 @@ export type TStored = {
   coll: string[];
   gone: (string | number)[];
   mine: TSaved[];
+  /** what each view was left as, the order of the tabs */
+  vs?: { [viewId: string]: TView };
+  tabs?: string[];
 };
 /** the part of a column the rules read */
 export type Values<R> = { id: string; l: string; t?: string; u?: string; opts?: string[]; v: (r: R) => TCell };
@@ -64,6 +88,10 @@ export function test<R>(c: Values<R>, f: TFilter, r: R) {
       return !vs.length || valuesOf(c, r).some(x => vs.includes(x));
     case "out":
       return !valuesOf(c, r).some(x => vs.includes(x));
+    case "al":
+      return vs.every(x => valuesOf(c, r).includes(x));
+    case "bt":
+      return Number(v) >= +vs[0] && Number(v) <= +(vs[1] ?? vs[0]);
     case "has":
       return f.v === "" || has(v, f.v);
     case "not":

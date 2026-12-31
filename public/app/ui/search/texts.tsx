@@ -1,5 +1,5 @@
 /* The two windows that start from a text: a job description (from the CRM, pasted or uploaded) and a Boolean expression. */
-import { useRef } from "react";
+
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -10,9 +10,10 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Token } from "@astryxdesign/core/Token";
+import { useRef } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
+import { plus, Title } from "../../_kit/react/page.tsx";
 import { AiSampleLine } from "../ai-sample-line.ts";
 import { SaidLine } from "../missing.tsx";
 import { unread } from "../search-asked.ts";
@@ -23,8 +24,8 @@ import { Finds } from "./box.tsx";
 import { balanced, parseB } from "./lists.ts";
 import { DET } from "./marks.ts";
 import { jdText } from "./run.ts";
-import { M, SR, data } from "./state.ts";
-import { TEXT_FILES, openJd, pickRequest, readRequests, takeFile, typeJd } from "./visit.ts";
+import { data, M, SR } from "./state.ts";
+import { openJd, pickRequest, readRequests, TEXT_FILES, takeFile, typeJd } from "./visit.ts";
 
 /** the open requests of the CRM; real mode reads them, the sample shows its own */
 function Requests({ K }: { K: App }) {

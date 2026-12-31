@@ -1,20 +1,20 @@
-/* What the parts of the Inbox share: who holds a conversation, its channel and need, its messages. */
-import { hueOf } from "../../_kit/mark.ts";
+/* What the parts of the Inbox share: a colleague's face, the sign of a channel, the tag of a meaning, and the messages. */
 import { Avatar } from "@astryxdesign/core/Avatar";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
-import type { App, Need } from "../../../../src/screen-types.ts";
+import type { App } from "../../../../src/screen-types.ts";
+import { hueOf } from "../../_kit/mark.ts";
+import { Button } from "../../_kit/react/button.tsx";
+import { Sign, type Channel as SignOf, Tag, type Tone } from "../../_kit/react/chip.tsx";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import type { Who } from "../inbox-team.ts";
-import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
-import { ServiceMark } from "../service-mark.tsx";
-import { ageOf } from "./times.ts";
-import type { Channel as Look, Thread } from "./types.ts";
+import type { Thread } from "./types.ts";
 
 export type Of = { K: App; t: Thread };
 
-const Mate = ({ K, who, size }: { K: App; who: Who | undefined; size: 20 | 28 }) => (
+const SIGN: { [ch: string]: SignOf } = { li: "li", rec: "inm", ol: "out", web: "web", job: "job" };
+/** the sign of a channel, small; named as the settings name the service */
+export const ChannelSign = ({ ch }: { ch: string }) => <Sign of={SIGN[ch] ?? "li"} small said={INBOX.CH[ch]?.name} />;
+export const Mate = ({ K, who, size }: { K: App; who: Who | null | undefined; size: 20 | 24 | 28 }) => (
   <Avatar
     name={INBOX.isMe(who) ? INBOX.myName(K) : INBOX.nameOf(K, who)}
     size={size}
@@ -23,167 +23,148 @@ const Mate = ({ K, who, size }: { K: App; who: Who | undefined; size: 20 | 28 })
     data-hue={INBOX.isMe(who) ? undefined : hueOf(INBOX.nameOf(K, who))}
   />
 );
-/** who of the team holds it; only another than the reader is drawn */
-export function Holder({ K, t }: Of) {
-  const who = INBOX.holder(t),
-    held = INBOX.held(K, t);
-  return (
-    <span
-      className="o01ib-hold"
-      data-held={who == null ? "nobody" : INBOX.isMe(who) ? "me" : "colleague"}
-      role="img"
-      aria-label={held}
-      data-tip={held}
-    >
-      {who == null ? (
-        <Icon name="user-round-plus" size={12} />
-      ) : INBOX.isMe(who) ? null : (
-        <Mate K={K} who={who} size={20} />
-      )}
-    </span>
-  );
-}
-/** the service's own logo when it brings one */
-export const Sign = ({ icon, logo, size = 16 }: Pick<Look, "icon" | "logo"> & { size?: number }) =>
-  logo ? <ServiceMark {...logo} size={size} /> : <Icon name={icon} size={size} />;
-export const Channel = ({ t }: { t: Thread }) => {
-  const c = INBOX.CH[t.ch];
-  return (
-    <span className="o01ib-ch" data-ib-channel="" data-tip={c.name} role="img" aria-label={c.name}>
-      <Sign {...c} />
-    </span>
-  );
+const TONES: { [meaning: string]: Tone } = {
+  Interested: "good",
+  "Open later": "orange",
+  Applied: "blue",
+  "Not interested": "grey"
 };
-export function Closed({ K, need }: { K: App; need: Need | null }) {
-  const c = need && INBOX.data(K).needClosed(need);
-  return c ? <Badge className={c.tone === "ink" ? "ms-ink" : ""} label={c.text} data-ib-closed="" /> : null;
-}
-/** the three things every conversation names: its channel, its need, who holds it */
-export function Facts({ K, t }: Of) {
-  const n = INBOX.needOf(t);
-  return (
-    <span className="o01ib-facts" data-ib-facts="">
-      <Channel t={t} />
-      {n ? <Logo K={K} n={n} size="xs" /> : null}
-      <span className={n ? "" : "z"} data-ib-need="" data-tip={n ? `${n.need}, ${n.client}` : "Not in a need yet"}>
-        {n ? n.need : "No need yet"}
-      </span>
-      <Closed K={K} need={n} />
-      <Holder K={K} t={t} />
+export const Meaning = ({ said }: { said: string }) =>
+  said ? (
+    <span data-ib-means="">
+      <Tag tone={TONES[said] ?? (said === "Has a condition" ? "blue" : "grey")}>{said}</Tag>
     </span>
-  );
-}
-/** whose turn it is, and how long the person has waited */
-export const Turn = ({ K, t }: Of) => {
-  const whose = INBOX.turnOf(t),
-    min = INBOX.waited(t);
-  return (
-    <span className={`o01ib-turn ${whose === "me" ? "w" : ""}`} data-ib-turn={whose}>
-      {INBOX.turn(K, t)}
-      {min == null ? "" : ` · ${ageOf(min)}`}
-    </span>
-  );
-};
+  ) : null;
 
-/** one message, signed: who wrote it, to whom, when, and its channel when it is not the conversation's own */
-function Letter({ K, t, i }: Of & { i: number }) {
-  const m = t.msgs[i],
-    p = K.P[t.p],
-    theirs = m.by === "them",
-    via = INBOX.viaOf(t, i);
-  return (
-    <article data-ib-by={theirs ? "them" : INBOX.isMe(m.by) ? "me" : "colleague"}>
-      {theirs ? <Html html={K.av(p, 28)} /> : <Mate K={K} who={m.by} size={28} />}
-      <div>
-        <header>
-          <b>{theirs ? p.short : INBOX.isMe(m.by) ? "You" : INBOX.nameOf(K, m.by)}</b>
-          <small>to {INBOX.toOf(K, t, i)}</small>
-          {via ? (
-            <small>
-              <Sign {...via} size={12} /> {via.name}
-            </small>
-          ) : null}
-          <small className="num">{m.at}</small>
-          {m.tr ? (
-            <small>
-              <Icon name="languages" size={12} /> Written in {t.lang}, shown in English
-            </small>
-          ) : null}
-        </header>
-        <p>{m.t}</p>
-        {m.note ? (
-          <small className="o01ib-dry" data-ib-undelivered="">
-            <Icon name="circle-alert" size={12} /> {m.note}
-          </small>
-        ) : null}
-        {m.file ? (
-          <div className="o01ib-file" data-ib-file="">
-            <Icon name="file-text" size={18} />
-            <span>
-              <b>{m.file[0]}</b>
-              <small>{m.file[1]}</small>
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              label="Open"
-              onClick={() => K.toast("The CV comes with a connected account: this one is a sample")}
-            />
-          </div>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-/** what was written here in a dry run: nothing left the app */
-const Unsent = ({ K, t }: Of) =>
-  (INBOX.entry(t).replies || []).map(({ by = 0, ...r }, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: a reply is known by its place, none is ever taken away
-    <article key={i} data-ib-by={INBOX.isMe(by) ? "me" : "colleague"} data-ib-dry="">
-      <Mate K={K} who={by} size={28} />
-      <div>
-        <header>
-          <b>{INBOX.isMe(by) ? "You" : INBOX.nameOf(K, by)}</b>
-          <small>to {K.first(K.P[t.p])}</small>
-          <small className="num">{INBOX.writtenOn(r)}</small>
-        </header>
-        <p>{r.t}</p>
-        <small className="o01ib-dry">
-          <Icon name="shield-check" size={12} /> {INBOX.isMe(by) ? INBOX.dry(r.ch || t.ch) : "Not sent: dry run."}
-        </small>
-      </div>
-    </article>
-  ));
-export const Letters = ({ K, t }: Of) => (
-  <div className="o01ib-letters">
-    {t.msgs.map((m, i) =>
-      m.day ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a line is known by its place
-        <div key={i} className="o01ib-day">
-          {m.day}
-        </div>
-      ) : (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a line is known by its place
-        <Letter key={i} K={K} t={t} i={i} />
-      )
-    )}
-    <Unsent K={K} t={t} />
+const fileOpened = (K: App) => K.toast("The CV comes with a connected account: this one is a sample");
+const File = ({ K, file }: { K: App; file: string[] }) => (
+  <div className="ib-file" data-ib-file="">
+    <Button label={file[0]} icon="file-text" onClick={() => fileOpened(K)} data-tip={file[1]} className="ib-fi" />
   </div>
 );
-export const Stands = ({ K, t }: Of) => (
-  <p className="o01ib-stands" role="status">
-    <Icon name="clock" size={13} />
-    <span>{INBOX.stateLine(K, t)}</span>
-  </p>
+
+type Line = {
+  by: "them" | "me" | "colleague";
+  who: Who | null | undefined;
+  name: string;
+  to: string;
+  at: string;
+  text: string;
+  note?: string;
+  file?: string[];
+  via?: string;
+  lang?: string;
+  dry?: boolean;
+};
+const sideOf = (who: Who | null | undefined, them: boolean) => (them ? "them" : INBOX.isMe(who) ? "me" : "colleague");
+
+/** every message of a conversation, and after them what was written here in a dry run */
+function linesOf({ K, t }: Of): (Line | { day: string })[] {
+  const p = K.P[t.p],
+    name = (who: Who | null | undefined) => (INBOX.isMe(who) ? "You" : INBOX.nameOf(K, who));
+  const out: (Line | { day: string })[] = t.msgs.map((m, i) => {
+    if (m.day) return { day: m.day };
+    const them = m.by === "them";
+    return {
+      by: sideOf(m.by, them),
+      who: them ? null : m.by,
+      name: them ? p.short : name(m.by),
+      to: INBOX.toOf(K, t, i),
+      at: m.at || "",
+      text: m.t || "",
+      note: m.note,
+      file: m.file,
+      via: INBOX.viaOf(t, i)?.name,
+      lang: m.tr ? t.lang : undefined
+    };
+  });
+  let day = t.msgs.findLast(m => m.day)?.day ?? "";
+  for (const r of INBOX.entry(t).replies || []) {
+    const who = r.by ?? 0,
+      on = INBOX.writtenOn(r);
+    if (on !== day) out.push({ day: on });
+    day = on;
+    out.push({
+      by: sideOf(who, false),
+      who,
+      name: name(who),
+      to: K.first(p),
+      at: "",
+      text: r.t,
+      note: INBOX.isMe(who) ? INBOX.dry(r.ch || t.ch) : "Not sent: dry run.",
+      dry: true
+    });
+  }
+  return out;
+}
+
+const Note = ({ text, dry }: { text: string; dry?: boolean }) => (
+  <small className="ib-note" data-ib-undelivered={dry ? undefined : ""}>
+    <Icon name={dry ? "shield-check" : "circle-alert"} size={12} /> {text}
+  </small>
 );
-export const NewThreadRow = ({ K, p }: { K: App; p: number }) => (
-  <Button
-    size="sm"
-    variant="ghost"
-    className="o01ib-start"
-    icon={<Icon name="plus" />}
-    label={`New thread with ${K.first(K.P[p])}`}
-    data-s-nt={p}
-    onClick={() => INBOX.newThread(K, p)}
-  />
+const Translated = ({ lang }: { lang: string }) => (
+  <small className="ib-tr">
+    <Icon name="languages" size={12} /> Written in {lang}, shown in English
+  </small>
 );
+
+/** a bubble, theirs at the left with their face, ours at the right */
+const Bubble = ({ K, t, m }: Of & { m: Line }) => (
+  <div className={`ib-mg ${m.by === "them" ? "" : "mine"}`} data-ib-by={m.by} data-ib-dry={m.dry ? "" : undefined}>
+    {m.by === "them" ? <Html html={K.av(K.P[t.p], 28)} /> : null}
+    <div>
+      <p className="ib-bub">{m.text}</p>
+      {m.file ? <File K={K} file={m.file} /> : null}
+      <small className="ib-at">
+        {m.by === "them" ? "" : `${m.name}${m.at ? ", " : ""}`}
+        {m.at}
+        {m.via ? ` · ${m.via}` : ""}
+      </small>
+      {m.lang ? <Translated lang={m.lang} /> : null}
+      {m.note ? <Note text={m.note} dry={m.dry} /> : null}
+    </div>
+  </div>
+);
+/** an e-mail or a form, as a card with who it is from and to */
+const Mail = ({ K, t, m }: Of & { m: Line }) => (
+  <article className={m.by === "them" ? "" : "mine"} data-ib-by={m.by} data-ib-dry={m.dry ? "" : undefined}>
+    <header>
+      {m.by === "them" ? <Html html={K.av(K.P[t.p], 28)} /> : <Mate K={K} who={m.who} size={28} />}
+      <span>
+        <b className="ib-from">{m.name}</b>
+        <small className="ib-to">
+          to {m.to}
+          {m.via ? ` · ${m.via}` : ""}
+        </small>
+      </span>
+      <ChannelSign ch={t.ch} />
+      <time className="ib-to">{m.at}</time>
+    </header>
+    <p className="ib-txt">{m.text}</p>
+    {m.lang ? <Translated lang={m.lang} /> : null}
+    {m.note ? <Note text={m.note} dry={m.dry} /> : null}
+    {m.file ? <File K={K} file={m.file} /> : null}
+  </article>
+);
+
+export const mailish = (ch: string) => ch === "ol" || ch === "web" || ch === "job";
+export function Letters({ K, t }: Of) {
+  const mail = mailish(t.ch),
+    One = mail ? Mail : Bubble;
+  return (
+    <div className={`ib-letters ${mail ? "mail" : "chat"}`}>
+      {linesOf({ K, t }).map((m, i) =>
+        "day" in m ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a line is known by its place
+          <div key={i} className="ib-day">
+            {m.day}
+          </div>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: none is ever taken away
+          <One key={i} K={K} t={t} m={m} />
+        )
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,178 @@
+/* The Brief of a need: the document of the new need, with the words found in the job underlined. Every class of its own starts with nd-br. */
+.nd-br .nn-page {
+  padding-top: 10px;
+}
+.nd-br .nn-ps .nn-pv.off,
+.nd-br-empty {
+  color: #687387;
+}
+.nd-br-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef0f4;
+  color: #434d5f;
+  font-weight: 500;
+}
+[data-s-cl="place"] .nd-br-tag {
+  background: #e9eeff;
+  color: #2a48b8;
+}
+:where(.nd-br-edited) {
+  color: #9a5b06;
+}
+.nd-br-client {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.nd-br-client .ms-flat.nd-br-open {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #e5e9f0;
+  color: #4b566a;
+  font-size: 12px;
+  font-weight: 520;
+  opacity: 0;
+}
+.nd-br-client:hover .nd-br-open,
+.nd-br-client .nd-br-open:focus-visible {
+  opacity: 1;
+}
+.nd-br-days {
+  display: inline-flex;
+  gap: 3px;
+}
+.nd-br-days i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #e1e5ee;
+}
+.nd-br-days i[data-on] {
+  background: #3c66f0;
+}
+.nd-br .nn-job {
+  margin-top: 12px;
+}
+/* the text: a line is 25 px, an empty line a small gap; what is found is underlined */
+.nd-br-text {
+  min-height: 34px;
+  padding: 4px 2px;
+  outline: 0;
+  color: var(--ink);
+  font: 400 15px / 25px var(--font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nd-br-text > div {
+  min-height: 25px;
+}
+.nd-br-text > div:has(> br:only-child) {
+  min-height: 6px;
+  height: 6px;
+  line-height: 6px;
+}
+.nd-br-text[data-empty]:not(:focus)::before {
+  content: attr(data-empty);
+  color: #687387;
+}
+::highlight(nd-found) {
+  text-decoration: underline 2px var(--blue-line);
+  text-underline-offset: 5px;
+}
+.nd-br-old {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #9a5b06;
+}
+@media (hover: none) {
+  .nd-br-client .nd-br-open {
+    opacity: 1;
+  }
+}
+/* a long value ends in dots on its line */
+.nd-br .nn-ps .nn-pv span:not(.nd-br-days) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the call questions and the terms, under the text */
+.nd-br-more {
+  display: grid;
+  gap: 2px;
+  margin-top: 22px;
+  border-top: 1px solid #eceff4;
+  padding-top: 12px;
+}
+.nd-br-more h2 {
+  margin: 0 0 4px;
+  color: #5f6b80;
+  font-size: 12.5px;
+  font-weight: 580;
+}
+.nd-br-qa {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 0 22px;
+}
+.nd-br-more .nn-pv {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.nd-br-more :is(button, input).nn-pv:hover,
+.nd-br-more input.nn-pv:focus {
+  background: #f1f3f7;
+}
+.nd-br-more .nn-pv span,
+.nd-br-more .nn-pv b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-br-more .nn-pv b {
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  /* the lines stand as far apart as the facts above */
+  .nd-br-more,
+  .nd-br-qa {
+    gap: 0;
+  }
+  .nd-br-qa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nd-br .nd-br-more .nn-pv {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+.nd-br .nn-ps .nn-pv span:not(.nd-br-days) {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.nd-br .nn-ps .nn-pv small {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-br-faces {
+  display: inline-flex;
+}

@@ -1,9 +1,9 @@
 /* Which React screen the page shows. React and Astryx are read when the person first opens such a screen, so this file
    imports neither. */
 import type { App, Screen } from "../../../src/screen-types.ts";
+import type { OpenView } from "../_kit/react/view.ts";
 import { must } from "./dom.ts";
 import { shared } from "./shared.ts";
-import type { OpenView } from "../_kit/react/view.ts";
 
 export function liveScreen() {
   let live: { id: string; view: OpenView } | null = null,

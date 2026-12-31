@@ -1,19 +1,19 @@
 import type { App, Person, Search, SearchFieldState, SearchRec } from "../../../../src/screen-types.ts";
+import { recordKey } from "../crm-links.ts";
 import { storedRun } from "../need-dates.ts";
-import { HELD, PDL, PRIV, RUNS, ST, again, data, shown, str, svcId } from "./base.ts";
 import { foundBy } from "../need-people.ts";
 import { askedOf } from "../search-asked.ts";
+import { again, data, HELD, PDL, PRIV, R, RUNS, ST, shown, str, svcId } from "./base.ts";
 import { peopleOf } from "./crm.ts";
-import { offOf } from "./keywords.ts";
-import { load } from "./own.ts";
 import { matchApp } from "./in-app.ts";
-import { recordKey } from "../crm-links.ts";
 import { critFrom, critSig, decideAll, moveOut, put, savePdl } from "./keep.ts";
+import { offOf } from "./keywords.ts";
 import { countNew, inRuns, needOfS, runToNeed } from "./need-add.ts";
+import { load } from "./own.ts";
 import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { readSentence } from "./read-sentence.ts";
-import { readSched, schedOf, schedText, timeWords } from "./schedule.ts";
 import { samples } from "./samples.ts";
+import { readSched, schedOf, schedText, timeWords } from "./schedule.ts";
 import { lbOf, saidOf } from "./why.ts";
 
 export function model(K: App) {
@@ -238,6 +238,8 @@ export function model(K: App) {
       s.btotal = it.btotal || 0;
       s.bpage = it.bpage || 0;
       load(s, it);
+      /* the lines listed by words, so that the foot counts them */
+      if (!s.olines && Array.isArray(it.blines)) s.blines = it.blines.slice();
       s.people = ofCrm;
       s.found = s.people.length;
       s.pool = s.btotal || s.found;
@@ -307,6 +309,14 @@ export function model(K: App) {
     s.sched = s.sched0 || schedText(s.f);
   });
   if (L.some(s => s?.takeRun)) setTimeout(() => takeRuns(K), 0);
+  /* the open search and the one that runs are held by place: they follow their search when the list is made again */
+  const was = HELD.m?.L;
+  const moved = (at: number) => {
+    const now = L.findIndex(x => x.k === was?.[at]?.k);
+    return now < 0 ? at : now;
+  };
+  if (was && R.sel != null) R.sel = moved(R.sel);
+  if (was && R.run) R.run.s = moved(R.run.s);
   HELD.m = { L, top, inB, n: X.count(X.searches), real: RL };
   return HELD.m;
 }
@@ -335,3 +345,6 @@ function takeRuns(K: App) {
       });
   });
 }
+
+/** where the search of this key stands now: a place moves when a draft before it is launched */
+export const place = (K: App, key: string | undefined) => model(K).L.findIndex(x => x.k === key);

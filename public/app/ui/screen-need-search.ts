@@ -1,15 +1,16 @@
 /* A search started on a need's Searches tab stays in the need: the sentence is read where it was typed, "Run the search" turns the tab into
-   that search, the four start windows open over the need, and "Full screen" goes to the page with "Back to the need" on it. need/searches.tsx
+   that search, the four start windows open over the need, and "Full screen" goes to the page with "Back to the need" on it. searches/tab.tsx
    draws these parts of New search and of the page of a search with a kit of their own, whose state, redraw and moves stay in the need.
    The address keeps view=o01-need and tab=searches; an open search adds s=<its place in the list of searches>, so a reload opens it again. */
-import { APP } from "../_kit/app.ts";
-import { keepInAddress } from "./page-address.ts";
+
 import type { App, Need, Needs, Search } from "../../../src/screen-types.ts";
-import { near, one, oneOf } from "./dom.ts";
+import { APP } from "../_kit/app.ts";
+import { one, oneOf } from "./dom.ts";
+import { keepInAddress } from "./page-address.ts";
 import { dropRead, run as runSearch } from "./search/run.ts";
-import { DR, M } from "./search/state.ts";
+import { M } from "./search/state.ts";
 import { enter as enterState, host, isWay, openFor } from "./search/visit.ts";
-import { shared } from "./shared.ts";
+import { escOpen } from "./searches/keys.ts";
 
 export type NeedHandles = {
   K: App;
@@ -59,17 +60,12 @@ const startKit = (K: App): App =>
   Object.assign(Object.create(K), moves(K), {
     state: () => H.st,
     setState(s: string) {
-      if (s === "file") {
-        /* a file stands in the place of the sentence on the page of New search */
-        H.st = "loaded";
-        Object.assign(DR, { for: C?.key ?? null, at: Date.now() });
-        return K.go("o01-search", "state=file&from=need");
-      }
       if (s === "loaded") {
         H.reads = C?.key ?? null;
         H.focus = "[data-s-sent]";
       } else if (!isWay(s)) return; /* "one", after the move to the search: it is open in the tab */
       H.st = s;
+      if (s !== "loaded") enterState(startKit(K), s);
       again();
     },
     redraw: again,
@@ -107,6 +103,8 @@ function openWay(w: string) {
   if (!C) return;
   host(C.K, C.key);
   H.st = w;
+  /* what a way starts from: the open requests of the CRM, the field named */
+  enterState(startKit(C.K), w);
   C.repaint();
 }
 /** Change: back to the sentence as it was typed */
@@ -129,14 +127,6 @@ function close() {
   again();
   one(document, "#view [data-s-runsearch]")?.focus({ preventScroll: true });
 }
-function full() {
-  if (!C) return;
-  const o = openOf(C.X, C.list());
-  if (o) return C.K.go("o01-searches", `state=one&s=${o.at}&from=need`);
-  DR.keep = true;
-  C.K.go("o01-search", "from=need");
-}
-
 export const O01NSX = {
   openOf,
   startKit,
@@ -146,7 +136,6 @@ export const O01NSX = {
   openWay,
   change,
   close,
-  full,
   way: () => (H.st === "loaded" ? null : H.st),
   /** the sentence of this need is being read, or stands read */
   readsFor: (key: string) => H.reads === key && !!(M.reading || M.read),
@@ -162,7 +151,11 @@ export const O01NSX = {
   },
   /** Escape: of the open search first, then the sentence goes back to typing */
   esc(K: App) {
-    if (sOf() != null) return shared.SCREENS?.["o01-searches"]?.esc?.(pageKit(K)) === true;
+    if (sOf() != null) {
+      if (escOpen(pageKit(K))) return true;
+      close();
+      return true;
+    }
     if (!C || !O01NSX.readsFor(C.key)) return false;
     change();
     return true;
@@ -174,17 +167,4 @@ export const O01NSX = {
 };
 
 /** What this file does when the page loads: main.ts calls it once, in the page's order. */
-export function start() {
-  /* "Back to the need" on a page that was opened from it: the Searches tab as it was left */
-  document.addEventListener(
-    "click",
-    e => {
-      if (!near(e, "[data-nsx-back]")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const s = document.body.dataset.cur === "o01-searches" ? sOf() : null;
-      APP.go("o01-need", `tab=searches${s != null ? `&s=${s}` : ""}`);
-    },
-    true
-  );
-}
+export function start() {}

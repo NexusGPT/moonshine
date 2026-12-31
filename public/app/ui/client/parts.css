@@ -7,16 +7,24 @@
 }
 :where(.cl-level) > :first-child {
   display: inline-flex;
-  gap: 3px;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
 }
 :where(.cl-level) i {
   width: 4px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: #dbe1ec;
+}
+:where(.cl-level) i:nth-child(2) {
+  height: 9.5px;
+}
+:where(.cl-level) i:nth-child(3) {
   height: 13px;
-  border-radius: 1px;
-  background: var(--s0);
 }
 :where(.cl-level) i.on {
-  background: var(--c0);
+  background: var(--good);
 }
 /* the mark of a line of time */
 .cl-ico {

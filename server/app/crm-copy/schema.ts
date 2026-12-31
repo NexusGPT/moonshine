@@ -181,6 +181,15 @@ export type HeldRow = { held: boolean | number; old: string | null };
 export type Database = import("../db/database.ts").Database;
 export type Queryable = import("../db/database.ts").Queryable;
 
+/** The names of the companies a person works for now, as one text, for the search column: of the full record's past jobs, else
+    of the list line's (crm-copy/doubles.ts JOBS), those with no end. technical, list: the two json columns. */
+export const employersSql = (technical: string, list: string) => {
+  const jobs = `coalesce(nullif(${technical} #> '{attributes,references}', '[]'), ${list} #> '{attributes,references}')`;
+  return `coalesce((select string_agg(j ->> 'company', ' ') from jsonb_array_elements(case when jsonb_typeof(${jobs}) = 'array' then ${jobs} else '[]' end) j
+    where coalesce(j ->> 'endDate', '') !~ '^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}' and coalesce(j ->> 'endYear', '') !~ '^ *[1-9][0-9]{3} *$'), '')`;
+};
+const EMPLOYERS = employersSql("p.raw_technical", "p.raw_list");
+
 export const CRM_COPY_SQL = `-- The CRM copy: eight new tables. Nothing existing is changed or dropped.
 -- NOT run on any database before the installation approves it.
 -- Never stored: date of birth, civility, picture (the import removes them before \`raw\` is written).
@@ -311,7 +320,7 @@ create table if not exists crm_person (
   raw_information  jsonb,
   raw_technical    jsonb,
   name_search      text not null default '',         -- lower case, no accents: "first last"
-  search           tsvector,                         -- name, title, skills, tools, town, summary
+  search           tsvector,                         -- name, title, employer, skills, tools, town, summary
   synced_at        timestamptz not null default now(),
   detail_synced_at timestamptz,
   removed_at       timestamptz,
@@ -325,6 +334,10 @@ alter table crm_person add column if not exists missing_since timestamptz;
 alter table crm_person add column if not exists erased_at timestamptz;
 alter table crm_person add column if not exists no_email boolean;
 alter table crm_person add column if not exists no_calls boolean;
+-- a line copied before the employer was searched gets those words once: no line matches this afterwards
+update crm_person p set search = coalesce(p.search, ''::tsvector) || to_tsvector('simple', unaccent(${EMPLOYERS}))
+  where numnode(plainto_tsquery('simple', unaccent(${EMPLOYERS}))) > 0
+    and not coalesce(p.search @@ plainto_tsquery('simple', unaccent(${EMPLOYERS})), false);
 create index if not exists crm_person_search on crm_person using gin (search);
 create index if not exists crm_person_name_trgm on crm_person using gin (name_search gin_trgm_ops);
 create index if not exists crm_person_kind_state on crm_person (kind, state);

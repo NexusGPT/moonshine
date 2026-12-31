@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { type AfterConnect, connectPart } from "./connect-part.ts";
 import { answerOf, readAhead, readAnew } from "./read-ahead.ts";
-import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
+import { APPBOOT, startAddresses, start as startStore } from "./store.ts";
 import { typing } from "./typing.ts";
 import { APPSERVICE, start as startWords } from "./words.ts";
 

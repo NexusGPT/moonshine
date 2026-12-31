@@ -6,7 +6,7 @@ import { mock, test } from "node:test";
 const plain = { addEventListener() {}, body: { dataset: {} } };
 for (const [name, value] of Object.entries({ window: plain, document: plain, location: { search: "?nostore=1" } }))
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-const { N, countCrm } = await import("./counts.ts");
+const { N, countCrm, countPeople } = await import("./counts.ts");
 
 test("the CRM is counted in the app's copy of it, by the words of the search", async t => {
   const asked: [string, string][] = [];
@@ -31,4 +31,12 @@ test("a count nobody gave is not known, and never 0", async t => {
   assert.equal(await countCrm("analyst"), null, "nothing copied yet");
   answer = { available: true, total: 0, people: [] };
   assert.equal(await countCrm("analyst"), 0, "nobody has these words");
+});
+
+test("years alone are not asked: the people search needs a list of words, and the person is told what to add", async t => {
+  const fetched = mock.method(globalThis, "fetch", async () => Response.json({ total: 7 }));
+  t.after(() => fetched.mock.restore());
+  const got = await countPeople({ years: { inc: [], range: { min: 2, max: 5 } } }, "");
+  assert.equal(fetched.mock.callCount(), 0, "nothing is sent");
+  assert.deepEqual(got, { n: null, why: "Add a title, a place or a skill to count" });
 });

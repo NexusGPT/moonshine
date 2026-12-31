@@ -294,11 +294,11 @@ html.still .o01 * {
   border-left-color: transparent;
 }
 .o01fc:hover {
-  background: rgba(0, 120, 215, 0.04);
+  background: rgba(47, 92, 242, 0.04);
 }
 .o01fc.on,
 .o01fc.on:hover {
-  background: rgba(0, 120, 215, 0.08);
+  background: rgba(47, 92, 242, 0.08);
 }
 .o01fc.on::after {
   content: "";
@@ -531,7 +531,7 @@ html.still .o01 * {
 }
 /* a popup darkens and blurs the page behind it */
 .o01ov::backdrop {
-  background: rgba(15, 17, 21, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }

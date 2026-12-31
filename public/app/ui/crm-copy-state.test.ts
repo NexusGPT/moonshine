@@ -1,7 +1,7 @@
 /* How the copy of a CRM is drawn, started and followed (public/app/ui/crm-copy-state.ts), on a fake server and a fake clock.
    Invented figures. Run: node --test public/app/ui/crm-copy-state.test.ts */
 import assert from "node:assert/strict";
-import { mock, test, type TestContext } from "node:test";
+import { mock, type TestContext, test } from "node:test";
 import { JSDOM } from "jsdom";
 import type { CopyEnded, CopyState } from "../../../src/contracts/setup.ts";
 import {

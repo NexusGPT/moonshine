@@ -1,7 +1,8 @@
 /* The last contact with a person, from the runs of the sequences and the messages of the Inbox. Invented people only.
    Run: node --test public/app/ui/last-contact.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { dayTime, historyOf, lastContact, messagesIn, needAt, wroteTo } from "./last-contact.ts";
 
 const step = { ch: "inv", on: "2026-12-03T08:00:00.000Z", dry: false };
@@ -25,7 +26,7 @@ test("nothing sent and nothing received is no contact, whatever the person's sta
 
 test("the last contact is the latest of the steps and the messages, and a dry run says it did not leave", () => {
   assert.equal(lastContact([{ steps: { 0: step } }], [])?.what, "Invitation sent");
-  assert.equal(lastContact([{ steps: { 0: { ...step, dry: true } } }], [])?.what, "Invitation not sent: dry run");
+  assert.equal(lastContact([{ steps: { 0: { ...step, dry: true } } }], [])?.what, "Practice, not sent");
   const both = lastContact([{ steps: { 0: step } }], [message(true, "2026-12-07T16:40:00Z")]);
   assert.deepEqual([both?.what, both?.at], ["They replied", Date.parse("2026-12-07T16:40:00Z")]);
   assert.equal(lastContact([{ steps: { 0: step } }], [message(true, "2026-12-01T10:00:00Z")])?.what, "Invitation sent");
@@ -56,7 +57,7 @@ test("Conversations hold the Inbox's messages beside the CRM's history, the late
     all.map(x => x.text),
     ["Thursday then.", "Yes.", "Called", "Open to a call?"]
   );
-  assert.deepEqual([all[0].by, all[3].by], ["Not sent: dry run", "Sent by you"]);
+  assert.deepEqual([all[0].by, all[3].by], ["Practice, not sent", "Sent by you"]);
 });
 
 test("a message of a need's sequence that went for real counts for that need; a conversation is about the need last written for", () => {

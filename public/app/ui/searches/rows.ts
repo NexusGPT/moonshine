@@ -1,12 +1,12 @@
 /* The people of a search in the order the page lists them. */
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
-import { R, data, sc } from "./base.ts";
+import { MUSTS } from "../verdicts.ts";
+import { data, R, sc } from "./base.ts";
 import { noContact } from "./crm.ts";
 import { fitHere, heldOf } from "./need-add.ts";
 import { best, rankOf } from "./own.ts";
 import { nm } from "./person.ts";
 import { RD, RDH } from "./reads.ts";
-import { MUSTS } from "../verdicts.ts";
 
 /** the order before the score (verdicts.ts MUSTS) */
 export const mustRankOf = (K: App, p: Person) => {

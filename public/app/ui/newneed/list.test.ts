@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { host } from "./list.ts";
-import { S, quietly } from "./state.ts";
+import { quietly, S } from "./state.ts";
 
 /* nothing is stored and nothing is drawn here */
 S.created = true;

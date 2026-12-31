@@ -90,12 +90,12 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
   const storedNeed: (name: string) => Promise<StoredNeed | undefined> = async name =>
     (await stored()).find(n => n.need === name);
   const line: (p: Page, name: string) => import("@playwright/test").Locator = (p, name) =>
-    p.locator("#view tr[data-s-need]").filter({ hasText: name });
+    p.locator("#view tr[data-t-row]").filter({ hasText: name });
   const openNeeds: (p: Page, tab: "open" | "closed") => Promise<void> = async (p, tab) => {
     await p.goto("/app/ui/index.html?view=o01-needs");
-    await p.locator("#view .o01nl [data-s-tab]").first().waitFor();
-    await p.locator('#view [data-s-view="table"]').click();
-    await p.locator(`#view .o01nl [data-s-tab="${tab}"]`).click();
+    await p.locator("#view .o01nl [data-t-view]").first().waitFor();
+    await p.locator('#view [data-mt-layout="table"]').click();
+    await p.locator(`#view .o01nl [data-t-view="${tab === "open" ? "all" : "done"}"]`).click();
   };
   const menuDo: (p: Page, name: string, what: string) => Promise<void> = async (p, name, what) => {
     await line(p, name).hover();
@@ -142,14 +142,14 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     expect((await storedNeed(ALPHA))?.state, msg).toBe("closed");
     await openNeeds(page, "open");
     await expect(line(page, ALPHA), msg).toHaveCount(0);
-    await page.locator('#view .o01nl [data-s-tab="closed"]').click();
+    await page.locator('#view .o01nl [data-t-view="done"]').click();
     await expect(line(page, ALPHA), msg).toBeVisible();
   });
 
   await step("J34#3", async () => {
     const msg = "J34: expected: both ticked needs are closed together";
     await openNeeds(page, "open");
-    for (const name of [BETA, DELTA]) await line(page, name).getByRole("checkbox").check();
+    for (const name of [BETA, DELTA]) await line(page, name).getByRole("button", { name: "Select the line" }).click();
     await page.getByRole("toolbar", { name: "Ticked needs" }).getByRole("button", { name: "Close" }).click();
     await popup.locator("label").filter({ hasText: "Cancelled by the client" }).click();
     await closeButton.click();
@@ -204,7 +204,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     await expect(line(other, EPSILON), msg).toHaveCount(0);
     await other.evaluate(() => window.moonshine.AppStore.flush());
     expect(await storedNeed(EPSILON), msg).toMatchObject({ state: "closed", closed: { outcome: "us" } });
-    await page.locator('#view .o01nl [data-s-tab="closed"]').click();
+    await page.locator('#view .o01nl [data-t-view="done"]').click();
     await menuDo(page, EPSILON, "Reopen");
     await expect.poll(async () => (await storedNeed(EPSILON))?.state, { message: msg }).toBe("running");
     await menuDo(other, BETA, "Pause the searches");
@@ -217,7 +217,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
   await step("J34#6", async () => {
     const msg = "J34: expected: only the open needs are offered, and the closed ones are not";
     await page.goto("/app/ui/index.html?view=o01-people");
-    await page.locator('[data-t-row] input[type="checkbox"]').first().check();
+    await page.locator("[data-t-row]").first().getByRole("button", { name: "Select the line" }).click();
     await page.locator('[data-pp-bulk="need"]').click();
     const offered = page.locator("[data-pp-to]");
     await expect(offered, msg).toHaveCount(4);
@@ -232,7 +232,9 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     page.on("request", r => {
       if (r.method() !== "GET" && /crm/i.test(r.url())) sent.push(`${r.method()} ${r.url()}`);
     });
-    const place = page.locator('[data-tp="brief"] [data-s-client] [data-s-cl="place"] + dd');
+    const place = page
+      .locator('[data-tp="brief"] [data-s-client] [data-s-cl="place"]')
+      .locator("xpath=ancestor-or-self::*[.//*[@data-s-ced]][1]");
     const openCard = async () => {
       await openNeeds(page, "open");
       await menuDo(page, ZETA, "Open the need");
@@ -294,7 +296,7 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
       { name: "Pipeline engineers in Ghent (invented)", running: false },
       { name: "Services developers in Ghent (invented)", running: true }
     ]);
-    await page.locator('#view .o01nl [data-s-tab="closed"]').click();
+    await page.locator('#view .o01nl [data-t-view="done"]').click();
     await menuDo(page, ALPHA, "Reopen");
     await expect.poll(async () => (await storedNeed(ALPHA))?.state, { message: msg }).toBe("running");
     await page.evaluate(() => window.moonshine.AppStore.flush());
@@ -310,23 +312,14 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     const closedNames = [ALPHA, BETA];
     const figure = (text: string | null | undefined) => Number(/-?\d+/.exec(text ?? "")?.[0]);
     await openNeeds(page, "open");
-    const open = figure(await page.locator('#view .o01nl [data-s-tab="open"]').textContent());
-    const closed = figure(await page.locator('#view .o01nl [data-s-tab="closed"]').textContent());
+    const open = figure(await page.locator('#view .o01nl [data-t-view="all"]').textContent());
+    const closed = figure(await page.locator('#view .o01nl [data-t-view="done"]').textContent());
     expect([open, closed], msg).toEqual([4, 2]);
-    await page.goto("/app/ui/index.html?view=o01-dash");
-    const count = page.locator("#view .o01ds-open-n");
-    await expect(count, msg).toHaveText(`${open} open, ${closed} closed`);
-    for (const name of closedNames) await expect(view(page), msg).not.toContainText(name);
     await page.goto("/app/ui/index.html?view=o01-home");
-    const kpi = page.locator('#view [data-hm-fig="Open needs"]');
-    await expect(kpi, msg).toBeVisible();
-    await expect.poll(async () => figure(await kpi.locator("b").innerText()), { message: msg }).toBe(open);
-    const recent = page.locator("#view [data-hm-recent]");
-    await expect
-      .poll(async () => figure((await recent.locator("[data-hm-count]").innerText()).split(" of ").pop()), {
-        message: msg
-      })
-      .toBe(open);
+    await expect(page.locator("#view [data-hm-recent] [data-s-open]"), msg).toHaveCount(open);
+    await expect(page.locator('#view [data-hm-fig="need"] .v b'), `${msg} (Home's figure of open needs)`).toHaveText(
+      String(open)
+    );
     for (const name of closedNames) await expect(view(page), msg).not.toContainText(name);
     await page.goto(`/app/ui/index.html?view=o01-client&client=${encodeURIComponent(CLIENT)}&tab=needs`);
     const past = page.locator('#view [data-cl-needs="past"]');
@@ -342,11 +335,11 @@ test("J34: Close a need, and it is closed everywhere", async ({ page, app }: Fix
     );
     await openNeeds(page, "open");
     await expect(line(page, ALPHA), msg).toBeVisible();
-    await page.locator('#view [data-s-scope="1"]').click();
+    await page.locator('#view [data-t-view="team"]').click();
     await expect(line(page, BETA), msg).toBeVisible();
     await expect(line(page, ALPHA), msg).toHaveCount(0);
-    await expect(page.locator('#view .o01nl [data-s-tab="open"]'), msg).toHaveText("Open 5");
-    await page.locator('#view [data-s-scope="2"]').click();
+    await expect(page.locator('#view .o01nl [data-t-view="team"]'), msg).toContainText("5");
+    await page.locator('#view [data-t-view="all"]').click();
     await expect(line(page, ALPHA), msg).toBeVisible();
     // its member has no photo: the initials stand on a colour of their own, which the design system's grey must not cover
     const own = await line(page, ALPHA)
