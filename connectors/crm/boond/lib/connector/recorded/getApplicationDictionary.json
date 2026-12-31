@@ -1,0 +1,25 @@
+{
+  "_note": "Invented data, written by hand in the shape of BoondManager's reference: the states one agency named. Nothing here was recorded from a live call.",
+  "action": "getApplicationDictionary",
+  "result": {
+    "meta": { "language": "en" },
+    "data": {
+      "type": "dictionary",
+      "setting": {
+        "state": {
+          "opportunity": [
+            { "id": 0, "value": "Lead", "active": true, "isEnabled": true },
+            { "id": 5, "value": "Open", "active": true, "isEnabled": true },
+            { "id": 1, "value": "GO", "active": false, "isEnabled": true },
+            { "id": 2, "value": "Lost", "active": false, "isEnabled": true }
+          ],
+          "candidate": [
+            { "id": 0, "value": "Sourced", "isEnabled": true },
+            { "id": 1, "value": "1st Interview", "isEnabled": true },
+            { "id": 5, "value": "Do not contact", "isEnabled": true }
+          ]
+        }
+      }
+    }
+  }
+}

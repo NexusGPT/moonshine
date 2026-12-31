@@ -65,5 +65,7 @@ export async function recordedExecute(action: string, input: { [name: string]: u
     if (!hit) throw new NexusAdapterError("not-found", "The recorded replies hold no record with this id");
     return structuredClone(hit);
   }
+  /* one record, not a list: nothing to search in */
+  if (!Array.isArray(file.result.data)) return structuredClone(file.result);
   return search(file.result, input ?? {});
 }
