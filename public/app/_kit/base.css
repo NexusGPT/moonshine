@@ -134,10 +134,6 @@ select {
 .app.collapsed {
   grid-template-columns: var(--side-slim) minmax(0, 1fr);
 }
-/* only once the first page stands, so a menu kept closed does not close in front of the person */
-.app.ready {
-  transition: grid-template-columns 0.3s var(--ease-menu);
-}
 .logo {
   height: 25px;
   width: auto;
@@ -918,8 +914,8 @@ kbd {
   align-items: center;
   box-shadow: var(--sh-lg);
   transition:
-    opacity 0.22s var(--ease),
-    transform 0.22s var(--ease);
+    opacity 0.16s var(--ease),
+    transform 0.16s var(--ease);
   z-index: 60;
   white-space: nowrap;
   max-width: calc(100vw - 24px);

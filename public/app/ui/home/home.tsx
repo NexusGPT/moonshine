@@ -411,7 +411,10 @@ const Home: ScreenView = ({ K, state }) => {
           onLayout={act}
           onOpen={t => {
             if (t.t === "chart") return setComposing({ tile: t });
-            const by = document.querySelector<HTMLElement>(`[data-hm-tile="${t.id}"]`);
+            /* under the button that was pressed: the pen of the tile, or its tool while the page is edited */
+            const by = document.querySelector<HTMLElement>(
+              `[data-hm-tile="${t.id}"] :is([data-hm-pen],[data-hm-tool="edit"])`
+            );
             if (by) setMenu({ by, k: "opts", tile: t });
           }}
           onCopy={duplicate}

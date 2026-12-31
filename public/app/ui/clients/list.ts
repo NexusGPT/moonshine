@@ -260,7 +260,7 @@ function columns(): Col<ClientLine>[] {
     })
   ];
 }
-const HIDE = ["needs", "sector", "town", "lastdays", "proposals", "req12", "fil12", "acc", "mine"];
+const HIDE = ["needs", "sector", "town", "lastdays", "proposals", "req12", "fil12", "acc", "mine", "crm"];
 const view = (
   id: string,
   name: string,

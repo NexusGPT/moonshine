@@ -10,6 +10,7 @@ import { addressOf } from "../person/address.ts";
 import * as home from "../screen-home.ts";
 import { INBOX } from "../screen-inbox.ts";
 import { APPWORDS } from "../words.ts";
+import { Logo } from "../need-parts.tsx";
 import type { Ctx } from "./ctx.ts";
 import type { Reply } from "./facts.ts";
 import type { Tile } from "./grid.ts";
@@ -170,6 +171,7 @@ function People({ c }: { c: Ctx }) {
       {needs.map(n => (
         <div key={n.i} className="sg7">
           <div className="gh7">
+            <Logo K={K} n={n.n} size="sm" />
             <span>
               <b>{n.need}</b>
               <small>{n.client}</small>

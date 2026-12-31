@@ -4,20 +4,18 @@
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import type { Col } from "./model.ts";
 
-/** how wide each part is when nothing holds it back, with the padding of its cell: all drawn aside and read at once, since each
-    reading after a change makes the browser work out the whole page again */
+/** how wide each part is when nothing holds it back, with the padding of its cell. All are put on the page at once and then
+    read: one layout for them all, where one at a time costs the page one for each */
 function naturals(parts: Element[]) {
-  const aside = document.createElement("div"),
-    made = parts.map(part => {
-      const m = document.createElement("div");
-      m.className = "mt mt-measure";
-      m.replaceChildren(...[...part.childNodes].map(n => n.cloneNode(true)));
-      return m;
-    });
-  aside.append(...made);
-  document.body.append(aside);
-  const wide = made.map(m => Math.ceil(m.getBoundingClientRect().width));
-  aside.remove();
+  const copies = parts.map(part => {
+    const m = document.createElement("div");
+    m.className = "mt mt-measure";
+    m.replaceChildren(...[...part.childNodes].map(n => n.cloneNode(true)));
+    return m;
+  });
+  document.body.append(...copies);
+  const wide = copies.map(m => Math.ceil(m.getBoundingClientRect().width));
+  for (const m of copies) m.remove();
   return wide.map(w => (w ? w + 20 : 0));
 }
 /** the most an element of these cells lacks to show its words whole */
@@ -52,29 +50,29 @@ function needs(box: HTMLElement, id: string, number: boolean) {
   return {
     wraps,
     words,
-    /** what is drawn aside to know its width */
-    parts: [...(head && !wraps ? [head] : []), ...cells],
-    /* the head has its menu and its edge beside the words; one on two lines keeps its longest word whole, and air after it */
-    head: head && wraps ? longest(label) + 26 : 0,
     cut: words ? cut(cells) : 0,
-    used: Number.POSITIVE_INFINITY
+    /* what is read off the page first, then what has to be put on it, for all columns at once */
+    said: head && wraps ? longest(label) + 26 : 0,
+    whole: head && !wraps ? head : null,
+    cells
   };
 }
-type Need = ReturnType<typeof needs>;
-/** the same for all the columns, with the parts drawn aside in one go */
-function needsOf(box: HTMLElement, cols: { id: string; number: boolean }[]) {
-  const all = cols.map(c => needs(box, c.id, c.number)),
-    wide = naturals(all.flatMap(n => n.parts));
-  const from = all.map((_, i) => all.slice(0, i).reduce((n, x) => n + x.parts.length, 0));
-  return all.map((n, i): Need => {
-    const own = wide.slice(from[i], from[i] + n.parts.length),
-      cells = n.wraps || !n.parts[0]?.matches(".mt-hb") ? own : own.slice(1);
-    return {
-      ...n,
-      head: cells === own ? n.head : own[0] + 12,
-      used: cells.length ? Math.max(0, ...cells) : n.used
-    };
-  });
+type Need = { wraps: boolean; words: boolean; cut: number; head: number; used: number };
+/** what each column needs: everything is read from the table as drawn, then measured free of it in one go */
+function needsOf(box: HTMLElement, cols: { id: string; number: boolean }[]): Map<string, Need> {
+  const read = cols.map(c => ({ id: c.id, ...needs(box, c.id, c.number) })),
+    wide = naturals(read.flatMap(n => (n.whole ? [n.whole, ...n.cells] : n.cells)));
+  let at = 0;
+  return new Map(
+    read.map(n => {
+      /* the head has its menu and its edge beside the words; one on two lines keeps its longest word whole, and air after it */
+      const head = n.whole ? wide[at] + 12 : n.said,
+        from = n.whole ? at + 1 : at;
+      at = from + n.cells.length;
+      const used = n.cells.length ? Math.max(0, ...wide.slice(from, at)) : Number.POSITIVE_INFINITY;
+      return [n.id, { wraps: n.wraps, words: n.words, cut: n.cut, head, used }];
+    })
+  );
 }
 const isFigure = <R>(c: Col<R>) =>
   c.kind === "num" || c.kind === "money" || c.kind === "pct" || c.kind === "rate" || c.kind === "chk";
@@ -124,11 +122,10 @@ export function useWidths<R>(
     was.current = { ...last, wide, drawn, born };
     if (!fresh.length) return;
     const next: { [id: string]: number } = {},
-      found = needsOf(
+      need = needsOf(
         el,
         fresh.map(c => ({ id: c.id, number: isFigure(c) }))
-      ),
-      need = new Map(fresh.map((c, i) => [c.id, found[i]]));
+      );
     for (const c of fresh) next[c.id] = Math.min(360, Math.max(c.w, need.get(c.id)?.head ?? 0));
     /* a column added later takes its own width alone: no other moves */
     if (again) {

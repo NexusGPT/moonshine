@@ -55,6 +55,7 @@ const Team: ScreenView = ({ K, state }) => {
                 /* the count is read beside the title; the words and the team lead are for who listens to the page */
                 <>
                   <span data-tm-total="">{ms.length}</span>
+                  {CREW.leads() ? <Rename K={K} name={name} /> : null}
                   <span className="st-sr">
                     {[` ${ms.length === 1 ? "person" : "people"}`, lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
                       .filter(Boolean)
@@ -64,7 +65,6 @@ const Team: ScreenView = ({ K, state }) => {
               }
             >
               <div className="lb-slot" ref={setSlot} />
-              {CREW.leads() ? <Rename K={K} name={name} /> : null}
               {canInvite ? (
                 <Button
                   kind="dark"

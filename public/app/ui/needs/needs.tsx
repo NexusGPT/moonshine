@@ -344,7 +344,9 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
           <Button
             kind="quiet"
             icon="inbox"
-            label={`Requests ${crm.total}`}
+            /* a small window keeps the line whole: the number stands alone, and the name is read out and in its card */
+            label={globalThis.matchMedia?.("(max-width: 1360px)").matches ? `${crm.total}` : `Requests ${crm.total}`}
+            aria-label={`Requests ${crm.total}`}
             aria-haspopup="dialog"
             data-say="needs:tool-requests"
             data-s-requests=""

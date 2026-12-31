@@ -210,7 +210,15 @@ const ClientsPage: ScreenView = ({ K, state }) => {
             }
           />
         )}
-        <Button kind="icon" icon="ellipsis" label="More" aria-haspopup="menu" onClick={e => setMore(e.currentTarget)} />
+        {exportActions(K, T).length ? (
+          <Button
+            kind="icon"
+            icon="ellipsis"
+            label="More"
+            aria-haspopup="menu"
+            onClick={e => setMore(e.currentTarget)}
+          />
+        ) : null}
         {add ? <Button kind="dark" icon="plus" label="New client" data-cls-new="" onClick={add} /> : null}
         {!add && notReady("crm") ? <Button kind="dark" icon="plus" label="New need" data-go="o01-newneed" /> : null}
       </Head>

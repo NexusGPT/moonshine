@@ -70,6 +70,10 @@
 .nn-launch .ms-flat {
   color: inherit;
 }
+/* a picture has the colour of the words beside it */
+:where(.nn-go .ms-flat:not(.icon)) .ic.ic {
+  color: inherit;
+}
 .nn-launch .nn-sch {
   border-radius: 99px 0 0 99px;
   border-right: 1px solid rgb(120 130 160 / 0.25);

@@ -64,7 +64,7 @@ export function useGlide(box: RefObject<HTMLElement | null>, chosen: string, ent
         m.animate(
           [frame(from, { scale: "1 1" }), frame(way, { scale: long, offset: 0.3 }), frame(to, { scale: "1 1" })],
           {
-            duration: 240,
+            duration: 180,
             easing: "cubic-bezier(0.25, 0.8, 0.25, 1)"
           }
         );
@@ -72,7 +72,7 @@ export function useGlide(box: RefObject<HTMLElement | null>, chosen: string, ent
       set(m, to);
       last.current = { key: on.getAttribute(key) ?? "", at: to };
     };
-    place();
+    /* the observer's first call comes after the page's own layout and before it is shown: reading here costs no second one */
     const seen = new ResizeObserver(place);
     seen.observe(list);
     return () => seen.disconnect();

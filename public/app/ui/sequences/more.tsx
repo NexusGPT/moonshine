@@ -8,6 +8,7 @@ import type { Model } from "../table/model.ts";
 
 export function More<R>({ K, T }: { K: App; T: Model<R> }) {
   const [by, setBy] = useState<HTMLElement | null>(null);
+  if (!exportActions(K, T).length) return null;
   return (
     <>
       <Button

@@ -1682,7 +1682,7 @@ function build() {
       M = X.model;
     return [
       /* where the person stands by score in the whole need; a skipped person has no rank */
-      { id: "rank", g: "Match", l: "Rank", w: 62, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
+      { id: "rank", g: "Match", l: "Rank", w: 54, t: "num", v: p => (rankOf(APP).pos.get(p) ?? -1) + 1 || "" },
       {
         id: "status",
         g: "Pipeline",
@@ -1780,7 +1780,7 @@ function build() {
   }
   const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
   /* the columns a view leaves for the Columns menu: the list opens on the stage, the job, the score, the criteria and the last activity */
-  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added"];
+  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added", "last"];
   const byScore = [{ k: "score", d: -1 }];
   const T: Model<Person> = tableModel<Person>({
     id: "need",

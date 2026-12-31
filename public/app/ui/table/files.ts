@@ -60,5 +60,7 @@ export async function saveXlsx<R>(K: App, T: Model<R>, which: "view" | "ticked")
 
 /** the files of a table as actions, for a menu a page draws itself: the same choices as the button's */
 export function exportActions<R>(K: App, T: Model<R>): Action[] {
+  /* on a wide screen Export stands on the head line itself */
+  if (!globalThis.matchMedia?.("(max-width: 760px)").matches) return [];
   return exportChoices(K, T).map(a => ({ ...a, label: `Export: ${a.label}` }));
 }
