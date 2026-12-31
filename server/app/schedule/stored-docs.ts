@@ -193,7 +193,14 @@ export type EventsCursor = {
   left?: LeftReply[];
 };
 /** The pages of a scheduled search: where the next run goes on. */
-export type SearchChain = { search?: string | null; of?: string; next?: string | null; held?: string[] };
+export type SearchChain = {
+  search?: string | null;
+  of?: string;
+  next?: string | null;
+  held?: string[];
+  /** the time of the schedule that was asked without a role, since none could be made: asked again, it goes without one too */
+  noRole?: string;
+};
 
 /** Every document, by its key. */
 export type StoredDocs = {

@@ -169,6 +169,32 @@ test("more people asked for after a mark changed: another search with the marks 
   );
 });
 
+test("a page whose answer is awaited is asked again as it was, though a mark changed and more people are asked for", async () => {
+  let away = true;
+  DOOR.plantForTests("fixture", "searchCriteria", async (input: CriteriaInput) => {
+    if (!away) return page(input);
+    away = false;
+    asked.push(input);
+    throw Object.assign(new ConnectorError("busy", "still searching"), { retryAfter: 0 });
+  });
+  const a = await run({ criteria, needId: "n1", max: 1 });
+  await store("x.spec", { _add: LINES.slice(0, 1) });
+  await run({ runId: a.runId, max: 5 });
+  assert.equal(asked.length, 2);
+  assert.deepEqual(asked[1], asked[0], "the same key with another body is refused, and the page paid for is lost");
+});
+
+test("a run read to its end asks nothing more, though a mark changed and more people are asked for", async () => {
+  DOOR.plantForTests("fixture", "searchCriteria", async (input: CriteriaInput) => ({
+    ...(await page(input)),
+    next: null
+  }));
+  const a = await run({ criteria, needId: "n1", max: 1 });
+  await store("x.spec", { _add: LINES.slice(0, 1) });
+  const b = await run({ runId: a.runId, max: 5 });
+  assert.deepEqual([b.status, asked.length], ["done", 1]);
+});
+
 test("a search of no need, a need with nothing to say and a service that does not score are told nothing", async () => {
   await run({ criteria, max: 1 });
   await run({ criteria, needId: "n2", max: 1 });
@@ -185,6 +211,40 @@ test("a role the service does not make never stops the search", async () => {
   const a = await run({ criteria, needId: "n1", max: 1 });
   assert.equal(a.people.length, 1);
   assert.deepEqual(told(), [[WANTED, undefined]]);
+});
+
+const SCHEDULED = {
+  ...{ name: "Every day at noon", src: "People search", state: "Scheduled", need: 0, at: "2026-12-08T08:00:00.000Z" },
+  ...{ f: { rep: "day", n: 1, at: "12:00" }, found: 0, fresh: 0, ask: criteria }
+};
+test("a scheduled search whose answer is lost is asked again as it was, though its role could only be made since: it is paid once", async () => {
+  await store("x.searches", [SCHEDULED]);
+  let first = true;
+  const tick = async (minute: number) =>
+    runSearches({
+      db,
+      peopleSearch: {
+        ...(await DOOR.peopleConnector()).connector,
+        label: "Invented",
+        scores: true,
+        searchCriteria: async input => {
+          if (!first) return page(input);
+          asked.push(input);
+          throw new ConnectorError("unavailable", "the answer was lost");
+        },
+        ensureRole: async input => {
+          if (first) throw new ConnectorError("unavailable", "the service is away");
+          return ensureRole(input);
+        }
+      },
+      now: new Date(Date.UTC(2026, 11, 9, 11, minute)),
+      periodMinutes: 5
+    });
+  await tick(3);
+  first = false;
+  await tick(8);
+  assert.equal(asked.length, 2);
+  assert.deepEqual([asked[1].key, asked[1].role], [asked[0].key, undefined]);
 });
 
 test("a scheduled search tells what its need asks for now: it goes on while the marks are the same, and a changed one starts another search", async () => {

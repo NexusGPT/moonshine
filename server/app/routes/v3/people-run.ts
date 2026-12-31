@@ -695,8 +695,11 @@ export const routes = [
         if (!run) return answerOf(b.runId, was, [], was.taken || 0);
         if (b.max != null && b.max > run.max) {
           run.max = b.max;
-          await tellAgain(ctx.db, pc, run);
-          if (run.status === "done" && run.next != null) run.status = "running";
+          /* only between two pages: one that is awaited is asked again as it was, or its key is refused and what was paid is lost */
+          if (run.status === "done" && run.next != null) {
+            await tellAgain(ctx.db, pc, run);
+            run.status = "running";
+          }
         }
         const from = run.taken || 0;
         const got = run.status === "running" ? await advance(ctx, pc, run, 1, b.runId) : [];

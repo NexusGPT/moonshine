@@ -289,7 +289,11 @@ export async function runSearches({
         goOn = chain.of === of && typeof chain.next === "string" ? chain.next : null,
         /* the most people the person lets one run take ("Take at most") */
         size = item.max ?? RUN_MAX_DEFAULT,
-        role = goOn ? undefined : await roleOf(db, door, needId);
+        noRole = due.toISOString(),
+        role = goOn || chain.noRole === noRole ? undefined : await roleOf(db, door, needId);
+      /* kept before anything is paid: a role made since would be another ask, paid again, of a search whose answer was lost */
+      if (!goOn && !role && needId && peopleSearch.ensureRole)
+        await db.query(PUT, [ck, JSON.stringify({ ...chain, noRole }), JOB_WRITER]);
       const keep = (tx: Queryable, next: string | null, ids: string[]) =>
         tx.query(PUT, [
           ck,
