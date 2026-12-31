@@ -658,7 +658,7 @@ test("a sentence too long for the service keeps whole lines, the must-haves firs
   assert.ok(body.query.endsWith('Nice to have:\n"Short"'), "a later line that fits still goes");
   assert.deepEqual(
     notSearched.map(x => [x.label, x.values]),
-    [["What matters for this hire", lines.slice(7)]]
+    [["Assessment criteria", lines.slice(7)]]
   );
 });
 

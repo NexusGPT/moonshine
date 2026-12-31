@@ -256,7 +256,7 @@ const LABELS: Record<string, string> = {
   net: "Network relationships",
   ract: "Recruiting activity",
   seen: "Hide previously viewed",
-  wanted: "What matters for this hire"
+  wanted: "Assessment criteria"
 };
 const REASON = {
   noField: "the people search has no filter for it",
