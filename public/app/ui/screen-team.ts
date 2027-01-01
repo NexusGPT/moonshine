@@ -292,8 +292,7 @@ function model() {
     const was = R.scoredBy;
     R.scoredBy = by;
     keep();
-    await AppStore?.flush();
-    if (!AppStore?.refused()) return true;
+    if (!AppStore || (await flushed(AppStore)).ok) return true;
     R.scoredBy = was;
     return false;
   }
