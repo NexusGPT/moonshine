@@ -43,7 +43,8 @@
     "J41",
     "J42",
     "J43",
-    "J44"
+    "J44",
+    "J45"
   ],
   "steps": {
     "J1#1": "copies the repository to the machine",
@@ -375,6 +376,8 @@
     "J43#2": "filters the proposals to those the client accepted, then back to all",
     "J43#3": "opens a person beside the list on a phone and presses Back",
     "J44#1": "one person adds a note, and a second, who has not seen it, adds another",
-    "J44#2": "reloads both pages: both notes are there for both people"
+    "J44#2": "reloads both pages: both notes are there for both people",
+    "J45#1": "two tabs open before anything is saved; the lead changes a limit in one, the other saves something else",
+    "J45#2": "the second save meets the first, and both changes stay"
   }
 }
