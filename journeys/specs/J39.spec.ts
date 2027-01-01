@@ -48,6 +48,8 @@ async function startPrism() {
   const prism = {
     url: "",
     signedIn: false,
+    /** the service no longer takes the key */
+    revoked: false,
     asked,
     campaigns: new Map([["cmp_1", "active"]]),
     stop: () => {}
@@ -111,7 +113,7 @@ async function startPrism() {
         res.writeHead(status, { "content-type": "application/json" });
         res.end(JSON.stringify(out));
       };
-      if (req.headers.authorization !== `Bearer ${KEY}`) return say(401, recorded("error-401.json"));
+      if (prism.revoked || req.headers.authorization !== `Bearer ${KEY}`) return say(401, recorded("error-401.json"));
       prism.asked.push({ what: `${method} ${route}`, body });
       const own = answer(method, route, body);
       if (own) return say(200, own);
@@ -504,6 +506,31 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     }
     await page.goto(at("o01-person&p=0"));
     await expect(profile(page.locator("#view")), network).toHaveAttribute("href", /linkedin\.com\/in\//);
+  });
+
+  await step("J39#14", async () => {
+    const msg = "J39: expected: a key the service no longer takes shows when Connections opens, with no button pressed";
+    await page.goto(at("o01-home"));
+    await page.goto(at("o01-connections"));
+    await expect(tile(page, "people-search"), `${msg} (still connected before)`).toHaveAttribute(
+      "data-state",
+      "connected"
+    );
+    prism.revoked = true;
+    const tested: string[] = [];
+    page.on("request", r => {
+      if (r.method() === "POST" && /\/api\/v3\/connections\/[^/]+\/[^/]+\/test$/.test(r.url()))
+        tested.push(new URL(r.url()).pathname);
+    });
+    await page.goto(at("o01-home"));
+    await page.goto(at("o01-connections"));
+    await expect(tile(page, "people-search"), msg).not.toHaveAttribute("data-state", "connected");
+    /* only what costs nothing to test is tested behind the person's back: other rows are connected too, and some services charge for a test */
+    expect(tested.length, `${msg} (something was tested)`).toBeGreaterThan(0);
+    expect(
+      tested.filter(path => !/\/(people-search|messaging)\/prism\/test$/.test(path)),
+      `${msg} (only Prism was tested)`
+    ).toEqual([]);
   });
   prism.stop();
 });

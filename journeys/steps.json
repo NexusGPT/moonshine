@@ -43,7 +43,8 @@
     "J41",
     "J42",
     "J43",
-    "J44"
+    "J44",
+    "J45"
   ],
   "steps": {
     "J1#1": "copies the repository to the machine",
@@ -354,6 +355,7 @@
     "J39#11": "opens the need once its sequence wrote to people",
     "J39#12": "opens Clients, then one of them",
     "J39#13": "opens a person of the need",
+    "J39#14": "the service stops taking the key; Connections is opened and says so with no button pressed",
     "J40#1": "connects the agency's own CRM and chooses one list of people",
     "J40#2": "presses Copy now and reads what it brought",
     "J40#3": "copies again after the list became much shorter",
@@ -375,6 +377,8 @@
     "J43#2": "filters the proposals to those the client accepted, then back to all",
     "J43#3": "opens a person beside the list on a phone and presses Back",
     "J44#1": "one person adds a note, and a second, who has not seen it, adds another",
-    "J44#2": "reloads both pages: both notes are there for both people"
+    "J44#2": "reloads both pages: both notes are there for both people",
+    "J45#1": "two tabs open before anything is saved; the lead changes a limit in one, the other saves something else",
+    "J45#2": "the second save meets the first, and both changes stay"
   }
 }

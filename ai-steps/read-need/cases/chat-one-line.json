@@ -10,6 +10,7 @@
     "criteria": [
       {
         "text": "Site management",
+        "where": "profile",
         "what": "Site management, or running a building site, is named in a job.",
         "priority": "main-work",
         "factor": "experience",
@@ -18,14 +19,16 @@
       },
       {
         "text": "Start in March",
-        "what": "Available to start in March.",
-        "priority": "nice-to-have",
+        "where": "call",
+        "what": "Can start in March.",
+        "priority": "important",
         "factor": "availability",
         "origin": "stated",
         "quote": "start in March"
       },
       {
         "text": "Site safety knowledge",
+        "where": "profile",
         "what": "Past responsibility for safety on a building site.",
         "priority": "nice-to-have",
         "factor": "experience",

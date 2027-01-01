@@ -23,8 +23,9 @@ function toRow(k: string) {
   if (b instanceof HTMLElement && !document.querySelector("[data-ck-veil]")) b.focus({ preventScroll: true });
 }
 
-/** A test of the key the server keeps; the row says how it went by its own state. */
-async function test(c: Card) {
+/** A test of the key the server keeps; the row says how it went by its own state. `quietly`: a test that passes changes nothing and writes
+    nothing (it is not the person asking), one that fails is told as any other. */
+async function test(c: Card, quietly = false) {
   const k = keyOf(c);
   if (N.busy[k]) return;
   N.busy[k] = true;
@@ -38,6 +39,7 @@ async function test(c: Card) {
   }
   const r = await post(`${API}/${encodeURIComponent(c.kind)}/${encodeURIComponent(c.name)}/test`);
   N.busy[k] = false;
+  if (quietly && r.status === 200 && r.j?.state === "connected") return redraw();
   if (r.status === 200 && r.j) await keepOwn(c, r.j.state === "connected", "test");
   else
     N.says[k] =
@@ -144,4 +146,19 @@ export async function stopUsing(kind: string) {
   if (!problem) return;
   N.leaving = { kind, problem };
   redraw();
+}
+
+/* Only a service whose test costs nothing is tested when the page opens. Prism's tests read its balance and its account list, and are
+   free; some other services charge a credit for a test, and a test of a service that is not connected asks nobody. Opened again within a
+   minute, the answers of the last check stand. */
+const FREE_TEST = new Set(["prism"]);
+const CHECK_EVERY_MS = 60_000;
+let checkedAt = 0;
+/** Opening Connections tests what is connected and free to test, one row after the other, with no toast and nothing else held: each row says how it went. */
+export async function checkOnOpen() {
+  if (OFFLINE || N.all || Date.now() - checkedAt < CHECK_EVERY_MS) return;
+  const rows = (N.cards ?? []).filter(c => FREE_TEST.has(c.name) && canTest(c) && c.state === "connected");
+  if (!rows.length) return; /* the cards are not read yet, or nothing is to be tested: the minute is not used */
+  checkedAt = Date.now();
+  for (const c of rows) await test(c, true);
 }

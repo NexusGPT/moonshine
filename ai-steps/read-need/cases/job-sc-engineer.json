@@ -1,0 +1,131 @@
+{
+  "note": "invented: a whole job text; 1 of its lines only the call answers",
+  "input": {
+    "needText": "Systems Engineer, defence programme, Bristol, 12 month contract, inside IR35.\nActive SC clearance is a must, sole UK national. Requirements engineering with DOORS, MBSE (SysML, Cameo). Rail or aerospace background also considered. On site 3 days a week. Rate up to £600 a day. Interviews next week.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Systems Engineer",
+    "criteria": [
+      {
+        "text": "Near Bristol",
+        "where": "profile",
+        "what": "Lives in or near Bristol.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Bristol"
+      },
+      {
+        "text": "Active SC clearance",
+        "where": "profile",
+        "what": "Active UK Security Check (SC) clearance is listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "Active SC clearance is a must"
+      },
+      {
+        "text": "Sole UK nationality",
+        "where": "call",
+        "what": "Holds UK nationality and no other nationality.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "sole UK national"
+      },
+      {
+        "text": "Requirements engineering",
+        "where": "profile",
+        "what": "Requirements engineering is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Requirements engineering"
+      },
+      {
+        "text": "DOORS",
+        "where": "profile",
+        "what": "DOORS is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "with DOORS"
+      },
+      {
+        "text": "Model-based systems engineering",
+        "where": "profile",
+        "what": "Model-based systems engineering or MBSE is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "MBSE"
+      },
+      {
+        "text": "SysML",
+        "where": "profile",
+        "what": "SysML is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "SysML, Cameo"
+      },
+      {
+        "text": "Cameo",
+        "where": "profile",
+        "what": "Cameo is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "SysML, Cameo"
+      },
+      {
+        "text": "Rail or aerospace experience",
+        "where": "profile",
+        "what": "A current or past job names work in rail or aerospace.",
+        "priority": "nice-to-have",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "Rail or aerospace background also considered."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "12-month contract",
+        "kind": "other",
+        "date": null,
+        "quote": "12 month contract"
+      },
+      {
+        "text": "Inside IR35",
+        "kind": "other",
+        "date": null,
+        "quote": "inside IR35"
+      },
+      {
+        "text": "On site 3 days a week",
+        "kind": "other",
+        "date": null,
+        "quote": "On site 3 days a week."
+      },
+      {
+        "text": "Day rate up to £600",
+        "kind": "other",
+        "date": null,
+        "quote": "Rate up to £600 a day."
+      },
+      {
+        "text": "Interviews next week",
+        "kind": "other",
+        "date": null,
+        "quote": "Interviews next week."
+      }
+    ],
+    "questions": [
+      "Can you confirm that candidates must already hold active SC clearance and have sole UK nationality?",
+      "When should the engineer start?",
+      "Are there any language requirements for the role?"
+    ]
+  }
+}

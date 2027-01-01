@@ -1,0 +1,122 @@
+{
+  "note": "invented: a whole job text; 4 of its lines only the call answers",
+  "input": {
+    "needText": "Need 3 x HGV Class 1 drivers, Doncaster, trunking to Scotland. Must have Cat C+E, valid CPC and digi tacho card, no more than 6 points and no DR/IN endorsements. 6 months class 1 experience min. Happy with nights out 2-3 a week. Start Monday. £17.50/h",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "HGV Class 1 Driver",
+    "criteria": [
+      {
+        "text": "Near Doncaster",
+        "where": "profile",
+        "what": "Lives in or near Doncaster.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Doncaster"
+      },
+      {
+        "text": "Trunk driving",
+        "where": "profile",
+        "what": "Trunk driving is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "trunking to Scotland"
+      },
+      {
+        "text": "Cat C+E licence",
+        "where": "profile",
+        "what": "A Category C+E driving licence is listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "Must have Cat C+E"
+      },
+      {
+        "text": "Valid Driver CPC",
+        "where": "profile",
+        "what": "A valid Driver CPC is listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "valid CPC"
+      },
+      {
+        "text": "Digital tachograph card",
+        "where": "profile",
+        "what": "A digital tachograph card is listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "digi tacho card"
+      },
+      {
+        "text": "Maximum 6 penalty points",
+        "where": "call",
+        "what": "Has no more than 6 penalty points on their driving licence.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "no more than 6 points"
+      },
+      {
+        "text": "No DR/IN endorsements",
+        "where": "call",
+        "what": "Has no DR or IN endorsements on their driving licence.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "no DR/IN endorsements"
+      },
+      {
+        "text": "6 months Class 1",
+        "where": "profile",
+        "what": "Dated Class 1 driving jobs add up to at least 6 months.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "6 months class 1 experience min."
+      },
+      {
+        "text": "2–3 nights away weekly",
+        "where": "call",
+        "what": "Accepts spending 2 to 3 nights away from home each week.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Happy with nights out 2-3 a week."
+      },
+      {
+        "text": "Monday start",
+        "where": "call",
+        "what": "Can start on Monday.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Start Monday."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "3 driver vacancies",
+        "kind": "other",
+        "date": null,
+        "quote": "3 x HGV Class 1 drivers"
+      },
+      {
+        "text": "£17.50 per hour",
+        "kind": "other",
+        "date": null,
+        "quote": "£17.50/h"
+      }
+    ],
+    "questions": [
+      "Can you confirm that Cat C+E, a valid Driver CPC, a digital tachograph card, no more than 6 points, no DR or IN endorsements, and at least 6 months of Class 1 driving experience are all mandatory?",
+      "How long is the assignment, and how many shifts per week should each driver expect?",
+      "What working language and level do drivers need?"
+    ]
+  }
+}

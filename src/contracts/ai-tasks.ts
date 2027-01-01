@@ -25,15 +25,18 @@ export const readNeedInputSchema = z.object({ needText: filledTextSchema, today:
    absent, empty or null is fine; at most 240 characters. */
 const criterionBase = {
   text: filledTextSchema.refine(t => words(t) <= AI_TEXT_LIMITS.criterionWords.refuse, { message: "at most 18 words" }),
-  what: z.string().max(240, { message: "what is at most 240 characters" }).nullable().optional()
+  what: z.string().max(240, { message: "what is at most 240 characters" }).nullable().optional(),
+  /* where its answer is found: on an online profile, or only on the call with the person (a work permit, a start date), which nobody
+     writes on one. Absent, as a task made before this field answers: profile. */
+  where: z.enum(["profile", "call"]).optional()
 };
 /** A stated criterion quotes needText; an assumed one has no quote and is a nice-to-have. main-work: a must-have because it names the work,
-    not because the client's words require it. */
+    not because the client's words require it. important: asked, and no word softens it. */
 export const readNeedCriterionSchema = z.union([
   z
     .object({
       ...criterionBase,
-      priority: z.enum([...CRITERION_PRIORITIES, "main-work"]),
+      priority: z.enum([...CRITERION_PRIORITIES, "main-work", "important"]),
       factor: factorSchema,
       origin: z.literal("stated"),
       quote: filledTextSchema

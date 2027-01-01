@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* pnpm run cases <step> [--runner <name>]
+/* pnpm run cases <step> [--runner <name>] [--same-choices]
    Runs the cases of an AI step (ai-steps/<step>/cases/*.json, or a fixture step of server/ai/fixtures/) through the
    runner the settings name for that step (--runner overrides). The input format is linted first: a protected
    field stops it (exit 1).
@@ -8,6 +8,9 @@
    With the canned runner nothing runs: one line per case, then the canned runner's sentence, exit 0.
    With another runner: one line per case (pass, or FAIL with the expected and the answered output), then
    "<n> of <m> pass"; exit 0 when every case passes, else 1.
+   With --same-choices a case passes when the answer makes the expected choices (scripts/lib/same-choices.ts): numbers
+   and free sentences are not compared. A FAIL line names each choice that differs, and the last line is
+   "<n> of <m> make the same choices"; the exit code goes by it.
 
    node scripts/cases.ts --check-folder <step | path of a step folder>
    Checks the folder without running anything: prompt.md present, both formats JSON Schemas the checker knows
@@ -24,6 +27,7 @@ import { loadConnector } from "../server/connectors/registry.ts";
 import { protectedPaths } from "../server/connectors/protected.ts";
 import { CANNED_SENTENCE } from "../connectors/ai-steps/canned/index.ts";
 import { schemaFaults, validate } from "./lib/json-schema.ts";
+import { choiceFaults } from "./lib/same-choices.ts";
 
 const args = process.argv.slice(2);
 
@@ -82,8 +86,9 @@ function checkFolder(which: string) {
 const name = args.find(a => !a.startsWith("--") && args[args.indexOf(a) - 1] !== "--runner");
 const ri = args.indexOf("--runner");
 const override = ri >= 0 ? args[ri + 1] : undefined;
+const sameChoices = args.includes("--same-choices");
 if (!name) {
-  console.log("usage: pnpm run cases <step> [--runner <name>]");
+  console.log("usage: pnpm run cases <step> [--runner <name>] [--same-choices]");
   process.exit(2);
 }
 
@@ -136,10 +141,12 @@ for (const c of step.cases) {
       cases: step.cases,
       ...(settings.ai_steps?.[name]?.model ? { model: settings.ai_steps[name].model } : {})
     });
-    if (isDeepStrictEqual(r?.output, c.expected)) {
+    const faults = sameChoices ? choiceFaults(r?.output, c.expected, step.outputSchema) : [];
+    if (sameChoices ? !faults.length : isDeepStrictEqual(r?.output, c.expected)) {
       passed++;
       console.log(`pass  case ${c.name}`);
-    } else
+    } else if (sameChoices) console.log(`FAIL  case ${c.name}: ${faults.join("; ")}`);
+    else
       console.log(
         `FAIL  case ${c.name}: expected ${JSON.stringify(c.expected)}, the runner answered ${JSON.stringify(r?.output)}`
       );
@@ -147,5 +154,5 @@ for (const c of step.cases) {
     console.log(`FAIL  case ${c.name}: the runner threw ${e instanceof Error ? e.message : String(e)}`);
   }
 }
-console.log(`${passed} of ${step.cases.length} pass`);
+console.log(`${passed} of ${step.cases.length} ${sameChoices ? "make the same choices" : "pass"}`);
 process.exit(passed === step.cases.length ? 0 : 1);

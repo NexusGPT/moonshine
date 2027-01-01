@@ -221,11 +221,15 @@ export function mapNeedSearch(
  * the tools of a sentence or the second half of a role, stays offered. Years and languages stay as the search step wrote them: it leaves
  * out those the text only wishes for, while a criterion under a plain "Requirements" is a nice-to-have too.
  */
-export function searchMusts(search: NeedSearch, criteria: { priority: string; quote: string | null }[], text: string) {
+export function searchMusts(
+  search: NeedSearch,
+  criteria: { priority: string; quote: string | null; where?: string }[],
+  text: string
+) {
   const [core, ...rest] = search.keywords,
-    musts = rest.filter(
-      g => !g.offered && criteria.some(c => c.priority === "must-have" && sameWords(c.quote ?? "", g.from ?? "", text))
-    );
+    /* no profile says what only a call settles: a search that required it would find nobody */
+    asked = criteria.filter(c => c.priority === "must-have" && c.where !== "call"),
+    musts = rest.filter(g => !g.offered && asked.some(c => sameWords(c.quote ?? "", g.from ?? "", text)));
   return {
     required: 1 + musts.length,
     search: { ...search, keywords: core ? [core, ...musts, ...rest.filter(g => !musts.includes(g))] : [] }

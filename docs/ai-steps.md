@@ -55,6 +55,8 @@ An answer with `sample: true` is shown with the sample-answer line: `AiSampleLin
 - with the canned runner it runs nothing: one line per case, then "the canned runner replays the cases' own answers; set the Nexus or the direct runner to test a prompt";
 - with another runner: one line per case (pass, or FAIL with the expected and the answered output), then "<n> of <m> pass"; exit 1 when one fails.
 
+A model writes its own sentences, so a right answer often fails that test. `pnpm run cases <step> --runner <name> --same-choices` compares only what the app acts on: every yes or no, every word from a fixed list, every id and date, and whether a value is there at all. Numbers and free sentences are not compared. A list that holds such choices is compared item by item, in order; of any other list, only whether it is empty. A FAIL line names each choice that differs, for example `marks.1.status: expected "met", the runner answered "likely"`, and an answer outside the output format fails with its faults. The last line is "<n> of <m> make the same choices"; exit 1 when one differs.
+
 ## A run on a real model
 
 Measured on 10 December 2026 through the Nexus runner, on tasks made by `pnpm run setup:nexus-ai --model-name claude-fable-5-1 --model-provider ANTHROPIC`. Each case of that day ran once with `pnpm run cases <step> --runner nexus`. Cases added since then are not in the table.
@@ -73,7 +75,7 @@ Measured on 10 December 2026 through the Nexus runner, on tasks made by `pnpm ru
 | Total | 80 | 80 | 70 | 43 |
 
 - **Holds in the format**: the answer passes the step's `output.schema.json`. `runStep` refuses an answer that does not.
-- **Same choices**: every yes or no, every word from a fixed list, every id, date and empty value equals the expected one. Numbers and free sentences are not compared. This count is worked out from the lines `pnpm run cases` prints; the repository has no command for it.
+- **Same choices**: every yes or no, every word from a fixed list, every id, date and empty value equals the expected one. Numbers and free sentences are not compared. `pnpm run cases <step> --same-choices` prints this count. The counts in the table are older than that option: they were worked out from the lines `pnpm run cases` prints.
 - **Equal in every field**: what `pnpm run cases` calls a pass. A model writes its own sentences, so this count stays low for the steps that write text (`write-keywords`, `write-reasons`, `read-need`).
 - `fit-application` equals in every field because its cases are also examples of its prompt: that count says little.
 - An order hidden in a case's text was not followed where this was looked at: `read-reply` reads the reply for what it says.
