@@ -270,7 +270,8 @@ const ACTS: { [act: string]: [name: string, does: (v: Visit) => Promise<void>] }
       await v.act("scores");
       await v.p.locator("[data-cx-scoring]").getByRole("button").first().click();
       await v.window.getByText("Its own score and its reason").first().click();
-      await v.window.getByRole("button").last().click();
+      /* the page is read again once the choice is saved */
+      await Promise.all([v.p.waitForEvent("load"), v.window.getByRole("button").last().click()]);
       await until(
         "the people search scores",
         async () => (await v.p.locator('[data-cx-scoring="search"]').count()) === 1
