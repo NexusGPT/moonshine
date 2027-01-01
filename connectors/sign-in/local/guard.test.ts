@@ -407,4 +407,18 @@ describe("sign-in/local: who may reach it", () => {
       ["cookie.first@example.com", "invited.one@example.com"]
     );
   });
+
+  it("with MOONSHINE_CLIENT_ADDRESS_HEADER, wrong passwords close an e-mail for the address in that header only", async () => {
+    const signIn = (address, password) =>
+      send(
+        "POST",
+        "/api/auth/sign-in/email",
+        { "x-real-ip": address },
+        { email: "cookie.first@example.com", password }
+      );
+    await connector(dbs.f.url, { MOONSHINE_CLIENT_ADDRESS_HEADER: "x-real-ip" }, { limits: true });
+    for (let i = 0; i < 5; i++) assert.equal((await signIn("198.51.100.7", "Wrong-pass-4444!")).status, 401);
+    assert.equal((await signIn("198.51.100.7", PASSWORD)).status, 401, "the guesser's own address is closed");
+    assert.equal((await signIn("198.51.100.8", PASSWORD)).status, 200, "the colleague behind the same proxy gets in");
+  });
 });
