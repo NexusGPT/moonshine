@@ -521,5 +521,29 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       `${msg} (only Prism was tested)`
     ).toEqual([]);
   });
+
+  await step("J39#15", async () => {
+    const msg = "J39: expected: switching service in the window never leaves the page with no darkening behind it";
+    await page.goto(at("o01-connections"));
+    await page.locator('[data-cx-open^="people-search/"]').click();
+    const services = win(page).locator("[data-ck-service]"),
+      title = win(page).locator(".ck-head h3");
+    await expect(services.nth(1), msg).toBeVisible();
+    const was = await title.innerText();
+    /* every change of the page is looked at once it is made: the page is drawn between two of them, never inside one */
+    const watch = await page.evaluateHandle(() => {
+      const seen = { changes: 0, bare: 0 };
+      new MutationObserver(() => {
+        seen.changes++;
+        if (!document.querySelector("[data-ck-veil]")) seen.bare++;
+      }).observe(document.body, { childList: true, subtree: true });
+      return seen;
+    });
+    await services.nth(1).click();
+    await expect(title, `${msg} (the other window is there)`).not.toHaveText(was);
+    const seen = await watch.jsonValue();
+    expect(seen.changes, `${msg} (the window changed)`).toBeGreaterThan(0);
+    expect(seen.bare, msg).toBe(0);
+  });
   prism.stop();
 });
