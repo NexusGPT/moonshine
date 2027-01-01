@@ -6,6 +6,7 @@ import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { calm, EASE } from "./carry.ts";
 import { optionsOfCol } from "./change.ts";
+import { Ghosts, useArrivals } from "./coming.tsx";
 import { drawValue } from "./draw.tsx";
 import type { Col, Id, Model } from "./model.ts";
 import type { Draw } from "./table.tsx";
@@ -78,11 +79,13 @@ type Props<R> = {
   lineClass?: (r: R) => string;
   box: { current: HTMLDivElement | null };
   lines: { current: Lines | null };
+  /** lines are on their way: at most how many in all */
+  coming?: number;
   /** called after each drawing: the choice is painted again, and new columns open */
   drawn(): void;
 };
 
-export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box, lines, drawn }: Props<R>) {
+export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box, lines, coming, drawn }: Props<R>) {
   const S = T.state,
     [high, setHigh] = useState({ line: S.den ? 32 : 44, head: 33 }),
     /* the first picture holds only what the window can show; the lines around it come after it */
@@ -93,6 +96,10 @@ export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box,
     : now.rows.map(r => ({ g: "", r }));
   const tops = [0];
   for (const it of items) tops.push(tops[tops.length - 1] + (it.r === undefined ? high.head : high.line));
+  const fresh = useArrivals(
+    now.rows.map(r => String(T.spec.key(r))),
+    coming !== undefined
+  );
   const from = Math.min(range.from, Math.max(0, items.length - 1)),
     to = Math.min(range.to, items.length);
 
@@ -190,7 +197,8 @@ export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box,
         keys = cols.map(c => `${JSON.stringify(c.v(r) ?? null)}|${words.join()}|${S.den}|${(S.wd[c.id] ?? c.w) > 280}`),
         rank = now.rank.get(id) ?? 0,
         ticked = S.tick.has(id),
-        cls = `${open === id ? "on" : ""} ${lineClass?.(r) ?? ""}`;
+        turn = fresh.get(String(id)),
+        cls = `${open === id ? "on" : ""} ${lineClass?.(r) ?? ""}${turn === undefined ? "" : " mt-in"}`;
       return (
         <Row
           key={id}
@@ -199,7 +207,13 @@ export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box,
           ticked={ticked}
           cls={cls}
           body={() => (
-            <tr className={cls} data-t-row={String(id)} data-mt-line="" data-mt-in={g}>
+            <tr
+              className={cls}
+              style={turn === undefined ? undefined : { "--turn": turn }}
+              data-t-row={String(id)}
+              data-mt-line=""
+              data-mt-in={g}
+            >
               <td className="mt-nm">
                 <span>
                   <Hit label="Select the line" className="mt-tick" aria-pressed={ticked} data-mt-tick="">
@@ -264,12 +278,19 @@ export function Body<R>({ T, now, draw, cols, words, open, roll, lineClass, box,
     over = tops[from] - (above === null ? 0 : high.head);
   /* the cells are one stop of Tab; the arrows move inside them */
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: the grid takes the arrows and the typing
-    <tbody tabIndex={0}>
-      {above === null ? null : head(above)}
-      {space("over", over)}
-      {items.slice(from, to).map(it => (it.r === undefined ? head(it.g) : line(it.r, it.g)))}
-      {space("under", tops[items.length] - tops[to])}
-    </tbody>
+    <>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the grid takes the arrows and the typing */}
+      <tbody tabIndex={0}>
+        {above === null ? null : head(above)}
+        {space("over", over)}
+        {items.slice(from, to).map(it => (it.r === undefined ? head(it.g) : line(it.r, it.g)))}
+        {space("under", tops[items.length] - tops[to])}
+      </tbody>
+      {coming === undefined || now.groupCol ? null : (
+        <tbody aria-hidden="true">
+          <Ghosts cols={cols.length} left={coming - items.length} />
+        </tbody>
+      )}
+    </>
   );
 }

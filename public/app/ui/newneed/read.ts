@@ -31,7 +31,7 @@ const alone = () => {
 /* the database gives the keys of a stored search back in another order: the form puts them in one */
 const snap = (s: NewNeedSearch | null = null) => JSON.stringify(readSearchForm(s ?? {}));
 export const handEdited = () =>
-  !!S.sfields || (!!S.srch && (S.boolTxt != null || snap(S.srch) !== (S.rsnap ?? snap())));
+  searchSet() && (!!S.sfields || (!!S.srch && (S.boolTxt != null || snap(S.srch) !== (S.rsnap ?? snap()))));
 /** the text is not the one the search and the criteria were read from */
 export const changed = () => !!S.jd.trim() && S.srchFor != null && S.srchFor.trim() !== S.jd.trim();
 /** the reading that starts by itself on the step Criteria: the first of a text, or again when nothing of the last one was touched */

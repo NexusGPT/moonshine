@@ -85,7 +85,7 @@ export const nextStep = () =>
     kit: windowKit,
     me: () => loadMe().then(() => ME.d),
     network: APPSERVICE.networkHead,
-    service: messagingService(cards()),
+    service: messagingService(cards()) || APPSERVICE.messagingHead,
     signIn: CONN.signIn
   });
 /** Opens the connector's own window. Connected changes the row there and then. */

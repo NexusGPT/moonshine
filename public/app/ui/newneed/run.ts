@@ -19,6 +19,12 @@ import type { FirstRun } from "./types.ts";
 
 /** a run is being read by this page: a redraw meanwhile reads it no second time */
 let back = false;
+/** the need whose first search is read by this page now, since when, and for how many people at most */
+let going: { need: Need; since: number; most: number } | null = null;
+export const readingOf = (n: Need) => (going?.need === n ? going : null);
+/** people of the first run of a need are on their way: it is read now, or it found some who are not written into the need yet */
+export const peopleComing = (n: Need, searches: Search[]) =>
+  !!readingOf(n) || searches.some(s => s.runId && +s.found > 0 && !s.runIn && String(s.runKey || "").startsWith("nn-"));
 /** the search whose run did not answer this page: a redraw does not ask it again */
 let silent: Search | undefined;
 const SILENT = "The people search did not answer";
@@ -113,6 +119,7 @@ export async function firstRun(K: App, n: Need) {
     runCrit: criteria
   });
   X.save("searches");
+  going = { need: n, since: Date.now(), most: Number(s.max) || 25 };
   /* the answer can take half a minute */
   again();
   let done = S.frun,
@@ -134,6 +141,8 @@ export async function firstRun(K: App, n: Need) {
   }
   done = ended(done);
   back = false;
+  going = null;
+  if (document.body.dataset.cur === "o01-need") APP.redraw();
   /* another need may have been started meanwhile: the people joined this one all the same */
   if (!same()) return;
   S.frun = done;
@@ -149,6 +158,8 @@ export async function resumeFirstRun(K: App, n: Need) {
     s: Search | undefined = X.searches[at];
   if (!real() || !s || s === silent || back) return;
   back = true;
+  going = { need: n, since: Date.parse(s.run?.at ?? "") || Date.now(), most: Number(s.max) || 25 };
+  APP.redraw();
   try {
     /* not started as far as this page knows: whom the agency knows comes first, as in firstRun */
     if (!s.runId) await addKnown(K, X, n);
@@ -163,6 +174,7 @@ export async function resumeFirstRun(K: App, n: Need) {
     silent = s;
   }
   back = false;
+  going = null;
   APP.redraw();
 }
 

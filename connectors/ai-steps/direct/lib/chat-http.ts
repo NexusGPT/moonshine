@@ -1,9 +1,10 @@
 /* The common chat interface over HTTP: the one many model providers answer (and local model servers too).
      POST <address>/chat/completions  { model, messages: [{ role, content }] }  -> { choices: [{ message: { content } }] }
      GET  <address>/models                                                      -> the provider's list of models (the key test)
+   The request says too how long the model thinks, reasoning_effort, unless it refuses the word.
    The key goes as "authorization: Bearer <key>". No log line, no error message holds the key, the address or a message.
 
-   httpChat({ address, key, timeoutMs }) -> { complete({ model, messages }) -> { content }, models() -> true }
+   httpChat({ address, key, effort, timeoutMs }) -> { complete({ model, messages }) -> { content }, models() -> true }
    Each throws ConnectorError: refused (401, 403, 404, another 4xx), rate-limited (429), unavailable (5xx, no answer in
    timeoutMs, nobody listening), invalid (a 200 without a message text). */
 
@@ -36,13 +37,20 @@ function failFor(status: number, what: string) {
   );
 }
 
+/** The models that refused the effort and answered without it, by address and name: they are asked without it until the server
+    restarts. A runner makes its chat again for each step, so this outlives one. */
+const noEffort = new Set<string>();
+
 export function httpChat({
   address,
   key,
+  effort = "low",
   timeoutMs = TIMEOUT_MS
 }: {
   address: string;
   key: string;
+  /** how long the model thinks before it answers, for the services that take it; "" sends nothing */
+  effort?: string;
   timeoutMs?: number;
 }) {
   const base = String(address).replace(/\/+$/, "");
@@ -80,7 +88,18 @@ export function httpChat({
   }
   return {
     async complete({ model, messages }: { model: string | undefined; messages: Message[] }) {
-      const b = await call("POST", "/chat/completions", { model, messages }, "chat");
+      const ask = (more = {}) => call("POST", "/chat/completions", { model, messages, ...more }, "chat"),
+        which = `${base} ${model}`;
+      const b =
+        effort && !noEffort.has(which)
+          ? await ask({ reasoning_effort: effort }).catch(async e => {
+              /* a 400 can have another cause: only an answer without the effort shows that the effort was it */
+              if (!(e instanceof ConnectorError) || !e.message.endsWith("(chat: 400)")) throw e;
+              const plain = await ask();
+              noEffort.add(which);
+              return plain;
+            })
+          : await ask();
       const content = b?.choices?.[0]?.message?.content;
       if (typeof content !== "string")
         throw new ConnectorError("invalid", "the AI service answered no message text (chat)");

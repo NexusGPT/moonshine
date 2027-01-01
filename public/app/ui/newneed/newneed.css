@@ -775,3 +775,24 @@
   width: min(480px, 100%);
   margin: 0 auto;
 }
+
+/* while the AI reads the text, a light crosses what it fills in */
+.nn-card.reads {
+  border-color: #dbe4ff;
+  background: linear-gradient(100deg, #f5f8ff 36%, #dfe8ff 50%, #f5f8ff 64%);
+  background-size: 260% 100%;
+  animation: nn-reads 1.3s linear infinite;
+}
+@keyframes nn-reads {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-card.reads {
+    animation: none;
+  }
+}

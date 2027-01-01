@@ -20,6 +20,7 @@ import { BigTable } from "../table/table.tsx";
 import { drawPeople, PersonCard, StatusMenu } from "./cells.tsx";
 import { KnownPeople } from "./known.tsx";
 import type { PartOf } from "./parts.tsx";
+import { comingTo } from "./running.tsx";
 
 const Go = ({ label, to }: { label: string; to: string }) => (
   <Button size="sm" variant="ghost" label={label} data-go={to} />
@@ -221,6 +222,7 @@ export function People(part: PartOf) {
   const { K, n } = part,
     { saved, c, found, by, newest } = P.figures(n),
     anyone = P.ranked().length + P.skippedCount() > 0,
+    coming = comingTo(n),
     searches = P.searchesOf(n).length,
     toSearches = (label: string) => (
       <Button label={label} icon={<Icon name="search" />} onClick={() => P.pickTab("searches")} />
@@ -238,7 +240,7 @@ export function People(part: PartOf) {
           description="Their profiles are not part of the sample data."
           actions={<Button label="Run a search" icon={<Icon name="search" />} data-go="o01-search" />}
         />
-      ) : !anyone && found && newest ? (
+      ) : !anyone && !coming && found && newest ? (
         <EmptyState
           data-s-foundline=""
           headingLevel={2}
@@ -254,7 +256,7 @@ export function People(part: PartOf) {
             />
           }
         />
-      ) : !anyone ? (
+      ) : !anyone && !coming ? (
         <EmptyState
           headingLevel={2}
           icon={icon}
@@ -274,6 +276,7 @@ export function People(part: PartOf) {
             K={K}
             T={P.T}
             fold
+            coming={coming?.most}
             draw={drawPeople(K)}
             open={P.Q.person}
             top={<Aside K={K} />}
