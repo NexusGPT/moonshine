@@ -458,7 +458,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("[data-mt-switch], [data-t-col]").first(), msg).toBeVisible();
     await expect(page.locator('[data-mt-switch="fit"], [data-t-col="fit"]'), `${msg} (no second score)`).toHaveCount(0);
     await page.keyboard.press("Escape");
-    /* with no AI nobody is read, so there is nothing to weigh */
+    /* with no AI nobody is read, so there is nothing to weigh: the first search's line leaves Calibrate out */
+    await page.goto(at("o01-need&tab=searches"));
+    await expect(page.locator("#view [data-s-review]"), one).toBeVisible();
+    await expect(page.locator("#view [data-s-cal]"), one).toHaveCount(0);
     await page.goto(at("o01-need&tab=assessment"));
     await page.locator("[data-s-round]").hover();
     await expect(page.locator("[data-s-round]"), one).toHaveAttribute("aria-disabled", "true");

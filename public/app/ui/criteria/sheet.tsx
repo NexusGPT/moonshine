@@ -436,7 +436,7 @@ export function Sheet({ K, X, lead }: SheetProps) {
                 isDisabled={!!off}
                 tooltip={off?.why}
                 data-s-round=""
-                data-say="need:calibrate"
+                data-say={off ? undefined : "need:calibrate"}
                 onClick={() => {
                   calibrate(K, X);
                   K.redraw();
