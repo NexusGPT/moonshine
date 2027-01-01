@@ -31,10 +31,21 @@ export function show(part: Partial<Pick<Frame, "search" | "help" | "sheet" | "pr
 }
 
 const KEPT = "app.sidebar.collapsed";
-const mark = () => must(document, "#app", HTMLElement).classList.toggle("collapsed", FRAME.collapsed);
+/* Below 1200 px the bar starts folded, so a page keeps its width; opened there, it stays open only until the window changes. The
+   person's own choice is for wider windows. */
+const narrow = () => matchMedia("(max-width: 1199px)").matches;
+let openHere = false;
+/** whether the side bar shows only its icons */
+export const folded = () => (narrow() ? !openHere : FRAME.collapsed);
+const mark = () => must(document, "#app", HTMLElement).classList.toggle("collapsed", folded());
 
 /** Folds the side bar to its icons, and keeps it so for the person (sample mode: for the tab's session). */
-export function collapse(on = !FRAME.collapsed) {
+export function collapse(on = !folded()) {
+  if (narrow()) {
+    openHere = !on;
+    mark();
+    return FRAME.draw();
+  }
   FRAME.collapsed = on;
   mark();
   FRAME.draw();
@@ -59,4 +70,9 @@ export function readCollapsed() {
     FRAME.collapsed = false;
   }
   mark();
+  matchMedia("(max-width: 1199px)").addEventListener("change", () => {
+    openHere = false;
+    mark();
+    FRAME.draw();
+  });
 }
