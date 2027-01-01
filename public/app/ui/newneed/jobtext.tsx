@@ -1,6 +1,5 @@
 /* The job in words, under the facts of the need: written by hand or taken from a request, a past need, a file or an example. What this
    computer finds in it is marked as it is typed. */
-import { noAnswer } from "../on-site.ts";
 import "../say/index.ts";
 import { useRef, useState } from "react";
 import type { Needs } from "../../../../src/screen-types.ts";
@@ -188,7 +187,7 @@ function Read({ X }: { X: Needs }) {
           <>
             <small data-s-said="">
               {S.ai === "fail"
-                ? noAnswer("AI unavailable. Fill the criteria by hand.")
+                ? "AI unavailable. Fill the criteria by hand."
                 : S.ai !== "ok"
                   ? "Not read yet"
                   : S.aiSample

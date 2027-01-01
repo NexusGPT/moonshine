@@ -16,7 +16,7 @@ import { channels } from "./inbox/channels.ts";
 import { type Facet, offers, tagsKeep, wordsKeep } from "./inbox/filters.ts";
 import { practiceDraft } from "./inbox/practice.ts";
 import { serverThreads } from "./inbox/received.ts";
-import { byMail, LANGS, meansOf, NOT_FIT, sayings } from "./inbox/said.ts";
+import { byMail, LANGS, meansOf, sayings } from "./inbox/said.ts";
 import { sampleThreads } from "./inbox/sample.ts";
 import { postHand, postReply, readMessages } from "./inbox/server.ts";
 import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
@@ -467,7 +467,7 @@ function model() {
   const fitLine = (t: Thread) => {
     const f = FIT[t.id];
     if (!f || f.wait) return `${APPBRAND.name} reads the application…`;
-    if (f.fail) return NOT_FIT;
+    if (f.fail) return "The AI step was not reached: the reading below is the app's own.";
     const why = f.reason ? ` ${f.reason}` : "";
     return f.need
       ? `The app fits this person to one open need: ${f.need.need}${f.score != null ? `, ${f.score}/10` : ""}.${why}`

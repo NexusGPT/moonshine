@@ -1,7 +1,7 @@
 /* Builds the screens of public/ into dist/, which server/server.ts serves; `pnpm dev` serves them as they are edited.
    `pnpm run build:demo` makes the demo alone, as plain files for a website: dist-demo/, to be served under /demo/ with no server behind
    it (public/app/ui/demo.ts says what it then answers by itself). */
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { defineConfig } from "vite";
 
@@ -23,23 +23,36 @@ function usedIcons() {
   return `/* lucide v0.460.0, ISC licence (lucide-LICENSE.txt) */\nwindow.lucide={icons:${JSON.stringify(Object.fromEntries(used))}};`;
 }
 
-/** The page of the demo: at the top of its folder, out of the search engines, and in the sample mode from its first line. */
+/** The page of the demo: at the top of its folder, and out of the search engines. */
 const demoPage = (html: string) =>
   html.replace('src="../_vendor/', 'src="/demo/app/_vendor/').replace(
     "<title>Moonshine</title>",
     `<title>Moonshine demo</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/demo/mark.svg">
-<script src="/demo/start.js"></script>`
+<link rel="icon" href="/demo/mark.svg">`
   );
-/** Every address of the demo says nostore=1, which is what makes it the demo (store.ts). */
-const DEMO_START = `const u = new URL(location.href);
-if (u.searchParams.get("nostore") !== "1" || u.searchParams.has("store")) {
-  u.searchParams.delete("store");
-  u.searchParams.set("nostore", "1");
-  history.replaceState(history.state, "", u);
-}
-`;
+/** The few lines of the page the demo needs otherwise: its server first, the count beside
+    a search as it is read, and the addresses that start at the top of a server. */
+const DEMO_EDITS: [file: string, was: string, is: string][] = [
+  [
+    "main.ts",
+    'import { shared } from "./shared.ts";',
+    'import "../demo-server/start.ts";\nimport { shared } from "./shared.ts";'
+  ],
+  [
+    "newneed/copy.ts",
+    "export const READY = [",
+    'import { EXAMPLES } from "../../demo-server/examples.ts";\nexport const READY = EXAMPLES;\n['
+  ],
+  ["newneed/cards.tsx", 'import { N } from "./counts.ts";', 'import { N, recount } from "./counts.ts";'],
+  [
+    "newneed/cards.tsx",
+    "export function Cards({ open }: { open: (door: Door) => void }) {",
+    "export function Cards({ open }: { open: (door: Door) => void }) {\n  if (!S.reading) recount();"
+  ],
+  ["connect-part.ts", "`/connectors/", "`/demo/connectors/"],
+  ["need-doc/office-safe.ts", 'new URL("../_vendor/", location.href)', 'new URL("/demo/app/_vendor/", location.href)']
+];
 
 export default defineConfig(({ mode }) => ({
   base: mode === "demo" ? "/demo/" : "/",
@@ -60,6 +73,20 @@ export default defineConfig(({ mode }) => ({
   },
   server: { proxy: { "/api": APP, "/connectors": APP, "/brand": APP } },
   plugins: [
+    /* the demo's own server, in the page, before anything of the page asks (public/app/demo-server/); no other build holds it */
+    {
+      name: "demo-server",
+      enforce: "pre",
+      transform(code, id) {
+        if (mode !== "demo") return;
+        let now = code;
+        for (const [file, was, is] of DEMO_EDITS.filter(([f]) => id.endsWith(`/public/app/ui/${f}`))) {
+          if (!now.includes(was)) throw new Error(`the demo: ${file} no longer holds ${was}`);
+          now = now.replace(was, () => is);
+        }
+        return now === code ? undefined : now;
+      }
+    },
     {
       name: "copy-as-is",
       apply: "build",
@@ -67,11 +94,12 @@ export default defineConfig(({ mode }) => ({
         const out = mode === "demo" ? "dist-demo" : "dist";
         for (const f of AS_IS) cpSync(`public/${f}`, `${out}/${f}`, { recursive: true });
         writeFileSync(`${out}/app/_vendor/lucide.min.js`, usedIcons());
-        if (mode !== "demo") return;
+        /* with no page the build failed, and its own error says why */
+        if (mode !== "demo" || !existsSync("dist-demo/app/ui/index.html")) return;
         writeFileSync("dist-demo/index.html", demoPage(readFileSync("dist-demo/app/ui/index.html", "utf8")));
         rmSync("dist-demo/app/ui", { recursive: true });
-        writeFileSync("dist-demo/start.js", DEMO_START);
         cpSync("brand/mark-16.svg", "dist-demo/mark.svg");
+        for (const f of globSync("connectors/*/*/connect-window.js")) cpSync(f, `dist-demo/${f}`);
       }
     }
   ]

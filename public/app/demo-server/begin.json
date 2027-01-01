@@ -1,0 +1,36 @@
+{
+  "_format": "Invented data: the documents the demo starts with, made by using the demo itself.",
+  "day": "2027-01-01",
+  "docs": {
+    "x.team": {
+      "v": 1,
+      "d": {
+        "teams": ["Your"],
+        "members": [
+          {
+            "id": "m1",
+            "n": "Aline Dorsaert",
+            "i": "AD",
+            "role": "recruiter",
+            "team": "Your",
+            "active": true,
+            "target": 5,
+            "ind": [],
+            "kit": 1
+          }
+        ],
+        "invites": [],
+        "rules": {
+          "lim": { "inv": 20, "msg": 40, "inm": 25, "mail": 60 },
+          "who": 1,
+          "free": 2,
+          "clients": null,
+          "back": [],
+          "why": {},
+          "scoredBy": "criteria"
+        },
+        "seq": 0
+      }
+    }
+  }
+}

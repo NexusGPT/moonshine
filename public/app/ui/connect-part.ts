@@ -10,8 +10,7 @@ import type { Card } from "./connector-row.ts";
 import { partName } from "./connector-row.ts";
 import { openConnector, windowKit } from "./connector-window.ts";
 import { copyFollower, keepRefusedStart } from "./crm-copy-state.ts";
-import { inDemo, inYourCopy } from "./demo.ts";
-import { ON_SITE } from "./on-site.ts";
+import { inDemo } from "./demo.ts";
 import { openImport } from "./import/open.ts";
 import type { MeData } from "./own-account.ts";
 import { messagingService, offerSignIn, signInNext } from "./own-account.ts";
@@ -279,7 +278,6 @@ const inUse = (kind: string) => {
 
 /** Opens the connect window of a part over the page. The page hands over how to redraw and to speak; nothing here names a screen. */
 export async function connectPart(kind: string, page: ConnectPage): Promise<void> {
-  if (ON_SITE) return inYourCopy("Your services connect");
   if (inDemo() && !page.demo) return APP?.toast("Leave the demo to connect your own services.");
   page.opener?.focus({
     preventScroll: true
