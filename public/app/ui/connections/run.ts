@@ -148,13 +148,17 @@ export async function stopUsing(kind: string) {
   redraw();
 }
 
-/* The tests are plain reads that cost nothing: a service that refused its key since it was connected shows so when the page opens, not at
-   the next hourly check. Opened again within a minute, the answers of the last check stand. */
+/* Only a service whose test costs nothing is tested when the page opens. Prism's tests read its balance and its account list, and are
+   free; some other services charge a credit for a test, and a test of a service that is not connected asks nobody. Opened again within a
+   minute, the answers of the last check stand. */
+const FREE_TEST = new Set(["prism"]);
 const CHECK_EVERY_MS = 60_000;
 let checkedAt = 0;
-/** Opening Connections tests what is connected, one row after the other, with no toast and nothing else held: each row says how it went. */
+/** Opening Connections tests what is connected and free to test, one row after the other, with no toast and nothing else held: each row says how it went. */
 export async function checkOnOpen() {
   if (OFFLINE || N.all || Date.now() - checkedAt < CHECK_EVERY_MS) return;
+  const rows = (N.cards ?? []).filter(c => FREE_TEST.has(c.name) && canTest(c) && c.state === "connected");
+  if (!rows.length) return; /* the cards are not read yet, or nothing is to be tested: the minute is not used */
   checkedAt = Date.now();
-  for (const c of (N.cards ?? []).filter(c => canTest(c) && c.state === "connected")) await test(c, true);
+  for (const c of rows) await test(c, true);
 }

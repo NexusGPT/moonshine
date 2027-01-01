@@ -398,7 +398,17 @@ function model() {
       redraw();
     });
   }
+  /* the read of the cards that is on its way, so that a page opened meanwhile waits for it */
+  let reading: Promise<void> | null = null;
   function load() {
+    const now = readCards();
+    reading = now;
+    void now.then(() => {
+      if (reading === now) reading = null;
+    });
+    return now;
+  }
+  function readCards() {
     if (OFFLINE) {
       N.cards = N.cards || SAMPLE();
       N.me = { admin: true };
@@ -603,7 +613,7 @@ function model() {
     asked = true;
     if (!OFFLINE && !ME.d) loadMe();
     /* what is connected is tested in the background; the page is not kept waiting for it */
-    read
+    (reading ?? read)
       .then(() => import("./connections/run.ts"))
       .then(run => run.checkOnOpen())
       .catch(e =>
