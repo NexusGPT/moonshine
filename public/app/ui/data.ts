@@ -29,15 +29,15 @@ import { hueOf, markOf } from "../_kit/mark.ts";
 import { TEAM } from "../_kit/team.ts";
 import { marksOf } from "./contact-marks.ts";
 import { withLevels } from "./criteria/levels.ts";
-import { inDemo } from "./demo.ts";
 import { qsa } from "./dom.ts";
 import { setAside, writeBack } from "./found-aside.ts";
 import { foundFields } from "./found-fields.ts";
 import { O01LOGOS } from "./logos/index.ts";
-import { nothingConnected, notReady } from "./not-connected.ts";
+import { noAi, notReady } from "./not-connected.ts";
+import { foundScore } from "./need-people.ts";
 import { initials } from "./people/said.ts";
 import { answerOf } from "./read-ahead.ts";
-import { emptyScore, nothingCounts, scoreOfCounted } from "./score-of.ts";
+import { emptyScore, nothingCounts, scoreLine, scoreOfCounted } from "./score-of.ts";
 import { O01NEEDPPL } from "./screen-need.ts";
 import { O01SEQSAMPLE } from "./screen-sequences.ts";
 import { sampleNames } from "./sequences/sample-names.ts";
@@ -154,11 +154,6 @@ export let O01NEEDSHUT: NeedShut;
 export let O01SAMPLEN: SampleNeeds;
 export let O01SNAME: (s: { name?: unknown } | string | null | undefined) => unknown;
 export let O01X: Needs;
-
-/** Nobody is read: no AI is connected, or it is the sample agency's. Asked at each use, as one may be connected over the screen. The
-    demo's people carry their invented scores. */
-export const noAi = () =>
-  !inDemo() && (notReady("ai-steps") || APPBOOT?.app?.connectors?.["ai-steps"]?.sample === true);
 
 /** One of the page's built-in sample people: not the seeded sample agency's (a roster id), nor one found by a search. */
 export function builtInSample(p: { id?: string | number; xf?: unknown; roster?: unknown }) {
@@ -1279,7 +1274,7 @@ export function start() {
       }
     });
     const readPeople = (ps: Person[], n = openNeed()) =>
-      ST.off || noAi() || n !== openNeed() || !O01X?.critOK?.(n)
+      ST.off || APPSERVICE.searchScores || noAi() || n !== openNeed() || !O01X?.critOK?.(n)
         ? Promise.resolve()
         : reader(
             ps.filter(p => p?.id && crit.some(c => !verdict(p, c))),
@@ -1326,7 +1321,7 @@ export function start() {
     const pts = (p: Person, c: Criterion, w = SS.w, n = SS.neutral) => (w[c.id] * cnts(p, c, n)) / 10;
     /* null (no score) until the AI has read the person, and while there is no criterion to read */
     const score = (p: Person, w = SS.w, n = SS.neutral) => {
-      if (nothingCounts(scored, w) || crit.some(c => !verdict(p, c))) return null;
+      if (APPSERVICE.searchScores || nothingCounts(scored, w) || crit.some(c => !verdict(p, c))) return null;
       return Math.round(scoreOfCounted(scored, w, c => cnts(p, c, n)));
     };
     const apply = () =>
@@ -1719,14 +1714,16 @@ export function start() {
       confirmSearch,
       okDate,
       noScore: (s?: number, why?: string) => noScore(s, notReady("ai-steps") ? "" : why),
-      scoreLine: (ps: Person[]) => (ps.some(p => X.scoreOf(p) == null) ? nothingConnected("ai-steps") : null),
+      scoreLine: (ps: Person[]) => scoreLine(X, ps),
       scoreOf: (p: Person, n: Need | undefined) => {
+        /* the people search scores whom it finds: no other score is shown beside it or in its place */
+        if (APPSERVICE.searchScores) return foundScore(n ?? X.open, p);
         if (!critOK(n)) return null;
         if (p.score == null) askFor(p);
         return p.score;
       },
       ringOf: (p: Person, s: number | undefined, n: Need | undefined) =>
-        X.scoreOf(p, n) != null ? K.ring(p, s) : emptyScore(X, s, !!critOK(n), noAi()),
+        X.scoreOf(p, n) != null ? K.ring({ score: X.scoreOf(p, n) }, s) : emptyScore(X, s, !!critOK(n), noAi()),
       critLine: (n: Need | undefined) =>
         critOK(n)
           ? ""

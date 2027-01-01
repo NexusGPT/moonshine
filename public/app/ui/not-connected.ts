@@ -6,6 +6,7 @@
 import type { ServiceState } from "../../../src/contracts/setup.ts";
 import type { ConnectPage } from "./connect-part.ts";
 import { connectPart } from "./connect-part.ts";
+import { inDemo } from "./demo.ts";
 import { near } from "./dom.ts";
 import { APPBOOT } from "./store.ts";
 
@@ -143,3 +144,8 @@ export function mountNotConnected(given: Pick<ConnectPage, "redraw" | "say">): v
     if (button) void connect(button);
   });
 }
+
+/** Nobody is read: no AI is connected, or it is the sample agency's. Asked at each use, as one may be connected over the screen. The
+    demo's people carry their invented scores. */
+export const noAi = () =>
+  !inDemo() && (notReady("ai-steps") || APPBOOT?.app?.connectors?.["ai-steps"]?.sample === true);

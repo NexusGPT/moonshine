@@ -7,7 +7,7 @@ import { isFromFile } from "../copy-ids.ts";
 import { recordKey } from "../crm-links.ts";
 import { O01CLOCK } from "../data.ts";
 import { dayTime, lastContact } from "../last-contact.ts";
-import { placesIn } from "../need-people.ts";
+import { foundScore, placesIn } from "../need-people.ts";
 import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { unrated } from "../score-of.ts";
@@ -222,9 +222,10 @@ export function members(K: App) {
 }
 /** every need of a person, the newest first, closed ones too: their history. A score shows once the criteria of its need are confirmed. */
 export function msAll(K: App, p: Person): Place[] {
-  const X = data(K);
-  return [...(members(K).get(idx(K, p)) || [])]
-    .sort((a, b) => b.t - a.t)
+  const X = data(K),
+    places = [...(members(K).get(idx(K, p)) || [])].sort((a, b) => b.t - a.t);
+  if (APPSERVICE.searchScores) return places.map(m => ({ ...m, sc: foundScore(X.needs[m.n], p) }));
+  return places
     .map(m => (m.n === X.open?.i ? { ...m, sc: p.score ?? m.sc } : m))
     .map(m => (X.critOK(X.needs[m.n]) ? m : { ...m, sc: null, nc: true }))
     .map(m => (m.n === X.open?.i && unrated(X.model) ? { ...m, sc: null } : m));

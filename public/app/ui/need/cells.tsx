@@ -14,6 +14,7 @@ import { useGone } from "../gone.ts";
 import { fitIn } from "../need-people.ts";
 import { sayable } from "../score-of.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
+import { fitSays } from "../searches/judged.ts";
 import { Said } from "../searches/person.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import {
@@ -158,7 +159,14 @@ function Status({ K, p }: { K: App; p: Person }) {
 }
 
 const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => {
-  const score = P.data(K).scoreOf(p);
+  const X = P.data(K),
+    score = X.scoreOf(p);
+  if (APPSERVICE.searchScores)
+    return (
+      <span className="nd-ring" data-tip={score == null ? undefined : fitSays(fitIn(X.open, p) ?? {})}>
+        <Html html={X.ringOf(p, size)} />
+      </span>
+    );
   return (
     <span
       className="nd-ring"
@@ -166,7 +174,7 @@ const Ring = ({ K, p, size }: { K: App; p: Person; size: number }) => {
       data-say-n={score ?? 0}
       data-say-line={score == null ? "Not read yet" : `${p.short}: ${Math.round(score)}`}
     >
-      <Html html={P.data(K).ringOf(p, size)} />
+      <Html html={X.ringOf(p, size)} />
     </span>
   );
 };

@@ -67,7 +67,9 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
     first = !P.shut(n) && top.length > 0 && P.critOk(n) && top.every(p => P.stepOf(p) < 2) && !calibrated(K, n);
   if (!first) return null;
   const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
-    scored = top.every(p => P.data(K).scoreOf(p) != null);
+    /* a people search that scores gives no verdict on a must-have, and takes no weight */
+    own = !APPSERVICE.searchScores,
+    scored = own && top.every(p => P.data(K).scoreOf(p) != null);
   return (
     <p className="nd-run" data-s-first="">
       <Icon name="circle-check" size={14} />
@@ -82,14 +84,16 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
         data-s-review=""
         onClick={() => P.pickTab("people")}
       />
-      <Button
-        kind="quiet"
-        small
-        icon="sliders-horizontal"
-        label="Calibrate"
-        data-s-cal=""
-        onClick={() => calibrate(K, n)}
-      />
+      {own ? (
+        <Button
+          kind="quiet"
+          small
+          icon="sliders-horizontal"
+          label="Calibrate"
+          data-s-cal=""
+          onClick={() => calibrate(K, n)}
+        />
+      ) : null}
     </p>
   );
 }

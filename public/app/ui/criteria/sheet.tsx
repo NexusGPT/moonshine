@@ -8,7 +8,7 @@ import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { AppStore } from "../store.ts";
 import { needKey, type Reading } from "../verdicts.ts";
-import { plural } from "../words.ts";
+import { APPSERVICE, plural } from "../words.ts";
 import { AssessSheet } from "./assess.tsx";
 import { preview, weighed } from "./assess-logic.ts";
 import {
@@ -111,7 +111,7 @@ function people(K: App, X: Needs, draft?: Criterion9[]): Person9[] {
         none = w && !Object.values(w).some(Boolean),
         score = none
           ? null
-          : w && was != null
+          : w && was != null && !APPSERVICE.searchScores
             ? preview(w, (id, v) => {
                 const c = find(X, id);
                 return c ? m.pts(p, c, { ...m.S.w, [id]: v }) : 0;
@@ -420,18 +420,20 @@ export function Sheet({ K, X, lead }: SheetProps) {
             </>
           ) : (
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                label="Calibrate"
-                icon={<Icon name="scale" />}
-                data-s-round=""
-                data-say="need:calibrate"
-                onClick={() => {
-                  calibrate(K, X);
-                  K.redraw();
-                }}
-              />
+              {APPSERVICE.searchScores ? null : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label="Calibrate"
+                  icon={<Icon name="scale" />}
+                  data-s-round=""
+                  data-say="need:calibrate"
+                  onClick={() => {
+                    calibrate(K, X);
+                    K.redraw();
+                  }}
+                />
+              )}
               {runs ? (
                 <Button
                   size="sm"

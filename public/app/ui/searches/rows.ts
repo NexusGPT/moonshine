@@ -7,11 +7,12 @@ import { best, rankOf } from "./own.ts";
 import { nm } from "./person.ts";
 import { RD, RDH } from "./reads.ts";
 import { MUSTS } from "../verdicts.ts";
+import { APPSERVICE } from "../words.ts";
 
 /** the order before the score (verdicts.ts MUSTS) */
 export const mustRankOf = (K: App, p: Person) => {
   /* a person whose record is not read yet, or was read in a round still going, stays in place until the end */
-  if ((p.lite && p.vendor === "renidly") || RDH.has(p)) return 0;
+  if (APPSERVICE.searchScores || (p.lite && p.vendor === "renidly") || RDH.has(p)) return 0;
   const X = data(K);
   return X.critOK() ? X.model.mustRank(p.lite ? heldOf(K, p) : p) : 0;
 };
