@@ -66,6 +66,9 @@ function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): Partial<Ne
 }
 /** what the people search said of a person when it found them for this need */
 export const fitIn = (n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined => markIn(n, p)?.fit;
+/** What it said of a line of a search: the line is that search's own. A person kept in Moonshine is held across needs and carries what the
+    last search said, whichever need it was for, so of them only what a need keeps counts (fitIn). */
+export const lineFit = (p: Pick<Person, "pdl" | "xf" | "fit">) => (p.pdl && !p.xf ? p.fit : undefined);
 /** the score of what the people search said, a whole number; null when it gave none */
 export const scoreOfFit = (fit: Partial<Fit> | undefined) =>
   typeof fit?.score === "number" ? Math.round(fit.score) : null;

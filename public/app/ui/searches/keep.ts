@@ -42,7 +42,7 @@ export const critSig = (X: Needs) => {
   return (h >>> 0).toString(36) + "." + t.length;
 };
 /* what the list of a search needs of a person when its own document is missing: name, role, company and its site, place, years, languages */
-const listLine = (p: Person) => {
+export const listLine = (p: Person) => {
   const p0 = (p.positions || [])[0] || {},
     edu = lastEdu(p);
   return {
@@ -75,6 +75,7 @@ const listLine = (p: Person) => {
     cm: mail(p) ? 1 : 0,
     ct: tel(p) ? 1 : 0,
     score: Number.isFinite(p.score) ? p.score : null,
+    ...(p.fit ? { fit: { score: p.fit.score, reason: p.fit.reason } } : {}),
     gate: p.gate,
     verdicts: p.verdicts,
     computed: !!p.computed,

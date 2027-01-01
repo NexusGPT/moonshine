@@ -8,8 +8,9 @@ import { boughtFor, needOfS } from "./need-add.ts";
 import { RD } from "./reads.ts";
 import { addRunPeople } from "./run-more.ts";
 import { askSim, simOf } from "./similar-run.ts";
-import { stopTimer, timing } from "./timer.ts";
-import { rnRun, zeroOf } from "./why.ts";
+import { inNeed } from "./need-add.ts";
+import { ranSaid, stopTimer } from "./timer.ts";
+import { missOfRun, rnRun, zeroOf } from "./why.ts";
 
 export const PDL_MS = 25000; /* the server waits up to 25 s for People Data Labs */
 /* An ask with no answer (none in PDL_MS, or the connection lost), or a 409 or a 5xx, does not mean the run did not run: the server may
@@ -60,9 +61,19 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     at = () => place(K, skey);
   if ((noPDL() && !window.__appPdlAsk) || !R.run || R.run.s !== at())
     return; /* __appPdlAsk: a check that answers the route inside the page */
+  /* from here the server says who came and when it ends, not the page's clock */
+  stopTimer();
+  R.run.wait = true;
+  S.readAt = 0;
+  put(K, S, ["readAt"]);
   if (!more && simOf(K, S)) return askSim(K, at()); /* a Find similar search runs the similar search only */
   /* a run that did not run (refused, no answer in time, no credits) or found nobody: its click key is spent, so a draw of the page
    never sends it again by itself (the open of a search asks with a kept key only while no answer came); Run now asks afresh */
+  const ends = () => {
+    if (!R.run || R.run.s !== at()) return;
+    stopTimer();
+    R.run = null;
+  };
   const miss = (m: SearchMiss) => {
     S.pdlMiss = m;
     S.runKey = "";
@@ -70,11 +81,8 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       S.people = [];
       S.found = 0;
       S.pool = 0;
-      if (R.run && R.run.s === at()) R.run.tot = 1;
-    } else if (R.run && R.run.s === at()) {
-      stopTimer();
-      R.run = null;
-    } /* the list stays, so the run's read-out ends now (it would count through every row held) */
+    }
+    ends();
     endState(S, m.t === "none" ? "done" : "failed");
     put(K, S, ["pdlMiss", "state", "runKey"]);
     if (shown()) again(K);
@@ -86,7 +94,6 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
         1,
         Math.min(O01RUNMAX, Number(S.max) || RUN_MAX)
       ); /* the limit of screen-search-read.ts (the server's RUN_MAX_LIMIT) */
-  R.run.wait = true;
   if (!more) {
     S.runP = { taken: 0, total: null, done: false };
     S.lz = null;
@@ -258,13 +265,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       at(),
       j.people || [],
       false,
-      j.runId || runId || S.runId
+      j.runId || runId || S.runId,
+      j.at
     ); /* a new run adds to what the search holds; it never replaces it */
     /* one counter while a run is going: the people of each page are listed at once and the run's own line counts; the old
          row-by-row read-out ("N of M read", grey rows, the chat's "Reading N of M profiles") ends with the first page */
-    if (R.run && R.run.s === at() && !timing())
-      R.run =
-        null; /* the read-out goes on through the rows that arrived (the run line: search, read, score) and ends by itself; only this search's */
     if (shown()) again(K); /* the page's people and the run's line, at once */
     if (S.o01skStop === true) {
       S.o01skGo = false;
@@ -284,14 +289,10 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       return;
     } /* stopped meanwhile: the page that arrived stays */
     put(K, S, ["run", "runKey"]);
-    if (j.error) {
+    const failed = missOfRun(j);
+    if (failed) {
       S.o01skGo = false;
-      if (R.run) R.run.wait = false;
-      return miss(
-        j.outOfCredits
-          ? { t: "credits", ...(j.source === "renidly" ? { v: "renidly" } : {}) }
-          : { t: "run", msg: String(j.error) }
-      );
+      return miss(failed);
     }
     if (!j.progress.done && j.status === "running" && !stopped())
       return j.waiting ? later(step, j.runId, waitOf(j)) : step(j.runId);
@@ -315,8 +316,10 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     S.pdlMiss = null;
     endState(S, "done");
     put(K, S, ["pdlMiss", "found", "last", "state"]);
-    if (R.run && R.run.s === at() && !timing())
-      R.run = null; /* the run is done: its read-out reads the listed rows to the end, then marks the new people */
+    /* said on the page that followed it: another search opened meanwhile has no run here */
+    if (R.run && R.run.s === at())
+      K.toast(ranSaid(S.people.length - (R.run.held ?? 0), S.people.length, S.people.filter(p => inNeed(K, p)).length));
+    ends();
     if (shown()) again(K);
   };
   const tok: RunToken = {};

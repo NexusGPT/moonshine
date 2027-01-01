@@ -35,7 +35,6 @@ const LOC = {
   "search:go": "[data-s-go]", // "Run the search": public/app/ui/screen-search-read.ts:34 (signed J9.6, J9.7)
   "crit:query": "[data-c-q]", // public/app/ui/search/state.ts
   "results:stop": "[data-sr-stop], [data-run-stop]", // "Stop" while a run goes: searches/one.tsx
-  "results:count": "[data-sr-count]", // "<n> of <total> read": searches/results.tsx
   "results:person": "#view [data-t-row]", // the people rows: public/app/ui/table/table.tsx
   "need:peopleTab": "[data-s-tab]", // tabs Brief, People, Searches, Notes: seen in the sample Need page (screen-need.ts)
   "need:row": '[data-tp="people"] [data-t-row]' // the need's people table rows: public/app/ui/table/table.tsx
@@ -145,7 +144,7 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
   const SENTENCE = "Engineer in Ghent with Airflow, speaks Dutch";
   // the sentence that runs (J9#6): one criterion removed (the skill Airflow), one added (the industry construction)
   const RUN_SENTENCE = "Engineer in Belgium with construction, speaks Dutch"; // the country: a town now finds its own people only, too few to watch a run
-  let total = 0; // the people the run finds: "<n> of <total> read"
+  let total = 0; // the people the run finds
   const runDocs = async () =>
     Number(
       (await plant.sql("select count(*)::int as n from app_state where key ~ '^@server/people-run\\.[^.]+$'"))[0].n
@@ -285,26 +284,25 @@ test("J9: from a sentence to a ranked table of people", async ({ page, app, ids,
     expect(JSON.stringify(mine), M).not.toContain("Airflow");
   });
   await step("J9#7", async () => {
-    const M = "J9: expected: the run ends by itself";
+    const M = "J9: expected: the run ends by itself, and everyone it found shows at once";
     // L1: restart the running app inside a step, on the same scratch database
     expect(
       typeof app.restart,
       "J9#7: needs the runner part L1: restart the running app inside a step and wait until it answers again"
     ).toBe("function");
-    await expect(sel(page, "results:count").first(), M).toContainText(/\d+/);
-    await expect(
-      page
-        .locator("#view")
-        .getByText(/\d+ of \d+/)
-        .first(),
-      M
-    ).toBeVisible(); // "a run at 6 of 10": rows read of the people found
-    total = Number(/\d+ of (\d+)/.exec(await page.locator("#view").innerText())?.[1] ?? 0);
-    expect(total, M).toBeGreaterThanOrEqual(3);
-    await expect(sel(page, "results:stop").first(), M).toBeVisible();
-    await expect(sel(page, "results:count").first(), M).toContainText("3"); // 3 rows read
-    await app.restart?.();
     await expect(sel(page, "results:stop"), M).toHaveCount(0, { timeout: 40000 }); // ends by itself
+    await expect(sel(page, "results:person").first(), M).toBeVisible();
+    total = Number(
+      (
+        await plant.sql(
+          "select value from app_state where key ~ '^@server/people-run\\.[^.]+$' order by updated_at desc limit 1"
+        )
+      )[0]?.value.taken
+    );
+    expect(total, M).toBeGreaterThanOrEqual(3);
+    await expect(sel(page, "results:person"), M).toHaveCount(total);
+    await app.restart?.();
+    await page.reload();
     await expect(sel(page, "results:person"), M).toHaveCount(total);
     const names = (await sel(page, "results:person").locator(".ms-open").allInnerTexts()).map(t => t.trim()); // the name cell
     expect(new Set(names).size, M).toBe(total); // each name once

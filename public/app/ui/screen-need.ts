@@ -87,7 +87,7 @@ import { copySource, fromCrm, gradeOf, inTheCrm, isReal, requestOf, snapshot, st
 import { resetRequests } from "./need/requests.ts";
 import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { orderRank, ranks, tieOf, tieRows } from "./need-order.ts";
-import { sayable } from "./score-of.ts";
+import { sayable, scoresHeld } from "./score-of.ts";
 import { addedOf, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { peopleComing } from "./newneed/run.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
@@ -1717,7 +1717,7 @@ function build() {
         v: p => String(job(p).company || "").trim()
       },
       ...fitCol(mine(APP), p => fitIn(X.open, p)),
-      { id: "score", g: "Match", l: "Score", w: 78, t: "num", v: p => X.scoreOf(p) },
+      { id: "score", g: "Match", l: "Score", w: 78, t: "num", held: () => scoresHeld(X), v: p => X.scoreOf(p) },
       ...(APPSERVICE.searchScores ? [] : M.crit).map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,

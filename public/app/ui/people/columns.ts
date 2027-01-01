@@ -84,7 +84,16 @@ const shared = (K: App): { [id: string]: C } => ({
     group: true,
     v: r => needsOf(K, r).map(n => n.need)
   },
-  best: { id: "best", g: "Needs", l: "Best score", w: 112, t: "num", v: r => about.best(K, r).sc },
+  best: {
+    id: "best",
+    g: "Needs",
+    l: "Best score",
+    w: 112,
+    t: "num",
+    /* a people search that scores gives none to who came another way: they are no "best fits" */
+    held: () => !APPSERVICE.searchScores,
+    v: r => about.best(K, r).sc
+  },
   status: {
     id: "status",
     g: "Needs",

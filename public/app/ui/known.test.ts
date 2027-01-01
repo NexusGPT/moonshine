@@ -324,3 +324,28 @@ test("a page left before its first search answered asks for the same: as many pe
   X.needs.pop();
   X.searches.pop();
 });
+
+test("what the people search said of somebody for one need is not kept with the next need they join", async () => {
+  const { O01NEEDADD } = await import("./screen-searches.ts"),
+    { fitIn } = await import("./need-people.ts"),
+    { keepOnce } = await import("./searches/need-add.ts"),
+    { pdlPerson } = await import("./searches/person.ts"),
+    X = data(APP),
+    need = (): Need => ({ ...structuredClone({ ...X.needs[0], added: [], gone: [] }) }),
+    [first, second, third] = [need(), need(), need()],
+    line = (score: number | null) =>
+      pdlPerson({ id: "inv-77", name: "Invented 77", ...(score == null ? {} : { fit: { score, reason: "x" } }) }, 77),
+    kept = async (score: number | null) => {
+      const p = await keepOnce(APP, X, line(score), {});
+      assert.ok(p);
+      return p;
+    };
+  const p = await kept(91);
+  O01NEEDADD(first, [p]);
+  assert.equal(fitIn(first, p)?.score, 91);
+  O01NEEDADD(second, [p]);
+  assert.equal(fitIn(second, p), undefined, "added by hand, or by a search that gives no score");
+  await kept(64);
+  O01NEEDADD(third, [await kept(null)]);
+  assert.equal(fitIn(third, p), undefined, "the last search that found them said nothing");
+});

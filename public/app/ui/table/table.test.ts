@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { tableModel, type Spec } from "./model.ts";
-import { countsOf, csvCell, csvOf } from "./rules.ts";
+import { countsOf, csvCell, csvOf, test as keeps } from "./rules.ts";
 
 type P = { id: number; name: string; step: string; score: number | null; skills: string[]; skipped?: boolean };
 const PEOPLE: P[] = [
@@ -333,4 +333,17 @@ test("the lines behind each value of a filter are counted in one read of the lin
     ]
   );
   assert.equal(read, 3);
+});
+
+test("a number nobody can have yet leaves its filter off; one that a single line has not keeps that line out", () => {
+  let held = true;
+  const score = { id: "score", l: "Score", t: "num", held: () => held, v: (p: { score: number | null }) => p.score },
+    best = { c: "score", op: "gte", v: "60" };
+  assert.equal(keeps(score, best, { score: null }), true);
+  held = false;
+  assert.deepEqual(
+    [null, 59, 60].map(n => keeps(score, best, { score: n })),
+    [false, false, true]
+  );
+  assert.equal(keeps(score, { ...best, v: "" }, { score: null }), true, "no figure is typed yet: nobody is kept out");
 });

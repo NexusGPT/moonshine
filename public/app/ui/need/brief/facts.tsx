@@ -129,7 +129,7 @@ export function Facts({ K, n, bump, shut }: PartOf & { shut: boolean }) {
       {typed("place", "map-pin", "Place")}
       <Row id="team" icon="network" label="Team">
         {none ? (
-          <span className="nn-pv off">After the client</span>
+          <span className="nn-pv off">Pick a client first</span>
         ) : (
           <Value id="team" label="Team" full={!!n.clientTeam} off={shut} onPress={by => setAt({ which: "team", by })}>
             {n.clientTeam ? (
