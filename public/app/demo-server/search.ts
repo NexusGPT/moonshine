@@ -1,6 +1,6 @@
 /* The people search of the demo's server: runs, their pages, the count, similar people. A run is read a page at a time and takes its time,
    as a real one does. */
-import { type Asked, allNear, find } from "./find.ts";
+import { type Asked, find } from "./find.ts";
 import { byId, type Found, type One, pool } from "./pool.ts";
 import { stamp, wait } from "./state.ts";
 
@@ -54,12 +54,13 @@ export async function run(body: Body) {
     const asked = body.criteria ?? {},
       out = new Set((body.exclude ?? []).map(String)),
       max = Math.min(Number(body.max) || MOST, MOST),
-      people = find(asked, max + out.size)
-        .filter(o => !out.has(o.person.id))
-        .slice(0, max);
+      right = new Set(find(asked)),
+      /* whom the search finds, less those the need holds; when that leaves a handful, the nearest others come too */
+      rest = find(asked, pool().length).filter(o => !out.has(o.person.id)),
+      people = rest.slice(0, Math.min(max, Math.max(8, rest.filter(o => right.has(o)).length)));
     r = {
       id: `run-${Date.now().toString(36)}-${runs.size}`,
-      near: allNear(asked, Math.min(6, people.length)),
+      near: right.size > 0,
       given: 0,
       at: stamp(),
       people: people.map((o, i) => ({

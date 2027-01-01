@@ -71,70 +71,52 @@ function placeNear(o: One, place: string) {
 const rangeOf = (r: Field["range"]): [number | null, number | null] =>
   Array.isArray(r) ? [r[0] ?? null, r[1] ?? null] : [r?.min ?? null, r?.max ?? null];
 
-/** how near one person is to all that is asked, and whether something leaves them out */
-function fit(o: One, a: Asked) {
+/** What one person misses of all that is asked: 0 is somebody who has it all. Each thing asked can only add to it, so a field more never
+    finds more people. null: something leaves them out. */
+function missOf(o: One, a: Asked): number | null {
   const f = a.fields ?? {},
     p = o.person,
-    parts: [near: number, weight: number][] = [];
-  let out = false,
-    job: number | null = null;
-  const words = (list: string[] | undefined, weight: number) => {
-    if (!list?.length) return;
-    const near = best(o, list);
-    parts.push([near, weight]);
-    if (weight > 4) job = Math.max(job ?? 0, near);
-  };
-  words(f.titles?.inc ?? a.titles, 6);
+    out: number[] = [],
+    asked = (list: string[] | undefined, most: number, near = (w: string[]) => best(o, w)) => {
+      if (list?.length) out.push((1 - near(list)) * most);
+    };
+  /* the job comes first: who holds another one of the same trade misses more than any other field takes */
+  asked(f.titles?.inc ?? a.titles, 3);
   for (const g of f.key?.groups ?? (f.key?.inc?.length ? [f.key.inc] : a.keywords?.length ? [a.keywords] : []))
-    words(g, 6);
-  const skills = f.skills?.inc ?? a.skills ?? [];
-  if (skills.length) parts.push([skills.reduce((n, s) => n + near(o, s), 0) / skills.length, 2]);
-  words(f.ind?.inc ?? a.industries, 1);
-  words(f.func?.inc, 1);
-  const places = f.loc?.inc ?? a.locations ?? [];
-  if (places.length) parts.push([Math.max(...places.map(x => placeNear(o, x))), 2]);
-  const langs = f.lang?.inc ?? a.languages ?? [];
-  if (langs.length) {
-    const held = langs.filter(l => p.languages?.includes(l)).length;
-    parts.push([f.lang?.when === "all" ? held / langs.length : held ? 1 : 0, 2]);
-  }
+    asked(g, 3);
+  asked(f.skills?.inc ?? a.skills, 0.6, w => w.reduce((n, s) => n + near(o, s), 0) / w.length);
+  asked(f.ind?.inc ?? a.industries, 0.3);
+  asked(f.func?.inc, 0.3);
+  asked(f.loc?.inc ?? a.locations, 0.5, w => Math.max(...w.map(x => placeNear(o, x))));
+  asked(f.lang?.inc ?? a.languages, 0.45, w => {
+    const held = w.filter(l => p.languages?.includes(l)).length;
+    return f.lang?.when === "all" ? held / w.length : Math.min(1, held);
+  });
+  asked(f.comp?.inc ?? a.companies, 3, w =>
+    w.some(c => p.experience?.some(e => flat(e.company ?? "").includes(flat(c)))) ? 1 : 0
+  );
+  for (const id of ["school", "field", "pastco", "level", "degree"])
+    asked(f[id]?.inc, 0.5, w => (w.some(v => text(o).includes(flat(v))) ? 1 : 0));
   const [min, max] = f.years ? rangeOf(f.years.range) : [a.yearsMin ?? null, null],
-    years = Number(p.years) || 0;
-  if (min != null || max != null) {
-    const off = Math.max(0, (min ?? 0) - years, years - (max ?? 99));
-    parts.push([off ? Math.max(0, 0.6 - off * 0.2) : 1, 3]);
-  }
-  const employers = f.comp?.inc ?? a.companies ?? [];
-  if (employers.length)
-    parts.push([employers.some(c => p.experience?.some(e => flat(e.company ?? "").includes(flat(c)))) ? 1 : 0, 4]);
-  for (const id of ["school", "field", "pastco", "level", "seniority"]) {
-    const inc = f[id]?.inc ?? [];
-    if (inc.length) parts.push([inc.some(v => text(o).includes(flat(v))) ? 1 : 0.2, 1]);
-  }
+    years = Number(p.years) || 0,
+    off = Math.max(0, (min ?? 0) - years, years - (max ?? 99));
+  if (min != null || max != null) out.push(Math.min(1.2, off * 0.35));
   for (const [id, x] of Object.entries(f))
     for (const v of x?.exc ?? [])
       if (id === "loc" ? placeNear(o, v) >= 0.8 : id === "lang" ? p.languages?.includes(v) : has(text(o), v))
-        out = true;
-  const weight = parts.reduce((n, [, w]) => n + w, 0);
-  return {
-    out,
-    asks: weight > 0,
-    /* of another trade altogether */ far: job != null && job < 0.3,
-    near: weight ? parts.reduce((n, [x, w]) => n + x * w, 0) / weight : 0
-  };
+        return null;
+  return out.length ? out.reduce((n, x) => n + x, 0) : null;
 }
-const NEAR = 0.62;
-/** everybody the search finds, best first; `least`: when fewer are near, the nearest are added up to it */
+/* who misses more than this is not found: somebody of another trade never is, somebody near the trade is when the rest is right */
+const MOST = 2.95;
+/** everybody the search finds, best first; `least`: when fewer are, the nearest others are added up to it */
 export function find(a: Asked, least = 0): One[] {
   const all = pool()
-    .map(one => ({ one, ...fit(one, a) }))
-    .filter(x => x.asks && !x.out)
-    .sort((x, y) => Number(x.far) - Number(y.far) || y.near - x.near);
-  const found = all.filter(x => x.near >= NEAR && !x.far),
-    trade = all.filter(x => !x.far);
-  return (found.length >= least ? found : trade.length > 9 ? trade.slice(0, least) : all.slice(0, least)).map(
-    x => x.one
-  );
+    .flatMap(one => {
+      const miss = missOf(one, a);
+      return miss == null ? [] : [{ one, miss }];
+    })
+    .sort((x, y) => x.miss - y.miss);
+  const found = all.filter(x => x.miss <= MOST);
+  return (found.length >= least ? found : all.slice(0, least)).map(x => x.one);
 }
-/** whether all the people found are near what was asked */
-export const allNear = (a: Asked, n: number) => find(a).length >= n;

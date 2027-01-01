@@ -1,4 +1,4 @@
-/* The demo's pool: 192 invented people over the job families of families.ts, always the same ones. Each has a whole profile: a career
+/* The demo's pool: 288 invented people over the job families of families.ts, always the same ones. Each has a whole profile: a career
    that goes up, what they did in each job, studies, languages and skills. Invented data only. */
 import type { ServicePerson } from "../../../src/screen-types.ts";
 import { FAMILIES, type Family, FIRST, LAST, PLACES, type Role } from "./families.ts";
@@ -17,7 +17,7 @@ function rolls(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const PER_ROLE = 6,
+const PER_ROLE = 9,
   LEVELS = ["Native", "Fluent", "Good"];
 
 /** a name no one else of the pool has */
@@ -125,7 +125,7 @@ const made = (from: number, n: number) =>
     )
   );
 let everybody: { found: One[]; known: One[] } | undefined;
-const all = () => (everybody ??= { found: made(0, PER_ROLE), known: made(197, 1) });
+const all = () => (everybody ??= { found: made(0, PER_ROLE), known: made(293, 1) });
 export const pool = () => all().found;
 /** the people of the agency's own CRM: others than those a people search finds */
 export const inCrm = () => all().known;

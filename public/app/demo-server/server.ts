@@ -2,7 +2,7 @@
 import CONNECTIONS from "./connections.json" with { type: "json" };
 import * as CRM from "./crm.ts";
 import { scorePerson } from "./judge.ts";
-import { languagesIn, placesIn, readNeed, searchIn, skillsIn, titleIn, yearsIn } from "./read-text.ts";
+import { languagesIn, marksIn, placesIn, readNeed, searchIn, skillsIn, titleIn, yearsIn } from "./read-text.ts";
 import { count, readRun, readSimilar, run, similar, stop } from "./search.ts";
 import { carried, carry, docs, put, wait } from "./state.ts";
 import { begin } from "./begin.ts";
@@ -137,6 +137,19 @@ const ROUTES: { [address: string]: Route } = {
       sample: false
     });
   },
+
+  "POST /api/v3/autocomplete": async ({ body }) => {
+    await wait(120);
+    return ok({
+      source: "demo",
+      live: true,
+      available: true,
+      fields: marksIn(body.text ?? ""),
+      identified: [],
+      session: "demo"
+    });
+  },
+  "POST /api/v3/autocomplete/suggest": () => ok({ suggestions: [] }),
 
   /* the people search */
   "POST /api/v3/people-search/run": async ({ body }) => ok(await run(body)),

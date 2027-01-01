@@ -282,3 +282,29 @@ export function readNeed(text: string): ReadNeedAnswer {
     sample: false
   };
 }
+
+/** POST autocomplete: the parts of a sentence, each in its own words, by the field it fills */
+export function marksIn(text: string) {
+  const t = sameLength(text),
+    said = (words: string[]) => {
+      const m = words.map(w => has(t, w)).find(Boolean);
+      return m ? text.slice(m.index, m.index + m[0].length) : "";
+    },
+    title = titleIn(text),
+    years = YEARS.exec(text),
+    at = title ? t.indexOf(flat(title)) : -1;
+  return [
+    ...(at >= 0 ? [{ field: "Job title", text: text.slice(at, at + title.length) }] : []),
+    ...placesIn(text).map(p => ({ field: "Location", text: p.said })),
+    ...(years ? [{ field: "Years of experience", text: years[0] }] : []),
+    ...Object.values(LANGUAGES)
+      .map(said)
+      .filter(Boolean)
+      .map(text => ({ field: "Languages", text })),
+    ...skillsIn(text)
+      .filter(s => !s.words.some(w => flat(title).includes(w)))
+      .map(s => ({ field: "Skills", text: said(s.words) }))
+  ]
+    .filter(x => x.text)
+    .map(x => ({ ...x, type: x.field, unsure: false }));
+}
