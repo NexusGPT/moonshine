@@ -26,17 +26,14 @@ const needSchema = z
     state: z.string().optional(),
     own: z.array(ownSchema).optional(),
     added: z.array(addedSchema).optional(),
-    people: z.array(z.union([z.string(), z.number()])).optional(),
-    gone: z.array(z.union([z.string(), z.number()])).optional()
+    people: z.array(z.unknown()).optional(),
+    gone: z.array(z.unknown()).optional()
   })
   .passthrough();
 const personSchema = z
   .object({
     id: z.union([z.string(), z.number()]).optional(),
-    bo: z
-      .object({ id: z.union([z.string(), z.number()]).optional() })
-      .passthrough()
-      .optional(),
+    bo: z.unknown().optional(),
     o01st: z.record(z.string(), z.number()).optional(),
     o01on: z.record(z.string(), z.record(z.string(), z.string())).optional(),
     o01skip: z.record(z.string(), z.unknown()).optional()
@@ -63,8 +60,13 @@ export const needKey = (n: NeedDoc, index: number) => String(n.id ?? index);
 
 const has = (v: unknown) => v != null && v !== "";
 const addedName = (a: z.infer<typeof addedSchema>) => (typeof a === "object" && a !== null ? (a.who ?? a.id) : a);
+const boId = (bo: unknown) => {
+  if (!bo || typeof bo !== "object" || !("id" in bo)) return null;
+  const id = bo.id;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+};
 const storedAs = (p: PersonDoc) =>
-  [has(p.bo?.id) ? `bo:${p.bo?.id}` : has(p.id) ? `id:${p.id}` : null, has(p.id) ? `id:${p.id}` : null].filter(
+  [has(boId(p.bo)) ? `bo:${boId(p.bo)}` : has(p.id) ? `id:${p.id}` : null, has(p.id) ? `id:${p.id}` : null].filter(
     (v): v is string => v !== null
   );
 
