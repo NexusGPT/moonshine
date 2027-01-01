@@ -104,7 +104,8 @@ export function judge(p: Profile, name: string): Mark {
       const strong = held.filter(l => /native|fluent/i.test(spoken.find(s => s.name === l)?.level ?? "")).length;
       return { status: "met", evidence: [says], level: strong === held.length ? 10 : 8 };
     }
-    return { status: held.length ? "likely" : "not met", evidence: [says], level: held.length ? 5 : 1 };
+    /* one of two asked together is not both */
+    return { status: "not met", evidence: [says], level: held.length ? 4 : 1 };
   }
   if (/\b(?:master|bachelor|degree|diploma|phd|mba|studies)\b/i.test(head)) {
     const e = p.education?.[0];

@@ -142,7 +142,7 @@ export const FAMILIES: Family[] = [
       ),
       role(
         "Audit Associate > Auditor > Audit Manager",
-        "Audit, IFRS, Internal controls, Risk management, Reporting, Data analysis, Banking",
+        "Audit, IFRS, Internal controls, Risk management, Audit reports, Data analysis, Banking",
         "Master in Accounting and Audit",
         "CPA",
         "Audited {n}0 companies in industry and banking, as lead on {n}.",
@@ -399,7 +399,7 @@ export const FAMILIES: Family[] = [
       ),
       role(
         "Payroll Assistant > Payroll Specialist > Payroll Manager",
-        "Payroll, Labour law, SD Worx, Excel, Benefits, Social security, Reporting",
+        "Payroll, Labour law, SD Worx, Excel, Benefits, Social security, Pay reports",
         "Bachelor in Accounting",
         "",
         "Ran payroll for {h} employees in {n} countries, with no late payment.",

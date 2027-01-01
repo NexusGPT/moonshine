@@ -48,7 +48,8 @@ function person(at: number, family: Family, role: Role, roleAt: number): One {
         .replaceAll("{h}", () => String(120 + Math.floor(roll() * 30) * 10));
   const jobs = Math.min(level + 1 + (years > 15 ? 1 : 0), 4),
     employers = [...family.employers].sort(() => roll() - 0.5),
-    did = role.did.map(fill),
+    /* people of one job did not all do the same: each starts at another line of it, and is good at other parts */
+    did = role.did.map((_, i) => fill(role.did[(i + at) % role.did.length])),
     from = now - years;
   const experience = Array.from({ length: jobs }, (_, i) => {
     /* i 0 is the job of today */
@@ -68,7 +69,7 @@ function person(at: number, family: Family, role: Role, roleAt: number): One {
   const others = ["English", "French", "Dutch", "German", "Spanish"].filter(l => !speaks.includes(l)),
     langs = [...speaks, ...(speaks.includes("English") ? [] : ["English"])];
   if (roll() > 0.55) langs.push(pick(others.filter(l => !langs.includes(l))));
-  const skills = role.skills.filter((_, i) => i < 4 || roll() > 0.3),
+  const skills = role.skills.filter((_, i) => i < 1 || (i * 3 + at) % 5 > 1),
     title = experience[0].title,
     sectors = [pick(family.sector), pick(family.sector)],
     [firstName, ...rest] = name.split(" "),

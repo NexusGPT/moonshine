@@ -51,6 +51,8 @@ test("a verdict stands on the profile: a language not listed is not met, one thi
   const p = { languages: [{ name: "Dutch", level: "Native" }], years_total: 4, positions: [], skills: ["SAP"] };
   assert.equal(judge(p, "Dutch").status, "met");
   assert.equal(judge(p, "French").status, "not met");
+  assert.equal(judge(p, "French and Dutch").status, "not met", "one of two is not both");
+  assert.equal(judge(p, "French or Dutch").status, "met");
   assert.equal(judge(p, "Kafka").status, "not stated");
   assert.deepEqual(judge(p, "SAP").evidence, ["Skills: SAP"]);
   assert.equal(judge(p, "10 years of experience").status, "not met");
