@@ -22,7 +22,7 @@ Check a folder without running anything: `node scripts/cases.ts --check-folder <
    pnpm run cases <step>
    ```
 
-3. Read one line per case, `pass` or `FAIL` with the expected and the answered output, then `<n> of <m> pass`. The command exits 1 when one case fails.
+3. Read one line per case, `pass` or `FAIL` with the expected and the answered output, then `<n> of <m> pass`. The command exits 1 when one case fails. Add `--same-choices` to compare only the choices of an answer (yes or no, words from a fixed list, ids, dates, empty values) and not its sentences, which a model words in its own way.
 
 ## The runner
 

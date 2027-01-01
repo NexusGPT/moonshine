@@ -23,7 +23,7 @@
     "check:rules": "node scripts/check-code-rules.ts",
     "lint:dead": "knip --include files,dependencies,unlisted,unresolved,binaries",
     "cases": "node scripts/cases.ts",
-    "test:cases": "node --test scripts/cases.test.ts scripts/lib/json-schema.test.ts",
+    "test:cases": "node --test scripts/cases.test.ts scripts/lib/json-schema.test.ts scripts/lib/same-choices.test.ts",
     "test:connector": "node scripts/test-connector.ts",
     "journeys": "vite build && node journeys/run.ts",
     "scan:markers": "node scripts/scan-markers.ts",
