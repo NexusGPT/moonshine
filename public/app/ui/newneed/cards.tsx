@@ -1,4 +1,4 @@
-/* The two sets of criteria as two cards: amber until set, and "To check" while they are as the text was read. */
+/* The two sets of criteria as two cards: an empty circle until set, and amber "To check" while they are as the text was read. */
 import "../say/index.ts";
 import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -92,7 +92,7 @@ export function Cards({ open }: { open: (door: Door) => void }) {
               data-s-card={c.id}
             >
               <i>
-                <Icon name={S.reading ? "sparkles" : c.set ? "check" : c.wait ? "scale" : "triangle-alert"} size={15} />
+                <Icon name={S.reading ? "sparkles" : c.set ? "check" : c.wait ? "scale" : "circle-dashed"} size={14} />
               </i>
               <div>
                 <b data-say={`newneed:${c.id}`} data-say-line={c.set ? c.said : (c.wait ?? "Not set")}>

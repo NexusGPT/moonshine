@@ -219,7 +219,7 @@
   justify-self: start;
 }
 
-/* the two sets of criteria: amber until set */
+/* the two sets of criteria: a step still to take is an empty circle, not a warning; only what the AI drafted and nobody checked is amber */
 .nn-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -228,9 +228,9 @@
 }
 .nn-card {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   box-sizing: border-box;
   height: 54px;
   padding: 0 10px;
@@ -241,9 +241,9 @@
 :where(.nn-card > i) {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   background: #e4f6ec;
   color: #0c6239;
 }
@@ -258,20 +258,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nn-card.unset,
-.nn-card.check {
-  background: #fffaf0;
-  box-shadow: 0 0 0 1px #f3ddb0;
-}
-:where(.nn-card:is(.unset, .check) > i) {
+:where(.nn-card.check > i) {
   background: #fdf0da;
   color: #b4710b;
 }
-:where(.nn-card.later > i) {
+:where(.nn-card:is(.later, .unset) > i) {
   background: #eef1f6;
   color: #4d5a70;
 }
-:where(.nn-card:is(.unset, .check) small) {
+:where(.nn-card.check small) {
   color: #9a5b06;
 }
 
