@@ -41,6 +41,8 @@ export type Rules = {
   why: { [id: string]: { scope: string; reason: string } };
   wait?: number;
   cliEdited?: boolean;
+  /** who scores the people of a need where the people search can: the search itself, unless the criteria were chosen */
+  scoredBy?: "search" | "criteria";
 };
 export type Doc = { teams: string[]; members: DocMember[]; invites: Invite[]; rules: Rules; seq: number };
 export type Brief = {
@@ -282,6 +284,18 @@ function model() {
   const keep = () => {
     if (AppStore) AppStore.save("x.team");
   };
+  const scoredBy = () => (R.scoredBy === "criteria" ? "criteria" : "search");
+  APPSERVICE.searchScores = APPSERVICE.searchCanScore && scoredBy() === "search";
+  /** Kept for the team, then the page is read again: every score on it is another one. False when it was not saved. */
+  async function scoreBy(by: "search" | "criteria") {
+    const was = R.scoredBy;
+    R.scoredBy = by;
+    keep();
+    await AppStore?.flush();
+    if (!AppStore?.refused()) return true;
+    R.scoredBy = was;
+    return false;
+  }
   const pk = (K: App, i: number) => String((K.P[i] || {}).id || i);
   const isBack = (K: App, i: number) => R.back.includes(pk(K, i));
 
@@ -793,6 +807,8 @@ function model() {
     stops,
     startEdit,
     saveRule,
+    scoredBy,
+    scoreBy,
     ruledOut,
     keptOut,
     openPerson,

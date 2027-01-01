@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { scriptOf } from "../../../scripts/lib/module-as-script.ts";
+import { rulesChange } from "./lead-only.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
 const read = f => readFileSync(new URL(f, ROOT), "utf8");
@@ -259,4 +260,11 @@ test("who the rules of contact keep out of a sequence of a need: a client's own 
   assert.equal(out(9), null, "brought back for this need");
   assert.equal(out(9, { need: "Another", client: "No client" }), "Brivane Group");
   assert.equal(out(0), null);
+});
+
+test("who scores the people of a need is a team lead's choice, and no other change of the document is", () => {
+  const doc = (rules: object) => ({ v: 1, d: { rules } });
+  assert.equal(rulesChange(doc({}), doc({ scoredBy: "criteria" })), true);
+  assert.equal(rulesChange(doc({ scoredBy: "criteria" }), doc({ scoredBy: "search" })), true);
+  assert.equal(rulesChange(doc({}), doc({ scoredBy: "search" })), false, "the first value, written along");
 });

@@ -48,6 +48,7 @@ export type Service = {
   searchContact: boolean;
   searchFeedback: boolean;
   searchScores: boolean;
+  searchCanScore: boolean;
   searchProfiles: boolean;
   mails: boolean;
 };
@@ -247,6 +248,7 @@ export function start() {
       searchContact: false,
       searchFeedback: false,
       searchScores: false,
+      searchCanScore: false,
       searchProfiles: false,
       mails: false
     };
@@ -275,8 +277,10 @@ export function start() {
     APPSERVICE.searchContact = !!(app.search && app.search.contact === true);
     /* whether the people search wants to know who fits (boot.ts app.search.feedback, found-feedback.ts) */
     APPSERVICE.searchFeedback = app.search?.feedback === true;
-    /* whether the people search scores whom it finds: its score is then the only one (boot.ts app.search.scores) */
-    APPSERVICE.searchScores = app.search?.scores === true;
+    /* whether the people search scores whom it finds (boot.ts app.search.scores). Its score is then the only one, unless the team chose
+       the criteria of the need on Connections (screen-team.ts scoredBy) */
+    APPSERVICE.searchCanScore = app.search?.scores === true;
+    APPSERVICE.searchScores = APPSERVICE.searchCanScore;
     /* whether the people search reads one person's whole profile on a click (boot.ts app.search.profiles) */
     APPSERVICE.searchProfiles = app.search?.profiles === true;
     /* whether a member connects a mailbox too: the messaging connection writes e-mails, and is no stand-in */

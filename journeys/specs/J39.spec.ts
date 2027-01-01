@@ -417,6 +417,20 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("#view .ring b").first(), `${msg} (the same score on People)`).toHaveText(
       String(Math.max(...given))
     );
+    /* a team lead may have the criteria score instead: with no AI there is then no score, and the choice holds after a reload */
+    const scored = async (by: string) => {
+      await page.goto(at("o01-connections"));
+      await page.locator("[data-cx-scoring-edit]").click();
+      await page.locator(`[data-cx-score-by="${by}"]`).click();
+      await page.locator("[data-cx-scoring-save]").click();
+      await expect(page.locator(`[data-cx-scoring="${by}"]`), msg).toBeVisible();
+      await page.goto(at("o01-need&tab=people"));
+      await expect(rows, msg).toHaveCount(KEPT);
+    };
+    await scored("criteria");
+    await expect(page.locator("#view"), msg).toContainText("No AI connected");
+    await scored("search");
+    await expect(rows.first().locator(".ring b"), msg).toHaveText(String(Math.max(...given)));
   });
 
   await step("J39#10", async () => {
