@@ -392,3 +392,23 @@
 .o01cw .o01nl-who [data-tm-you]::after {
   content: "· ";
 }
+
+/* a member's accounts: the state of each, today's sends against the limits (parts.tsx Accounts) */
+:where(.o01cw-accs) > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+}
+:where(.o01cw-accs) > div:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+:where(.o01cw-accs) > div > div:nth-child(2) {
+  display: grid;
+}
+:where(.o01cw-accs) > div > :nth-child(n + 4) {
+  grid-column: 2 / -1;
+}
