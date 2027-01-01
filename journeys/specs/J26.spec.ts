@@ -8,7 +8,7 @@
      J26#1  "a click on a person, then expand": the Files block is on the full page of the person ([data-pn-main], person/person.tsx), reached from the People page:
             side menu People, a click on the row, then "Full profile" in the panel (screen-people.ts:630). The need page's panel has no Files block.
      J26#1  the file names of the plan carry a name from outside the roster's ten; the planted names use the roster person's name (P04 = the roster's fourth person).
-     J26#2  the viewer is the one of need-doc.ts (class o01fl-ov): zoom (data-zi), download (data-vd), full window (data-vx), thumbnails (data-th); "find" has no locator of its own in the code today.
+     J26#2  the viewer is the one window of need-doc/viewer (dialog.ned-window): zoom (data-zi), download (data-vd), close (data-vc), thumbnails (data-th); "find" has no locator of its own in the code today.
 
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
@@ -34,12 +34,12 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
   fileLine: ["css", "[data-pn-main] [data-fl-open]", "person/parts.tsx|data-fl-open", "person", true],
   fileMeta: ["css", "[data-pn-main] [data-fl-open] small", "person/parts.tsx|data-fl-open", "person", true],
   noFile: ["text", "No file for this person yet.", "person/parts.tsx|No file for this person yet.", "person", true],
-  viewer: ["css", ".o01fl-ov", "person/files.ts|o01fl-ov", "viewer", true],
-  pages: ["css", ".o01fl-ov .ned-pages [data-ned-page]", "need-doc.ts:1003|dataset.nedPage", "viewer", true],
-  zoomIn: ["css", ".o01fl-ov [data-zi]", "need-doc.ts:994|data-zi", "viewer", true],
-  download: ["css", ".o01fl-ov [data-vd]", "need-doc.ts:905|data-vd", "viewer", true],
-  fullWindow: ["css", ".o01fl-ov .ned-vh [data-vx]", "need-doc.ts:905|data-vx", "viewer", true],
-  findBox: ["css", ".o01fl-ov .ned-vtb .ned-fd", "need-doc.ts:994|ned-fd", "viewer", true]
+  viewer: ["css", "dialog.ned-window", "need-doc/viewer/shell.tsx|ned-window", "viewer", true],
+  pages: ["css", "dialog.ned-window .ned-pages [data-ned-page]", "need-doc.ts:1003|dataset.nedPage", "viewer", true],
+  zoomIn: ["css", "dialog.ned-window [data-zi]", "need-doc.ts:994|data-zi", "viewer", true],
+  download: ["css", "dialog.ned-window [data-vd]", "need-doc.ts:905|data-vd", "viewer", true],
+  close: ["css", "dialog.ned-window [data-vc]", "need-doc/viewer/shell.tsx|data-vc", "viewer", true],
+  findBox: ["css", "dialog.ned-window .ned-vtb .ned-fd", "need-doc.ts:994|ned-fd", "viewer", true]
 };
 /*LOC-END*/
 
@@ -171,6 +171,7 @@ test("J26: Read a person's resume and files on the profile", async ({ page, app,
     await expect(L("panel"), m).toContainText(head.p4.name);
     await expect(L("panelFull"), m).toHaveAttribute("aria-label", "Full profile"); // signed J26.1: "Full profile" in the panel; the files are on the full page
     await L("panelFull").click();
+    await page.locator('[data-pn-tab="files"]').click();
     await expect(L("main"), m).toBeVisible();
     await expect(L("fileLine"), m).toHaveCount(2); // the block "Files" with the two files
     const metas = await L("fileMeta").allInnerTexts();
@@ -199,7 +200,7 @@ test("J26: Read a person's resume and files on the profile", async ({ page, app,
     await expect(L("pages"), m).toHaveCount(2); // 2 pages
     await expect(L("zoomIn"), m).toBeVisible();
     await expect(L("download"), m).toBeVisible();
-    await expect(L("fullWindow"), m).toBeVisible();
+    await expect(L("close"), m).toBeVisible();
     await expect(L("findBox"), m).toBeVisible(); // find
     const own = new URL(app.url).origin;
     const outside = requested.filter(u => /^https?:/.test(u) && new URL(u).origin !== own);

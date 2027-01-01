@@ -51,7 +51,7 @@ export function messagesIn(
 
 /* every contact with a person, the latest first; one with no stored time comes last */
 function contactsOf(runs: Run[], messages: Message[]): Contact[] {
-  const ours = (kind: string, dry: boolean) => (dry ? `${kind} not sent: dry run` : `${kind} sent`),
+  const ours = (kind: string, dry: boolean) => (dry ? "Practice, not sent" : `${kind} sent`),
     out: Contact[] = [
       ...runs.flatMap(r =>
         Object.values(r.steps || {})
@@ -112,7 +112,7 @@ export function historyOf(
       ic: m.them ? "reply" : "send",
       from: m.need || "No need",
       srcIc: "briefcase",
-      by: m.them ? `From ${m.by}` : m.dry ? "Not sent: dry run" : sentBy(m.by),
+      by: m.them ? `From ${m.by}` : m.dry ? "Practice, not sent" : sentBy(m.by),
       text: m.text,
       at: m.at || 0,
       day: dayTime(m.at)

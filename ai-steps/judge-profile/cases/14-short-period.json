@@ -1,0 +1,84 @@
+{
+  "note": "Four months across two calendar years and an explicit elementary level.",
+  "input": {
+    "asOf": "2026-12-09",
+    "needTitle": "Payroll Officer",
+    "criteria": [
+      {
+        "id": "p1",
+        "text": "2 to 4 years in payroll",
+        "priority": "must-have",
+        "factor": "experience"
+      },
+      {
+        "id": "p2",
+        "text": "Fluent English",
+        "priority": "must-have",
+        "factor": "languages"
+      }
+    ],
+    "profileLines": [
+      "experience: Payroll Officer, Example, 2024-11 to 2025-02",
+      "language: English (ELEMENTARY)",
+      "language: French (fluent)"
+    ]
+  },
+  "expected": {
+    "marks": [
+      {
+        "criterionId": "p1",
+        "status": "not met",
+        "profileLine": "experience: Payroll Officer, Example, 2024-11 to 2025-02"
+      },
+      {
+        "criterionId": "p2",
+        "status": "not met",
+        "profileLine": "language: English (ELEMENTARY)"
+      }
+    ],
+    "traits": [],
+    "factorMarks": [
+      {
+        "factor": "experience",
+        "mark": 1,
+        "basisLine": "experience: Payroll Officer, Example, 2024-11 to 2025-02"
+      },
+      {
+        "factor": "studies",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "languages",
+        "mark": 0,
+        "basisLine": "language: English (ELEMENTARY)"
+      },
+      {
+        "factor": "location",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "certifications",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "sector",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "seniority",
+        "mark": 4,
+        "basisLine": "experience: Payroll Officer, Example, 2024-11 to 2025-02"
+      },
+      {
+        "factor": "availability",
+        "mark": null,
+        "basisLine": null
+      }
+    ],
+    "reasonLine": "Four months in payroll. Elementary English."
+  }
+}

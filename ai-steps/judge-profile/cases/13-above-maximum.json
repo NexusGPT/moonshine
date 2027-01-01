@@ -1,0 +1,84 @@
+{
+  "note": "An extra month exceeds the upper bound. French fluency provides no English level.",
+  "input": {
+    "asOf": "2026-12-09",
+    "needTitle": "Payroll Officer",
+    "criteria": [
+      {
+        "id": "p1",
+        "text": "2 to 4 years in payroll",
+        "priority": "must-have",
+        "factor": "experience"
+      },
+      {
+        "id": "p2",
+        "text": "Fluent English",
+        "priority": "must-have",
+        "factor": "languages"
+      }
+    ],
+    "profileLines": [
+      "experience: Payroll Officer, Example, 2020-01 to 2024-01",
+      "language: English",
+      "language: French (fluent)"
+    ]
+  },
+  "expected": {
+    "marks": [
+      {
+        "criterionId": "p1",
+        "status": "not met",
+        "profileLine": "experience: Payroll Officer, Example, 2020-01 to 2024-01"
+      },
+      {
+        "criterionId": "p2",
+        "status": "not stated",
+        "profileLine": null
+      }
+    ],
+    "traits": [],
+    "factorMarks": [
+      {
+        "factor": "experience",
+        "mark": 2,
+        "basisLine": "experience: Payroll Officer, Example, 2020-01 to 2024-01"
+      },
+      {
+        "factor": "studies",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "languages",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "location",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "certifications",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "sector",
+        "mark": null,
+        "basisLine": null
+      },
+      {
+        "factor": "seniority",
+        "mark": 4,
+        "basisLine": "experience: Payroll Officer, Example, 2020-01 to 2024-01"
+      },
+      {
+        "factor": "availability",
+        "mark": null,
+        "basisLine": null
+      }
+    ],
+    "reasonLine": "49 months in payroll, above the maximum. English proficiency unknown."
+  }
+}

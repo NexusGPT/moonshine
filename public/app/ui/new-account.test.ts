@@ -237,7 +237,7 @@ test("skipped after they were found, a person stays found; put into a sequence t
   assert.deepEqual(counts(), [3, 0, 0, 0, 0, 0]);
   Object.assign(skipped, { o01skip: { 3: { reason: "", at: 1 } } });
   assert.deepEqual(counts(), [3, 0, 0, 0, 0, 0], "found all the same");
-  assert.deepEqual(DASH.now([n], "all"), [2, 0, 0, 0, 0, 0], "and at no step now");
+  assert.deepEqual(DASH.now([n]), [2, 0, 0, 0, 0, 0], "and at no step now");
   const run: object = { steps: { 0: { ch: "inv", on: at, dry: false } } },
     before = week();
   Object.assign(
@@ -257,8 +257,8 @@ test("skipped after they were found, a person stays found; put into a sequence t
   assert.deepEqual(counts(), [3, 1, 1, 1, 0, 0], "a no is a reply");
   putAt(APP, X, n, [found, skipped, written, other], 1);
   assert.deepEqual(counts(), [4, 4, 1, 1, 0, 0], "in the need, selected, and nobody taken back a step");
-  DASH.read(APP, "");
-  assert.deepEqual(DASH.now([n], "all"), [0, 3, 0, 1, 0, 0]);
+  DASH.read(APP);
+  assert.deepEqual(DASH.now([n]), [0, 3, 0, 1, 0, 0]);
   assert.equal(week(), before + 4);
 });
 
@@ -557,15 +557,13 @@ const talking = async () => {
 
 test("the page of a person asks for all that was said with them, not the last message alone", async () => {
   const { messagesWith } = await import("./replies-waiting.ts"),
-    pages = { person: await import("./person/state.ts"), profile: await import("./profile/state.ts") };
-  for (const [page, { enter }] of Object.entries(pages)) {
-    const { person } = await talking(),
-      said = () => messagesWith(APP, APP.idx(person)).map(m => m.text);
-    assert.deepEqual(said(), ["Good, I will call you."], "the list of conversations holds the last one");
-    enter(APP, "loaded", person);
-    await new Promise(r => setTimeout(r, 20));
-    assert.deepEqual(said(), ["Would you like to hear more?", "Yes, gladly.", "Good, I will call you."], page);
-  }
+    { enter } = await import("./person/state.ts");
+  const { person } = await talking(),
+    said = () => messagesWith(APP, APP.idx(person)).map(m => m.text);
+  assert.deepEqual(said(), ["Good, I will call you."], "the list of conversations holds the last one");
+  enter(APP, "loaded", person);
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(said(), ["Would you like to hear more?", "Yes, gladly.", "Good, I will call you."]);
 });
 
 test("Conversation on a person opens theirs, not the one the Inbox had open", async () => {
@@ -635,15 +633,149 @@ test("a need with more reasons than the server reads at once sends the newest", 
   assert.deepEqual([reasons.length, reasons[0].text, reasons.at(-1).text], [500, "Reason 4", "Reason 503"]);
 });
 
-test("the demo shows its invented team in Connections, with who is looking at it", async () => {
-  const { CONN } = await import("./screen-connections.ts");
-  Object.assign(CONN, { OFFLINE: true });
-  const { readTeam, TEAM, isMe } = await import("./connections/accounts.ts");
-  await readTeam();
-  Object.assign(CONN, { OFFLINE: false });
-  assert.equal(TEAM.failed, false, "nothing is asked, so nothing failed");
+test("the demo shows its invented team in Members, with who is looking at it", async () => {
+  const { CREW } = await import("./screen-team.ts"),
+    { O01MODE } = await import("./data.ts"),
+    real = O01MODE.mode;
+  Object.assign(O01MODE, { mode: "sample" });
+  const shown = CREW.members(APP).map(m => [m.b.n, !!m.b.me]);
+  Object.assign(O01MODE, { mode: real });
   assert.deepEqual(
-    TEAM.members?.map(m => [m.name, isMe(m)]),
+    shown,
     APP.T.members.map(b => [b.n, !!b.me])
   );
+});
+
+test("an AI draft that arrives late touches neither typed words nor another need: it is offered", async () => {
+  const { person } = await talking(),
+    { ai, keepDraft, talkOf, writeDraft } = await import("./profile/talk.ts"),
+    { APPSERVICE } = await import("./words.ts"),
+    X = data(APP),
+    asked = X.open,
+    was = { live: APPSERVICE.live, fetch: globalThis.fetch };
+  APPSERVICE.live = false;
+  let answer: (r: Response) => void = () => {};
+  globalThis.fetch = async (url, init) =>
+    String(url).includes("ai/write-message")
+      ? new Promise<Response>(r => {
+          answer = r;
+        })
+      : was.fetch(url, init);
+  const late = async (meanwhile: () => void) => {
+    const done = writeDraft(APP, person);
+    meanwhile();
+    answer(Response.json({ text: "Words of the AI" }));
+    await done;
+  };
+
+  await late(() => keepDraft(APP, person, "My own words"));
+  assert.equal(talkOf(APP, person).draft, "My own words");
+  assert.deepEqual([ai.st, ai.offer], ["offer", "Words of the AI"]);
+
+  keepDraft(APP, person, "");
+  await late(() => {
+    X.open = X.needs[1];
+    X.ui.open = 1;
+  });
+  assert.notEqual(talkOf(APP, person).draft, "Words of the AI", "the need opened meanwhile is left as it was");
+  assert.equal(ai.st, "offer");
+  X.open = asked;
+  X.ui.open = 0;
+
+  await late(() => {});
+  assert.equal(talkOf(APP, person).draft, "Words of the AI", "nothing typed, the same need: it is written");
+  Object.assign(APPSERVICE, { live: was.live });
+  globalThis.fetch = was.fetch;
+});
+
+test("the step of a person in a need is one word everywhere, a skipped person too", async () => {
+  const { person, n } = await talking(),
+    { stepWord, ms } = await import("./people/members.ts"),
+    { viewOf } = await import("./person/view/model.ts"),
+    { O01NEEDPPL } = await import("./screen-need.ts"),
+    X = data(APP),
+    listed = () => stepWord(APP, person, ms(APP, person).find(m => X.needs[m.n] === n) ?? { n: 0, s: 0 }),
+    said = () => viewOf(APP, person, X.needs.indexOf(n)).needs.find(x => x.need === n)?.step ?? "";
+
+  assert.equal(listed(), said());
+  O01NEEDPPL.set(person, -1);
+  assert.deepEqual([listed(), said()], ["Skipped", "Skipped"]);
+  O01NEEDPPL.set(person, 1);
+});
+
+test("a search of the CRM list finds the company, the need, the client and the place its lines show", async () => {
+  const { person, n } = await talking(),
+    { O01COPY } = await import("./copy.ts"),
+    { remote } = await import("./people/copy.ts"),
+    { mode } = await import("./people/members.ts"),
+    real = O01COPY.people,
+    was = { bo: person.bo, copy: mode.copy, positions: person.positions, location: person.location };
+  Object.assign(person, {
+    bo: { id: "candidate:9" },
+    positions: [{ title: "Planner", company: "Zzyzx Works" }],
+    location: "Quillingen"
+  });
+  APP.P.push({ ...APP.P[0], id: "forget-links" });
+  APP.P.pop();
+  mode.copy = true;
+  /* the copy searches names, titles and skills only: it answers the words with nobody, and the ids with their line */
+  O01COPY.people = async q => {
+    const mine = !!q && !q.q && Array.isArray(q.ids) && q.ids.some(x => x === "candidate:9");
+    return { available: true, total: mine ? 1 : 0, people: mine ? [{ id: "candidate:9", name: "Kaat Merel" }] : [] };
+  };
+  for (const q of ["zzyzx", n.need, n.client, "quillingen"]) {
+    remote.ask({ q, f: [], sort: [], view: "all" });
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(
+      remote.rows().some(r => r.id === "candidate:9"),
+      q
+    );
+  }
+  O01COPY.people = real;
+  Object.assign(person, { bo: was.bo, positions: was.positions, location: was.location });
+  mode.copy = was.copy;
+});
+
+test("a person's page opened by its address, with no People table made yet, still knows their place", async () => {
+  const { person } = await talking(),
+    { standing } = await import("./person/walk.ts"),
+    { page } = await import("./people/members.ts"),
+    was = page.T;
+  page.T = null;
+  const { ids, at } = standing(APP, person);
+  assert.ok(ids.length && at >= 0, `place ${at} of ${ids.length}`);
+  page.T = was;
+});
+
+test("ticking lines of the CRM brings nobody into the app, and the sample's needs hold no one who came from a line", async () => {
+  await talking();
+  const { Q, members, page } = await import("./people/members.ts"),
+    { ticked, tickedHeld } = await import("./people/actions.ts"),
+    { CP } = await import("./people/copy.ts"),
+    X = data(APP),
+    was = { real: X.real, T: page.T, n: APP.P.length },
+    part = v => v,
+    lines = [1, 2, 3].map(i => part({ id: `candidate:tick-${i}`, name: `Line ${i}`, kind: "candidate" }));
+  for (const l of lines) CP.byId.set(l.id, l);
+  Object.assign(page, { T: { state: { tick: new Set(lines.map(l => l.id)) } } });
+
+  assert.deepEqual(tickedHeld(APP), [], "counting the ticks brings nobody in");
+  assert.equal(APP.P.length, was.n);
+
+  const joined = ticked(APP);
+  assert.equal(joined.length, 3, "an action on them does");
+  /* the sample places its people by their title; here the list holds those three alone */
+  const others = APP.P.splice(0, was.n);
+  X.real = false;
+  Q.M = null;
+  assert.deepEqual(
+    [...members(APP).values()].map(places => places.length),
+    [0, 0, 0],
+    "no need of the sample holds them"
+  );
+  APP.P.splice(0, APP.P.length, ...others);
+  for (const l of lines) CP.byId.delete(l.id);
+  X.real = was.real;
+  page.T = was.T;
+  Q.M = null;
 });

@@ -319,6 +319,12 @@ export function createClient({
         : `${what}: ${r.why}`
     );
     console.error(`${LOG} ${why}`);
+    /* a refused key is the person's to fix: they read what to do, the log keeps the status */
+    if (code === "refused")
+      return new ConnectorError(
+        code,
+        "the typing help service refused the key. Check that it is copied whole and still in use"
+      );
     return new ConnectorError(code, `Intent-1 ${why}`);
   };
 

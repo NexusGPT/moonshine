@@ -1,8 +1,9 @@
 /* The calibration: the formula refuses an answer it cannot read and keeps the session as it was, a saved list opens without the answers it
    refuses, and what was said of one person alone moves no weight by itself. Invented people only. */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
-import { createCalibration } from "./calib.ts";
+import { test } from "node:test";
+import { createCalibration, nothingToWeigh } from "./calib.ts";
 import { CalibError, createSession } from "./engine.ts";
 import { createPair } from "./pair.ts";
 import { createReview, propose } from "./review.ts";
@@ -140,4 +141,10 @@ test("undo gives back the verdict, the reasons and the note", () => {
   one.undo();
   assert.deepEqual(writes.at(-1)?.records, []);
   assert.deepEqual([one.now.verdict, [...one.now.reasons], one.now.note], ["yes", ["French"], "Calm"]);
+});
+
+test("with one weighted criterion there is nothing to weigh, and it says why", () => {
+  assert.match(nothingToWeigh({ criteria: [criteria[0]] }), /nothing to weigh/);
+  assert.match(nothingToWeigh({ criteria: [] }), /nothing to weigh/);
+  assert.equal(nothingToWeigh({ criteria }), "");
 });

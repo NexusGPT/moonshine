@@ -1,8 +1,9 @@
 /* What a need says of the people the agency already knew (known.ts): how many of them are in it, with more at a press, and whom the team's
    rules of contact keep out, each with the reason and a way in. */
-import { useEffect, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { List, ListItem } from "@astryxdesign/core/List";
+import { useEffect, useState } from "react";
 import type { App, KnownPerson, Need } from "../../../../src/screen-types.ts";
 import { plus } from "../../_kit/react/page.tsx";
 import { AT_ONCE, addAnyway, addKnown, keptOut, knownOf, notRead, readKnown, wasAsked } from "../known.ts";
@@ -105,7 +106,7 @@ export function KnownPeople({ K, n, draw, nobody }: { K: App; n: Need; draw: () 
                 <Button
                   size="sm"
                   variant="secondary"
-                  label="Add anyway"
+                  label="Bring in"
                   isDisabled={busy}
                   onClick={() => act(() => addAnyway(K, X, n, x.who))}
                 />

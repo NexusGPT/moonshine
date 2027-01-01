@@ -14,7 +14,7 @@ const rules = [...readFileSync(path.join(ROOT, "docs/CONTRACT.md"), "utf8").matc
   m => m[1]
 );
 
-test("docs/CONTRACT.md names the nine rules", () => {
+test("docs/CONTRACT.md names the twelve rules", () => {
   assert.deepEqual(rules, [
     "encoding",
     "shared-numbers",
@@ -24,7 +24,10 @@ test("docs/CONTRACT.md names the nine rules", () => {
     "error-words",
     "ids",
     "signatures",
-    "brand"
+    "brand",
+    "screen-documents",
+    "sequence-queue",
+    "crm-company"
   ]);
 });
 

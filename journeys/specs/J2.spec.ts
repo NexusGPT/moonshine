@@ -345,7 +345,8 @@ test("J2: run it on my agency's CRM", async ({ page, app, ids, repoCopy }) => {
     // (public/app/ui/screen-connections.ts:394), so no row is on Home and rows are on the screen.
     // the Connections screen draws one tile [data-cx-tile] per connector of the settings (public/app/ui/screen-connections.ts, strip())
     await expect(page.locator("[data-cx-tile]"), msg).toHaveCount(0);
-    await page.locator('.side a[data-go="o01-connections"]').click();
+    await page.locator("[data-me-menu]").click();
+    await page.locator("[data-me-settings]").click();
     await expect(page.locator("[data-cx-tile]").first(), msg).toBeVisible();
   });
 
@@ -359,11 +360,8 @@ test("J2: run it on my agency's CRM", async ({ page, app, ids, repoCopy }) => {
       open = page.locator('[data-cx-open="crm/talmerei"]'),
       win = page.locator("[data-ck-veil]");
     await expect(row, msg).toHaveAttribute("aria-label", "Your CRM: Waiting for its key");
-    // a connector that waits for its key was never connected: it is under "Not connected"
-    await expect(
-      page.locator("section", { has: page.getByRole("heading", { name: "Not connected" }) }).locator(row),
-      msg
-    ).toBeVisible();
+    // a connector that waits for its key was never connected: its card offers to connect it
+    await expect(open, msg).toHaveText("Connect");
     // a key the CRM refuses: the window says the connector's own reason and stays open, and nothing is connected
     await open.click();
     await win.locator(".ck-key").fill("wrong-key-of-J2");
@@ -479,7 +477,7 @@ test("J2: run it on my agency's CRM", async ({ page, app, ids, repoCopy }) => {
     for (const p of roster) await expect(table, msg).not.toContainText(p.name);
     await expect(page.getByText(st.cardTime).first(), msg).toBeVisible();
     await expect(page.locator("aside.pp-side"), msg).toHaveCount(0);
-    await page.locator("[data-t-row]").first().click();
+    await page.locator("[data-t-row]").first().getByRole("button", { name: PEOPLE[0].name, exact: true }).click();
     await expect(page.locator("aside.pp-side").first(), msg).toContainText(PEOPLE[0].name);
     await expect(page.locator("aside.pp-side").first(), "J2: expected: the note the CRM holds").toContainText(NOTE);
     await dbOf().close();

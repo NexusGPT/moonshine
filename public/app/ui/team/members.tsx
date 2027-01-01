@@ -1,212 +1,195 @@
-/* The members of the team: what the team did this week, one line for each member, and what a new team starts with. */
-import { useState } from "react";
+/* The members of the team: one card for each member, and what each role can do. */
+
+import "../say/index.ts";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
+import { Hit } from "../../_kit/react/button.tsx";
 import { Face, Icon } from "../../_kit/react/kit.tsx";
-import { Figure, Figures } from "../../_kit/react/page.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
 import { Logo } from "../need-parts.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
 import { O01TLIST } from "../team-list.ts";
-import { APPWORDS } from "../words.ts";
-import { accountsOf, drop, failed, forgetCode, join } from "./edits.ts";
-import { AccountMark, Sample, Week } from "./parts.tsx";
+import { APPBRAND, APPWORDS } from "../words.ts";
+import { MembersTable } from "./table.tsx";
+import { accountsOf, drop, failed, forgetCode, join, rights } from "./edits.ts";
+import { AccountMark, Sample } from "./parts.tsx";
 
-function Totals({ K, ms }: { K: App; ms: MemberRow[] }) {
-  const f = CREW.figures(K, ms);
+/** today's sends of one kind against the team's limit */
+function Ring({ n, max, name, kind }: { n: number; max: number; name: string; kind: "inv" | "msg" }) {
   return (
-    <div className="o01cw-figs" data-tm-figures="">
-      <Figures>
-        <Figure name="Sends this week" value={f.sends} quiet={!f.sends}>
-          <Week of={f.week} />
-          <Sample />
-        </Figure>
-        <Figure name="Replies" value={f.replies} quiet={!f.replies} />
-        <Figure name="Interviews this week" value={f.interviews} quiet={!f.interviews}>
-          {f.target ? (
-            <>
-              <small>of {f.target}, the weekly target</small>
-              <ProgressBar label="Interviews" isLabelHidden value={f.interviews} max={f.target} />
-            </>
-          ) : null}
-        </Figure>
-        <Figure
-          name="Accounts connected"
-          value={
-            <>
-              {f.seats - f.bad}
-              <small> of {f.seats}</small>
-            </>
-          }
-          quiet={f.seats === f.bad}
-        >
-          {f.bad ? <small className="w">{f.bad} to fix</small> : <small>all fine</small>}
-        </Figure>
-        <Figure name="Ruled out now" value={f.out} quiet={!f.out}>
-          <small>at a company you do not recruit from</small>
-        </Figure>
-      </Figures>
-    </div>
+    <span className="st-rg" data-say={`team:ring-${kind}`} data-say-line={`${n} of ${max} today`}>
+      <i style={{ "--v": max ? Math.min(100, (n / max) * 100) : 0 }}>
+        <b>{n}</b>
+      </i>
+      <small>{name}</small>
+    </span>
   );
 }
 
-/** the first two needs of a member, the rest as a count that names them */
-function NeedCell({ K, m }: { K: App; m: MemberRow }) {
-  if (!m.needs.length) return <span className="z">No need yet</span>;
-  const rest = m.needs.length - 2;
+function Needs({ K, m }: { K: App; m: MemberRow }) {
+  if (!m.needs.length) return <small className="st-nd">No need yet</small>;
+  const more = m.needs.length - 3;
   return (
-    <span className="o01cw-needs">
-      {m.needs.slice(0, 2).map((n, i) => (
+    <span className="st-nd" data-say="team:needs">
+      {m.needs.slice(0, 3).map(n => (
         <span key={n.i} data-tip={`${n.need} · ${n.client}`}>
           <Logo K={K} n={n} size="xs" />
           <span data-tm-title="">{n.need}</span>
-          {i && rest > 0 ? (
-            <small data-tm-more="" data-tip={m.needs.map(x => `${x.need}, ${x.client}`).join("; ")}>
-              +{rest}
-            </small>
-          ) : null}
         </span>
       ))}
-    </span>
-  );
-}
-
-/** the accounts a member can have, each by its name; under them, what is wrong with which */
-function AccountsCell({ m }: { m: MemberRow }) {
-  const mine = accountsOf(m).filter(a => a.state !== "none"),
-    out = mine.find(a => a.state === "bad"),
-    missing = mine.filter(a => a.state === "warn");
-  if (mine.length && missing.length === mine.length)
-    return (
-      <small className="w" data-tm-accounts="">
-        None connected yet
-      </small>
-    );
-  return (
-    <span className="o01cw-acc" data-tm-accounts="">
-      <span>
-        {mine.map(a => (
-          <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
-            <AccountMark of={a} size={16} />
-            {a.name}
-          </span>
-        ))}
-      </span>
-      {out ? (
-        <small className="bad">
-          {out.name}: {out.detail}
+      {more > 0 ? (
+        <small data-tm-more="" data-tip={m.needs.map(x => `${x.need}, ${x.client}`).join("; ")}>
+          and {more} more
         </small>
-      ) : missing.length ? (
-        <small className="w">{missing.map(a => a.name).join(", ")} not connected yet</small>
-      ) : (
-        <small>{CREW.seats(m)} connected</small>
-      )}
+      ) : null}
     </span>
   );
 }
 
-const Role = ({ m }: { m: MemberRow }) => (
-  <span data-ta-rolew="">
-    {m.role}
-    {m.d.access === "invited" ? (
-      <>
-        <Badge label="Invited" variant="info" />
-        <small>{m.last}</small>
-      </>
-    ) : m.d.access === "ended" ? (
-      <Badge label="Invitation ended" />
-    ) : m.b.active ? null : (
-      <Badge label="Inactive" />
-    )}
-  </span>
-);
-
-function Line({ K, m }: { K: App; m: MemberRow }) {
-  const on = CREW.ui.sel === m.i,
-    /* another team than this one, then what the member recruits for; the server's members are told apart by their e-mail */
-    about = m.d.server
-      ? m.b.email
-      : [m.b.team === K.T.name ? "" : `Team ${m.b.team}`, ...m.b.ind].filter(Boolean).join(" · ");
+/** what a team lead can do to a member, from the card */
+function More({ m }: { m: MemberRow }) {
+  const [by, setBy] = useState<HTMLElement | null>(null),
+    can = m.d.server ? rights(m) : null;
+  const items: { label: string; icon: string; bad?: boolean; off?: boolean; run: () => void }[] = [
+    { label: "Open", icon: "panel-right", run: () => CREW.open(m.i) }
+  ];
+  if (!m.d.server)
+    items.push({
+      label: "Edit",
+      icon: "user-cog",
+      run: () => {
+        CREW.open(m.i);
+        CREW.set({ manage: true });
+      }
+    });
+  if (can?.role)
+    items.push({
+      label: "Change role",
+      icon: "user-round",
+      off: can.last,
+      run: () => CREW.set({ ask: { m: can.who, ask: "role", busy: false } })
+    });
+  if (can?.reset)
+    items.push({
+      label: "Reset password",
+      icon: "key-round",
+      run: () => CREW.set({ ask: { m: can.who, ask: "reset", busy: false } })
+    });
+  if (can?.out)
+    items.push({
+      label: can.out === "remove" ? "Remove from the team" : "Withdraw the invitation",
+      icon: "user-minus",
+      bad: true,
+      run: () => CREW.set({ ask: { m: can.who, ask: can.out === "remove" ? "remove" : "withdraw", busy: false } })
+    });
   return (
-    <tr
-      className={`${on ? "on" : ""} ${m.b.active ? "" : "off"}`}
-      data-open=""
+    <>
+      <Hit
+        label={`More for ${m.b.n}`}
+        className="st-more"
+        aria-haspopup="menu"
+        data-tm-more-menu=""
+        onClick={e => setBy(e.currentTarget)}
+      >
+        <Icon name="ellipsis" />
+      </Hit>
+      {by ? <Menu by={by} label={`More for ${m.b.n}`} items={items} onClose={() => setBy(null)} /> : null}
+    </>
+  );
+}
+
+export function Member({ K, m }: { K: App; m: MemberRow }) {
+  const invited = m.d.access === "invited",
+    lead = APPWORDS.roleKey(m.d.role) === "lead",
+    open = () => CREW.open(m.i),
+    mine = accountsOf(m).filter(a => a.state === "ok" || a.state === "bad"),
+    { lim } = CREW.R;
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the name's button does the same
+    <article
+      className={`st-mb ${invited ? "inv" : ""} ${m.b.active ? "" : "off"}`}
       data-s-mem={m.i}
       data-ta-row={m.d.server ? m.d.id : undefined}
-      onClick={() => CREW.open(on ? null : m.i)}
+      onClick={e => {
+        if (e.target instanceof Element && e.target.closest("button, a, [popover]")) return;
+        open();
+      }}
     >
-      <td>
-        <span className="ms-who">
-          <Face who={{ n: m.b.n, i: m.b.i, me: m.b.me }} size={28} />
-          <span>
-            <span className="o01cw-name">
-              <Button variant="ghost" className="ms-open" label={m.b.n} aria-expanded={on} data-tm-name="" />
-              {m.b.me ? <small data-tm-you=""> you</small> : null}
-            </span>
-            {about ? <small>{about}</small> : null}
-          </span>
+      <header>
+        <Face who={{ n: m.b.n, i: m.b.i, me: m.b.me }} size={36} />
+        <span className="st-t">
+          <Hit label={m.b.n} className="st-name" data-tm-name="" data-tip={m.b.n} onClick={open}>
+            <span className="st-nm">{m.b.n}</span>
+          </Hit>
+          <small title={m.b.email}>
+            {m.b.me ? <span data-tm-you="">you </span> : null}
+            {m.d.server ? m.b.email : m.b.ind.join(" · ")}
+          </small>
         </span>
-      </td>
-      <td>
-        <Role m={m} />
-      </td>
-      <td data-of="Needs">
-        <NeedCell K={K} m={m} />
-      </td>
-      <td data-of="Accounts">
-        <AccountsCell m={m} />
-      </td>
-      <td data-of="Sends this week">
-        <span className="o01cw-sends">
-          <Week of={m.week} />
-          <b className={`num ${m.sends ? "" : "z"}`}>{m.sends}</b>
-        </span>
-      </td>
-      <td
-        className={`r num ${m.b.rep ? "" : "z"}`}
-        data-of="Replies"
-        data-tip={`${m.contacted} people contacted, ${m.b.rep} replied, from the ${m.src} of the member`}
-      >
-        {m.b.rep || 0}
-      </td>
-      <td data-of="Interviews this week">
-        {m.b.partner || !m.b.target ? (
-          <span className="z">No target</span>
+        <More m={m} />
+      </header>
+      <div className="st-in">
+        <p className="st-role" data-ta-rolew="" data-say={lead ? "team:lead" : "team:member"} data-say-title={m.role}>
+          <Icon name={lead ? "crown" : "user-round"} />
+          <b>{m.role}</b>
+          {invited ? <Badge label="Invited" variant="info" /> : null}
+          {m.d.access === "ended" ? <Badge label="Invitation ended" /> : null}
+          {!invited && m.d.access !== "ended" && !m.b.active ? <Badge label="Inactive" /> : null}
+        </p>
+        {invited || m.d.access === "ended" ? (
+          <p className="st-says">{m.last ? `The ${m.last}.` : "The invitation waits for the person."}</p>
         ) : (
-          <span className="o01cw-ints">
-            <ProgressBar label={`Interviews of ${m.b.n}`} isLabelHidden value={m.b.int} max={m.b.target} />
-            <span className="num">
-              {m.b.int} of {m.b.target}
-            </span>
-          </span>
+          <>
+            <Needs K={K} m={m} />
+            <footer>
+              <Ring n={m.today.inv ?? 0} max={lim.inv} name="Invitations" kind="inv" />
+              <Ring n={m.today.msg ?? 0} max={lim.msg} name="Messages" kind="msg" />
+              <Sample />
+              <span className="st-acs" data-tm-accounts="">
+                {mine.length ? (
+                  mine.map(a => (
+                    <span key={a.name} data-state={a.state} data-tip={`${a.name}: ${a.detail}`}>
+                      <AccountMark of={a} size={16} />
+                    </span>
+                  ))
+                ) : (
+                  <small className="w">No account</small>
+                )}
+              </span>
+            </footer>
+          </>
         )}
-      </td>
-      {CREW.signedIn() ? null : (
-        <td data-of="Last active" className="o01cw-last">
-          {m.last === "Now" ? <i className="live" /> : null}
-          {m.last}
-        </td>
-      )}
-    </tr>
+      </div>
+    </article>
   );
 }
 
 /** an invitation of the team document: nobody was written to, so a team lead adds the member here */
-const Invited = ({ K }: { K: App }) =>
+export const Invited = ({ K }: { K: App }) =>
   CREW.DOC.invites.map((v, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: two invitations can go to one address, and an invitation has no id
-    <tr key={i} data-tm-invited="">
-      <td colSpan={8}>
-        <span className="o01cw-inv">
+    <article key={i} className="st-mb inv" data-tm-invited="">
+      <header>
+        <span className="st-lg" style={{ "--s": "18px" }}>
           <Icon name="mail" size={16} />
-          <span>
-            <b>{v.mail}</b>
-            <small>Invited as {APPWORDS.roleOf(v.role)} · Not sent: dry run</small>
-          </span>
+        </span>
+        <span className="st-t">
+          <b>{v.mail}</b>
+          <small>Not sent: dry run</small>
+        </span>
+      </header>
+      <div className="st-in">
+        <p className="st-role">
+          <Icon name="user-round" />
+          <b>{APPWORDS.roleOf(v.role)}</b>
+          <Badge label="Invited" variant="info" />
+        </p>
+        <footer>
           <Button size="sm" variant="ghost" label="Remove" onClick={() => drop(i)} />
           <Button
             size="sm"
@@ -215,23 +198,79 @@ const Invited = ({ K }: { K: App }) =>
             icon={<Icon name="user-plus" />}
             onClick={() => join(K, i)}
           />
-        </span>
-      </td>
-    </tr>
+        </footer>
+      </div>
+    </article>
   ));
+
+/* what each role can do, as the server holds it (server/app/rules/lead-only.ts, the team's own acts) */
+const CAN: [string, boolean, boolean][] = [
+  ["Read needs, people and messages", true, true],
+  ["Create needs, write to people", true, true],
+  ["Bring a ruled out person back", true, true],
+  ["Invite people and change roles", true, false],
+  ["Change the rules of contact", true, false]
+];
+function Roles() {
+  return (
+    <details className="st-ro">
+      <summary data-say="team:role">What each role can do</summary>
+      <table>
+        <thead>
+          <tr>
+            <th aria-label="Act" />
+            <th data-say="team:lead" data-say-title={APPWORDS.role("lead")}>
+              {APPWORDS.role("lead")}
+            </th>
+            <th data-say="team:member" data-say-title={APPWORDS.role("recruiter")}>
+              {APPWORDS.role("recruiter")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {CAN.map(([what, ...yes], row) => (
+            <tr key={what}>
+              <td data-say={`team:can-${row}`}>{what}</td>
+              {yes.map((y, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the column is the role
+                <td key={i}>
+                  <i className={y ? "y" : ""} role="img" aria-label={y ? "Yes" : "No"}>
+                    {y ? <Icon name="check" size={12} /> : null}
+                  </i>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>Services are connected by the administrator of this installation.</small>
+    </details>
+  );
+}
+
+/** the words to send to the person oneself: where to go, which e-mail, the code */
+function messageWith(code: string) {
+  const c = O01TLIST.state.code,
+    at = `${location.origin}/app/welcome/index.html`,
+    app = APPBRAND.name,
+    team = O01TLIST.state.data?.team.name;
+  if (!c || c.hours)
+    return `Choose a new password for ${app}: open ${at}, press "Forgot your password?" and type the code ${code}.`;
+  return `You are invited to ${team} on ${app}. Open ${at}, create your account with ${c.mail} and type the code ${code}. It works once, for ${c.days} days.`;
+}
 
 /** the code of an invitation or a new password just made, shown once */
 function Code() {
   const c = O01TLIST.codeWords(),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState<"" | "code" | "message">("");
   if (!c) return null;
-  const copy = () =>
-    navigator.clipboard.writeText(c.code).then(
+  const copy = (what: "code" | "message", text: string) =>
+    navigator.clipboard.writeText(text).then(
       () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        setCopied(what);
+        setTimeout(() => setCopied(""), 2000);
       },
-      () => failed("The code could not be copied: select it and copy it by hand.")
+      () => failed("It could not be copied: select the code and copy it by hand.")
     );
   return (
     <Card className="o01cw-code" data-ta-code="">
@@ -240,37 +279,23 @@ function Code() {
         <small>{c.text}</small>
       </div>
       <code data-ta-codev="">{c.code}</code>
-      <Button variant="secondary" label={copied ? "Copied" : "Copy"} onClick={copy} data-ta-copy="" />
+      <Button
+        variant="secondary"
+        label={copied === "code" ? "Copied" : "Copy"}
+        onClick={() => copy("code", c.code)}
+        data-ta-copy=""
+      />
+      <Button
+        variant="secondary"
+        label={copied === "message" ? "Copied" : "Copy the message"}
+        onClick={() => copy("message", messageWith(c.code))}
+      />
       <Button variant="ghost" label="Done" onClick={() => forgetCode()} data-ta-done="" />
     </Card>
   );
 }
 
-function First() {
-  const lead = CREW.leads();
-  return (
-    <div className="o01cw-first" data-ta-first-row="">
-      <div>
-        <b data-ta-first="">Invite your first colleague.</b>
-        <small>
-          {lead
-            ? "They get a one-time code to sign up with their e-mail."
-            : "A team lead invites the people of this team."}
-        </small>
-      </div>
-      {lead ? (
-        <Button
-          variant="primary"
-          label="Invite a member"
-          icon={<Icon name="user-plus" />}
-          onClick={() => CREW.set({ invite: CREW.newInvite() })}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
+export function Members({ K, ms, bar }: { K: App; ms: MemberRow[]; bar: HTMLElement | null }) {
   const S = O01TLIST.state;
   if (CREW.signedIn() && !S.data)
     return S.failed ? (
@@ -283,37 +308,11 @@ export function Members({ K, ms }: { K: App; ms: MemberRow[] }) {
       <Skeleton height={260} />
     );
   return (
-    <>
-      <Totals K={K} ms={ms} />
+    <div className="st-stack">
       {S.err ? <Banner status="error" title={S.err} data-ta-err="" /> : null}
       <Code />
-      <section>
-        <table className="ms-table o01cw-list" data-tm-members="">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Role</th>
-              <th>Needs</th>
-              <th>Accounts</th>
-              <th>
-                Sends this week{CREW.signedIn() ? null : " · "}
-                <Sample />
-              </th>
-              <th className="r">Replies</th>
-              <th>Interviews this week</th>
-              {CREW.signedIn() ? null : <th>Last active</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {ms.map(m => (
-              <Line key={m.d.id} K={K} m={m} />
-            ))}
-            {CREW.signedIn() ? null : <Invited K={K} />}
-          </tbody>
-        </table>
-        {CREW.signedIn() && ms.length < 2 ? <First /> : null}
-        <small className="o01cw-foot">A member's accounts send only inside the rules of contact of the team.</small>
-      </section>
-    </>
+      <MembersTable K={K} ms={ms} bar={bar} />
+      <Roles />
+    </div>
   );
 }

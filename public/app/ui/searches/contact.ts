@@ -188,6 +188,10 @@ function wholeOf(p: Person): Reach {
     note: null
   };
   const say = (k: string, text: string, warn = false) => (r.note = { k, text, warn });
+  /* a search that gives no e-mail and no phone sells the profile only: nothing is left to ask once it is read */
+  const gives = APPSERVICE.searchContact;
+  if (!gives && !p.lite) return r;
+  const asksFor = gives ? "Email and phone" : "Full profile";
   if (c.contactAskedAt || (a.email && a.phone))
     say("answered", `Asked on ${dayOf(c.contactAskedAt || a.email || a.phone)}. Nothing more to ask.`);
   else if (!p.runId)
@@ -197,7 +201,7 @@ function wholeOf(p: Person): Reach {
     );
   else if (s?.k === "ask") {
     r.button = asking();
-    say("ask", `Email and phone from ${APPSERVICE.search}`);
+    say("ask", `${asksFor} from ${APPSERVICE.search}`);
   } else {
     const half = !!(a.email || a.phone),
       again = half || s?.k === "fail",
@@ -213,10 +217,10 @@ function wholeOf(p: Person): Reach {
     else if (s?.k === "fail")
       say(
         "fail",
-        `${APPSERVICE.searchCap} did not answer: ${noDot(s.msg)}. Email and phone from ${APPSERVICE.search} · ${priceOf(!!p.lite)} credits`,
+        `${APPSERVICE.searchCap} did not answer: ${noDot(s.msg)}. ${asksFor} from ${APPSERVICE.search} · ${priceOf(!!p.lite)} credits`,
         true
       );
-    else say("never", `Email and phone from ${APPSERVICE.search}${prices ? ` · ${priceOf(!!p.lite)} credits` : ""}`);
+    else say("never", `${asksFor} from ${APPSERVICE.search}${prices ? ` · ${priceOf(!!p.lite)} credits` : ""}`);
   }
   return r;
 }

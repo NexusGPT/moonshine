@@ -2,16 +2,17 @@
    The AI reads each person against the words written here (data.ts, verdicts.ts); this page writes no reading itself. */
 import type { App, CalibReview, Criterion, Need, Needs, Person, ScoreModel } from "../../../../src/screen-types.ts";
 import { APP } from "../../_kit/app.ts";
-import { createCalibration, type Calibration } from "../calib/calib.ts";
+import { type Calibration, createCalibration } from "../calib/calib.ts";
 import { byScore, profileOf } from "../calib/person.ts";
 import type { Profile } from "../calib/types.ts";
 import { O01X } from "../data.ts";
 import { dayFull } from "../need-dates.ts";
-import { O01NEEDCRIT, O01NEEDPPL } from "../screen-need.ts";
 import { sourceOf } from "../newneed/weights.ts";
+import { O01NEEDCRIT, O01NEEDPPL } from "../screen-need.ts";
 import { shared } from "../shared.ts";
+import { placeAdded } from "./wanted.ts";
 import { drop, setKind, setWeight } from "./weights.ts";
-import { W, openOne, openWords, type Host } from "./window.ts";
+import { type Host, openOne, openWords, W } from "./window.ts";
 
 type Page = {
   need: Need | null;
@@ -27,7 +28,6 @@ type Page = {
   /** the arguments of the address that were read, so that a click is not undone by the next drawing */
   read: { p: string; crit: string; cwq: string };
   /** the search that led here */
-  back: string;
 };
 export const C: Page = {
   need: null,
@@ -36,10 +36,9 @@ export const C: Page = {
   person: null,
   note: "",
   calib: null,
-  read: { p: "", crit: "", cwq: "" },
-  back: ""
+  read: { p: "", crit: "", cwq: "" }
 };
-export const shown = () => document.body.dataset.cur === "o01-criteria";
+export const shown = () => document.body.dataset.cur === "o01-need";
 const again = () => APP.redraw();
 
 export const peopleOf = (K: App, X: Needs) => byScore(K, O01NEEDPPL.of(X.open).people);
@@ -48,7 +47,7 @@ export const peopleOf = (K: App, X: Needs) => byScore(K, O01NEEDPPL.of(X.open).p
    ids removed in _rm ---- */
 
 const copy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
-function keep(X: Needs) {
+export function keep(X: Needs) {
   const { crit } = X.model;
   for (const c of C.base) {
     if (!crit.includes(c)) continue;
@@ -70,6 +69,8 @@ function restore(X: Needs) {
   for (const c of C.base) {
     const e = X.spec[c.id],
       my = e && !Array.isArray(e) ? e.my : undefined;
+    const importance = e && !Array.isArray(e) ? e.importance : undefined;
+    if (importance) c.importance = importance;
     if (!my) continue;
     Object.assign(c, { name: my.name || c.name, def: my.def || c.def, edited: true });
     const must = my.must ?? m.musts.includes(c);
@@ -110,6 +111,8 @@ const host: Host = {
     m.crit.push(one);
     (c.must ? m.musts : m.scored).push(one);
     if (!c.must) setWeight(m, one, c.w);
+    C.open = one.id;
+    placeAdded(O01X, one);
     C.note = `“${c.name}” is added.`;
     keep(O01X);
     return "";
@@ -140,14 +143,10 @@ const host: Host = {
     keep(O01X);
   }
 };
+
 export { host };
 export const editOne = (m: ScoreModel, c: Criterion) =>
   openOne(host, { id: c.id, name: c.name, desc: c.def || "", must: !!c.must, w: c.must ? 15 : m.S.w[c.id] || 0 });
-export function openLine(id: string) {
-  C.open = C.open === id ? "" : id;
-  again();
-}
-
 /* ---- the score of one person ---- */
 
 export const example = (K: App, X: Needs) => {
@@ -172,20 +171,25 @@ export function confirm(K: App, X: Needs) {
 
 /* ---- the calibration ---- */
 
-/** where the weights come from, in a sentence */
-export function weightsFrom(X: Needs) {
+/** when the weights in use were calibrated, and whose they are; null where nobody calibrated them or they were set by hand */
+export function calibratedOn(X: Needs): { word: string; tip: string } | null {
   const { from } = X.model.S,
-    day = dayFull(X.open?.calib?.at);
-  if (from === "round") return `Weights from your calibration${day ? ` of ${day}` : ""}`;
-  if (from === "hand") return "Weights set by hand";
-  if (!X.open) return "";
-  const was = sourceOf(X.open.client, X.open.clientTeam);
-  return was.from === "none"
-    ? "Starting weights, not calibrated"
-    : `${was.title}. ${was.said.replace(/ with \d+ choices$/, "")}`;
+    n = X.open;
+  if (!n || from === "hand") return null;
+  /* a day without its year: "12 November" */
+  if (from === "round") {
+    const day = dayFull(n.calib?.at).replace(/ \d{4}$/, "");
+    return day ? { word: `Calibrated ${day}`, tip: "Weights from your calibration of this need" } : null;
+  }
+  const was = sourceOf(n.client, n.clientTeam),
+    day = /\d{1,2} [A-Z][a-z]+$/.exec(was.said)?.[0];
+  if (was.from === "none" || !day) return null;
+  /* another team's weights are named as such */
+  const whose = was.from === "client" ? `${was.title}. ${was.said.replace(`, ${day}`, "")}` : was.title;
+  return { word: `Calibrated ${day}`, tip: whose };
 }
 
-function read(K: App, m: ScoreModel, p: Person): Profile {
+export function readOne(K: App, m: ScoreModel, p: Person): Profile {
   const one: Profile = {
     ...profileOf(K, p),
     reviewId: p.bo?.id || p.id || undefined,
@@ -194,10 +198,12 @@ function read(K: App, m: ScoreModel, p: Person): Profile {
     unread: m.score(p) == null
   };
   for (const c of m.crit) {
-    const r = m.read(p, c);
-    one.proof = { ...one.proof, [c.id]: r.pending || r.status === "not_stated" ? [] : [r.ev] };
-    if (c.must) one.musts = { ...one.musts, [c.id]: r.status !== "not_met" };
-    else one.scores[c.id] = r.v;
+    const r = m.read(p, c),
+      silent = r.pending ? "unread" : r.status === "not_stated" ? "silent" : null;
+    one.proof = { ...one.proof, [c.id]: silent ? [] : [r.ev] };
+    if (silent) one.silent = { ...one.silent, [c.id]: silent };
+    if (!c.must) one.scores[c.id] = m.counts(p, c);
+    else if (!silent) one.musts = { ...one.musts, [c.id]: r.status !== "not_met" };
   }
   return one;
 }
@@ -217,7 +223,7 @@ export function calibrate(K: App, X: Needs) {
   };
   const of = createCalibration(
     {
-      people: peopleOf(K, X).map(p => read(K, m, p)),
+      people: peopleOf(K, X).map(p => readOne(K, m, p)),
       criteria: scored.map(c => ({ id: c.id, name: c.name, w0: weighed ? m.S.w[c.id] || 0 : 1 })),
       musts: m.musts.map(c => ({ id: c.id, name: c.name })),
       reviews: n.reviews,
@@ -241,6 +247,8 @@ export function calibrate(K: App, X: Needs) {
     },
     again
   );
+  /* two people side by side is the first view; one at a time is in its menu */
+  of.compare();
   C.calib = { of, key: keyOf(X), used: false };
 }
 export function stop(K: App) {
@@ -249,6 +257,13 @@ export function stop(K: App) {
   K.toast(C.calib.used ? "New weights applied to the need" : "Calibration closed. The weights did not change.");
   C.calib = null;
   again();
+}
+
+/** closes a calibration that had nothing to compare: no weight was asked about, so nothing is said */
+export function leave(then?: () => void) {
+  C.calib = null;
+  again();
+  if (then) requestAnimationFrame(then);
 }
 
 /* ---- the page opens ---- */
@@ -270,10 +285,6 @@ export function enter(K: App) {
     now = { p: K.arg("p") ?? "", crit: K.arg("crit") ?? "", cwq: asked.get("cwq") ?? "" },
     was = C.read;
   C.read = now;
-  if (asked.get("view") === "o01-criteria") {
-    const back = asked.get("back") ?? "";
-    C.back = /^state=(confirm|one)&s=\d+$/.test(back) ? back : "";
-  }
   if (now.p !== was.p) C.person = K.P.find(p => p.id === now.p)?.id ?? null;
   if (now.crit !== was.crit && X.model.crit.some(c => c.id === now.crit)) C.open = now.crit;
   if (now.cwq !== was.cwq) {

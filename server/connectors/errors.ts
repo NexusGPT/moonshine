@@ -32,6 +32,8 @@ export class ConnectorError extends Error {
   declare missing?: string[];
   /** with refused: what stands in the way of every request of the account, for the screen to say */
   declare refusal?: "key" | "limit" | "account";
+  /** with missing: what the person does at the service to add it, in a sentence */
+  declare how?: string;
   /** the permissions that were read with success */
   declare read?: string[];
   /** the box or the step of the Connect window to mark */

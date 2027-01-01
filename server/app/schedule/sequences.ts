@@ -150,13 +150,22 @@ export type Going = {
 export type PlanOf = DueStep & { from: string };
 export type GoingPlan = PlanOf & Going;
 export type Plan = (PlanOf & Held) | GoingPlan;
-import { contactedElsewhere, ELSEWHERE, inFlight, placeOf, rulesOf, TWICE, whoIs, writtenHere } from "./contact.ts";
-import { addCrmMails, addressOf, noMail, str, valuesOf } from "./person.ts";
+import { contactedElsewhere, elsewhere, inFlight, placeOf, rulesOf, TWICE, whoIs, writtenHere } from "./contact.ts";
+import { addCrmMails, addressOf, noMail, oneOf, sameAsRecord, str, valuesOf } from "./person.ts";
 import { stepDue, awaitsAcceptance, inHours, zonePlace } from "./when.ts";
+import {
+  dayIn as dayOfZone,
+  hoursOn,
+  mayLeave,
+  runsOn,
+  scheduleOf,
+  skipDaysOf,
+  windowOf
+} from "../../../src/contracts/sending.ts";
 import { doneWith } from "./need-done.ts";
 import { readDoc, updateDoc } from "./docs.ts";
 import { faultOf } from "../db/database.ts";
-import { dayIn, minutesIn, isWeekday } from "../usecases/campaigns/clock.ts";
+import { dayIn, minutesIn } from "../usecases/campaigns/clock.ts";
 import { loadSettings } from "../../settings/load.ts";
 import { readPersonByIdentity } from "../identity/person-query.ts";
 import { safeKey, SENDS } from "../routes/v3/state.ts";
@@ -182,7 +191,7 @@ const DAY_MS = 864e5;
 const RULES = [true, true, true, false]; /* the screen's rules of a sequence that has none (screen-sequences.ts make) */
 /* the Team screen's limits a day per account until the team saves its own (screen-team.ts R0), by the screen's step channel */
 export const LIMITS = { inv: 20, msg: 40, inm: 25, mail: 60 };
-const LIMIT_OF: { [step: string]: string | undefined } = { out: "mail" };
+export const LIMIT_OF: { [step: string]: string | undefined } = { out: "mail" };
 /* a stage at or past Replied (words.ts KEYS; "Interview" is the kit's own key) */
 const REPLIED = /^(replied|interview|interviewed|submitted)$/i;
 /* the product of a member's own account (connection.product) each channel goes from */
@@ -208,7 +217,7 @@ export const went = (r: Pick<SentStep, "dry" | "failed" | "already" | "skipped">
 const reached = (r: Pick<SentStep, "dry" | "failed" | "skipped"> | null | undefined) =>
   !!r && r.dry === false && !r.failed && !r.skipped;
 /** Whether a step's record counts in this mode: live, a real send only; dry runs, a dry run or a real send. */
-const countsIn = (live: boolean) => (r: import("./when.ts").StepRecord | undefined) =>
+export const countsIn = (live: boolean) => (r: import("./when.ts").StepRecord | undefined) =>
   !!r && !r.failed && (r.dry === false || (!live && r.dry === true));
 
 /** The longest note of an invitation, as the screen counts it (public/app/ui/sequences/ready.ts). */
@@ -322,27 +331,26 @@ export function dueSteps(
   const out: DueStep[] = [];
   if (!D || !Array.isArray(D.list)) return out;
   for (const s of D.list) {
-    if (
-      !s ||
-      !safeKey(String(s.id)) ||
-      s.state !== "active" ||
-      !Array.isArray(s.steps) ||
-      (ruleOn(s, 1) && !isWeekday(now, hours.time_zone))
-    )
-      continue;
+    if (!s || !safeKey(String(s.id)) || s.state !== "active" || !Array.isArray(s.steps)) continue;
+    /* the day is asked here; the hour of a painted week too, of the team's hours by the job itself (runSequences) */
+    const window = windowOf(s, hours);
+    if (window.own ? !mayLeave(now, window) : !runsOn(dayOfZone(now, window.zone), window).length) continue;
+    /* a step's day and the hour it comes due are read on this sequence's clock */
+    const own = hoursOn(dayOfZone(now, window.zone), window);
     const has = <O extends object>(o: O | null | undefined, k: string): o is O =>
         !!o && typeof o === "object" && Object.hasOwn(o, k),
       runs = has(D.runs, s.id) ? D.runs[s.id] : {};
     for (const person of has(D.enrolled, s.id) && Array.isArray(D.enrolled[s.id]) ? D.enrolled[s.id] : []) {
       if (!safeKey(String(person))) continue; /* every write of the job is keyed by a step dueSteps names */
-      const i = which(s, has(runs, String(person)) ? runs[String(person)] : undefined, now, hours, countsIn(live));
+      const i = which(s, has(runs, String(person)) ? runs[String(person)] : undefined, now, own, countsIn(live));
       if (i != null) out.push({ seq: s.id, person: String(person), i });
     }
   }
   return out;
 }
 
-/** The people by their own id: each line of "data"; for a found person, their record with the marks of their line (data.ts mkFound);
+/** The people by their own id: each line of "data"; for a found person, their record with the marks of their line (data.ts mkFound),
+    also where the line is whole and is the same person (the seeded sample, an older People Data Labs line);
     each person added on the People screen ("ui.people" added, screen-people.ts addPerson and ensureP) whose id no line of "data"
     holds, as the page puts them among its people (screen-people.ts inject). An id held twice is { twice: true }. A person removed
     on the People screen ("ui.people" removed, by id: screen-people.ts keep) is marked removed: true, whatever else holds them. */
@@ -362,14 +370,22 @@ export async function peopleOf(db: Queryable) {
   }
   const people = new Map(found),
     lines = inner((await readDoc(db, "data"))?.value)?.people,
-    inData = new Set();
+    inData = new Set(),
+    linesOf: Map<string, number> = new Map();
+  for (const p of Array.isArray(lines) ? lines : [])
+    if (p?.id != null) linesOf.set(String(p.id), (linesOf.get(String(p.id)) ?? 0) + 1);
   for (const p of Array.isArray(lines) ? lines : []) {
     if (!p || p.id == null) continue;
     const id = String(p.id);
     inData.add(id);
     if (!p.xf) {
-      people.set(id, p);
-      saw(id);
+      /* their one line and their found record can be one person (person.ts sameAsRecord): then they are counted once */
+      const record = linesOf.get(id) === 1 ? found.get(id) : undefined;
+      if (record && sameAsRecord(p, record)) people.set(id, oneOf(record, p));
+      else {
+        people.set(id, p);
+        saw(id);
+      }
     } else if (found.has(id)) people.set(id, { ...p, ...found.get(id) });
   }
   const page = inner((await readDoc(db, "ui.people"))?.value),
@@ -484,6 +500,8 @@ function planOf(
   const p = people.get(d.person);
   if (p && REPLIED.test(str(p.stage))) return { why: "the person replied", stop: true };
   if (run?.wait && +now - Date.parse(run.wait) < DAY_MS) return { why: run.held || "not yet" };
+  if (scheduleOf(s)?.week?.every(day => !day.length))
+    return { why: "no sending hours: the week of this sequence is empty" };
   if (ruleOn(s, 3)) return { why: 'waiting for approval: the rule "Ask me before each send" is on' };
   if (s.owner == null) return { why: "edit and save this sequence to send it from your own account" };
   const owner = owners.get(String(s.owner));
@@ -645,49 +663,64 @@ const recordOf = (D: SequencesDoc | null | undefined, d: DueStep) => D?.runs?.[d
 export const sentOf = (D: SequencesDoc, seq: string) =>
   Object.values(D.runs?.[seq] ?? {}).reduce((a, r) => a + Object.values(r?.steps ?? {}).filter(went).length, 0);
 
-/** clock: the time at each send; name: the messaging connector's; load: another connector by its name; stopping: whether the server stops. */
-export async function runSequences({
-  db,
-  messaging,
-  now,
-  clock = () => now,
-  name = null,
-  load = null,
-  stopping = () => false,
-  hours
-}: {
-  db: Queryable;
-  messaging: SequenceMessaging;
-  now: Date;
-  clock?: () => Date;
-  name?: string | null;
-  load?: Parameters<typeof pauseLeft>[3];
-  stopping?: () => boolean;
-  hours?: Hours;
-}): Promise<{ ok: boolean; note: string }> {
-  hours ??= loadSettings().sending_hours;
-  await takeBack(db);
-  if (typeof messaging.startCampaign === "function")
-    return runCampaigns({ db, messaging, now, name, hours }); /* the service sends the steps itself */
-  await pauseLeft(db, now, name, load);
-  const started = Date.now(),
-    zone = hours.time_zone;
-  const m = minutesIn(now, zone),
-    open = (t: Date, s: Sequence) => inHours(t, hours) && (!ruleOn(s, 1) || isWeekday(t, zone));
-  if (!inHours(now, hours)) {
-    const words = `${hours.start} to ${hours.end}, ${zonePlace(zone)} time`;
-    return { ok: true, note: `outside the send window (${words}): nothing sent` };
-  }
-  const live = typeof messaging.live === "function" && (await messaging.live({}))?.live === true;
-  const D0 = inner((await readDoc(db, KEY))?.value);
-  if (!D0) return { ok: true, note: "0 steps due" };
-  const asks = await acceptanceOf(messaging, D0, dueSteps(D0, now, live, hours, awaitsAcceptance), now);
-  for (const a of asks.accepted) {
-    D0.runs[a.seq][a.person].accepted = true;
-    delete D0.runs[a.seq][a.person].wait;
-  }
-  const due = dueSteps(D0, now, live, hours);
-  if (!due.length && !asks.waiting.length) return { ok: true, note: "0 steps due" };
+const contactedSince = (D: SequencesDoc, s: Sequence, p: GoingPlan, now: Date) => {
+  const days = skipDaysOf(s);
+  return !!days && contactedElsewhere(D, p, now, days);
+};
+
+/** What one sequence did today, in its own zone: its messages, and the people it wrote to for the first time. A dry run counts in
+    a dry-run installation, as a real send does everywhere; a claim not answered yet counts too. */
+export function todayOf(D: Pick<SequencesDoc, "runs">, seq: string, now: Date, zone: string, live: boolean) {
+  const day = dayIn(now, zone),
+    counts = countsIn(live),
+    out = { sent: 0, started: 0 };
+  for (const r of Object.values(D.runs?.[seq] ?? {}))
+    for (const [i, x] of Object.entries(r?.steps ?? {}))
+      if (
+        ((counts(x) && !x.already && !x.skipped) || inFlight(x)) &&
+        Number.isFinite(Date.parse(x.on)) &&
+        dayIn(new Date(x.on), zone) === day
+      ) {
+        out.sent++;
+        if (i === "0") out.started++;
+      }
+  return out;
+}
+
+/** The sequence's own limits a day, counted up as steps are taken: take() gives why a step may not go, else counts it. */
+export function paceOf(D: Pick<SequencesDoc, "runs">, now: Date, team: Hours, live: boolean) {
+  const seen = new Map<string, { sent: number; started: number }>();
+  return (s: Pick<Sequence, "id" | "rules" | "schedule">, i: number): Why | null => {
+    const limit = scheduleOf(s);
+    if (!limit?.perDay && !limit?.newPerDay) return null;
+    const n = seen.get(s.id) ?? todayOf(D, s.id, now, windowOf(s, team).zone, live);
+    seen.set(s.id, n);
+    if (limit.perDay && n.sent >= limit.perDay) return `this sequence's limit of ${limit.perDay} a day is reached`;
+    if (i === 0 && limit.newPerDay && n.started >= limit.newPerDay)
+      return `this sequence starts ${limit.newPerDay} new people a day at most`;
+    n.sent++;
+    if (i === 0) n.started++;
+    return null;
+  };
+}
+
+/** The team's limits a day by channel: its own (x.team rules.lim), else the first ones. */
+export async function limitsOf(db: Queryable): Promise<{ [channel: string]: number }> {
+  const team = inner((await readDoc(db, "x.team"))?.value)?.rules?.lim ?? {};
+  return Object.fromEntries(
+    Object.entries(LIMITS).map(([k, v]) => [k, Number.isInteger(team[k]) && team[k] >= 0 ? team[k] : v])
+  );
+}
+
+/** What each of these steps would do now: what goes, or why it waits, by every rule the job holds to except the day's limits and
+    the checks that ask the connector about one person. It sends nothing and writes nothing. The job and the queue screen
+    (queue.ts) both ask here, so the screen never says another thing than the job does. */
+export async function plansFor(
+  db: Queryable,
+  D0: SequencesDoc,
+  due: DueStep[],
+  { now, live, messaging }: { now: Date; live: boolean; messaging: Pick<MessagingConnector, "channels"> }
+) {
   const needs = inner((await readDoc(db, "x.needs"))?.value);
   const ctx: PlanCtx = {
     now,
@@ -742,22 +775,83 @@ export async function runSequences({
   };
   for (const p of plans) if (!p.why) p.why = await refused(p);
   for (const p of plans)
-    if (!p.why)
-      p.why = writtenHere(D0, p) ? TWICE : ruleOn(listed(p), 2) && contactedElsewhere(D0, p, now) ? ELSEWHERE : null;
+    if (!p.why) {
+      const days = skipDaysOf(listed(p));
+      p.why = writtenHere(D0, p) ? TWICE : days && contactedElsewhere(D0, p, now, days) ? elsewhere(days) : null;
+    }
   plans.sort(
     (a, b) => dueOf(D0, a) - dueOf(D0, b)
   ); /* one step a person a run: the earliest due goes, the others wait */
-  const team = inner((await readDoc(db, "x.team"))?.value)?.rules?.lim ?? {};
-  const lim = Object.fromEntries(
-    Object.entries(LIMITS).map(([k, v]) => [k, Number.isInteger(team[k]) && team[k] >= 0 ? team[k] : v])
-  );
+  return { plans, ctx, refused, optedOut };
+}
+
+/** Whether messages leave for real now: the one answer the job, the queue, its actions and the figures go by. refused: the
+    connector has no key yet, so nothing leaves, whatever the switch says. */
+export const liveOf = async (messaging: { live?: SequenceMessaging["live"] }, refused: boolean) =>
+  !refused && typeof messaging.live === "function" && (await messaging.live({}))?.live === true;
+
+/** clock: the time at each send; name: the messaging connector's; load: another connector by its name; stopping: whether the server stops. */
+export async function runSequences({
+  db,
+  messaging,
+  now,
+  clock = () => now,
+  name = null,
+  load = null,
+  stopping = () => false,
+  hours
+}: {
+  db: Queryable;
+  messaging: SequenceMessaging;
+  now: Date;
+  clock?: () => Date;
+  name?: string | null;
+  load?: Parameters<typeof pauseLeft>[3];
+  stopping?: () => boolean;
+  hours?: Hours;
+}): Promise<{ ok: boolean; note: string }> {
+  hours ??= loadSettings().sending_hours;
+  await takeBack(db);
+  if (typeof messaging.startCampaign === "function")
+    return runCampaigns({ db, messaging, now, name, hours }); /* the service sends the steps itself */
+  await pauseLeft(db, now, name, load);
+  const started = Date.now(),
+    zone = hours.time_zone;
+  const m = minutesIn(now, zone),
+    open = (t: Date, s: Sequence) => mayLeave(t, windowOf(s, hours));
+  const stored = inner((await readDoc(db, KEY))?.value)?.list;
+  if (!inHours(now, hours) && !(Array.isArray(stored) ? stored : []).some(s => scheduleOf(s)?.week)) {
+    const words = `${hours.start} to ${hours.end}, ${zonePlace(zone)} time`;
+    return { ok: true, note: `outside the send window (${words}): nothing sent` };
+  }
+  const live = await liveOf(messaging, false); /* a refused connector never gets here (index.ts) */
+  const D0 = inner((await readDoc(db, KEY))?.value);
+  if (!D0) return { ok: true, note: "0 steps due" };
+  const inWindow = (d: DueStep) => D0.list.some(s => s.id === d.seq && open(now, s));
+  const waits = dueSteps(D0, now, live, hours, awaitsAcceptance).filter(inWindow);
+  const asks = await acceptanceOf(messaging, D0, waits, now);
+  for (const a of asks.accepted) {
+    D0.runs[a.seq][a.person].accepted = true;
+    delete D0.runs[a.seq][a.person].wait;
+  }
+  const due = dueSteps(D0, now, live, hours).filter(inWindow);
+  if (!due.length && !asks.waiting.length) return { ok: true, note: "0 steps due" };
+  const { plans, ctx, refused, optedOut } = await plansFor(db, D0, due, { now, live, messaging });
+  const lim = await limitsOf(db);
   /* a later step about to go (inside the day's limits and this run's PER_SEND_MAX) asks once whether the person replied */
-  const used0 = usedOn(D0, now, zone);
+  const used0 = usedOn(D0, now, zone),
+    pace0 = paceOf(D0, now, hours, live),
+    listed = (id: string) => {
+      const s = D0.list.find(x => x.id === id);
+      if (!s) throw new TypeError(`the sequence ${id} is not in the list`);
+      return s;
+    };
   let going = 0;
   const going1 = new Set();
   for (const p of plans) {
     const k = LIMIT_OF[String(p.ch)] ?? String(p.ch);
     if (p.why || used0[k] >= lim[k] || going >= PER_SEND_MAX || going1.has(p.person)) continue;
+    if (pace0(listed(p.seq), p.i)) continue;
     going1.add(p.person);
     used0[k] += 1;
     going += 1;
@@ -798,7 +892,8 @@ export async function runSequences({
       }
     }
     const still = new Set(dueSteps(D, now, live, hours).map(key)),
-      used = usedOn(D, now, zone);
+      used = usedOn(D, now, zone),
+      pace = paceOf(D, now, hours, live);
     claimed = [];
     held = [];
     holding = asks.waiting.length;
@@ -855,6 +950,15 @@ export async function runSequences({
         if (p.already === "connected") r.accepted = true;
         continue;
       }
+      const slow = pace(s, p.i);
+      if (slow) {
+        holding++;
+        if (r.held !== slow) {
+          r.held = slow;
+          held.push({ ...p, why: slow });
+        }
+        continue;
+      }
       used[k] += 1;
       delete r.held;
       delete r.wait;
@@ -896,11 +1000,7 @@ export async function runSequences({
     )
       return false;
     const needs = inner((await readDoc(db, "x.needs"))?.value);
-    if (
-      needOf(s, Array.isArray(needs) ? needs : []).why ||
-      (await refused(p)) ||
-      (ruleOn(s, 2) && contactedElsewhere(D, p, now))
-    )
+    if (needOf(s, Array.isArray(needs) ? needs : []).why || (await refused(p)) || contactedSince(D, s, p, now))
       return false;
     const people = inner(
       (await readDoc(db, "data"))?.value

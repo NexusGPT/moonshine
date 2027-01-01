@@ -16,8 +16,7 @@ for (const [name, value] of Object.entries({
   }
 }))
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-const words = await import("../words.ts"),
-  { pages, ranOn, runSaid, runsFirst } = await import("./run.ts"),
+const { noteRun, pages, person, runsFirst } = await import("./run.ts"),
   { S } = await import("./state.ts"),
   { readSearchForm } = await import("./search.ts"),
   { keepOnce } = await import("../searches/need-add.ts"),
@@ -48,46 +47,6 @@ test("a run that waits, or that another request reads, is left to the server", a
   assert.equal(asked.length, 0);
   assert.equal((await read(page(1, "running"), page(1, "running", { people: [] }))).length, 1);
   assert.equal(asked.length, 1);
-});
-
-test("the first search says it runs only while pages are read; ended, it says how many it found and what to do next", () => {
-  const run = (o: object) => runSaid({ busy: false, source: "invented", found: 0, err: null, ...o });
-  words.start();
-  const on = ranOn("invented");
-  assert.deepEqual(run({ found: 25, reading: true }), {
-    state: "Running",
-    text: `The first search runs on ${on}: 25 found so far. They show under People on the need.`
-  });
-  assert.deepEqual(run({ found: 40 }), {
-    state: "Done",
-    text: `The first search on ${on} is done: 40 found. They show under People on the need.`
-  });
-  assert.deepEqual(run({ found: 0 }), {
-    state: "Done",
-    text: `The first search on ${on} is done: nobody found. Open the search, loosen its criteria and run it again.`
-  });
-  assert.deepEqual(
-    runSaid({ busy: false, source: "invented", found: 0, err: null }, true),
-    {
-      state: "Done",
-      text: `The first search on ${on} found nobody new. The people below are not from this search.`
-    },
-    "never nobody found alone, above a list of people"
-  );
-  assert.equal(
-    runSaid({ busy: false, source: "invented", found: 0, err: null, ruled: 2 }, true).text,
-    `The first search on ${on} found nobody new to contact. 2 people were left out by your team's rules of contact. The people below are not from this search.`
-  );
-  assert.deepEqual(run({ found: 25, left: true }), {
-    state: "Not finished",
-    text: `The first search on ${on} is not finished: 25 found so far. Open the search to read the rest.`
-  });
-  assert.deepEqual(run({ found: 25, err: "The people search did not answer." }), {
-    state: "Stopped",
-    text: `The first search on ${on} stopped: The people search did not answer. 25 found. Open the search to run it again.`
-  });
-  assert.equal(run({ busy: true, source: "" }).state, "Starting");
-  assert.equal(run({ source: "", err: "No answer." }).state, "Not run");
 });
 
 test("a first search runs only now, on a people search that is ready: the last button promises no other", () => {
@@ -123,4 +82,33 @@ test("a person a search finds again is the one kept before, under either id, and
   );
   const own = await keepOnce(K({ id: "own-1", roster: "inv-1" }), X, found, {});
   assert.deepEqual([own?.id, kept.length], ["own-1", 3], "a person of the agency is never kept twice");
+});
+
+test("the first search keeps who the team's rules left out, as every run does, so it is said again after a reload", () => {
+  const s = JSON.parse('{ "found": 0, "f": { "rep": "once" } }'),
+    X = JSON.parse("{}"),
+    ruledOut = [{ why: "A person at the client", n: 1 }];
+  X.save = () => {};
+  noteRun(X, s, { ...page(1, "done", { people: [] }), progress: { taken: 0, total: 0, done: true, ruledOut } });
+  assert.deepEqual(s.run.ruledOut, ruledOut);
+  assert.equal(s.run.status, "done");
+});
+
+test("a person of the first search keeps the run that found them, so their details can still be asked after a reload", async () => {
+  const kept: { runId?: string | null }[] = [],
+    X = JSON.parse("{}");
+  X.keepFound = async (p: { runId?: string }) => {
+    kept.push(p);
+    return p;
+  };
+  await person(JSON.parse('{ "P": [] }'), X, { id: "inv-9", name: "Invented Person" }, "Search", "run-invented");
+  assert.equal(kept[0]?.runId, "run-invented");
+});
+
+test("the first search that stops for credits is kept as that, so the need says it after a reload", () => {
+  const s = JSON.parse('{ "found": 0, "f": { "rep": "once" } }'),
+    X = JSON.parse("{}");
+  X.save = () => {};
+  noteRun(X, s, { runId: "run-invented", status: "failed", error: "no credits", outOfCredits: true });
+  assert.equal(s.pdlMiss?.t, "credits");
 });

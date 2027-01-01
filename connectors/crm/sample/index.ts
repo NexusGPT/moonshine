@@ -29,6 +29,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
 const F = contract.functions;
 const CANDIDATE = "candidate-";
+/** The rows of app_state of the companies made from here; a key starting "@" is given to no screen. */
+export const COMPANY = "@server/sample-company.";
+type Client = import("../../../server/connectors/contracts/crm.ts").Client;
 
 /** A row of crm_record as the connector selects it (the server's database answers wire fields, camelCase). */
 export type CrmRow = {
@@ -38,7 +41,9 @@ export type CrmRow = {
   recorded_at?: Date | string | null;
 };
 /** The app's database as the sample asks it. */
-export type SampleDb = { query: (sql: string, values?: unknown[]) => Promise<{ rows: CrmRow[] }> };
+export type SampleDb = {
+  query: (sql: string, values?: unknown[]) => Promise<{ rows: (CrmRow & { value?: unknown })[] }>;
+};
 /** A candidate record written by writeCandidate. */
 export type Written = { id: string; name: string; recordedAt: string };
 /** An interview record kept in memory. */
@@ -85,6 +90,23 @@ export function createSample({
   let serial = 0;
   const written: Map<string, Written> = new Map();
   const store = db && typeof db.query === "function" ? db : null;
+  /* the companies made from here: rows of app_state no screen is given, or this list while there is no database */
+  const companies: Client[] = [];
+  async function clients(): Promise<Client[]> {
+    if (!store) return [...data().clients, ...companies];
+    let rows: { value?: unknown }[];
+    try {
+      ({ rows } = await store.query("select value from app_state where starts_with(key, $1) order by key", [COMPANY]));
+    } catch (e) {
+      /* no table yet: nothing was ever made */
+      if (/does not exist/.test(messageOf(e))) rows = [];
+      else throw new ConnectorError("unavailable", `the sample CRM's companies could not be read: ${messageOf(e)}`);
+    }
+    return [
+      ...data().clients,
+      ...rows.flatMap(r => F.listClients.output.shape.items.element.safeParse(r.value).data ?? [])
+    ];
+  }
 
   /** A candidate record written by writeCandidate, as { id, name, recordedAt }, or null. */
   async function writtenOf(id: string) {
@@ -170,12 +192,42 @@ export function createSample({
     },
     async listClients(args: unknown) {
       const { after } = input("listClients", F.listClients.input, args);
-      return pageOf(data().clients, after, pageSize);
+      return pageOf(await clients(), after, pageSize);
     },
     async views(args: unknown) {
       input("views", F.views.input, args);
       return VIEWS.map(({ id, label }) => ({ id, label }));
     },
+    async createCompany(args: unknown) {
+      const { name, domain } = input("createCompany", F.createCompany.input, args);
+      const all = await clients(),
+        there =
+          all.find(c => domain && c.site?.toLowerCase().includes(domain)) ??
+          all.find(c => c.name.trim().toLowerCase() === name.toLowerCase());
+      if (there) return { crmId: there.id, created: false };
+      /* the id is the company's own name or domain, so two clicks at once make one */
+      const made = {
+        id: `company-${encodeURIComponent(domain ?? name.toLowerCase())}`.slice(0, 200),
+        name,
+        site: domain ?? null,
+        own: false
+      };
+      if (!store) {
+        companies.push(made);
+        return { crmId: made.id, created: true };
+      }
+      let rows: unknown[];
+      try {
+        ({ rows } = await store.query(
+          "insert into app_state (key, value, updated_by) values ($1, $2::jsonb, 'sample-crm') on conflict (key) do nothing returning key",
+          [COMPANY + made.id, JSON.stringify(made)]
+        ));
+      } catch (e) {
+        throw new ConnectorError("unavailable", `the sample CRM's companies could not be written: ${messageOf(e)}`);
+      }
+      return { crmId: made.id, created: rows.length === 1 };
+    },
+
     async writeCandidate(args: unknown) {
       const { personId, name } = input("writeCandidate", F.writeCandidate.input, args);
       const crmId = CANDIDATE + personId;

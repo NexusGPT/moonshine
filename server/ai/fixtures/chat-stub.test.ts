@@ -102,3 +102,49 @@ test("the direct runner pointed at the stub over HTTP passes every case of every
     await srv.close();
   }
 });
+
+test("--same-choices passes an answer in other words and fails one that chooses otherwise, naming the choice", async () => {
+  const stub = createChatStub();
+  let change = (answer: { reasonLine: string; marks: { criterionId: string }[] }) => {
+    answer.reasonLine = "The same reason in other words.";
+  };
+  const chat = {
+    calls: 0,
+    async complete(request: Parameters<typeof stub.complete>[0]) {
+      const answer = JSON.parse((await stub.complete(request)).content);
+      change(answer);
+      return { content: JSON.stringify(answer) };
+    }
+  };
+  const srv = await startChatStubServer({ port: 0, chat });
+  try {
+    const env = {
+      MOONSHINE_AI_DIRECT_ADDRESS: srv.url,
+      MOONSHINE_AI_DIRECT_KEY: "invented-stub-key",
+      MOONSHINE_AI_DIRECT_MODEL: "stub"
+    };
+    const args = ["scripts/cases.ts", "judge-profile", "--runner", "direct"];
+    const n = readStep("judge-profile").cases.length;
+
+    const equal = await runAsync(args, env);
+    assert.equal(equal.lines.at(-1), `0 of ${n} pass`, equal.out);
+    assert.equal(equal.code, 1);
+
+    const same = await runAsync([...args, "--same-choices"], env);
+    assert.equal(same.lines.at(-1), `${n} of ${n} make the same choices`, same.out);
+    assert.equal(same.code, 0);
+
+    change = answer => {
+      answer.marks[0].criterionId = "c9";
+    };
+    const other = await runAsync([...args, "--same-choices"], env);
+    assert.equal(other.lines.at(-1), `0 of ${n} make the same choices`, other.out);
+    assert.equal(other.code, 1);
+    assert.equal(
+      other.lines[0],
+      'FAIL  case 01-daily-duty-probable: marks.0.criterionId: expected "c1", the runner answered "c9"'
+    );
+  } finally {
+    await srv.close();
+  }
+});

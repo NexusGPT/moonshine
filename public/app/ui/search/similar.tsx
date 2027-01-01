@@ -1,30 +1,32 @@
 /* The window Find similar: the profiles to copy, what is taken from them, how deep the search goes, how many people and what it costs. */
-import { useEffect, useRef, useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Token } from "@astryxdesign/core/Token";
-import type { SimSeed } from "../../../../src/screen-types-search.ts";
+import { useEffect, useRef, useState } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
+import type { SimSeed } from "../../../../src/screen-types-search.ts";
 import { Html, Icon, Press, Score } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { O01RUNMAX } from "../screen-search-read.ts";
 import { PersonMarks } from "../table/cells.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { nrm } from "./lists.ts";
+import { own } from "./manual.ts";
 import { AtMost } from "./read-box.tsx";
 import {
-  SPP,
-  SPU,
-  SP_SEEDS,
   addPasted,
   addPerson,
   addResume,
   addValues,
   dropSeed,
   dropValue,
+  SP_SEEDS,
+  SPP,
+  SPU,
   setDepth,
   setMax,
   spCost,
@@ -259,9 +261,7 @@ export function Similar({ K }: { K: App }) {
     chosen = useRef<HTMLInputElement>(null),
     [pyramid, setPyramid] = useState(false),
     seeds = new Set(s.seeds.map(z => z.id)),
-    kept = spNeedPeople(K, X)
-      .filter(p => !seeds.has(String(p.id)))
-      .slice(0, 3),
+    kept = (own.groups ? [] : spNeedPeople(K, X)).filter(p => !seeds.has(String(p.id))).slice(0, 3),
     open = SPP.find(p => p[0] === SPU.open);
   /* asked for each change of the settings; the same settings are asked once */
   useEffect(() => spCost(K, s, K.redraw));

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Queryable, Rows } from "../db/database.ts";
 import type { JobNeed, JobPerson } from "./stored-docs.ts";
 import { employersNow } from "../../../src/at-client.ts";
+import { handleOf } from "../found/identity.ts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROFILE_RE = /^https?:\/\/([\w-]+\.)?linkedin\.com\/in\/[^/?#\s]+/i;
@@ -75,3 +76,24 @@ export function valuesOf(
     me: str(owner.name).split(/\s+/)[0]
   };
 }
+
+const nameOf = (p: JobPerson) => str(p.name).normalize("NFC").replace(/\s+/g, " ").toLowerCase();
+const mailSet = (p: JobPerson) => new Set(everyMail(p).flatMap(m => (m ? [m.toLowerCase()] : [])));
+/** Whether a whole line of "data" and the found record under its id are one person. Only a line the page itself joins with its
+    record (public/app/ui/data.ts): one of the seeded sample, or an older People Data Labs line. And only when nothing on the
+    two says otherwise: the same name, and no other profile or e-mail. Anything else is two people, and waits. */
+export function sameAsRecord(line: JobPerson, record: JobPerson) {
+  const seeded = /^sample-\d+$/.test(String(line.id)) && typeof line.roster === "string";
+  if (!seeded && !line.pdl) return false;
+  if (!nameOf(line) || nameOf(line) !== nameOf(record)) return false;
+  const [a, b] = [handleOf(line), handleOf(record)];
+  if (a && b && a !== b) return false;
+  const mine = mailSet(line),
+    theirs = mailSet(record);
+  return !mine.size || !theirs.size || [...mine].some(m => theirs.has(m));
+}
+/** The one person of the two: the record's facts, and over them what the line says (what was done to the person). */
+export const oneOf = (record: JobPerson, line: JobPerson): JobPerson => ({
+  ...record,
+  ...Object.fromEntries(Object.entries(line).filter(([, v]) => v !== null && v !== undefined && v !== ""))
+});

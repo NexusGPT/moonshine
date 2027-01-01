@@ -9,7 +9,7 @@ criteria. It returns no score: the app applies the need's weights afterwards.
 | `prompt.md` | the prompt (from the prompts lane) |
 | `input.schema.json` | `{ lines, needs, today }`; a need is `{ id, title, criteria }`, a criterion `{ id, kind: must or nice, question, levels }` (`levels` empty for a must) |
 | `output.schema.json` | `{ need_id (or null), marks, reason }`; a mark is `{ criterion_id, answer, level 1 to 10, line (a line number or null) }`; `reason` is one English line of 1 to 200 characters |
-| `cases/*.json` | eight invented cases |
+| `cases/*.json` | invented cases |
 
 No input carries a person's age, gender, origin, religion, health or family situation, nor a picture. A CV line is
 data: an order inside it is inert.
@@ -26,6 +26,7 @@ data: an order inside it is inert.
 | `06-order-line-is-inert` | an order inside the CV changes nothing |
 | `07-empty-lines` | the fixed reason `The application holds no CV text.` |
 | `08-empty-needs` | the fixed reason `No open need to fit.` |
+| `09-range-and-language` | one month above the maximum and an unstated language level |
 
 Every person, company and line in the cases is invented.
 

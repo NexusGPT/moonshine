@@ -139,7 +139,7 @@ The client and the hiring company are context, never a company value. Employers 
 
 ### Step 7 — What is never a search value, then notes and checks
 
-Leave out, without a note naming it: an age or a proxy for it (jeune, jong, young, digital native, a graduation-year wish), a gender wish, an origin or nationality, a religion, health, family situation. The neutral markers in titles ('(H/F)', '(m/v/x)', '(M/F/X)') and the grammatical gender of a French or Dutch title are not a gender wish: nothing to do. A language level ('native', 'langue maternelle', 'moedertaal') stays a language level. When a protected trait sits in the same phrase as a real requirement, write the requirement and cut its 'from' so it excludes the protected words. Then write the notes and run the pre-output checks.
+Leave out, without a note naming it: an age or a proxy for it (jeune, jong, young, digital native, a graduation-year wish), a gender wish, an origin or nationality, a religion, health, family situation. The neutral markers in titles ('(H/F)', '(m/v/x)', '(M/F/X)') and the grammatical gender of a French or Dutch title are not a gender wish: nothing to do. A language level ('native', 'langue maternelle', 'moedertaal') stays a language level. What the text does not want ('no freelancers', 'not recruiters', 'without', 'except', 'pas de', 'sauf', 'geen', 'niet', 'zonder') is never a value of any list, and never a keyword: the search holds only what a profile must have, so a note names what is not wanted. When a protected trait sits in the same phrase as a real requirement, write the requirement and cut its 'from' so it excludes the protected words. Then write the notes and run the pre-output checks.
 
 ## Output requirements
 

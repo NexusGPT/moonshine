@@ -1,21 +1,21 @@
 /* The first steps on Home: the page before the first need, and the steps that are left while there is one. */
-import { useEffect } from "react";
+
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { List, ListItem } from "@astryxdesign/core/List";
+import { useEffect } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Blank, plus, Title } from "../../_kit/react/page.tsx";
 import { O01MODE } from "../data.ts";
 import { DEMO_URL } from "../demo.ts";
+import { CopyLine, RemoveHeld } from "../held.tsx";
 import { startFromText, startNeed } from "../needs-list.ts";
 import { copied, greeting, readCopied, recount } from "../screen-home.ts";
-import { CopyLine, RemoveHeld } from "../held.tsx";
 import { ServiceMark } from "../service-mark.tsx";
 import {
-  SETUP,
   change,
   clearSample,
   copyLine,
@@ -25,6 +25,7 @@ import {
   leading,
   openHome,
   type Row,
+  SETUP,
   setup
 } from "../setup-card.ts";
 import { APPBRAND } from "../words.ts";
@@ -115,10 +116,13 @@ function Part({ K, r, next, main }: { K: App; r: Row; next?: Row; main: boolean 
   );
 }
 
-export function Steps({ K, empty = false }: { K: App; empty?: boolean }) {
+/** `followed` when the page around already follows the set-up and the copy. */
+export function Steps({ K, empty = false, followed = false }: { K: App; empty?: boolean; followed?: boolean }) {
   const left = setup({ empty });
-  useEffect(() => openHome(K, () => recount(K)), [K]);
-  useEffect(followCopy);
+  useEffect(() => (followed ? undefined : openHome(K, () => recount(K))), [K, followed]);
+  useEffect(() => {
+    if (!followed) followCopy();
+  });
   if (!left) return null;
   const { rows, sample } = left,
     main = SETUP.sure ? undefined : leading(rows),

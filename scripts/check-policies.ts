@@ -62,6 +62,8 @@ function renderKit({
   const w = dom.window;
   if (app) w.APPBOOT = { app };
   w.lucide = { icons: {} };
+  w.moved = () => null; /* the page opened here is no old address (public/app/ui/old-pages.ts) */
+  w.markKeys = () => undefined;
   for (const f of [
     "public/app/ui/need-dates.ts",
     "public/app/_data/data.ts",
@@ -194,8 +196,6 @@ const SERVICE_KEPT: Kept[] = [
   { file: "public/app/ui/searches/top.tsx", part: '.replace("LinkedIn", APPSERVICE.searchHead)', why: SRC_KEY },
   { file: "public/app/ui/newneed/create.ts", part: 'sources().join(" and ") || "LinkedIn"', why: SRC_KEY },
   { file: "public/app/ui/newneed/run.ts", part: 'S.src.has("LinkedIn")', why: SRC_KEY },
-  { file: "public/app/ui/newneed/done.tsx", part: 'S.src.has("LinkedIn")', why: SRC_KEY },
-  { file: "public/app/ui/newneed/schedule.tsx", part: 'id="LinkedIn"', why: SRC_KEY },
   {
     file: "public/app/ui/searches/person.ts",
     part: "https(x.companyLinkedin)",
@@ -216,7 +216,6 @@ const SERVICE_KEPT: Kept[] = [
   { file: "public/app/ui/sequences/ready.ts", part: 'from: "Outlook"', why: ACC_KEY },
   { file: "public/app/ui/sequences/said.ts", part: 'from === "Outlook"', why: ACC_KEY },
   { file: "public/app/ui/sequences/said.ts", part: 'from === "LinkedIn" ?', why: ACC_KEY },
-  { file: "public/app/ui/sequences/one.tsx", part: 'f === "Outlook"', why: ACC_KEY },
   {
     file: "public/app/_data/data.ts",
     part: '{"name":"LinkedIn","state":"connected","detail":"with Sales Navigator, last sync 4 min ago"}',
@@ -345,6 +344,45 @@ function listsDrawnHits(root: string) {
     });
   }
   return out;
+}
+
+/* A route of this repository (or of --root) called as a signed-in person calls it, on a database that holds nothing. */
+type Handler = (ctx: object) => Promise<unknown>;
+async function routeOf(file: string, method: string, url: string): Promise<Handler> {
+  const { routes } = await import(pathToFileURL(path.join(ROOT, file)).href);
+  const found = routes.find((r: { method: string; path: string }) => r.method === method && r.path === url);
+  if (!found) throw new Error(`no route ${method} ${url}`);
+  return found.handler;
+}
+async function answerOf(
+  handler: Handler,
+  { key = "", body }: { key?: string; body?: unknown }
+): Promise<{ code?: string; out?: { enabled?: boolean; available?: boolean } }> {
+  const nothing = async () => ({ rows: [], rowCount: 0 });
+  try {
+    const out: { enabled?: boolean; available?: boolean } = Object(
+      await handler({
+        requestId: "policy-check",
+        twin: false,
+        db: { query: nothing, transaction: async (run: (tx: object) => unknown) => run({ query: nothing }) },
+        query: new URLSearchParams(),
+        params: { key },
+        req: {
+          method: body ? "PUT" : "GET",
+          headers: { "x-vibe-auth-via": "session", "x-vibe-user-id": "policy-check" }
+        },
+        readJson: async () => body,
+        json: () => {},
+        fail: (code: string, message: string) => {
+          throw Object.assign(new Error(message), { code });
+        }
+      })
+    );
+    return { out };
+  } catch (e) {
+    if (e instanceof Error && "code" in e) return { code: String(e.code) };
+    throw e;
+  }
 }
 
 const CHECKS: { [rule: string]: () => string | Promise<string> } = {
@@ -528,6 +566,64 @@ const CHECKS: { [rule: string]: () => string | Promise<string> } = {
     const names = [...side.querySelectorAll("[data-brand-name]")].map(n => n.textContent);
     if (names.join() !== "Test Agency")
       bad.push(`the product name in the side menu is ${JSON.stringify(names)}, not the boot answer's "Test Agency"`);
+    return bad.join("; ");
+  },
+  async "screen-documents"() {
+    const route = await routeOf("server/app/routes/v3/state.ts", "PUT", "/api/v3/state/:key");
+    const doc = (d: unknown) => ({ v: 1, d });
+    const WRONG: [string, unknown, string][] = [
+      ["ui.views", doc({ lists: 1 }), "invalid"],
+      ["x.fields", doc({ list: [] }), "invalid"],
+      ["x.field-values.person", doc({ p1: { "no-such-field": 1 } }), "invalid"],
+      ["x.client-teams", doc({}), "invalid"],
+      ["ui.home", doc({ layout: 1 }), "invalid"],
+      ["x.crm-write", doc({ companies: {} }), "forbidden"]
+    ];
+    const bad: string[] = [];
+    for (const [key, value, want] of WRONG) {
+      const got = await answerOf(route, { key, body: { value } });
+      if (got.code !== want) bad.push(`PUT ${key} with a wrong value answered ${got.code ?? "ok"}, not ${want}`);
+    }
+    return bad.join("; ");
+  },
+  async "sequence-queue"() {
+    const bad: string[] = [];
+    const { routes } = await import(pathToFileURL(path.join(ROOT, "server/app/routes/v3/sequence-queue.ts")).href);
+    const there = routes.map((r: { method: string; path: string }) => `${r.method} ${r.path}`);
+    for (const want of [
+      "GET /api/v3/sequences/queue",
+      "POST /api/v3/sequences/queue/move",
+      "POST /api/v3/sequences/queue/check",
+      "POST /api/v3/sequences/queue/stop",
+      "GET /api/v3/sequences/figures"
+    ])
+      if (!there.includes(want)) bad.push(`no route ${want}`);
+    for (const f of ["server/app/schedule/sequences.ts", "server/app/schedule/queue.ts"])
+      if (!/await plansFor\(/.test(read(f))) bad.push(`${f} does not ask plansFor`);
+    for (const f of ["server/app/schedule/queue.ts", "server/app/routes/v3/sequence-queue.ts"])
+      if (/\.send\(|sendClaimed|runSequences/.test(read(f))) bad.push(`${f} calls a send`);
+    return bad.join("; ");
+  },
+  async "crm-company"() {
+    const file = "server/app/routes/v3/crm-company.ts",
+      bad: string[] = [];
+    const contract = (await import(pathToFileURL(path.join(ROOT, "server/connectors/contracts/crm.ts")).href)).default;
+    if (contract.functions.createCompany?.required !== false)
+      bad.push("createCompany is not an optional function of the CRM contract");
+    const { wireCrmCompanies } = await import(pathToFileURL(path.join(ROOT, file)).href);
+    wireCrmCompanies(async () => ({ sample: false }));
+    try {
+      const got = await answerOf(await routeOf(file, "GET", "/api/v3/crm/company"), {});
+      if (got.out?.enabled !== false)
+        bad.push(`the GET answered ${JSON.stringify(got.out ?? got.code)}, not enabled: false`);
+      const posted = await answerOf(await routeOf(file, "POST", "/api/v3/crm/company"), {
+        body: { name: "Invented Works" }
+      });
+      if (posted.out?.available !== false)
+        bad.push(`the POST answered ${JSON.stringify(posted.out ?? posted.code)}, not available: false`);
+    } finally {
+      wireCrmCompanies(null);
+    }
     return bad.join("; ");
   },
   /* --rule core-nexus: no Nexus code in the core. Every line of server/, src/ and public/ that names the Nexus client

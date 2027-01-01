@@ -519,7 +519,7 @@
 }
 
 /* the button of the page stands on the painting */
-.ms-bar :is([data-sr-runnow], [data-c-run]) {
+.srs .ms-bar :is([data-sr-runnow], [data-c-run]) {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
 }
 :where(.srs) .ms-bar :is([data-sr-runnow], [data-c-run]) .ic {

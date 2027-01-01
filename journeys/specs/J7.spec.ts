@@ -4,23 +4,22 @@
    Sign-in (runner part L3) does not exist yet: as the plan's rule T4 says, the test opens the app as it is today.
    Locators come from the real screens (source in the comment of each); the seed click test journeys/seed-drives/drive-need.mjs proves most of them. */
 
-import { test, expect, step } from "../lib/journey.ts";
+import { expect, step, test } from "../lib/journey.ts";
 
 /* L:start  locator table: name: [selector, view, source, flag]  (the probe reads it) */
 const STAGES = ["Sourced", "Selected", "Contacted", "Replied", "Interviewed", "Submitted"]; // the six steps of the need's funnel, as the screens draw them (public/app/ui/screen-need.ts line 76)
 const L = {
   navHome: ['.side .nav a[data-go="o01-home"]', "o01-home", "drive-need.mjs:34"],
   openNeeds: ["text=Open needs", "o01-home", "home/home.tsx"],
-  recentRow: ["[data-hm-recent] tr[data-s-open]", "o01-home", "home/home.tsx"],
+  recentRow: ["[data-hm-needs] [data-s-open]", "o01-home", "home/needs-tile.tsx"],
   allNeeds: ["[data-hm-all]", "o01-home", "home/home.tsx"],
-  needCard: [".o01nl-card", "o01-needs", "drive-need.mjs:36"],
-  cardFunnel: [".o01nl-card .o01fsvg", "o01-needs", "drive-need.mjs:37"],
+  needCard: ["[data-s-need]", "o01-needs", "drive-need.mjs:36"],
+  cardBars: ["[data-s-need] .o01nl-wk i", "o01-needs", "needs/cover.tsx"],
   needTitle: [".nd .ms-head h1", "o01-need&tab=people", "drive-need.mjs:79"],
   funnelStep: ["[data-s-funnel] [data-s-step]", "o01-need&tab=people", "drive-need.mjs:42"],
   stepContacted: ['[data-s-step="2"]', "o01-need&tab=people", "drive-need.mjs:43"],
   row: ['[data-tp="people"] [data-t-row]', "o01-need&tab=people", "drive-need.mjs:20"],
   head: ['[data-tp="people"] thead th', "o01-need&tab=people", "drive-need.mjs:23"],
-  rank: ['[data-tp="people"] [data-t-row] [data-s-rank]', "o01-need&tab=people", "drive-need.mjs:45"],
   statusCell: ['[data-tp="people"] [data-t-row] [data-t-menu^="st:"]', "o01-need&tab=people", "drive-need.mjs:21"],
   sheetOpen: ["[data-s-open]", "o01-need&tab=people", "drive-need.mjs:60"],
   sheetCols: [
@@ -32,28 +31,28 @@ const L = {
   ],
   personName: ['[data-tp="people"] [data-t-row] .ms-open', "o01-need&tab=people", "drive-need.mjs:62"],
   panel: [
-    "aside.person",
+    "aside.pp-side",
     "o01-need&tab=people",
     "drive-need.mjs:62",
     "after: a click on a person's name",
     '[data-tp="people"] [data-t-row] >> nth=2 >> .ms-open'
   ],
   panelPage: [
-    "aside.person [data-ms-place]",
+    "aside.pp-side [data-ms-place]",
     "o01-need&tab=people",
     "drive-need.mjs:62",
     "after: a click on a person's name",
     '[data-tp="people"] [data-t-row] >> nth=2 >> .ms-open'
   ],
   panelNext: [
-    'aside.person [data-ms-walk="1"]',
+    'aside.pp-side [data-ms-walk="1"]',
     "o01-need&tab=people",
     "drive-need.mjs:64",
     "after: a click on a person's name",
     '[data-tp="people"] [data-t-row] >> nth=2 >> .ms-open'
   ],
   panelName: [
-    "aside.person header b",
+    "aside.pp-side [data-pf-who]",
     "o01-need&tab=people",
     "drive-need.mjs:63",
     "after: a click on a person's name",
@@ -195,18 +194,24 @@ test("J7: From the needs list to one need and its people table", async ({ page, 
       "J7#2: needs the runner part L3: a page signed in as a cast account (app.signIn(page, account))"
     ).toBe("function");
     const m = "J7: expected: the Need page opens";
-    for (const t of ["Brivane Group", "Data platform", "31 March 2027"]) await expect(card(), m).toContainText(t);
-    // the recruiters: a face per recruiter, the name on its tip (public/app/_kit/react/kit.tsx)
-    await expect(card().locator('[data-tip="Ilse Marvent"]'), m + " (the recruiter Ilse Marvent)").toHaveCount(1);
-    await expect(card().locator(".o01fsvg"), m + " (the funnel of the card)").toBeVisible();
-    // N1's card counts are the funnel of the planted steps: at each step, the people who reached it (Sourced 10, Selected 5, Contacted 3)
-    const reached = k => STEP_OF.filter(v => v >= k).length;
-    for (const [s, n] of [
-      [STAGES[0], reached(0)],
-      [STAGES[2], reached(2)],
-      [STAGES[1], reached(1)]
+    for (const t of ["Brivane Group", "Data platform", "days left"]) await expect(card(), m).toContainText(t);
+    // the drawn card says three figures: who waits for a review (the first step), who replied, who was sent to the client
+    const atStep = (ok: (v: number) => boolean) => STEP_OF.filter(ok).length;
+    for (const [n, name] of [
+      [atStep(v => v === 0), "To review"],
+      [atStep(v => v >= 3), STAGES[3]],
+      [atStep(v => v >= 5), STAGES[5]]
     ])
-      await expect(card(), m).toContainText(new RegExp(`${s}\\D{0,12}${n}|${n}\\D{0,12}${s}`));
+      await expect(card(), m + " (" + name + ")").toContainText(new RegExp(`(?<!\\d)${n}\\s*${name}`));
+    // eight weeks as small bars of new people; the planted adds carry no day, so none is new this week
+    await expect(card().locator(".o01nl-wk i"), m + " (the bars of the card)").toHaveCount(8);
+    await expect(card(), m).toContainText("No new people");
+    await expect(
+      card()
+        .getByLabel(/Ilse Marvent/)
+        .first(),
+      m + " (the recruiter Ilse Marvent)"
+    ).toBeVisible();
     await expect(page.locator(sel("needTitle")), m + " (the page is not open before the click)").toHaveCount(0);
     await hit(card(), m, "click");
     await expect(page.locator(sel("needTitle")), m).toBeVisible();
@@ -216,34 +221,28 @@ test("J7: From the needs list to one need and its people table", async ({ page, 
     // a reading step: the arrival of the click of J7#2, read before any other click
     const m = "J7: expected: the page of the need";
     await expect(page.locator(sel("needTitle")), m).toContainText("Data engineer");
-    await expect(page.locator("aside.person"), m + " (no side panel)").toHaveCount(0);
+    // the people at each step are counted in the funnel over the list: everybody who reached it
+    for (const i of [0, 1, 2])
+      await expect(page.locator(`[data-s-step="${i}"] .num`).first(), m + " (step " + STAGES[i] + ")").toHaveText(
+        String(STEP_OF.filter(v => v >= i).length)
+      );
+    await expect(page.locator("aside.pp-side"), m + " (no side panel)").toHaveCount(0);
   });
 
   await step("J7#4", async () => {
     const m = "J7: expected: the ranking";
     await expect(page.locator(sel("head")).first(), m).toBeVisible();
     const heads = (await page.locator(sel("head")).allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
-    for (const h of [
-      "Name",
-      "Job title",
-      "Company",
-      "Status",
-      "Score",
-      "Experience",
-      "Education",
-      "Languages",
-      "Skills",
-      "Sequence",
-      "In CRM",
-      "Owner",
-      "Source",
-      "Added",
-      "Last activity"
-    ])
+    for (const h of ["Name", "Stage", "Job", "Score", "Last activity"])
       expect(
         heads.some(x => x.startsWith(h)),
         m + " (column " + h + ")"
       ).toBe(true);
+    // the list opens on those; the others wait in the Columns menu
+    await hit(page.locator("[data-mt-columns]"), m, "click");
+    for (const c of ["company", "exp", "edu", "lang", "skills", "seq", "crm", "owner", "source", "added"])
+      await expect(page.locator(`[data-mt-switch="${c}"]`), m + " (column " + c + " in the menu)").toHaveCount(1);
+    await page.keyboard.press("Escape");
     expect(
       heads.some(x => /Python in production/.test(x)),
       m + " (a column per criterion)"
@@ -270,15 +269,11 @@ test("J7: From the needs list to one need and its people table", async ({ page, 
   });
 
   await step("J7#6", async () => {
-    const m = "J7: expected: the table again";
-    await expect(page.locator(".nd-three"), m + " (absent before the click)").toHaveCount(0);
-    await hit(page.locator(sel("sheetOpen")), m, "click");
-    await expect(page.locator(sel("sheetCols")), m + " (three columns)").toHaveCount(3);
-    await expect(page.locator(".nd-three"), m).toContainText("Weekly, Monday 09:00");
+    const m = "J7: expected: the criteria of the need, on their own part";
+    await hit(page.getByRole("tab", { name: /^Assessment/ }), m, "click");
     for (const c of ["Data pipelines", "Cloud platforms", "Mentoring"])
-      await expect(page.locator(".nd-three"), m).toContainText(c);
-    await hit(page.locator(sel("sheetOpen")), m, "click"); // the same control closes it
-    await expect(page.locator(".nd-three"), m).toHaveCount(0);
+      await expect(page.locator('[data-tp="assessment"]'), m).toContainText(c);
+    await hit(page.getByRole("tab", { name: /^People/ }), m, "click");
     await expect(rows(), m).toHaveCount(10);
   });
 
@@ -318,10 +313,7 @@ test("J7: From the needs list to one need and its people table", async ({ page, 
     await counts(); // the reload check
     // compare: N1's card on the Needs list shows the same counts
     await hit(page.locator('.side .nav a[data-go="o01-needs"]'), m, "click");
-    await expect(card(), m).toContainText(/Contacted\D{0,12}4|4\D{0,12}Contacted/);
-    await expect(card(), m).toContainText(
-      new RegExp(`${STAGES[1]}\\D{0,12}${reachedAfter(1)}(?!\\d)|(?<!\\d)${reachedAfter(1)}\\D{0,12}${STAGES[1]}`)
-    );
+    await expect(card(), m).toContainText(/(?<!\d)4\s*To review/); // one person fewer waits for a review
     await expect
       .poll(() => stepHome(people[0]), {
         message: m + " (status home: the people document holds P01 at Contacted, step 2)"

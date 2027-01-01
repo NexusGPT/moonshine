@@ -3,23 +3,23 @@
 import { hueOf } from "../../_kit/mark.ts";
 import "../table/table.css";
 import "./parts.css";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Token } from "@astryxdesign/core/Token";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
+import { plus, Title } from "../../_kit/react/page.tsx";
 import { O01CO } from "../data.ts";
 import { APPSERVICE } from "../words.ts";
 import { cvOf, goTo, partsOf } from "./cv.ts";
-import { KIND, busy, download, filesOf, kindOf, labels, openFile, readAgain } from "./files.ts";
+import { busy, download, filesOf, KIND, kindOf, labels, openFile, readAgain } from "./files.ts";
 import { get, price, stateOf, usable, whoOf } from "./full.ts";
 import { answers, listen } from "./live.ts";
 import { came, gone, isLoaded, photoOf } from "./photo.ts";
-import { type Spoken, between, languages, shortDay, size, txt } from "./text.ts";
+import { between, languages, type Spoken, shortDay, size, txt } from "./text.ts";
 import type { CvRec, FxPanelPerson, FxPerson } from "./types.ts";
 
 const useAnswers = () => useSyncExternalStore(listen, answers);
@@ -125,7 +125,17 @@ export function Clip({ text, lines, marks }: { text: string; lines: number; mark
 }
 
 /** company: its name alone, when `at` says more than that */
-export type Job = { title: string; at?: string; company?: string; site?: string | null; when?: string; text?: string };
+export type Job = {
+  title: string;
+  at?: string;
+  company?: string;
+  site?: string | null;
+  when?: string;
+  text?: string;
+  /** the first and the last year, where the dates say them: the line of the career is drawn from these */
+  from?: number;
+  to?: number;
+};
 /** jobs and schools: the mark of the place, what, where and when; without `K` the marks are left out */
 export function Jobs(props: { K?: App; xs: Job[]; first?: number; lines?: number; marks?: Marks | null }) {
   const { K, xs, first, lines = 4, marks } = props;

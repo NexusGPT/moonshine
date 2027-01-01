@@ -1,4 +1,4 @@
-/* Whether messages really leave, under the messaging row: a switch of the administrator's, unless the server's setting decides it.
+/* Whether messages really leave, in the head of Connections: a switch of the administrator's, unless the server's setting decides it.
    Turning it on asks once more: from then on, people are written to. */
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -18,11 +18,9 @@ export function Sending() {
   return (
     <div data-cx-sending={on ? "on" : "off"}>
       <Switch
-        label="Real sending"
-        description={`${on ? "Sequences send from each member's own account." : "You can prepare messages, and nothing is sent."}${by === "server" ? " Set on the server, with APP_LIVE_SENDS." : ""}`}
+        label={on ? "Messages leave for real" : "Practice: nothing is sent"}
+        description={by === "server" ? "Set on the server, with APP_LIVE_SENDS." : undefined}
         labelPosition="start"
-        labelSpacing="spread"
-        width="100%"
         value={on}
         isDisabled={by !== "screen" || !N.me?.admin}
         onChange={to => (to ? ask(true) : turnSending(false))}

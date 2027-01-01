@@ -1,5 +1,5 @@
-/* Step 5 of a new need: where its search looks and when it runs (schedule.ts). */
-import { useEffect } from "react";
+/* When the search of a new need runs, and what a run may cost (schedule.ts). */
+
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { DateInput } from "@astryxdesign/core/DateInput";
@@ -8,24 +8,23 @@ import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TimeInput } from "@astryxdesign/core/TimeInput";
-import { createISOTimeString, type ISODateString } from "@astryxdesign/core/utils";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { createISOTimeString, type ISODateString } from "@astryxdesign/core/utils";
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { APP } from "../../_kit/app.ts";
 import { Title } from "../../_kit/react/page.tsx";
-import { many } from "../need/parts.tsx";
-import { APPBRAND, APPSENDING, APPSERVICE } from "../words.ts";
-import { notReady } from "../not-connected.ts";
-import { askedOf } from "../search-asked.ts";
 import { O01RUNMAX } from "../screen-search-read.ts";
+import { askedOf } from "../search-asked.ts";
+import { NOT_ASKABLE } from "../searches/body.ts";
 import { priceOf } from "../searches/cost.ts";
 import { onClock } from "../searches/schedule.ts";
 import { PSV, psVendor } from "../searches/why.ts";
+import { APPBRAND, APPSENDING } from "../words.ts";
 import { N, recount } from "./counts.ts";
-import { Line } from "./parts.tsx";
-import { DAYS, MOST_RUNS, UNITS, WEEK, closing, daySaid, ends, hourSaid, runs, untilClosing } from "./schedule.ts";
-import { isEmpty } from "./search.ts";
-import { S, again, draw, quietly, real, set, sources } from "./state.ts";
+import { searchSet } from "./draft-search.ts";
+import { closing, DAYS, daySaid, ends, hourSaid, MOST_RUNS, runs, UNITS, untilClosing, WEEK } from "./schedule.ts";
+import { again, draw, quietly, real, S, set, sources } from "./state.ts";
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="nn-row">
@@ -34,30 +33,6 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-function Source({ id, name, said, n }: { id: string; name: string; said: string; n: number | null }) {
-  const on = S.src.has(id);
-  return (
-    <div className="nn-line">
-      <Switch
-        label={name}
-        description={said}
-        value={on}
-        onChange={() => {
-          if (on) S.src.delete(id);
-          else S.src.add(id);
-          again();
-        }}
-        data-s-src={id}
-      />
-      {/* the count of a signed-in person's search stands on the search itself */}
-      {on && !real() && n != null ? (
-        <small>
-          <b className="num">{many(n)}</b> match now
-        </small>
-      ) : null}
-    </div>
-  );
-}
 function Choice<V extends string>(props: {
   id: string;
   label: string;
@@ -133,7 +108,7 @@ function When() {
           label="First run"
           value={S.first}
           options={[
-            ["now", "Now, when the need is created"],
+            ["now", "Now, at launch"],
             ["tomorrow", "Tomorrow at 07:00"]
           ]}
           pick={first => set({ first })}
@@ -244,7 +219,7 @@ function Next() {
               </span>
             }
             label={daySaid(d)}
-            description={!i && S.first === "now" ? "Now, when the need is created" : hourSaid(d)}
+            description={!i && S.first === "now" ? "Now, at launch" : hourSaid(d)}
             endContent={i ? <small>Run {i + 1}</small> : <Badge variant="info" label="First" />}
           />
         ))}
@@ -256,10 +231,11 @@ function Next() {
 }
 
 /** what a run can cost, said before the button that starts one */
-function Price() {
+export function Price() {
   const from = sources(),
-    paid = real() && S.srch && !isEmpty(S.srch) && from.length && askedOf(from.join(" and ")) === "people",
+    paid = real() && searchSet() && from.length && askedOf(from.join(" and ")) === "people",
     waits = PSV.v == null;
+  useEffect(() => quietly(recount));
   useEffect(() => {
     if (paid && waits) psVendor().then(v => v != null && draw());
   }, [paid, waits]);
@@ -282,29 +258,24 @@ function Price() {
         />
         <span>people a run</span>
       </Row>
-      <p>{waits ? "The cost shows when the people search answers." : priceOf(N.busy ? null : N.people, S.most)}</p>
+      <p>
+        {waits
+          ? "The cost shows when the people search answers."
+          : N.why === NOT_ASKABLE
+            ? NOT_ASKABLE
+            : priceOf(N.busy ? null : N.people, S.most)}
+      </p>
       {S.rep ? <small>Each repeat takes only new people, and never more than that.</small> : null}
     </section>
   );
 }
 
+/** when the search runs: beside "Launch" */
 export function Schedule() {
-  useEffect(() => quietly(recount));
   return (
     <div className="nn-two">
       <div className="nn-col">
-        <section>
-          <Title said="People you already know join the need first">Where {APPBRAND.name} searches</Title>
-          <Source id="LinkedIn" name={APPSERVICE.searchHead} said={`Your seat of ${APPSERVICE.search}`} n={N.people} />
-          {notReady("crm") ? null : <Source id="CRM" name="CRM" said="The firm's CRM" n={N.crm} />}
-          {sources().length ? null : (
-            <Line icon="triangle-alert" data-s-nosrc="">
-              Pick at least one source
-            </Line>
-          )}
-        </section>
         <When />
-        <Price />
       </div>
       <aside className="nn-col">
         <Next />

@@ -1,22 +1,24 @@
 /* Find similar: up to five profiles to copy, what is taken from them, how deep and how many. The settings are kept by need in ui.search.sim,
    and as a draft among the need's searches until "Use this search" turns it into one. The cost is the server's own estimate, asked again for
    each change; an answer for older settings is dropped. */
-import type { SimSeed } from "../../../../src/screen-types-search.ts";
+
 import type { App, Needs, Search } from "../../../../src/screen-types.ts";
+import type { SimSeed } from "../../../../src/screen-types-search.ts";
 import { APP } from "../../_kit/app.ts";
 import { O01X } from "../data.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
+import { O01RUNMAX } from "../screen-search-read.ts";
 import { svcId } from "../searches/base.ts";
 import { simFilter } from "../searches/similar-run.ts";
 import { DRAFT } from "../shared.ts";
 import { AppStore } from "../store.ts";
-import { O01RUNMAX } from "../screen-search-read.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { nrm } from "./lists.ts";
+import { own } from "./manual.ts";
 import { keyOf, nw } from "./marks.ts";
-import { readText } from "./service.ts";
 import { rangeLabel, rangeOf } from "./sentence.ts";
-import { DR, SR, data, forNeed } from "./state.ts";
+import { readText } from "./service.ts";
+import { DR, data, forNeed, SR } from "./state.ts";
 import type { SimCost, SimSet, SimSnap } from "./types.ts";
 
 export const SPP: [string, string, string, string][] = [
@@ -73,6 +75,8 @@ export const spS = (K: App): SimSet => {
 const spDraft = (s: SimSet) => {
   const X = O01X,
     K = APP;
+  /* a window that edits a draft keeps nothing among the searches of a need */
+  if (own.groups) return;
   if (!X || !Array.isArray(X.searches) || !s || !Array.isArray(s.seeds) || typeof X.save !== "function") return;
   const need = typeof X.openPlace === "function" ? X.openPlace() : null,
     i = X.searches.findIndex(x => x && x.draft === true && x.way === "similar" && x.need === need);
@@ -113,7 +117,7 @@ const spSave = (s: SimSet | null | undefined) => {
   if (s && !s.dflt) spDraft(s);
 };
 export const spNeedPeople = (K: App, X: Needs) => {
-  const n = forNeed(X) || X.open,
+  const n = forNeed(X) || (own.groups ? null : X.open),
     P = n && O01NEEDPPL ? O01NEEDPPL.of(n).people : null,
     top = byScore(K, X);
   return P ? top.filter(p => P.includes(p)) : top;

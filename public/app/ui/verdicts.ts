@@ -6,12 +6,21 @@
    cases is about somebody else and is never kept. No name, picture or contact detail is sent. */
 
 export type Status = "met" | "probable" | "not_stated" | "not_met";
-export type Verdict = { status: Status; ev?: string };
-export type Reading = { sig: string; at: string; of: Record<string, Verdict> };
-export type Criterion = { id: string; name?: string; def?: string; must?: boolean };
+/** level: the written level the profile shows, 1 to 10, where the criterion has levels */
+export type Verdict = { status: Status; ev?: string; level?: number };
+/** levelsMissed: why the written levels were not all read; the score then stands on the statuses */
+export type Reading = { sig: string; at: string; of: Record<string, Verdict>; levelsMissed?: string };
+/** one written level: s points out of 10, t what a profile shows */
+export type Level = { s: number; t: string };
+export type Criterion = { id: string; name?: string; def?: string; must?: boolean; levels?: Level[] };
 export type Person = Partial<import("../../../src/screen-types.ts").Person>;
-export type Answer = { sample?: boolean; scores?: Array<{ status?: string; evidence?: string[] }> };
-export type Ask = import("../../../src/screen-types-answers.ts").ScorePersonBody;
+export type Answer = {
+  levelRead?: { outcome?: string };
+  sample?: boolean;
+  scores?: Array<{ status?: string; evidence?: string[]; level?: number }>;
+};
+type Body = import("../../../src/screen-types-answers.ts").ScorePersonBody;
+export type Ask = Omit<Body, "criteria"> & { criteria: (Body["criteria"][number] & { levels?: Level[] })[] };
 
 const SENT: (keyof Person)[] = [
   "headline",
@@ -31,6 +40,16 @@ const STATUS: Record<string, Status> = {
   "not met": "not_met"
 };
 const AT_ONCE = 4;
+/** what a status counts for out of 10; null: the profile says nothing */
+const POINTS: Record<Status, number | null> = { met: 10, probable: 7, not_stated: null, not_met: 0 };
+/** A stored level from an older reading cannot turn silence into evidence. */
+export const pointsOf = (v: { status: Status; level?: number }) =>
+  v.status === "not_stated" ? null : (v.level ?? POINTS[v.status]);
+/** the levels that are asked about: those of a scored criterion that say something, two or more as the server takes them */
+const levelsOf = (c: Criterion) => {
+  const said = c.must ? [] : (c.levels ?? []).filter(l => l.t.trim());
+  return said.length < 2 ? [] : said;
+};
 /** Under the pointer, where a score is not there yet: the AI is at it, or it is the sample agency's, which reads nobody. */
 export const UNREAD = "No score yet: the AI is reading this person against the criteria.";
 export const NOAI = "No score: the AI reads and scores people. Connect one on Connections.";
@@ -42,6 +61,10 @@ export const noScore = (
   why
     ? `<span data-noscore data-tip="${why}" style="display:inline-grid;place-items:center;width:${size}px;height:${size}px;color:var(--sub);font-weight:500">–</span>`
     : `<span data-noscore role="img" aria-label="No score" style="display:inline-block;flex:none;width:${size}px;height:${size}px;border:1.5px dashed var(--faint);border-radius:50%"></span>`;
+
+/** the name a need's readings are kept under */
+export const needKey = (n: { need?: string; title?: string; client?: string } | undefined) =>
+  `${n?.need || n?.title || "need"}|${n?.client || ""}`;
 
 /** What a criterion asks, in one text: its name, and its definition when that says more. */
 const textOf = (c: Criterion) => {
@@ -59,7 +82,13 @@ function hash(s: string) {
 /** The signature last made for a person, with the values it was made of: a screen asks for it at every cell it draws. */
 const LAST: WeakMap<Person, { of: unknown[]; criteria: string; sig: string }> = new WeakMap();
 export function signature(p: Person, criteria: Criterion[]) {
-  const asks = criteria.map(c => `${c.id}\t${textOf(c)}\t${c.must ? 1 : 0}`).join("\n"),
+  const asks = criteria
+      .map(c => {
+        const levels = levelsOf(c);
+        /* a criterion with no level keeps the signature it had: nobody is read again for nothing */
+        return `${c.id}\t${textOf(c)}\t${c.must ? 1 : 0}${levels.length ? `\t${JSON.stringify(levels)}` : ""}`;
+      })
+      .join("\n"),
     of = SENT.map(k => p[k]),
     last = LAST.get(p);
   if (last && last.criteria === asks && last.of.every((v, i) => v === of[i])) return last.sig;
@@ -85,7 +114,9 @@ export function verdictsFrom(a: Answer | null | undefined, criteria: Criterion[]
   for (const [i, c] of criteria.entries()) {
     const status = STATUS[scores[i].status ?? ""];
     if (!status) return null;
-    of[c.id] = { status, ev: short(scores[i].evidence?.[0] ?? "") };
+    const level = scores[i].level,
+      whole = status !== "not_stated" && level != null && Number.isInteger(level) && level >= 1 && level <= 10;
+    of[c.id] = { status, ev: short(scores[i].evidence?.[0] ?? ""), ...(whole ? { level } : {}) };
   }
   return of;
 }
@@ -106,7 +137,8 @@ export function profileReader<P extends Person>({
   read: (p: P) => void;
   now?: () => Date;
 }): (people: P[], need: { key: string; title: string }, criteria: Criterion[]) => Promise<void> {
-  const asked: Map<string, { copies: Set<P>; of: Record<string, Verdict> | null; failed?: number }> = new Map();
+  type One = { copies: Set<P>; of: Record<string, Verdict> | null; failed?: number; missed?: string };
+  const asked: Map<string, One> = new Map();
   const queue: Array<() => Promise<void>> = [];
   let running = 0;
   let idle: Array<() => void> = [];
@@ -132,31 +164,35 @@ export function profileReader<P extends Person>({
         const sig = signature(p, list),
           key = `${p.id}|${need.key}|${sig}`;
         if (p.verdicts?.[need.key]?.sig === sig) continue;
-        const give = (copy: P, of: Record<string, Verdict>) => {
-          copy.verdicts = { ...copy.verdicts, [need.key]: { sig, at: now().toISOString(), of } };
+        const give = (copy: P, of: Record<string, Verdict>, missed?: string) => {
+          const levels = missed && missed !== "ok" ? { levelsMissed: missed } : {};
+          copy.verdicts = { ...copy.verdicts, [need.key]: { sig, at: now().toISOString(), of, ...levels } };
           read(copy);
         };
         const before = asked.get(key);
         if (before && !(before.failed != null && now().getTime() - before.failed >= AGAIN_AFTER)) {
           before.copies.add(p);
-          if (before.of) give(p, before.of);
+          if (before.of) give(p, before.of, before.missed);
           continue;
         }
-        const one = { copies: new Set([...(before?.copies ?? []), p]), of: null };
+        const one: One = { copies: new Set([...(before?.copies ?? []), p]), of: null };
         asked.set(key, one);
         queue.push(async () => {
           try {
-            const of = verdictsFrom(
-              await ask({
+            const answered = await ask({
                 person: profileOf(p),
                 needTitle: need.title,
-                criteria: list.map(c => ({ name: textOf(c), type: c.must ? "hard" : "soft" }))
+                criteria: list.map(c => ({
+                  name: textOf(c),
+                  type: c.must ? "hard" : "soft",
+                  ...(levelsOf(c).length ? { levels: levelsOf(c) } : {})
+                }))
               }),
-              list
-            );
+              of = verdictsFrom(answered, list),
+              missed = answered?.levelRead?.outcome;
             if (!of) throw new Error("the answer holds no reading");
-            asked.set(key, { ...one, of });
-            for (const copy of one.copies) give(copy, of);
+            asked.set(key, { ...one, of, missed });
+            for (const copy of one.copies) give(copy, of, missed);
           } catch (e) {
             asked.set(key, { ...one, failed: now().getTime() });
             console.info(`[app verdicts] ${p.id}: ${e}`);

@@ -1,0 +1,391 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules of one part stand together */
+/* The map of the path of one sequence: its parts, each at its own place. */
+.sq-bd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  /* from where it starts to the foot of the window (one.tsx measures the start) */
+  height: calc(100vh - var(--sq-top, 180px));
+  min-height: 420px;
+}
+.sq-cvw > .sq-fail {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 3;
+}
+.sq-cvw {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.sq-cv {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 26px 30px 70px;
+  background:
+    radial-gradient(#dfe5ef 1px, #0000 1.2px) 0 0 / 22px 22px,
+    #fcfdfe;
+}
+.sq-mpr {
+  margin: 0 auto;
+  position: relative;
+}
+.sq-mps {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.sq-mps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sq-mp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.3, 0.9, 0.25, 1),
+    height 0.34s cubic-bezier(0.3, 0.9, 0.25, 1),
+    width 0.34s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.q0 .sq-mp {
+  transition: none;
+}
+.sq-top,
+.sq-add {
+  display: flex;
+  justify-content: center;
+}
+.sq-top .sq-chip,
+.sq-add .sq-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 7px 0 16px;
+  border-radius: 23px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e6f0,
+    0 6px 16px -12px #14204050;
+}
+.sq-add .sq-chip {
+  padding-right: 16px;
+}
+.sq-top svg {
+  color: var(--blue);
+}
+.sq-top b {
+  font-weight: 570;
+}
+.sq-add .ms-btn {
+  height: 36px;
+  border-radius: 18px;
+  color: var(--blue-ink, #2347cf);
+}
+.sq-avs {
+  display: inline-flex;
+  align-items: center;
+}
+.sq-avs > * + * {
+  margin-left: -5px;
+}
+.sq-avs em {
+  font-style: normal;
+  color: #6d778a;
+  margin-left: 5px;
+}
+.sq-line {
+  width: 0;
+}
+.sq-line:before {
+  content: "";
+  position: absolute;
+  left: -0.75px;
+  top: 0;
+  bottom: 4px;
+  width: 1.5px;
+  background: linear-gradient(#ccd6e6, #aab9d3);
+}
+.sq-line.end:before {
+  bottom: 0;
+  background: linear-gradient(#ccd6e6, #ccd6e600);
+}
+.sq-line svg {
+  position: absolute;
+  left: -5px;
+  bottom: 2px;
+  width: 10px;
+  height: 7px;
+  fill: none;
+  stroke: #93a5c4;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sq-line.end svg {
+  display: none;
+}
+.sq-wait {
+  height: 32px;
+  display: flex;
+  justify-content: center;
+}
+.sq-wait .sq-chip {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e6f0,
+    0 4px 12px -9px #14204050;
+  color: #5f6a7e;
+  padding: 0 3px;
+}
+.sq-wait .sq-chip > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.sq-wait em {
+  font-style: normal;
+}
+.sq-wait b {
+  font-weight: 560;
+  color: var(--ink);
+}
+.sq-wait.cd svg {
+  color: #0a66c2;
+}
+.sq-wait .sq-chip > button {
+  width: 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 0.2s cubic-bezier(0.3, 0.9, 0.25, 1),
+    opacity 0.16s;
+}
+.sq-wait:hover .sq-chip > button,
+.sq-wait:focus-within .sq-chip > button {
+  width: 26px;
+  opacity: 1;
+}
+.sq-wait .sq-in {
+  position: absolute;
+  left: 18px;
+  top: 2px;
+  opacity: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #d3def2;
+  color: var(--blue-ink, #2347cf);
+  transition: opacity 0.16s;
+}
+.sq-wait:hover .sq-in,
+.sq-wait .sq-in:focus-visible {
+  opacity: 1;
+}
+.sq-node {
+  list-style: none;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e6f0,
+    0 10px 24px -20px #14204070;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+/* the chosen step: its pale ground, and no line round it */
+.sq-node.on {
+  background: color-mix(in srgb, var(--k) 10%, #fff);
+  box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--k) 70%, #142040);
+}
+.sq-node:hover:not(.on) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--k) 34%, #dce4f0),
+    0 16px 32px -20px #14204080;
+}
+.sq-node.dr {
+  z-index: 5;
+  cursor: grabbing;
+  transition: box-shadow 0.2s;
+  box-shadow:
+    0 0 0 1px #c9d6ee,
+    0 34px 60px -24px #14204080;
+}
+.sq-node button.sq-hit.ms-flat,
+.sq-ppl button.sq-hit.ms-flat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  z-index: 2;
+  cursor: inherit;
+  border-radius: 0;
+}
+.sq-node header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 66px;
+  padding: 0 16px 0 14px;
+}
+.sq-node header .sq-ci {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.sq-node header > span:nth-of-type(1) {
+  flex: 1;
+  min-width: 0;
+}
+.sq-node header b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 580;
+  line-height: 18px;
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.sq-node header small {
+  display: block;
+  color: #5f6a7e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s;
+}
+.sq-node.on header > span:nth-of-type(1) b {
+  transform: translateY(8.5px);
+}
+.sq-node.on header > span:nth-of-type(1) small {
+  opacity: 0;
+}
+.sq-node .sq-at {
+  position: static;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+  transition: opacity 0.2s;
+}
+.sq-node.on .sq-at {
+  opacity: 0;
+}
+.sq-figs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 6px;
+  height: 60px;
+  align-items: center;
+  border-radius: 14px;
+  background: #fff;
+  animation: sq-figs 0.3s cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+@keyframes sq-figs {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.sq-figs > span {
+  /* over the button that covers the whole step, so that each figure's word can be pointed at */
+  position: relative;
+  z-index: 2;
+  padding-left: 16px;
+}
+.sq-figs > span + span {
+  border-left: 1px solid #edf0f6;
+}
+.sq-figs b {
+  display: block;
+  font-size: 16px;
+  font-weight: 570;
+  letter-spacing: -0.025em;
+  line-height: 19px;
+}
+.sq-figs small {
+  display: block;
+  color: #5f6a7e;
+}
+.sq-figs .z b {
+  color: #a9b2c2;
+}
+.sq-out {
+  height: 0;
+  border-top: 1.5px solid #f0c795;
+}
+.sq-rail {
+  width: 0;
+  border-left: 1.5px solid #f0c795;
+}
+.sq-rc,
+.sq-rh {
+  z-index: 2;
+}
+.sq button.sq-rcb.ms-flat,
+.sq-rh button.ms-btn {
+  height: 34px;
+  padding: 0 12px 0 6px;
+  border-radius: 17px;
+  background: #fff8ee;
+  box-shadow: 0 0 0 1px #f3d9b4;
+  color: #8a430a;
+}
+.sq-rh button.ms-btn {
+  height: 38px;
+  border-radius: 19px;
+  padding: 0 15px 0 13px;
+  background: #fdf0dd;
+}
+.sq-rcb > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sq-zoom {
+  position: absolute;
+  z-index: 6;
+  left: 18px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e6f0,
+    0 10px 26px -16px #14204070;
+}
+.sq-zoom b {
+  min-width: 44px;
+  text-align: center;
+  font-weight: 510;
+}
+@media (max-width: 760px) {
+  .sq-bd {
+    display: block;
+    height: auto;
+    border: 0;
+  }
+  .sq-cvw {
+    height: 62vh;
+  }
+  .sq-cv {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}

@@ -1,25 +1,20 @@
-/* The head of one search: its name, what it is and when it runs, and what can be done with it. Inside a need it is a heading of that page. */
-import { useState, type ReactNode } from "react";
-import { Button } from "@astryxdesign/core/Button";
-import { Heading } from "@astryxdesign/core/Heading";
+/* The name of a search as it is changed, and where it looks, by the name of the service. */
+
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { useState } from "react";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
-import { Icon } from "../../_kit/react/kit.tsx";
-import { Head } from "../../_kit/react/page.tsx";
 import { APPSERVICE } from "../words.ts";
-import { R, again, nameOf } from "./base.ts";
+import { nameOf } from "./base.ts";
 import { rename } from "./moves.ts";
-import { nextOf } from "./overview.ts";
-import { clockSaid, timeWords } from "./schedule.ts";
 import { simOf } from "./similar-run.ts";
 
 /** where it looks, by the name of the service: a search keeps the people search as "LinkedIn" */
-const srcOf = (S: SearchRec) =>
+export const sourceSaid = (S: SearchRec) =>
   String(S.src)
     .replace(/\bCrm\b/g, "CRM")
     .replace("LinkedIn", APPSERVICE.searchHead);
 /** from whom, how deep and how many: what a similar search was asked, and where its run stands */
-function similar(K: App, S: SearchRec) {
+export function similar(K: App, S: SearchRec) {
   const sim = simOf(K, S);
   if (!sim) return [];
   const names = sim.seeds
@@ -41,35 +36,8 @@ function similar(K: App, S: SearchRec) {
     </span>
   ];
 }
-function facts(K: App, S: SearchRec, planned: boolean): ReactNode[] {
-  const zone = clockSaid(),
-    last = !S.last || /^not run/i.test(S.last) ? "" : timeWords(S.last),
-    next = nextOf(K, S);
-  return [
-    ...(S.sentence && !S.named
-      ? [
-          <span key="from" data-sr-from="">
-            From a sentence
-          </span>
-        ]
-      : []),
-    ...similar(K, S),
-    <span key="src">{srcOf(S)}</span>,
-    <span key="sched">{S.sched}</span>,
-    ...(planned
-      ? [
-          <span key="last" data-lastrun="">
-            {last ? `Last run ${last.replace(/^(Today|Yesterday|Earlier)\b/, w => w.toLowerCase())}` : "Not run yet"}
-          </span>,
-          ...(next !== "None" && !S.paused && !S.draft ? [<span key="next">Next run {next}</span>] : []),
-          ...(zone && (last || next !== "None") ? [<span key="zone">{zone}</span>] : [])
-        ]
-      : [])
-  ];
-}
-
 /** the name while it is changed: Enter or a click elsewhere keeps it, Escape leaves the old one */
-function Name({ K, S }: { K: App; S: SearchRec }) {
+export function Name({ K, S }: { K: App; S: SearchRec }) {
   const shown = nameOf(S),
     [v, set] = useState(shown === S.name ? S.name : "");
   return (
@@ -89,38 +57,5 @@ function Name({ K, S }: { K: App; S: SearchRec }) {
         rename(K, S, null);
       }}
     />
-  );
-}
-
-export const startRename = (K: App) => {
-  R.ren = true;
-  again(K);
-};
-export function Top(props: { K: App; S: SearchRec; hosted: boolean; planned: boolean; children: ReactNode }) {
-  const { K, S, hosted } = props,
-    title = R.ren ? <Name K={K} S={S} /> : nameOf(S),
-    said = facts(K, S, props.planned);
-  if (hosted)
-    return (
-      <header className="srs-top">
-        {R.ren ? title : <Heading level={2}>{title}</Heading>}
-        <p className="srs-facts">{said}</p>
-        <div className="ms-bar">{props.children}</div>
-      </header>
-    );
-  return (
-    <Head title={title} said={<span className="srs-facts">{said}</span>}>
-      {K.arg?.("from") === "need" ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          label="Back to the need"
-          icon={<Icon name="chevron-left" />}
-          data-tip="Back to the need's Searches tab"
-          data-nsx-back=""
-        />
-      ) : null}
-      {props.children}
-    </Head>
   );
 }

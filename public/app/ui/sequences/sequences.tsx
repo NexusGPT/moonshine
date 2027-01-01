@@ -1,20 +1,24 @@
-/* The Sequences screen as React draws it: the list, or one sequence, and what lies over them. screen-sequences.ts holds the
-   state; every control calls it. */
-import { useEffect, useLayoutEffect, useRef } from "react";
+/* The Sequences screen as React draws it: the list, the queue or one sequence, and what lies over them. screen-sequences.ts holds
+   the state; every control calls it. */
+
 import { Card } from "@astryxdesign/core/Card";
 import { List, ListItem } from "@astryxdesign/core/List";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ScreenView } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Blank, Title } from "../../_kit/react/page.tsx";
 import { SEQ } from "../screen-sequences.ts";
 import { APPBRAND } from "../words.ts";
 import { AddPeople } from "./add.tsx";
-import { Preview } from "./editor.tsx";
 import { Listed } from "./list.tsx";
 import { NewSequence } from "./new.tsx";
 import { One } from "./one.tsx";
 import { length } from "./parts.tsx";
+import { QueuePage } from "./queue.tsx";
+import "./windows.css";
 import "./sequences.css";
+import "./one.css";
+import "./map.css";
 
 /** No sequence yet: what one is, and the starts. screen-sequences.ts opens New sequence on a click of data-sq-new. */
 const First = () => (
@@ -56,7 +60,7 @@ const Sequences: ScreenView = ({ K, state }) => {
     { Q } = SEQ,
     one = Q.mode === "list" ? undefined : s,
     top = useRef<HTMLDivElement>(null),
-    page = one ? `${one.id} ${Q.mode}` : "list";
+    page = one ? `${one.id}` : Q.view;
   useEffect(SEQ.readAccounts, []);
   /* another page of the screen starts at its top */
   // biome-ignore lint/correctness/useExhaustiveDependencies: `page` is what starts it
@@ -66,10 +70,17 @@ const Sequences: ScreenView = ({ K, state }) => {
   return (
     <>
       <div ref={top} />
-      {one ? <One K={K} s={one} /> : SEQ.isEmpty(K) ? <First /> : <Listed K={K} beside={s} />}
+      {one ? (
+        <One K={K} s={one} />
+      ) : Q.view === "queue" ? (
+        <QueuePage K={K} />
+      ) : SEQ.isEmpty(K) ? (
+        <First />
+      ) : (
+        <Listed K={K} />
+      )}
       {Q.over === "new" ? <NewSequence K={K} /> : null}
       {Q.over === "add" && one ? <AddPeople K={K} s={one} /> : null}
-      {Q.over === "preview" && one ? <Preview K={K} s={one} /> : null}
     </>
   );
 };

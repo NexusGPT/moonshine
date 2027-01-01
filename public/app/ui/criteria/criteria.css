@@ -1,88 +1,32 @@
 /* The Criteria page of a need (criteria.tsx). In no layer, so it wins over the app's older CSS and over Astryx; every class starts with cr-. */
-.cr-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.cr-two {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  align-items: start;
-  gap: 24px 48px;
-}
-
-/* what the search goes by */
-.cr-facts {
+.cr-walk {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-}
-:where(.cr-facts) > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
 }
-:where(.cr-facts) dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 4px;
-  font-size: 12.5px;
-  color: var(--sub);
-}
-
-/* the must-haves, the scored ones */
-.cr-band {
+.cr-lead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  min-height: 32px;
-  margin-top: 16px;
-  font-size: 13px;
-}
-.ms-h + .cr-band {
-  margin-top: 0;
-}
-:where(.cr-band) .ms-end {
-  margin-left: auto;
-}
-.cr-none {
-  font-size: 13px;
-}
-:where(.cr) .ms-table td {
-  padding-block: 10px;
-  vertical-align: top;
-}
-:where(.cr) .ms-table .r {
-  width: 150px;
-}
-:where(.cr) .ms-table p {
-  max-width: 76ch;
+  gap: 10px;
   color: var(--sub);
 }
-.cr-short {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.cr-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
-:where(.cr) [data-detail] {
-  margin-top: 8px;
+.cr-ok .ic {
+  color: var(--good);
 }
-.cr-share {
-  display: grid;
-  gap: 6px;
-}
-:where(.cr-share) small {
-  display: block;
-}
-:where(.cr-share) i {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--c0) calc(var(--v) * 100%), var(--s0) 0);
+
+/* under the sheet: where the weights come from, then how one score adds up */
+.cr-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: -12px;
+  color: var(--sub);
 }
 
 /* the score of one person */
@@ -127,13 +71,13 @@
   margin-top: 10px;
 }
 
-@media (max-width: 1100px) {
-  .cr-two {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* the calibration's window closes by its own cross: it has no line of buttons under it */
+.cr-calib .astryx-layout-footer {
+  display: none;
 }
-@media (max-width: 760px) {
-  :where(.cr) .ms-table .r {
-    width: 96px;
-  }
+/* a small head over the list of saved criteria */
+.cr-saved {
+  margin: 14px 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
 }

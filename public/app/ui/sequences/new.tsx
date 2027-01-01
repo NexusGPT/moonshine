@@ -1,5 +1,5 @@
 /* New sequence: a ready one, a copy of one of the team's, or a blank start, with its steps and what it is for beside it. */
-import type { ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
@@ -7,14 +7,17 @@ import { SelectableCard } from "@astryxdesign/core/SelectableCard";
 import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import type { ReactNode } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { O01X } from "../data.ts";
 import { SEQ } from "../screen-sequences.ts";
-import type { Step } from "./ready.ts";
+import { readsOf } from "./figures.ts";
+import { rateIn } from "./funnel.ts";
 import { Chain, forWhom, length, Outline } from "./parts.tsx";
+import type { Step } from "./ready.ts";
 
 type Start = { id: string; name: string; text: string; steps: Step[]; replied: ReactNode };
 
@@ -47,6 +50,8 @@ function ForNeed({ K }: { K: App }) {
   );
 }
 
+const repliedSaid = (rate: number | null) => (rate == null ? "Not started" : `${rate}% replied`);
+
 export function NewSequence({ K }: { K: App }) {
   const { Q } = SEQ,
     blank = Q.way === "blank",
@@ -62,7 +67,7 @@ export function NewSequence({ K }: { K: App }) {
         : yours.map(s => ({
             ...s,
             text: forWhom(K, s),
-            replied: s.people ? `${SEQ.rate(s)}% replied` : "Not started"
+            replied: repliedSaid(rateIn(readsOf(K), s, 0))
           })),
     picked = blank ? undefined : starts.find(x => x.id === Q.pick),
     kinds = SEQ.kinds(0),

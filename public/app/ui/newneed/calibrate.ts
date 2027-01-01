@@ -1,10 +1,10 @@
 /* The calibration of a new need: the weights learn from the person's own reviews and choices, and change only when a proposal is used. */
 import type { App } from "../../../../src/screen-types.ts";
 import type { NewNeedPick } from "../../../../src/screen-types-answers.ts";
-import { createCalibration, type Calibration } from "../calib/calib.ts";
+import { type Calibration, createCalibration } from "../calib/calib.ts";
 import type { Profile } from "../calib/types.ts";
 import { finding, people } from "./matches.ts";
-import { S, again, go, persist } from "./state.ts";
+import { again, persist, S } from "./state.ts";
 
 const blank = (): NewNeedPick => ({ list: [], at: 0, skip: 0, w0: null, done: false, skipped: false });
 const pick = () => (S.pick ??= blank());
@@ -22,7 +22,7 @@ export function later() {
   S.pick = { ...blank(), skipped: true, ...(reviews ? { reviews, applied } : {}) };
   S.cal = "later";
   held = null;
-  go("schedule");
+  again();
 }
 
 let held: { of: Calibration; key: string; pick: NewNeedPick } | null = null;

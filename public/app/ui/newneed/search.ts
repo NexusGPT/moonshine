@@ -1,5 +1,7 @@
 /* The people search of a new need: places, languages, groups of keywords, companies, schools, years. How it is read from an answer, the
    fields and the Boolean it is sent as, and what a change of it would do. */
+
+import { sameWords } from "../../../../src/quotes.ts";
 import type {
   NewNeedFieldValue,
   NewNeedKeywordGroup,
@@ -8,7 +10,6 @@ import type {
   RawSearch,
   ReadNeedAnswer
 } from "../../../../src/screen-types-answers.ts";
-import { sameWords } from "../../../../src/quotes.ts";
 import { eitherSaid } from "../search/sentence.ts";
 
 export type Fields = { [field: string]: NewNeedFieldValue };
@@ -35,7 +36,6 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: "nl", label: "Dutch" },
   { id: "en", label: "English" }
 ];
-export const MOST_GROUPS = 20;
 /** each word of a group once, however many languages hold it, and where it is searched */
 export function wordsOf(g: NewNeedKeywordGroup) {
   const out: { word: string; langs: string[] }[] = [];
@@ -48,27 +48,8 @@ export function wordsOf(g: NewNeedKeywordGroup) {
     }
   return out;
 }
-export const searchedIn = (langs: string[]) =>
-  `Searched in ${langs.length === LANGS.length ? "French, Dutch and English" : langs.join(" and ")} profiles`;
 export const groupName = (g: NewNeedKeywordGroup) => g.concept.trim() || wordsOf(g)[0]?.word || "Unnamed group";
 export const required = (s: NewNeedSearch) => s.keywords.filter(g => !g.offered);
-export function addWords(g: NewNeedKeywordGroup, typed: string) {
-  const list = typed
-    .split(/[,\n;]/)
-    .map(w => w.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-  for (const { id } of LANGS) for (const w of list) if (!g[id].some(x => same(x, w))) g[id].push(w);
-  return list.length > 0;
-}
-/** another word in its place, in the languages that hold it; "" takes it out */
-export function changeWord(g: NewNeedKeywordGroup, was: string, now: string) {
-  for (const { id } of LANGS) {
-    const at = g[id].findIndex(x => same(x, was));
-    if (at < 0) continue;
-    const rest = g[id].filter((x, i) => i === at || !(same(x, was) || (now && same(x, now))));
-    g[id] = now ? rest.map(x => (same(x, was) ? now : x)) : rest.filter(x => !same(x, was));
-  }
-}
 
 /* ---- read from an answer ---- */
 
@@ -178,12 +159,6 @@ export function fieldsOf(s: NewNeedSearch): Fields {
   }
   return f;
 }
-export const booleanOf = (s: NewNeedSearch) =>
-  required(s)
-    .map(wordsOf)
-    .filter(words => words.length)
-    .map(words => `(${words.map(x => `"${x.word}"`).join(" OR ")})`)
-    .join(" AND ");
 /** the values that are searched in a line of words: an offered group is not */
 export const valuesSaid = (s: NewNeedSearch) => [
   ...s.location.map(x => x.value),
@@ -201,40 +176,4 @@ export function inSearch(s: NewNeedSearch | null, { name, quote }: { name: strin
   return [...LISTS.flatMap(l => s[l.id]), ...must, ...(s.years ? [s.years] : [])].some(x =>
     sameWords(x.from, quote, text)
   );
-}
-
-/* ---- one search against another ---- */
-
-export type Change = [mark: "+" | "−" | "~", field: string, value: string];
-/** what `b` adds to `a`, takes out of it or changes */
-export function changes(a: NewNeedSearch, b: NewNeedSearch): Change[] {
-  const words = (s: NewNeedSearch) => [...new Set(s.keywords.flatMap(g => wordsOf(g).map(x => x.word)))],
-    of = (label: string, was: string[], now: string[]): Change[] => [
-      ...now.filter(v => !was.includes(v)).map((v): Change => ["+", label, v]),
-      ...was.filter(v => !now.includes(v)).map((v): Change => ["−", label, v])
-    ],
-    y = [a, b].map(s => (s.years ? `${yearsSaid(s.years)} years` : "no range"));
-  return [
-    ...LISTS.flatMap(l =>
-      of(
-        l.label,
-        a[l.id].map(x => x.value),
-        b[l.id].map(x => x.value)
-      )
-    ),
-    ...of("Keywords", words(a), words(b)),
-    ...(y[0] === y[1] ? [] : [["~", "Years of experience", y.join(" → ")] satisfies Change])
-  ];
-}
-/** `a` with the values of `b` it does not have; the years of `b` take the place of its own */
-export function withMore(a: NewNeedSearch, b: NewNeedSearch): NewNeedSearch {
-  const n: NewNeedSearch = structuredClone(a);
-  for (const { id } of LISTS) {
-    const into: NewNeedValue[] = n[id];
-    into.push(...b[id].filter(x => !into.some(h => same(h.value, x.value))));
-  }
-  n.keywords.push(...b.keywords.filter(g => !n.keywords.some(h => same(groupName(h), groupName(g)))));
-  if (b.years) n.years = b.years;
-  if (!a.languages.length && b.anyLanguage) n.anyLanguage = true;
-  return n;
 }

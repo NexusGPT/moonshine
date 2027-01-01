@@ -1,10 +1,10 @@
-import type { Model, RState } from "./types.ts";
 import type { App, Needs, Person, PersonPrivate, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
+import { fold } from "../fold.ts";
+import { O01NEEDPPL } from "../screen-need.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
-import { O01NEEDPPL } from "../screen-need.ts";
-import { fold } from "../fold.ts";
+import type { Model, RState } from "./types.ts";
 
 export const RUNS = (v: unknown) =>
   AppStore && typeof AppStore.listOf === "function"
@@ -20,8 +20,7 @@ export const data = (K: App) => {
   }
   return XX;
 };
-export const SIC = ["search", "bookmark", "send", "reply", "video", "file-check-2"],
-  STONE = ["mute", "ink", "sky", "warn", "good", "info"];
+export const SIC = ["search", "bookmark", "send", "reply", "video", "file-check-2"];
 export const EV = {
   met: ["Met", "good", "check"],
   probable: ["Likely", "info", "equal"],
@@ -60,9 +59,24 @@ export const at = (L: Person[], p: Person) => {
   i = e.m.get(p);
   return i === undefined ? -1 : i;
 };
+/* a line of the CRM copy that the app does not hold has no place in either list: it takes one of its own, far below those of the found
+   people, and keeps it when the lines are read again */
+const LINES: Person[] = [],
+  LINE = -1e9;
+const lineAt = (p: Person) => {
+  const j = LINES.findIndex(q => q.bo?.id === p.bo?.id);
+  if (j < 0) return LINE - (LINES.push(p) - 1);
+  LINES[j] = p;
+  return LINE - j;
+};
+export const isLine = (i: number) => i <= LINE;
 /* a found person kept in Moonshine (xf) stands among its people, not in the list of a paid search */
-export const pid = (K: App, p: Person) => (p?.pdl && !p.xf ? -1 - at(PDL, p) : at(K.P, p));
-export const per = (K: App, i: number) => (i < 0 ? PDL[-1 - i] : K.P[i]);
+export const pid = (K: App, p: Person) => {
+  if (p?.pdl && !p.xf) return -1 - at(PDL, p);
+  const i = at(K.P, p);
+  return i < 0 && p?.bo?.id ? lineAt(p) : i;
+};
+export const per = (K: App, i: number) => (isLine(i) ? LINES[LINE - i] : i < 0 ? PDL[-1 - i] : K.P[i]);
 export const noPDL = () => !!AppStore?.off || new URLSearchParams(location.search).get("nopdl") === "1";
 export const str = (v: unknown) => (v == null ? "" : String(v).trim());
 export const yr = (v: unknown) => {

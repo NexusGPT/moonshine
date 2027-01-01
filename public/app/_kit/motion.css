@@ -1,0 +1,16 @@
+/* How long a movement lasts: 120 to 180 ms for the Astryx parts too (their own run to 410 ms). Only length, never what moves. */
+:root:root,
+:root:root [data-astryx-theme] {
+  --duration-fast-min: 120ms;
+  --duration-fast: 140ms;
+  --duration-fast-max: 160ms;
+  --duration-medium-min: 150ms;
+  --duration-medium: 170ms;
+  --duration-medium-max: 180ms;
+}
+
+/* a long list draws the lines in sight: a thousand names under a rule of contact cost the page nothing until one scrolls to them */
+.o01cw-rule .astryx-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40px;
+}

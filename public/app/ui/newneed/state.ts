@@ -10,24 +10,16 @@ import type { Draft, Kept, State } from "./types.ts";
 
 /** the page itself was loaded on this screen (screen-newneed.ts): a reload, so the draft comes back at once */
 export const LOADED = { here: false };
-export const STEPS = [
-  { id: "start", label: "Client", icon: "building-2" },
-  { id: "jd", label: "Job description", icon: "file-text" },
-  { id: "criteria", label: "Criteria", icon: "list-checks" },
-  { id: "calibrate", label: "Calibration", icon: "scale" },
-  { id: "schedule", label: "Schedule", icon: "calendar-clock" },
-  { id: "done", label: "First search", icon: "play" }
-];
-export const stepOf = (id: string) =>
-  Math.max(
-    0,
-    STEPS.findIndex(s => s.id === id)
-  );
 export const real = () => O01X?.real === true;
 export const shown = () => document.body.dataset.cur === "o01-newneed";
 
 const kept = (): Kept => ({
-  max: 0,
+  seen: {},
+  dropped: [],
+  answers: {},
+  sfields: null,
+  levels: {},
+  facts: {},
   client: null,
   team: null,
   pool: false,
@@ -89,6 +81,8 @@ const fresh = (): State => ({
   reading: false,
   writing: false,
   autoRead: null,
+  fromText: {},
+  nothingNew: false,
   tw: null,
   twq: "",
   pq: "",
@@ -96,6 +90,7 @@ const fresh = (): State => ({
   undo: null,
   wline: "",
   offer: null,
+  again: null,
   created: false,
   saving: false,
   madeAt: null,
@@ -125,7 +120,16 @@ export const named = () => !!(S.title.trim() || S.carry || request(O01X));
 /** another text of the job, from a request, a file or a ready-made one: a typed one it replaces is kept beside it */
 export function putText(text: string) {
   if (S.typed && S.jd.trim() && S.jd !== text) S.spare = { text: S.jd, crm: false };
-  Object.assign(S, { jd: text, typed: false, followUps: [], terms: [], fpres: null, ai: null, aiSample: false });
+  Object.assign(S, {
+    jd: text,
+    typed: false,
+    sfields: null,
+    followUps: [],
+    terms: [],
+    fpres: null,
+    ai: null,
+    aiSample: false
+  });
 }
 
 /* ---- the draft: in the database, the person's own ---- */
@@ -137,8 +141,21 @@ function draftOf(): Draft {
   );
   return JSON.parse(JSON.stringify(d));
 }
-/** a draft that is offered stays as it is until the person continues or discards it */
+/* what the form held when a draft of before was offered beside it: what differs from this was typed since */
+let untouched: { offer: State["offer"]; facts: string } | null = null;
+const factsNow = () => {
+  const { seen, ...facts } = draftOf();
+  return JSON.stringify(facts);
+};
+/** the first fact typed beside an offered draft starts the new one: the offer goes, so the two are never mixed */
+export function offerGivesWay() {
+  if (!S.offer) return;
+  if (untouched?.offer !== S.offer) untouched = { offer: S.offer, facts: factsNow() };
+  else if (untouched.facts !== factsNow()) S.offer = null;
+}
+/** a draft that is offered stays as it is until the person continues, discards it or types another */
 export function persist() {
+  offerGivesWay();
   if (S.created || S.offer) return;
   store().d = draftOf();
   AppStore.save("ui.newneed");
@@ -217,11 +234,6 @@ export function set(change: Partial<State>) {
   Object.assign(S, change);
   again();
 }
-export function go(step: string) {
-  persist();
-  APP.setState(step);
-}
-
 /* ---- the clients of the needs ---- */
 
 export type Client = { name: string; domain?: string; tone?: string; needs: Need[]; teams: string[] };

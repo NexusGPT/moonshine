@@ -3,7 +3,6 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import type { App, Criterion, Needs } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
 import { SaidLine } from "../missing.tsx";
 import { saidOf } from "../verdicts.ts";
 import { example, step } from "./state.ts";
@@ -15,7 +14,6 @@ export function HowScored({ K, X }: { K: App; X: Needs }) {
   if (!p)
     return (
       <section>
-        <Title>How a score is computed</Title>
         <EmptyState
           data-cr-nopeople=""
           title="No person in this need yet"
@@ -57,16 +55,11 @@ export function HowScored({ K, X }: { K: App; X: Needs }) {
   };
   return (
     <section>
-      <Title
-        end={
-          <>
-            {walk(-1, "Previous person", "chevron-left")}
-            {walk(1, "Next person", "chevron-right")}
-          </>
-        }
-      >
-        How a score is computed
-      </Title>
+      {/* the window it stands in carries the title */}
+      <div className="cr-walk">
+        {walk(-1, "Previous person", "chevron-left")}
+        {walk(1, "Next person", "chevron-right")}
+      </div>
       <SaidLine said={X.scoreLine([p])} />
       <div className="cr-who">
         <Html html={K.av(p, 34)} />
@@ -98,7 +91,8 @@ export function HowScored({ K, X }: { K: App; X: Needs }) {
         <p className="z">No score yet</p>
       )}
       <small className="cr-form">
-        Met counts as 10, likely as 7, not stated as {m.S.neutral}, not met as 0. Points = weight × that number ÷ 10.
+        Met counts as 10, likely as 7, not stated as {m.S.neutral}, not met as 0; where a written level was read, the
+        level counts. Points = weight × that number ÷ 10.
       </small>
     </section>
   );

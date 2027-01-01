@@ -7,19 +7,19 @@ import { DET, FROM, foundOf, readNeed } from "./marks.ts";
 import { newSession, read } from "./service.ts";
 import {
   DR,
+  data,
   EX,
+  everySource,
   FILE,
+  forNeed,
   M,
   MST,
-  SR,
-  TAQ,
-  WAYS,
-  data,
-  everySource,
-  forNeed,
   resetB,
+  SR,
   sentenceOf,
   setDraft,
+  TAQ,
+  WAYS,
   way
 } from "./state.ts";
 
@@ -92,7 +92,10 @@ export function enter(K: App, st: string) {
     M.sec = new Set(["main", X.groups.find(g => g.id === M.grp)?.sec ?? "main"]);
     resetList(TAQ[st] || "", st in TAQ);
   }
-  if (st === "jd") openJd(K);
+  if (st === "jd") {
+    M.job = false;
+    openJd(K);
+  }
   if (st === "file" && M.file?.text) readNeed(M.file.text, K.redraw);
 }
 

@@ -1,4 +1,5 @@
-import type { AddMeta, Added } from "./types.ts";
+import { employersNow } from "../../../../src/at-client.ts";
+import { looksOf } from "../../../../src/same-person.ts";
 import type {
   App,
   Need,
@@ -10,8 +11,6 @@ import type {
   SearchRec,
   ServicePerson
 } from "../../../../src/screen-types.ts";
-import { employersNow } from "../../../../src/at-client.ts";
-import { looksOf } from "../../../../src/same-person.ts";
 import { O01ME } from "../data.ts";
 import { handleAt } from "../do-not-write.ts";
 import { skipIn } from "../need-join.ts";
@@ -21,10 +20,11 @@ import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { reached } from "../step-days.ts";
-import { HELD, MY, R, ST, again, svcId, data, per, pid, privOf, pst, shown, str } from "./base.ts";
 import { APPWORDS, plural } from "../words.ts";
-import { model } from "./model.ts";
-import { RNF, fillRn } from "./reads.ts";
+import { again, data, HELD, MY, per, pid, privOf, pst, R, ST, shown, str, svcId } from "./base.ts";
+import { model, place } from "./model.ts";
+import { fillRn, RNF } from "./reads.ts";
+import type { Added, AddMeta } from "./types.ts";
 
 /** The found people a need holds, skipped and removed ones too, by the ids the people search gave them. */
 export const boughtFor = (n: Need | null) =>
@@ -320,11 +320,15 @@ export function runToNeed(K: App, i: number, ps: ServicePerson[], times = 0) {
     X = data(K),
     n = HELD.m?.real && S ? needOfS(K, S) : null;
   if (!n || !ps.length || typeof X.keepFound !== "function") return Promise.resolve();
+  /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
+  const skey = S?.k,
+    at = () => place(K, skey);
   const ids = new Set(ps.map(x => x && str(x.id)).filter(Boolean)),
     mine = S.people.filter(p => p?.pdl && ids.has(svcId(p))),
     rid = S.runId || S.run?.id || null;
   return Promise.all(
     mine.map(p => {
+      if (!p.runId && rid) p.runId = rid;
       const pv: Partial<PersonPrivate> = privOf(p) || {};
       return keepOnce(K, X, p, { search: S.name, gender: pv.gender, birthYear: pv.birthYear }).catch(() => null);
     })
@@ -335,7 +339,7 @@ export function runToNeed(K: App, i: number, ps: ServicePerson[], times = 0) {
         () =>
           runToNeed(
             K,
-            i,
+            at(),
             ps.filter(x => unsaved.has(str(x?.id))),
             times + 1
           ),

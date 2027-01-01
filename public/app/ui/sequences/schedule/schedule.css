@@ -1,0 +1,436 @@
+/* The Rules tab of a sequence: the week at the left, the other rules at the right, lines with a hairline, no box in a box. */
+.sq-rules.sqr {
+  --sqr-on: #dbe5fd;
+  --sqr-follow: #b9cbfa;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  column-gap: 40px;
+  align-items: start;
+  max-width: none;
+  padding-top: 8px;
+  padding-bottom: 16px;
+}
+.sqr h3 {
+  font-size: 13px;
+  font-weight: 580;
+  margin: 0;
+}
+.sqr section > h3 {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+}
+.sqr-when header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.sqr-said {
+  margin-right: auto;
+  padding-left: 6px;
+  color: var(--g1);
+}
+.sqr-zone {
+  color: var(--g2);
+}
+.sqr-days {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sqr-day-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 52px;
+  column-gap: 8px;
+  align-items: center;
+  min-height: 31px;
+}
+.sqr-days.edit .sqr-day-line {
+  grid-template-columns: 34px 40px minmax(0, 1fr) 52px;
+}
+.sqr-scale {
+  min-height: 16px;
+  font-size: 10px;
+  color: var(--faint);
+}
+.sqr-scale > span:nth-last-child(2) {
+  position: relative;
+  height: 14px;
+}
+.sqr-scale i {
+  position: absolute;
+  transform: translateX(-50%);
+  font-style: normal;
+}
+.sqr-day-line .sqr-name,
+.sqr-day-line button.sqr-name.ms-flat {
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  justify-content: flex-start;
+  line-height: 24px;
+  font-weight: 450;
+  color: var(--ink);
+}
+.sqr-day-line.closed .sqr-name {
+  color: var(--faint);
+}
+.sqr-track {
+  position: relative;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+.sqr-days.edit .sqr-track {
+  cursor: crosshair;
+  touch-action: none;
+}
+.sqr-track u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #fff;
+}
+.sqr-bar {
+  container-type: inline-size;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: var(--sqr-on);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--blue-ink);
+  white-space: nowrap;
+}
+.sqr-times,
+.sqr-bar button.sqr-times.ms-flat {
+  height: 24px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 4px;
+  font-size: 11px;
+  color: inherit;
+  justify-content: center;
+  line-height: 24px;
+}
+/* a bar too narrow for its times stays a bar */
+@container (max-width: 70px) {
+  .sqr-times,
+  .sqr-bar button.sqr-times.ms-flat {
+    color: transparent;
+  }
+}
+.sqr-end {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+.sqr-end::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--blue);
+}
+.sqr-end.from {
+  left: 0;
+}
+.sqr-end.to {
+  right: 0;
+}
+.sqr-end:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.sqr-bar button.sqr-cross.ms-flat {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+}
+.sqr-sum {
+  text-align: right;
+  color: var(--g2);
+}
+.sqr-weeks {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-2);
+}
+.sqr-weeks header {
+  justify-content: flex-start;
+  min-height: 30px;
+}
+.sqr-weeks header > span {
+  padding-left: 6px;
+  color: var(--g1);
+}
+.sqr-weeks header .sqr-key {
+  margin-left: auto;
+}
+.sqr-weeks header .sqr-key {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--g2);
+}
+.sqr-weeks header .sqr-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sqr-weeks header i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--sqr-follow);
+  margin-left: 6px;
+}
+.sqr-weeks header i.f {
+  background: var(--blue);
+}
+.sqr-weeks button.sqr-held.ms-flat {
+  height: 24px;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  color: var(--or-ink);
+}
+.sqr-who .sqr-why {
+  flex-direction: column;
+  gap: 0;
+  padding: 3px 0;
+  max-width: 320px;
+}
+.sqr-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.sqr-cal > small {
+  font-size: 10px;
+  color: var(--faint);
+}
+.sqr-cal button.sqr-date.ms-flat {
+  height: 40px;
+  min-width: 0;
+  padding: 4px 7px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  opacity: 1;
+}
+/* the button's own two wrappers take the whole day, its two lines one under the other */
+.sqr-cal button.sqr-date.ms-flat > span,
+.sqr-cal button.sqr-date.ms-flat > span > span {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.sqr-cal button.sqr-date.ms-flat:hover {
+  background: var(--soft);
+}
+.sqr-cal button.sqr-date.off.ms-flat {
+  box-shadow: none;
+  background: #fafbfc;
+  color: var(--faint);
+}
+.sqr-cal button.sqr-date.today.ms-flat {
+  background: var(--blue-soft);
+}
+.sqr-cal button.sqr-date.ms-flat .sqr-num {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  line-height: 14px;
+}
+.sqr-date b {
+  font-weight: 500;
+}
+.sqr-date em {
+  font-style: normal;
+  color: var(--g1);
+}
+.sqr-cal button.sqr-date.ms-flat .sqr-load {
+  display: flex;
+  width: 100%;
+  height: 4px;
+}
+.sqr-date .sqr-load i {
+  height: 4px;
+  background: var(--sqr-follow);
+}
+.sqr-date .sqr-load i.f {
+  background: var(--blue);
+}
+.sqr-who {
+  min-width: 240px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+}
+.sqr-who ul {
+  list-style: none;
+  margin: 6px 0 8px;
+  padding: 0;
+}
+.sqr-who li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 24px;
+}
+.sqr-who .sqr-step {
+  color: var(--g2);
+}
+.sqr-who p {
+  margin: 6px 0 8px;
+  color: var(--g2);
+}
+.sqr-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--g1);
+}
+.sqr-changes li {
+  padding: 5px 0;
+  border-top: 1px solid var(--line-2);
+}
+.sqr-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sqr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 37px;
+  border-top: 1px solid var(--line-2);
+}
+.sqr-val {
+  color: var(--g1);
+  display: flex;
+  align-items: center;
+  text-align: right;
+}
+.sqr-count {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.sqr-count input {
+  width: 70px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--soft);
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+}
+.sqr-count input:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.sqr-count em {
+  font-style: normal;
+}
+.sqr h3.sqr-from {
+  justify-content: space-between;
+}
+.sqr-from > button {
+  margin-right: -13px;
+}
+.sqr-acc {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--line-2);
+}
+.sqr-acc b,
+.sqr-acc small {
+  display: block;
+}
+.sqr-acc b {
+  font-weight: 560;
+}
+.sqr-acc small {
+  color: var(--g2);
+}
+.sqr-state {
+  margin-left: auto;
+  text-align: right;
+}
+.sqr-state b {
+  font-weight: 450;
+  color: var(--g1);
+}
+.sqr-state b.w {
+  color: var(--or-ink);
+}
+.sqr-note {
+  margin: 8px 0 0;
+  color: var(--or-ink);
+}
+@media (max-width: 1080px) {
+  .sq-rules.sqr {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+}
+@media (max-width: 560px) {
+  .sqr-when header {
+    flex-wrap: wrap;
+  }
+  .sqr-said {
+    order: 9;
+    width: 100%;
+    padding-left: 0;
+  }
+  .sqr-when > header h3 {
+    margin-right: auto;
+  }
+  .sqr-day-line {
+    grid-template-columns: 30px minmax(0, 1fr) 40px;
+    column-gap: 5px;
+  }
+  .sqr-days.edit .sqr-day-line {
+    grid-template-columns: 30px 30px minmax(0, 1fr) 40px;
+    column-gap: 5px;
+  }
+  .sqr-weeks header {
+    flex-wrap: wrap;
+  }
+  .sqr-weeks header span {
+    order: 9;
+    width: 100%;
+    padding-left: 0;
+  }
+  .sqr-cal button.sqr-date.ms-flat {
+    padding: 4px;
+  }
+}

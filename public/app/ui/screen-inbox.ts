@@ -3,36 +3,37 @@
    sends anything, a send is a dry run, except one case: a conversation of the app's database on the reader's own account, while the
    messaging connection answers conversations itself and real sending is on (APPSERVICE.replies and .live). Then Send posts it
    (POST /api/actions/reply-message). */
-import type { App, Needs, Person, Screen } from "../../../src/screen-types.ts";
-import type { Team, Who } from "./inbox-team.ts";
-import type { Entry, Fit, InboxDoc, InboxLine, Made, Reply, State, Thread } from "./inbox/types.ts";
-import { colleagues, firstName, nameIn } from "./inbox-team.ts";
+import type { App, Needs, Screen } from "../../../src/screen-types.ts";
+import { APP } from "../_kit/app.ts";
 import { canEmail, stopOf } from "./contact-marks.ts";
-import { askNeed, askReply } from "./inbox/ask.ts";
-import { sampleThreads } from "./inbox/sample.ts";
-import { channels } from "./inbox/channels.ts";
-import { byMail, dayOf, LANGS, meansOf, sayings } from "./inbox/said.ts";
-import { serverThreads } from "./inbox/received.ts";
-import { postHand, postReply, readMessages } from "./inbox/server.ts";
-import { isOpenNeed, joinPeople, madeAt, placesOf, storedThreads, whoOf, entryOf, newest } from "./inbox/stored.ts";
-import { tab } from "./inbox/tab.ts";
-import { asleep, dayLabel, tomorrowAt9 } from "./inbox/times.ts";
+import { O01CLOCK } from "./data.ts";
 import { refusedNow } from "./do-not-write.ts";
+import { one } from "./dom.ts";
+import { askNeed, askReply } from "./inbox/ask.ts";
+import { contactsOf } from "./inbox/contacts-of.ts";
+import { saysOf, valuesOf } from "./inbox/values.ts";
+import { channels } from "./inbox/channels.ts";
+import { type Facet, offers, tagsKeep, wordsKeep } from "./inbox/filters.ts";
+import { practiceDraft } from "./inbox/practice.ts";
+import { serverThreads } from "./inbox/received.ts";
+import { byMail, LANGS, meansOf, sayings } from "./inbox/said.ts";
+import { sampleThreads } from "./inbox/sample.ts";
+import { postHand, postReply, readMessages } from "./inbox/server.ts";
+import { entryOf, joinPeople, madeAt, newest, placesOf, storedThreads, whoOf } from "./inbox/stored.ts";
+import { tab } from "./inbox/tab.ts";
+import { asleep, dayLabel, timeOf, tomorrowAt9 } from "./inbox/times.ts";
+import type { Entry, Fit, InboxDoc, InboxLine, Made, Reply, State, Thread } from "./inbox/types.ts";
+import type { Team, Who } from "./inbox-team.ts";
+import { colleagues, firstName, nameIn } from "./inbox-team.ts";
 import { messagesIn, needAt } from "./last-contact.ts";
 import { notReady } from "./not-connected.ts";
-import { AppStore } from "./store.ts";
-import { APPBRAND, APPSERVICE, APPWORDS } from "./words.ts";
-import { O01CLOCK } from "./data.ts";
-import { O01CONN } from "./screen-connections.ts";
-import { O01TEAM } from "./screen-team.ts";
-import { O01NEEDPPL } from "./screen-need.ts";
-import { O01SEQ } from "./screen-sequences.ts";
-import { O01PEOPLE } from "./screen-people.ts";
-import { APP } from "../_kit/app.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
+import { O01CONN } from "./screen-connections.ts";
+import { O01SEQ } from "./screen-sequences.ts";
+import { O01TEAM } from "./screen-team.ts";
 import { shared } from "./shared.ts";
-import { one } from "./dom.ts";
-import { fold } from "./fold.ts";
+import { AppStore } from "./store.ts";
+import { APPBRAND, APPSERVICE } from "./words.ts";
 
 /** what the other screens read: how many conversations wait on you (Home and the side bar, as "My turn" here), the ones that wait on
     anyone of the team (the Dashboard and each need), and every conversation. `read` asks for all that was said with the person at a
@@ -57,7 +58,7 @@ const VIEW = "o01-inbox";
 const say = (e: unknown) => (e instanceof Error && e.message) || String(e);
 
 function model() {
-  const { CH, KINDS } = channels(APPSERVICE);
+  const { CH } = channels(APPSERVICE);
 
   /* ---------- who reads, and the team ---------- */
   let XX: Needs;
@@ -190,24 +191,24 @@ function model() {
   };
 
   /* ---------- what is open ---------- */
-  const NONE: Pick<State, "turn" | "need" | "ch" | "who"> = { turn: "all", need: null, ch: "all", who: null },
+  const NONE = (): Pick<State, "ch" | "q" | "tags"> => ({ ch: "all", q: "", tags: [] }),
     CLOSED: Pick<State, "prof" | "beside" | "draft" | "ai"> = { prof: false, beside: null, draft: false, ai: null };
   const Q: State = {
-    ...NONE,
+    ...NONE(),
     ...CLOSED,
     state: "",
     sel: "",
-    q: "",
-    open: new Set(),
-    unfolded: "",
+    auto: false,
+    turn: "me",
     nt: null,
     add: false,
     pick: null,
     text: {},
     smp: {},
+    sure: "",
     done: new Set(),
     focus: false,
-    sending: false
+    sending: new Set()
   };
   let restored = false,
     /* the conversation open before a reload, until it is on the page: one of the app's database comes a moment later */
@@ -215,8 +216,10 @@ function model() {
     asked = false;
   const addressed = namedIn("c");
   const tOf = (id: string | null) => (TH || []).find(t => t.id === id);
+  /** a conversation that was pressed, or asked for: it is read, and its tab is the one shown */
   const go = (K: App, id: string) => {
     if (Q.sel !== id) Object.assign(Q, { sel: id, draft: false, ai: null });
+    Q.auto = false;
     if (Q.beside === id) Q.beside = null;
     K.redraw();
   };
@@ -224,10 +227,18 @@ function model() {
     Object.assign(Q, o);
     K.redraw();
   };
+  /** a tab, a channel, a tag or a word changed what the list holds: the open conversation follows it */
+  const narrow = (K: App, o: Partial<State>) => {
+    Object.assign(Q, o);
+    if (!listed(K).some(t => t.id === Q.sel)) Object.assign(Q, CLOSED, { sel: "" });
+    K.redraw();
+  };
+  /** a conversation started here or opened from elsewhere stands in its own tab, with nothing filtered out */
+  const reveal = (t: Thread) => Object.assign(Q, NONE(), { turn: tabIn(t), sel: t.id, auto: false });
   const write = (id: string, v: string | null) => {
     if (v) Q.text[id] = v;
     else delete Q.text[id];
-    tab.put("text", JSON.stringify({ me: ME, text: Q.text }));
+    tab.put("text", JSON.stringify({ me: ME, text: Q.text, smp: Q.smp }));
   };
 
   /** the state asked by the address, and what this tab had open before a reload; answers the open conversation */
@@ -236,27 +247,22 @@ function model() {
       T = all(K);
     if (state !== Q.state) {
       const waits = state === "filter" || state === "empty";
-      Object.assign(Q, NONE, CLOSED, {
+      Object.assign(Q, NONE(), CLOSED, {
         state,
         sel:
           { thread: "dragos", draft: "dragos", application: "fahd", beside: "dragos", newthread: "dragos" }[state] ||
           "",
-        turn: waits ? "me" : "all",
-        q: "",
-        open: new Set(),
-        unfolded: "",
+        turn: "me",
         beside: state === "beside" ? "dragos-li" : null,
         nt: state === "newthread" ? { p: 3, ch: "ol", need: X.open?.i ?? null } : null,
         add: false,
         text: {},
-        done: new Set(state === "empty" ? T.filter(t => t.wait).map(t => t.id) : []),
+        done: new Set(state === "empty" && waits ? T.filter(t => t.wait).map(t => t.id) : []),
         draft: state === "draft",
         prof: state === "thread" || state === "application"
       });
       if (!restored) restore();
       reopenWanted();
-      /* the sample opens on the conversation that waits on the reader the longest; signed in, the list opens alone until one is picked */
-      if (!X.real && !Q.sel) Q.sel = listed(K).find(t => turnOf(t) === "me" && !(t.kind && !needOf(t)))?.id || "";
     }
     const named = addressed(K);
     if (named && named !== Q.sel) {
@@ -267,29 +273,32 @@ function model() {
     if (shared.O01INBOXNEED != null) {
       const need = +shared.O01INBOXNEED;
       shared.O01INBOXNEED = null;
-      if (XX.needs[need]) Object.assign(Q, { need, turn: "all" });
+      if (XX.needs[need])
+        Object.assign(Q, NONE(), { sel: "", turn: "me", tags: [{ f: "need", v: [XX.needs[need].need] }] });
     }
     reopenWanted();
-    const t = tOf(Q.sel);
+    let t = tOf(Q.sel);
     if (!t) Object.assign(Q, CLOSED, { sel: "", add: false });
-    tab.put("sel", Q.sel || want);
-    keepInAddress("c", Q.sel || want || null);
+    /* a wide window opens the first of the list; it stays unread until it is pressed */
+    if (!t && !want && !PHONE()) {
+      t = listed(K)[0];
+      if (t) Object.assign(Q, { sel: t.id, auto: true });
+    }
+    tab.put("sel", (Q.auto ? "" : Q.sel) || want);
+    keepInAddress("c", (Q.auto ? "" : Q.sel) || want || null);
     if (!t) return;
     if (t.srv) readMessages(SRV.items, t.id, relist);
-    if (C(t).unread) {
+    if (C(t).unread && !Q.auto) {
       C(t).unread = false;
       save();
-    }
-    if (Q.unfolded !== t.id) {
-      Q.unfolded = t.id;
-      Q.open.add(t.p);
     }
     if (Q.beside && (Q.beside === t.id || tOf(Q.beside)?.p !== t.p)) Q.beside = null;
     return t;
   };
   const reopenWanted = () => {
-    if (!Q.sel && tOf(want)) {
-      Q.sel = want;
+    const t = tOf(want);
+    if ((!Q.sel || Q.auto) && t) {
+      Object.assign(Q, { sel: want, auto: false, turn: tabIn(t) });
       Q.focus = tab.get("focus") === want;
     }
     if (Q.sel || SRV.state !== "wait") want = "";
@@ -297,8 +306,8 @@ function model() {
   const restore = () => {
     restored = true;
     try {
-      const kept: { me?: Who; text?: { [id: string]: string } } = JSON.parse(tab.get("text") || "{}");
-      if (kept.me === ME) Q.text = kept.text || {};
+      const kept: { me?: Who; text?: State["text"]; smp?: State["smp"] } = JSON.parse(tab.get("text") || "{}");
+      if (kept.me === ME) Object.assign(Q, { text: kept.text || {}, smp: kept.smp || {} });
     } catch {
       /* not ours: nothing was being written */
     }
@@ -323,7 +332,11 @@ function model() {
   const turnOf = (t: Thread) => (!waits(t) ? "cand" : holder(t) == null || isMe(holder(t)) ? "me" : "col");
   /** how many minutes the person has waited; undefined when nobody waits, or since an unknown time */
   const waited = (t: Thread) => (!waits(t) ? undefined : t.since ? (Date.now() - t.since) / 6e4 : t.ago);
-  const longest = () => Math.max(0, ...inbox().map(t => waited(t) ?? 0));
+  /** done, or "not now": nothing is left to do with it */
+  const closed = (t: Thread) => C(t).status === "done" || C(t).status === "declined" || Q.done.has(t.id);
+  /** the tab it stands in */
+  const tabIn = (t: Thread) => (closed(t) ? "done" : turnOf(t));
+  /** whose turn it is, in words */
   const turn = (K: App, t: Thread) => {
     const c = C(t),
       whose = turnOf(t);
@@ -349,12 +362,6 @@ function model() {
     window.addEventListener("o01conn", () => here() && APP?.redraw());
     O01CONN.refresh().catch(e => console.info(`[app inbox] connections not read: ${say(e)}`));
   };
-  const linked = () => {
-    const on = accounts();
-    return [on.network ? APPSERVICE.networkHead : "", on.email ? APPSERVICE.emailHead : ""]
-      .filter(Boolean)
-      .join(" and ");
-  };
   const dry = (ch: string) => {
     const network = CH[ch].kind === "li",
       name = network ? APPSERVICE.networkName : APPSERVICE.emailName;
@@ -365,112 +372,90 @@ function model() {
   const liveReply = (t: Thread) => !!(t.srv && t.mine && APPSERVICE.replies === true && APPSERVICE.live === true);
 
   /* ---------- the list ---------- */
-  const TURN = [
-    ["all", "All"],
-    ["me", "My turn"],
-    ["col", "Colleague's"],
-    ["cand", "Theirs"]
-  ];
-  const RANK: { [turn: string]: number } = { me: 0, col: 1, cand: 2 };
   const inbox = () => (TH || []).filter(t => !C(t).archived);
   const archived = () => (TH || []).filter(t => C(t).archived);
-  const shown = (t: Thread) =>
-    (Q.turn === "all" || Q.turn === "arch" || turnOf(t) === Q.turn) &&
-    (Q.ch === "all" || CH[t.ch].kind === Q.ch) &&
-    (Q.need == null || needOf(t)?.i === Q.need) &&
-    (Q.who == null || (Q.who === "none" ? holder(t) == null : holder(t) === Q.who));
-  const filtered = () => Q.turn !== "all" || Q.need != null || Q.ch !== "all" || Q.who != null;
-  /** the choices of each filter, with how many conversations each holds */
-  const filters = (K: App) => {
-    const X = data(K),
-      T = inbox(),
-      count = (f: (t: Thread) => boolean) => T.filter(f).length,
-      gone = archived().length,
-      closed = X.needs.filter((n, i) => !X.needOpen(n) && !X.isHidden(X.needs, i) && T.some(t => needOf(t) === n));
-    return {
-      turn: [
-        ...TURN.map(([id, label]) => ({ id, label, n: count(t => id === "all" || turnOf(t) === id) })),
-        ...(gone || Q.turn === "arch" ? [{ id: "arch", label: "Archived", n: gone }] : [])
-      ],
-      need: [...X.openNeeds().map(o => o.n), ...closed].map(n => ({ need: n, n: count(t => needOf(t)?.i === n.i) })),
-      ch: KINDS.map(k => ({ ...k, n: count(t => CH[t.ch].kind === k.id) })),
-      who: [
-        ...folk(K)
-          .filter(([who]) => isMe(who) || T.some(t => holder(t) === who))
-          .map(([who, b]) => ({ id: String(who), label: isMe(who) ? "You" : b.n, n: count(t => holder(t) === who) })),
-        { id: "none", label: "Nobody yet", n: count(t => holder(t) == null) }
-      ],
-      all: T.length
-    };
-  };
-  const pickWho = (K: App, id: string) =>
-    set(K, { who: id === "none" ? "none" : (folk(K).find(([who]) => String(who) === id)?.[0] ?? null) });
-  const clear = (K: App) => set(K, { ...NONE, q: "" });
-  /** the conversations the list shows, by person: those that wait on the reader first */
-  const groups = (K: App) => {
-    const q = fold(Q.q.trim()),
-      by = new Map<number, Thread[]>();
-    for (const t of Q.turn === "arch" ? archived() : inbox()) if (shown(t)) by.set(t.p, [...(by.get(t.p) || []), t]);
-    const says = (t: Thread) => {
-      const p = K.P[t.p],
-        n = needOf(t);
-      return fold([p.name, p.current, n?.need, n?.client, last(K, t)?.text, meansOf(t), CH[t.ch].name].join(" "));
-    };
-    const wait = (g: { ts: Thread[]; rank: number }) =>
-      Math.max(0, ...g.ts.map(t => (RANK[turnOf(t)] === g.rank ? (waited(t) ?? 0) : 0)));
-    /* of those that wait the longest first; the others go by their last message, the newest first */
-    return [...by]
-      .map(([p, ts]) => ({ p, ts, rank: Math.min(...ts.map(t => RANK[turnOf(t)])) }))
-      .sort((a, b) => a.rank - b.rank || (a.rank === RANK.cand ? newest(b.ts) - newest(a.ts) : wait(b) - wait(a)))
-      .filter(g => !q || g.ts.some(t => says(t).includes(q)));
-  };
-  const listed = (K: App) => groups(K).flatMap(g => g.ts);
   const threadsOf = (p: number) => inbox().filter(t => t.p === p);
-
-  const foldPerson = (K: App, p: number) => {
-    if (!Q.open.delete(p)) Q.open.add(p);
-    K.redraw();
+  /** the one time of a line, which places it and which it shows: the person's last message while they wait, else the last thing
+      said in it */
+  const lastAt = (t: Thread) => {
+    const theirs = t.since || (t.ago != null ? Date.now() - t.ago * 6e4 : 0);
+    if (waits(t) && theirs) return theirs;
+    const written = (C(t).replies || []).map(r => Date.parse(r.on || "") || 0);
+    return Math.max(newest([t]), theirs, ...written);
   };
-
-  /* ---------- the profile beside a conversation ---------- */
-  /* read from the People screen's own list, so the two never disagree */
-  const needsOf = (K: App, p: Person) => {
+  const stamp = (t: Thread) => (lastAt(t) ? timeOf(lastAt(t)) : t.time);
+  const sequenceOf = (K: App, t: Thread) => {
     try {
-      return O01PEOPLE?.ms ? O01PEOPLE.ms(K, p).filter(m => XX.needs[m.n]) : [];
-    } catch (e) {
-      console.info(`[app inbox] needs of the person not read: ${say(e)}`);
-      return [];
+      return O01SEQ.of(t.who ?? K.P[t.p].id)[0] ?? null;
+    } catch {
+      return null;
     }
   };
-  /** the open need an application could join */
-  const couldFit = (t: Thread) => (!needOf(t) && t.kind && XX.needOpen(XX.open) ? XX.open : null);
-  const profile = (K: App, t: Thread) => {
-    const p = K.P[t.p],
-      need = needOf(t),
-      fits = couldFit(t),
-      before = new Map<Who, { by: Who; day: string; via?: string }>();
-    t.msgs.forEach((m, i) => {
-      if (m.by != null && m.by !== "them" && !before.has(m.by))
-        before.set(m.by, { by: m.by, day: dayOf(t, i), via: m.via });
+  /** what their last reply means; a person who wrote first and was not answered applied */
+  const meaning = (t: Thread) =>
+    meansOf(t) || (t.kind && !t.msgs.some(m => m.by != null && m.by !== "them") ? "Applied" : "");
+  const isLate = (t: Thread) => (waited(t) ?? 0) >= 1440;
+  const values = (K: App) =>
+    valuesOf({
+      entry: C,
+      needOf,
+      holder,
+      isMe,
+      nameOf: who => nameOf(K, who),
+      meaning,
+      isLate,
+      channel,
+      sequence: t => sequenceOf(K, t)?.name
     });
-    return {
-      p,
-      need,
-      fits,
-      /* only the open need of the page has criteria read for each person */
-      crit: isOpenNeed(XX, need || fits) ? XX.model.crit.map(c => ({ c, r: XX.model.read(p, c) })) : null,
-      stage: need ? APPWORDS.stage(O01NEEDPPL.step(need, p)) : "",
-      also: needsOf(K, p)
-        .filter(m => m.n !== need?.i)
-        .map(m => ({ need: XX.needs[m.n], score: m.nc || m.sc == null ? null : m.sc }))
-        .sort((a, b) => Number(!XX.needOpen(a.need)) - Number(!XX.needOpen(b.need))),
-      /* what waited is done: its next step no longer stands */
-      next:
-        turnOf(t) === "cand" && t.next[2] === "Today" && !t.fresh ? ["Nothing to answer", "Answered", "Done"] : t.next,
-      before: [...before.values()]
-    };
+  const channel = (t: Thread) => CH[t.ch].name;
+  const says = (K: App, t: Thread) =>
+    saysOf(K.P[t.p], needOf(t), [meaning(t), channel(t), ...saidIn(K, t).map(m => m.text)]);
+  /** the filter asks for what no tab holds */
+  const outside = () => Q.tags.some(x => x.f === "is" && x.v.some(v => v === "Archived" || v === "Snoozed"));
+  /** the conversations the words and tags keep, whatever their tab and channel */
+  const found = (K: App) => {
+    const V = values(K),
+      wanted = Q.tags.some(x => x.f === "is" && x.v.includes("Archived"));
+    return (wanted ? archived() : inbox()).filter(t => tagsKeep(t, Q.tags, V) && wordsKeep(says(K, t), Q.q));
   };
+  const inTab = (t: Thread, turn: string) =>
+    outside() || turn === "all" || (tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since)));
+  const listed = (K: App) =>
+    found(K)
+      .filter(t => inTab(t, Q.turn) && (Q.ch === "all" || t.ch === Q.ch))
+      .sort((a, b) => lastAt(b) - lastAt(a));
+  /** the list by the day of the last message, the newest first */
+  const groups = (K: App) => {
+    const by = new Map<string, Thread[]>();
+    for (const t of listed(K)) {
+      const day = dayLabel(lastAt(t)) || t.time;
+      by.set(day, [...(by.get(day) || []), t]);
+    }
+    return [...by].map(([day, ts]) => ({ day, ts }));
+  };
+  /** how many stand in a tab, and on a channel of the open tab */
+  const inTurn = (turn: string) =>
+    inbox().filter(t => turn === "all" || (tabIn(t) === turn && (turn === "done" || !asleep(C(t), t.since)))).length;
+  const onChannel = (K: App) => {
+    const n: { [ch: string]: number } = {};
+    for (const t of found(K)) if (inTab(t, Q.turn)) n[t.ch] = (n[t.ch] || 0) + 1;
+    return n;
+  };
+  const searched = (K: App, facet: Facet | null) =>
+    offers([...inbox(), ...archived()], Q.tags, Q.q, facet, values(K), t => K.P[t.p].name);
+  const take = (K: App, f: Facet, v: string) => {
+    const tags = Q.tags.some(x => x.f === f)
+      ? Q.tags.map(x => (x.f === f ? { f, v: [...x.v, v] } : x))
+      : [...Q.tags, { f, v: [v] }];
+    narrow(K, { tags, q: "" });
+  };
+  const untag = (K: App, f: Facet) => narrow(K, { tags: Q.tags.filter(x => x.f !== f) });
+  const clear = (K: App) => narrow(K, NONE());
 
+  const contacts = (t: Thread) => contactsOf(TH || [], t, isMe, channel);
+
+  /* the open need an application could join */
+  const couldFit = (t: Thread) => (!needOf(t) && t.kind && XX.needOpen(XX.open) ? XX.open : null);
   /* which open need an application fits, asked once per conversation */
   const FIT: { [id: string]: Fit } = {};
   const askFit = async (K: App, t: Thread) => {
@@ -528,8 +513,12 @@ function model() {
       text = "";
     try {
       const r = await askReply(K, t, n, CH[t.ch].name, tone, langOf(t));
-      text = r.text;
-      if (!late()) Q.smp[t.id] = r.sample;
+      /* a sample answer was written for somebody else: none of it goes into the box */
+      text = r.sample ? practiceDraft(langOf(t), K.first(K.P[t.p]), needOf(t)?.need) : r.text;
+      if (!late()) {
+        if (r.sample) Q.smp[t.id] = text;
+        else delete Q.smp[t.id];
+      }
     } catch {
       ai = "fail";
       text = t.draft?.t || had || "";
@@ -550,8 +539,8 @@ function model() {
   };
   /** a real answer: it joins the conversation at once; the server's own dry run is kept as one here; after a refusal the text stays in the box */
   const sendLive = async (K: App, t: Thread, v: string) => {
-    if (Q.sending) return;
-    set(K, { sending: true });
+    Q.sending.add(t.id);
+    K.redraw();
     const r = await postReply(t.id, v);
     let said = "";
     if ("refused" in r) said = r.refused;
@@ -571,26 +560,48 @@ function model() {
       }
       said = `Sent from your ${APPSERVICE.networkName}. They leave any sequence they were in: you answer them yourself now.`;
     }
-    set(K, { sending: false });
+    Q.sending.delete(t.id);
+    K.redraw();
     if (said) K.toast(said);
   };
   const send = (K: App, t: Thread) => {
     const v = textOf(t).trim();
+    /* one answer of a conversation at a time; another conversation sends on its own */
+    if (Q.sending.has(t.id)) return false;
     /* asked again here: Ctrl Enter sends without the button */
     if (notReady("messaging") || stopOf(K, K.P[t.p], byMail(t.ch))) return false;
     if (!v) K.toast("Write a message first");
-    else if (liveReply(t)) sendLive(K, t, v);
+    else if (Q.smp[t.id] === v && Q.sure !== t.id) {
+      /* a sample draft that nobody changed: asked once */
+      set(K, { sure: t.id });
+      return false;
+    } else if (liveReply(t)) sendLive(K, t, v);
     else keepDry(K, t, v);
     return !!v;
   };
 
   /* ---------- what is done to a conversation ---------- */
-  const change = (K: App, t: Thread, o: Partial<Entry>, said: string, close = false) => {
+  /** the conversation that stands where one stood, when that one left the list it was open in */
+  const after = (K: App, t: Thread, at: number) => {
+    const list = listed(K);
+    if (Q.sel !== t.id || at < 0 || list.some(x => x.id === t.id)) return;
+    Object.assign(Q, { sel: list[Math.min(at, list.length - 1)]?.id ?? "", auto: false, draft: false, ai: null });
+  };
+  const change = (K: App, t: Thread, o: Partial<Entry>, said: string, close = false, undo?: () => void, at = -1) => {
     Object.assign(C(t), o);
     save();
-    if (close) Object.assign(Q, { sel: "", draft: false });
+    if (close) Object.assign(Q, { sel: "", draft: false, prof: false });
+    /* drawn once, the next one already chosen: the ground glides to it */
+    after(K, t, at);
     K.redraw();
-    K.toast(`${K.P[t.p].short}: ${said}`);
+    K.toast(`${K.P[t.p].short}: ${said}`, undo);
+  };
+  /** takes a change back and opens the conversation again */
+  const back = (K: App, t: Thread, was: Partial<Entry>) => () => {
+    Object.assign(C(t), was);
+    Q.done.delete(t.id);
+    save();
+    set(K, { sel: t.id, auto: false, turn: tabIn(t), draft: false, ai: null });
   };
   const handOver = async (K: App, t: Thread, id: string) => {
     const who = folk(K).find(([x]) => String(x) === id)?.[0];
@@ -601,18 +612,23 @@ function model() {
     if (t.srv) relist(() => all(K));
     change(K, t, { own: who }, isMe(who) ? "assigned to you." : `handed over to ${nameOf(K, who)}. ${then}.`);
   };
-  const snooze = (K: App, t: Thread) =>
-    asleep(C(t), t.since)
-      ? change(K, t, { snooze: null }, "back on your list.")
-      : change(
-          K,
-          t,
-          { snooze: tomorrowAt9(), snoozedAt: Date.now() },
-          "snoozed until tomorrow 09:00, or a new message."
-        );
+  const snooze = (K: App, t: Thread, until?: { at: string; said: string }) => {
+    if (!until && asleep(C(t), t.since)) return change(K, t, { snooze: null }, "back on your list.");
+    const at = listed(K).findIndex(x => x.id === t.id),
+      was = { snooze: C(t).snooze, snoozedAt: C(t).snoozedAt };
+    change(
+      K,
+      t,
+      { snooze: until?.at ?? tomorrowAt9(), snoozedAt: Date.now() },
+      `snoozed until ${until?.said ?? "tomorrow 09:00"}, or a new message.`,
+      false,
+      back(K, t, was),
+      at
+    );
+  };
   const archive = (K: App, t: Thread) => {
     const was = !!C(t).archived;
-    if (was && archived().length === 1) Q.turn = "all";
+    if (was && archived().length === 1) Q.tags = Q.tags.filter(x => x.f !== "is");
     change(
       K,
       t,
@@ -623,18 +639,22 @@ function model() {
   };
   const reopen = (K: App, t: Thread) => {
     Q.done.delete(t.id);
-    change(K, t, { status: "waiting" }, "waiting on you again.");
+    Object.assign(C(t), { status: "waiting" });
+    Q.turn = tabIn(t);
+    change(K, t, {}, "waiting on you again.");
   };
-  /** marks it done and opens the next one that waits on the reader, never a colleague's */
+  /** marks it done and opens the one that takes its place */
   const done = (K: App) => {
     const t = tOf(Q.sel);
     if (!t || !waits(t)) return;
+    const at = listed(K).findIndex(x => x.id === t.id),
+      was = { status: C(t).status, since: C(t).since };
     settle(t, "done");
     saveNow();
     Q.done.add(t.id);
-    const next = inbox().find(x => turnOf(x) === "me" && shown(x));
-    set(K, { sel: next?.id || "", draft: false, ai: null });
-    K.toast(`${K.P[t.p].short}: done.${next ? " Next conversation open." : ""}`);
+    after(K, t, at);
+    K.redraw();
+    K.toast(`${K.P[t.p].short}: done.`, back(K, t, was));
   };
 
   /* the open need of the page, or the first open one */
@@ -688,25 +708,13 @@ function model() {
       D.c[id] = entryOf(t, null);
       save();
     }
-    Q.open.add(n.p);
+    const made = tOf(id);
+    if (made) reveal(made);
     set(K, { nt: null, sel: id, draft: false, ai: null, focus: true });
   };
 
   /* ---------- the page ---------- */
   const PHONE = () => typeof matchMedia === "function" && matchMedia("(max-width:760px)").matches;
-  document.addEventListener(
-    "click",
-    e => {
-      if (!(e.target instanceof Element) || !here()) return;
-      /* on a phone the back arrow of the top bar closes the conversation before the kit draws the screen again */
-      if (e.target.closest("[data-ib-back]")) Object.assign(Q, CLOSED, { sel: "" });
-      if (e.target.closest("[data-s-new]"))
-        APP.toast(
-          `Sample: a new message needs a connected ${APPSERVICE.networkName} or ${APPSERVICE.emailName} account. Nothing was sent.`
-        );
-    },
-    true
-  );
   if (typeof matchMedia === "function")
     matchMedia("(max-width:760px)").addEventListener("change", () => here() && APP?.redraw());
   /* the AI read a person: an open Inbox shows the score */
@@ -719,7 +727,7 @@ function model() {
     nav: VIEW,
     states: [
       ["loaded", "The reading desk"],
-      ["thread", "A conversation with the profile beside it"],
+      ["thread", "A conversation with the person beside it"],
       ["application", "An application"],
       ["draft", "The reply drafted by Moonshine"],
       ["filter", "Waiting on you"],
@@ -728,25 +736,17 @@ function model() {
       ["newthread", "A new thread with a person"]
     ],
     view: () => import("./inbox/inbox.tsx"),
-    crumbs: K => {
-      const t = PHONE() ? tOf(Q.sel) : null;
-      return t
-        ? `<a data-go="${VIEW}" data-ib-back>Inbox</a>${K.ic("chevron-right")}<b>${K.esc(K.P[t.p].short)}</b>`
-        : "<b>Inbox</b>";
-    },
-    acts: K =>
-      `<span class="o01ib-sy">${linked() ? `${K.esc(linked())} connected` : "No account connected"}</span><button class="btn" data-go="o01-connections">${K.ic("plug")}<span class="lbl">Accounts</span></button>${data(K).real ? "" : `<button class="btn ${Q.sel ? "" : "pri"}" data-s-new>${K.ic("pen-line")}<span class="lbl">New message</span></button>`}`,
     esc(K) {
       if (Q.nt) set(K, { nt: null });
       else if (Q.add) set(K, { add: false, pick: null });
       else if (Q.sel && Q.prof) set(K, { prof: false });
       else if (Q.beside) set(K, { beside: null });
-      else if (Q.sel) set(K, { sel: "", draft: false });
+      else if (Q.sel && PHONE()) set(K, { sel: "", draft: false });
       else return;
       return true;
     },
     key(k, e, K) {
-      if (Q.add || Q.nt) return;
+      if (Q.add || Q.nt || Q.prof) return;
       const focus = (sel: string) => {
         const box = one(document, `#view ${sel}`);
         if (!box) return;
@@ -755,12 +755,13 @@ function model() {
         return true;
       };
       if (k === "/") return focus("[data-s-find]");
-      if (k === "j" || k === "k") {
-        /* the lines in sight: a person whose conversations are folded is passed */
-        const ids = groups(K).flatMap(g => (g.ts.length === 1 || Q.open.has(g.p) ? g.ts.map(t => t.id) : [])),
-          i = ids.indexOf(Q.sel);
+      if (k === "j" || k === "k" || k === "arrowdown" || k === "arrowup") {
+        const ids = groups(K).flatMap(g => g.ts.map(t => t.id)),
+          i = ids.indexOf(Q.sel),
+          by = k === "j" || k === "arrowdown" ? 1 : -1;
         if (!ids.length) return;
-        go(K, ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + (k === "j" ? 1 : -1)))]);
+        e.preventDefault();
+        go(K, ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + by))]);
         return true;
       }
       const t = tOf(Q.sel);
@@ -771,11 +772,11 @@ function model() {
       else if (k === "b") {
         const other = threadsOf(t.p).find(x => x.id !== t.id);
         if (!other) return;
-        set(K, { beside: Q.beside ? null : other.id, prof: false });
-      } else if (k === "u" && (t.draft || t.real) && !locked(t)) {
+        set(K, { beside: Q.beside ? null : other.id });
+      } else if ((k === "u" || k === "d") && (t.draft || t.real) && !locked(t)) {
         e.preventDefault(); /* the key puts the draft in the box; it is not typed into it */
         draft(K, t, true);
-      } else if (k === "a" && t.kind && !needOf(t)) addTo(K);
+      } else if (k === "a" && !needOf(t)) addTo(K);
       else return;
       return true;
     }
@@ -789,11 +790,13 @@ function model() {
     tab,
     open,
     set,
+    narrow,
     go,
     write,
     data,
     folk,
     nameOf,
+    firstOf,
     myName,
     isMe,
     holder,
@@ -802,28 +805,33 @@ function model() {
     needOf,
     waits,
     waited,
-    longest,
+    isLate,
     turnOf,
+    closed,
     turn,
     last,
     stateLine,
     toOf,
     viaOf,
+    contacts,
+    meaning,
+    sequenceOf,
     accounts,
     readAccounts,
     dry,
     writtenOn: (r: Reply) => dayLabel(Date.parse(r.on || ""), r.day) || "now",
     liveReply,
-    filters,
-    filtered,
-    pickWho,
-    clear,
     groups,
-    fold: foldPerson,
+    stamp,
+    listed,
+    inTurn,
+    onChannel,
+    searched,
+    take,
+    untag,
+    clear,
     threadsOf,
-    profile,
     couldFit,
-    needsOf,
     askFit,
     fitLine,
     fitOf: (t: Thread) => FIT[t.id],
@@ -867,7 +875,8 @@ function model() {
       const [t] = all(K)
         .filter(x => x.p === place)
         .sort((a, b) => newest([b]) - newest([a]));
-      Object.assign(Q, NONE, CLOSED, { q: "", sel: t?.id ?? "" });
+      Object.assign(Q, NONE(), CLOSED, { sel: "", auto: false });
+      if (t) reveal(t);
       /* the first visit opens what this tab kept */
       tab.put("sel", Q.sel);
       K.go(VIEW);

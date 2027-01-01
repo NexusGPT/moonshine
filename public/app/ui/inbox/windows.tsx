@@ -1,18 +1,20 @@
 /* The two windows over the Inbox: a new conversation with a person, and the need a person joins. */
-import type { ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+import { type ReactNode, useEffect } from "react";
 import type { App, Need } from "../../../../src/screen-types.ts";
-import { Faces, Score } from "../../_kit/react/kit.tsx";
+import { Faces, Html, Score } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
+import { AiSampleLine } from "../ai-sample-line.ts";
 import { useStop } from "../contact-marks.ts";
 import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
 import { APPBRAND } from "../words.ts";
+import { ChannelSign, type Of } from "./parts.tsx";
 import { byMail } from "./said.ts";
 import { isOpenNeed } from "./stored.ts";
 import type { Starting } from "./types.ts";
-import { type Of, Sign } from "./parts.tsx";
 
 const Needs = (props: {
   K: App;
@@ -31,7 +33,7 @@ const Needs = (props: {
           label={n.need}
           description={props.sub ? props.sub(n) : n.client}
           startContent={
-            <span className="o01ib-mark">
+            <span className="ib-wm">
               <Logo K={props.K} n={n} size="sm" />
             </span>
           }
@@ -54,7 +56,7 @@ export function NewThread({ K, nt }: { K: App; nt: Starting }) {
     from = (ch: string) => `From your ${byMail(ch) ? "email" : "network"}`;
   return (
     <Window
-      className="o01ib-win"
+      className="ib-win"
       title={`New thread with ${K.first(K.P[nt.p])}`}
       sub="Nothing is sent. The thread opens empty, held by you."
       width={520}
@@ -72,7 +74,7 @@ export function NewThread({ K, nt }: { K: App; nt: Starting }) {
         </span>
       }
     >
-      <div className="o01ib-nt">
+      <div className="ib-nt">
         <RadioList label="Channel" value={nt.ch} onChange={ch => INBOX.set(K, { nt: { ...nt, ch } })}>
           {STARTS.map(ch => (
             <RadioListItem
@@ -81,8 +83,8 @@ export function NewThread({ K, nt }: { K: App; nt: Starting }) {
               label={INBOX.CH[ch].name}
               description={stop(ch) || (taken(ch) ? "You already hold this thread for this need" : from(ch))}
               startContent={
-                <span className="o01ib-mark">
-                  <Sign {...INBOX.CH[ch]} />
+                <span className="ib-wm">
+                  <ChannelSign ch={ch} />
                 </span>
               }
               isDisabled={!!stop(ch) || taken(ch)}
@@ -96,6 +98,19 @@ export function NewThread({ K, nt }: { K: App; nt: Starting }) {
   );
 }
 
+/** a stored application, read by the AI against the open needs */
+function Fit({ K, t }: Of) {
+  useEffect(() => {
+    INBOX.askFit(K, t);
+  }, [K, t]);
+  return (
+    <>
+      <small role="status">{INBOX.fitLine(t)}</small>
+      {INBOX.fitOf(t)?.sample ? <Html html={AiSampleLine.html(true)} /> : null}
+    </>
+  );
+}
+
 export function AddToNeed({ K, t }: Of) {
   const X = INBOX.data(K),
     p = K.P[t.p],
@@ -103,7 +118,7 @@ export function AddToNeed({ K, t }: Of) {
     close = () => INBOX.set(K, { add: false, pick: null });
   return (
     <Window
-      className="o01ib-win"
+      className="ib-win"
       title={`Add ${K.first(p)} to a need`}
       sub={`Nothing is sent. The person joins the need as Selected, then ${APPBRAND.name} reads the profile.`}
       width={560}
@@ -121,13 +136,14 @@ export function AddToNeed({ K, t }: Of) {
         </span>
       }
     >
+      {t.kind && t.real && !INBOX.needOf(t) ? <Fit K={K} t={t} /> : null}
       <Needs
         K={K}
         value={pick}
         onPick={at => INBOX.set(K, { pick: at })}
         sub={n => [n.client, n.clientTeam].filter(Boolean).join(" · ")}
         end={n => (
-          <span className="o01ib-pickend">
+          <span className="ib-pickend">
             <Faces who={n.own || []} size={20} />
             {isOpenNeed(X, n) ? <Score of={p} /> : null}
           </span>

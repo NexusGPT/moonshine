@@ -1,0 +1,100 @@
+{
+  "note": "invented: a whole job text; 3 of its lines only the call answers",
+  "input": {
+    "needText": "Docent wiskunde bovenbouw havo/vwo, Rotterdam, 0,8 fte\n\nJe hebt een eerstegraads bevoegdheid (of je bent bijna klaar) en minimaal twee jaar voor de klas gestaan. Je bent een sterke klassenmanager en werkt graag samen in de sectie. Ervaring met examenklassen is een pré. Een VOG is verplicht. Start na de voorjaarsvakantie.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Upper Secondary Mathematics Teacher",
+    "criteria": [
+      {
+        "text": "Mathematics teaching",
+        "where": "profile",
+        "what": "Teaching mathematics is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Docent wiskunde bovenbouw havo/vwo"
+      },
+      {
+        "text": "Near Rotterdam",
+        "where": "profile",
+        "what": "Lives in or near Rotterdam.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Rotterdam"
+      },
+      {
+        "text": "0.8 FTE",
+        "where": "call",
+        "what": "Can work a 0.8 FTE schedule.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "0,8 fte"
+      },
+      {
+        "text": "First-grade teaching qualification",
+        "where": "profile",
+        "what": "A Dutch first-grade teaching qualification is listed as completed or nearing completion.",
+        "priority": "important",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "een eerstegraads bevoegdheid (of je bent bijna klaar)"
+      },
+      {
+        "text": "2 years of classroom teaching",
+        "where": "profile",
+        "what": "Dated classroom teaching jobs add up to at least 2 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "minimaal twee jaar voor de klas gestaan"
+      },
+      {
+        "text": "Classroom management",
+        "where": "profile",
+        "what": "Classroom management is listed as a skill or named in a teaching job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "een sterke klassenmanager"
+      },
+      {
+        "text": "Teaching exam classes",
+        "where": "profile",
+        "what": "Teaching classes preparing for final exams is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Ervaring met examenklassen is een pré."
+      },
+      {
+        "text": "Certificate of conduct",
+        "where": "call",
+        "what": "Can provide a Dutch certificate of conduct (VOG).",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "Een VOG is verplicht."
+      },
+      {
+        "text": "Start after spring break",
+        "where": "call",
+        "what": "Can start after the spring break.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Start na de voorjaarsvakantie."
+      }
+    ],
+    "conditions": [],
+    "questions": [
+      "Can you confirm that at least 2 years of classroom teaching and a VOG are both mandatory?",
+      "What level of Dutch is needed to teach these classes?",
+      "Which days should the teacher be available for the 0.8 FTE schedule?"
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import type { App, Needs, Person, SearchCrit, SearchLike, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
 import { APPBRAND } from "../words.ts";
-import { RUNS, clock, data, has, pos } from "./base.ts";
+import { RUNS, clock, data, has, pos, yr } from "./base.ts";
 import { everyLang } from "./body.ts";
 import { put } from "./keep.ts";
 import { timeWords } from "./schedule.ts";
@@ -31,10 +31,14 @@ export const TEST: { [id: string]: (p: Person, v: string, K: App) => boolean } =
   degree: (p: Person, v) => (p.education || []).some(x => has(x.degree, v)),
   field: (p: Person, v) => (p.education || []).some(x => has(x.field, v))
 };
+const tenure = (p: Person) => {
+  const start = yr(pos(p)[0]?.from);
+  return start ? new Date().getFullYear() - start : null;
+};
 const RANGE: { [id: string]: (p: Person) => number | null } = {
   years: (p: Person) => p.years_total,
-  yrsco: (p: Person) => (pos(p)[0]?.from ? 2026 - Number(pos(p)[0].from) : null),
-  yrspos: (p: Person) => (pos(p)[0]?.from ? 2026 - Number(pos(p)[0].from) : null),
+  yrsco: tenure,
+  yrspos: tenure,
   grad: (p: Person) => Math.max(0, ...(p.education || []).map(x => Number(x.to) || 0)) || null
 };
 export const readable = (c: SearchCrit) => !!(TEST[c.id] || RANGE[c.id]);

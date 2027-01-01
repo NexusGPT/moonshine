@@ -10,14 +10,16 @@
     "criteria": [
       {
         "text": "Experienced level",
+        "where": "profile",
         "what": "Several years in an accounting role.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "seniority",
         "origin": "stated",
         "quote": "ervaren boekhouder"
       },
       {
         "text": "3 years in accounting",
+        "where": "profile",
         "what": "Past roles in an accounting team for 3 years or more.",
         "priority": "must-have",
         "factor": "experience",
@@ -26,6 +28,7 @@
       },
       {
         "text": "Dutch",
+        "where": "profile",
         "what": "Dutch at a bilingual level shown on the CV or a language list.",
         "priority": "must-have",
         "factor": "languages",
@@ -34,6 +37,7 @@
       },
       {
         "text": "French",
+        "where": "profile",
         "what": "French at a bilingual level shown on the CV or a language list.",
         "priority": "must-have",
         "factor": "languages",
@@ -42,6 +46,7 @@
       },
       {
         "text": "SAP knowledge",
+        "where": "profile",
         "what": "SAP accounting tools listed in past roles.",
         "priority": "nice-to-have",
         "factor": "experience",

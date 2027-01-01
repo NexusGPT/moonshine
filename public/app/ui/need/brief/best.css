@@ -1,0 +1,61 @@
+/* "Best people" under the job (best.tsx): a small list, no box */
+.nd-bp {
+  display: grid;
+  gap: 2px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.nd-bp h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--g1);
+  font-size: 12.5px;
+  font-weight: 580;
+}
+.nd-bp-count {
+  color: var(--g2);
+  font-weight: 430;
+}
+.nd-bp h2 button {
+  margin-left: auto;
+}
+.nd-bp .nd-bp-row.ms-flat {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 5px 2px;
+  text-align: left;
+}
+.nd-bp span:has(> .nd-bp-in),
+.nd-bp-in {
+  width: 100%;
+}
+.nd-bp-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nd-bp-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.nd-bp-who b {
+  font-weight: 520;
+}
+.nd-bp-who small {
+  overflow: hidden;
+  color: var(--g2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-bp-none {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--g2);
+}

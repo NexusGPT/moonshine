@@ -1,16 +1,16 @@
 /* The state of the People page: its table, the person beside it, the states it can be opened in, and its keys. people.tsx draws it. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { O01COPY } from "../copy.ts";
 import { one } from "../dom.ts";
 import { esc as escFile } from "../person/files.ts";
 import { AppStore } from "../store.ts";
-import { tableModel, type Id, type Model } from "../table/model.ts";
+import { type Id, type Model, tableModel } from "../table/model.ts";
 import { shape } from "./columns.ts";
-import { CP, LIST, byRecord, decide, refresh } from "./copy.ts";
+import { byRecord, CP, decide, LIST, refresh } from "./copy.ts";
 import { compare, openPairs } from "./doubles.ts";
 import {
-  Q,
   again,
   data,
   idx,
@@ -22,6 +22,7 @@ import {
   openPlace,
   page,
   placeOf,
+  Q,
   ranked,
   table
 } from "./members.ts";
@@ -145,7 +146,7 @@ function setState(K: App, st: string) {
   const states: { [state: string]: Parameters<Model<Row>["set"]>[0] } = {
     filter: { f: mode.copy ? [need] : [need, { c: "client", op: "in", v: bid ? [bid.client] : [] }] },
     search: { q: "safety" },
-    group: mode.copy ? { view: "inneed" } : { view: "byneed" },
+    group: { view: "inneed", group: "needs" },
     ticked: { tick },
     "add-need": { tick },
     empty: { f: [{ c: "exp", op: "gte", v: "40" }] }

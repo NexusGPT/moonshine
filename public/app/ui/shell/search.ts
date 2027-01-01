@@ -51,10 +51,12 @@ function always(K: App, q: string): Found[] {
       auxiliaryData: { group }
     }),
     all = [
-      ...PAGES.filter(([v]) => SC[v]).map(([v, l]) =>
+      /* the old Dashboard address opens Home, which is already listed: its key works and is not listed twice */
+      ...PAGES.filter(([v]) => SC[v] && v !== "o01-dash").map(([v, l]) =>
         row(PAGE, `go:${v}`, SC[v].title, SC[v].icon || "square", `G ${l.toUpperCase()}`, () => K.go(v))
       ),
       row(ACT, "do:new", "New need", "plus", "N", () => K.go("o01-newneed")),
+      row(ACT, "do:searches", "Searches of every need", "search", "", () => K.go("o01-every-search")),
       row(ACT, "do:help", "Keyboard shortcuts", "keyboard", "?", () => show({ help: true })),
       ...K.P.map((person, i) => ({
         ...row(PEOPLE, `p:${i}`, person.short, "user", "", () => K.go("o01-person", addressOf(person))),

@@ -1,230 +1,322 @@
-/* The open conversation, and another one of the same person read beside it. */
+/* The open conversation: who it is at the top, its channel and sequence, the messages, the box. And another conversation of the
+   same person, read beside the open one. */
+import type { Thread } from "./types.ts";
+import { yearsSaid } from "../years-said.ts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { Kbd } from "@astryxdesign/core/Kbd";
-import { MoreMenu } from "@astryxdesign/core/MoreMenu";
-import { Selector } from "@astryxdesign/core/Selector";
 import { useBack } from "../../_kit/react/back.ts";
-import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
-import { Side } from "../../_kit/react/side.tsx";
+import { Button, Hit } from "../../_kit/react/button.tsx";
+import { Html, Icon } from "../../_kit/react/kit.tsx";
+import { Panel } from "../../_kit/react/panel.tsx";
+import { type Action, Menu } from "../../_kit/react/popup.tsx";
 import { refusedNow } from "../do-not-write.ts";
 import { askedOf, DoNotWrite, DoNotWriteWindow } from "../do-not-write.tsx";
 import { Logo } from "../need-parts.tsx";
 import { INBOX } from "../screen-inbox.ts";
-import { asleep } from "./times.ts";
+import { O01NEED } from "../screen-need.ts";
 import { Composer } from "./composer.tsx";
-import { Channel, Facts, Letters, type Of, Stands, Turn } from "./parts.tsx";
-import { isOpenNeed } from "./stored.ts";
+import { useCross } from "./move.ts";
+import { Contacts } from "./contacts.tsx";
+import { ChannelSign, Letters, Mate, Meaning, type Of } from "./parts.tsx";
+import { asleep, inAWeek, mondayAt9, tomorrowAt9 } from "./times.ts";
+import "../say/index.ts";
 
-/** the need of the conversation with the person's score, or what is known without one; a click opens the profile */
-function NeedChip({ K, t }: Of) {
-  const n = INBOX.needOf(t),
-    p = K.P[t.p],
-    fits = INBOX.couldFit(t),
-    others = n ? 0 : INBOX.needsOf(K, p).length,
-    score = isOpenNeed(INBOX.data(K), n || fits) ? p.score : null,
-    words = n
-      ? n.need
-      : others
-        ? `No need on this thread, in ${others} need${others > 1 ? "s" : ""}`
-        : fits
-          ? `Not in a need, could fit ${fits.need}`
-          : "Not in a need";
+const phone = () => matchMedia("(max-width: 760px)").matches;
+
+/** who of the team holds it: a press takes one that nobody holds, else hands it over */
+function HeldBy({ K, t }: Of) {
+  const [by, setBy] = useState<HTMLElement | null>(null),
+    who = INBOX.holder(t),
+    team = INBOX.folk(K),
+    said = INBOX.held(K, t),
+    me = team.find(([id]) => INBOX.isMe(id))?.[0];
   return (
-    <Press
-      label={score != null && !others ? `${words}, score ${score}` : words}
-      className="o01ib-need"
-      data-s-prof=""
-      data-ib-chip={n ? "need" : "none"}
-      onClick={() => toggle({ K, t })}
-    >
-      {n ? <Logo K={K} n={n} size="xs" /> : null}
-      <span className={`o01ib-need-n ${n ? "" : "z"}`}>{words}</span>
-      {score != null && !others ? <b className="num">{score}</b> : null}
-    </Press>
+    <>
+      <Hit
+        label={said}
+        className="ib-pk"
+        aria-haspopup={who == null ? undefined : "menu"}
+        data-ib-held=""
+        data-say="inbox:holder"
+        data-say-line={said}
+        onClick={e => (who == null && me != null ? void INBOX.handOver(K, t, String(me)) : setBy(e.currentTarget))}
+      >
+        {who == null ? <Icon name="user-plus" size={13} /> : <Mate K={K} who={who} size={20} />}
+        <span className="ib-name">{who == null ? "Take it" : INBOX.isMe(who) ? "You" : INBOX.firstOf(K, who)}</span>
+        <span className="ib-sr">{said}</span>
+      </Hit>
+      {by ? (
+        <Menu
+          by={by}
+          label="Held by"
+          onClose={() => setBy(null)}
+          items={team.map(([id, m]) => ({
+            label: INBOX.isMe(id) ? "You" : m.n,
+            end: id === who ? <Icon name="check" size={13} /> : undefined,
+            run: () => void INBOX.handOver(K, t, String(id)),
+            hooks: { "data-ib-to": String(id) }
+          }))}
+        />
+      ) : null}
+    </>
   );
 }
-const toggle = ({ K }: Of) => INBOX.set(K, { prof: !INBOX.Q.prof });
 
-/** who of the team holds it; another pick hands it over */
-const HeldBy = ({ K, t }: Of) => {
-  const team = INBOX.folk(K),
-    who = INBOX.holder(t);
+function Snooze({ K, t }: Of) {
+  const [by, setBy] = useState<HTMLElement | null>(null),
+    sleeping = asleep(INBOX.entry(t), t.since);
+  const at = (label: string, when: string, said: string): Action => ({
+    label,
+    run: () => INBOX.snooze(K, t, { at: when, said }),
+    hooks: { "data-s-snooze": said }
+  });
   return (
-    <Selector
-      label="Held by"
-      isLabelHidden
-      size="sm"
-      variant="secondary"
-      placeholder={INBOX.held(K, t)}
-      value={team.some(([id]) => id === who) ? String(who) : undefined}
-      options={team.map(([id, b]) => ({ value: String(id), label: INBOX.isMe(id) ? "You" : b.n }))}
-      renderValue={() => INBOX.held(K, t)}
-      hasSearch={team.length > 10}
-      onChange={id => INBOX.handOver(K, t, id)}
-      data-ib-held=""
-    />
+    <>
+      <Button
+        kind="icon"
+        icon="alarm-clock"
+        label="Snooze"
+        aria-haspopup="menu"
+        data-tip={sleeping ? "Snoozed" : undefined}
+        className={sleeping ? "ib-on" : ""}
+        onClick={e => setBy(e.currentTarget)}
+      />
+      {by ? (
+        <Menu
+          by={by}
+          label="Snooze"
+          onClose={() => setBy(null)}
+          items={
+            sleeping
+              ? [{ label: "Wake now", run: () => INBOX.snooze(K, t), hooks: { "data-s-wake": "" } }]
+              : [
+                  at("Tomorrow 09:00", tomorrowAt9(), "tomorrow 09:00"),
+                  at("Monday 09:00", mondayAt9(), "Monday 09:00"),
+                  at("In a week", inAWeek(), "next week")
+                ]
+          }
+        />
+      ) : null}
+    </>
   );
-};
+}
+
+function More({ K, t }: Of) {
+  const [by, setBy] = useState<HTMLElement | null>(null),
+    [asks, setAsks] = useState(false),
+    c = INBOX.entry(t),
+    p = K.P[t.p],
+    stops = t.real && !refusedNow(p) ? askedOf(K, p) : null,
+    others = INBOX.threadsOf(t.p).filter(x => x.id !== t.id);
+  const items: Action[] = [
+    ...(INBOX.needOf(t)
+      ? [{ label: "Change the need", icon: "briefcase", run: () => INBOX.addTo(K), hooks: { "data-s-add": "" } }]
+      : []),
+    {
+      label: "Mark as unread",
+      icon: "mail",
+      run: () => INBOX.change(K, t, { unread: true }, "marked as unread.", true)
+    },
+    {
+      label: c.archived ? "Back to the inbox" : "Archive",
+      icon: c.archived ? "archive-restore" : "archive",
+      run: () => INBOX.archive(K, t),
+      hooks: { "data-s-archive": "" }
+    },
+    ...(INBOX.couldFit(t) && c.status !== "declined"
+      ? [
+          {
+            label: "Not now",
+            icon: "x",
+            run: () => INBOX.change(K, t, { status: "declined" }, "not now. Nothing was sent."),
+            hooks: { "data-s-decline": "" }
+          }
+        ]
+      : []),
+    ...others.map((o, i) => ({
+      label: `Read ${INBOX.nameOf(K, INBOX.holder(o)) === INBOX.myName(K) ? "your" : "the other"} thread on ${INBOX.CH[o.ch].name}`,
+      icon: "columns-2",
+      apart: !i,
+      run: () => INBOX.set(K, { beside: o.id }),
+      hooks: { "data-ib-with": o.id }
+    })),
+    ...(stops
+      ? [{ label: "They asked us to stop writing", icon: "ban", bad: true, apart: true, run: () => setAsks(true) }]
+      : [])
+  ];
+  return (
+    <>
+      <Button
+        kind="icon"
+        icon="ellipsis"
+        label="More actions"
+        aria-haspopup="menu"
+        data-ib-more=""
+        onClick={e => setBy(e.currentTarget)}
+      />
+      {by ? <Menu by={by} label="More actions" items={items} onClose={() => setBy(null)} /> : null}
+      {asks && stops ? <DoNotWriteWindow K={K} who={stops} r={null} onClose={() => setAsks(false)} /> : null}
+    </>
+  );
+}
+
+/** what to do next on this conversation; once it waits on the other side, today's step no longer stands */
+const nextOf = (t: Thread) =>
+  INBOX.turnOf(t) === "cand" && t.next[2] === "Today" && !t.fresh ? ["Nothing to answer", "Answered"] : t.next;
 
 function Top({ K, t }: Of) {
-  const { Q } = INBOX,
-    p = K.P[t.p],
-    c = INBOX.entry(t),
-    others = INBOX.threadsOf(t.p).filter(x => x.id !== t.id),
-    stops = t.real && !refusedNow(p) ? askedOf(K, p) : null,
-    [asks, setAsks] = useState(false);
+  const p = K.P[t.p],
+    n = INBOX.needOf(t),
+    facts = [K.city(p), yearsSaid(p.years_total)].filter(Boolean).join(", ");
   return (
-    <header className="o01ib-top" data-ib-top="">
+    <header className="ib-h" data-ib-top="">
       <Button
-        className="o01ib-back"
-        size="sm"
-        variant="secondary"
-        label="List"
-        aria-label="Back to the list"
-        icon={<Icon name="arrow-left" />}
+        kind="icon"
+        icon="arrow-left"
+        label="Back to the list"
+        className="ib-back"
         data-s-list=""
-        onClick={() => INBOX.set(K, { beside: null, prof: false })}
+        onClick={() => INBOX.shut(K)}
       />
-      <Html html={K.av(p, 36)} />
-      <div className="o01ib-who">
-        <Press
-          label={p.short}
-          className="ms-open"
-          data-s-prof=""
-          aria-expanded={Q.prof}
-          onClick={() => toggle({ K, t })}
-        >
-          {p.short}
-        </Press>
-        <span className="o01ib-facts">
-          <Channel t={t} />
-          <small>{INBOX.CH[t.ch].name}</small>
-          <NeedChip K={K} t={t} />
+      <Hit
+        label={`Open ${p.name}`}
+        className="ib-p"
+        aria-expanded={INBOX.Q.prof}
+        data-s-prof=""
+        onClick={() => INBOX.set(K, { prof: true })}
+      >
+        <Html html={K.av(p, 56)} />
+        <span className="ib-who">
+          <b data-ib-name="">
+            <span className="ib-nm">{p.short}</span>
+            <Icon name="panel-right-open" className="ib-open" />
+          </b>
+          <small>{p.current}</small>
+          <small className="ib-f">
+            {facts ? (
+              <>
+                <span data-say="inbox:facts">{facts}</span>
+                {" · "}
+              </>
+            ) : null}
+            <span data-ib-next="" data-say="inbox:nextstep">
+              Next step: {nextOf(t).slice(0, 2).join(", ")}
+            </span>
+          </small>
         </span>
-      </div>
-      <div className="o01ib-does">
-        <HeldBy K={K} t={t} />
-        {others.length ? (
-          <DropdownMenu
-            button={{
-              label: `Read beside ${others.length}`,
-              size: "sm",
-              variant: "secondary",
-              icon: <Icon name="columns-2" />
-            }}
-            alignment="end"
-            items={others.map(o => ({
-              id: o.id,
-              label: <Facts K={K} t={o} />,
-              description: <Turn K={K} t={o} />,
-              onClick: () => INBOX.set(K, { beside: o.id, prof: false })
-            }))}
-          />
-        ) : null}
-        <Button
-          size="sm"
-          variant="secondary"
-          label="Profile"
-          icon={<Icon name="user" />}
-          aria-pressed={Q.prof}
-          data-s-prof=""
-          onClick={() => toggle({ K, t })}
-        />
-        {c.status === "done" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            label="Reopen"
-            icon={<Icon name="rotate-ccw" />}
-            data-s-reopen=""
-            onClick={() => INBOX.reopen(K, t)}
-          />
+      </Hit>
+      <div className="ib-does">
+        <Hit
+          label={n ? `${n.need}, ${n.client}` : "Add to a need"}
+          className="ib-pk ib-need"
+          data-ib-chip={n ? "need" : "none"}
+          data-say={n ? "inbox:need" : "inbox:noneed"}
+          data-say-line={n ? `${n.need}, ${n.client}` : undefined}
+          onClick={() => (n ? void O01NEED.open(n.i) : INBOX.addTo(K))}
+        >
+          {n ? <Logo K={K} n={n} size="xs" /> : <Icon name="plus" size={13} />}
+          <span className="ib-label">{n ? n.need : "Add to a need"}</span>
+        </Hit>
+        <HeldBy key={`held ${t.id}`} K={K} t={t} />
+        <Snooze key={`snooze ${t.id}`} K={K} t={t} />
+        {INBOX.closed(t) ? (
+          <Button icon="rotate-ccw" label="Reopen" data-s-reopen="" onClick={() => INBOX.reopen(K, t)} />
         ) : (
           <Button
-            size="sm"
-            variant="secondary"
+            icon="check"
             label="Done"
-            icon={<Icon name="check" />}
-            endContent={<Kbd keys="e" />}
+            data-tip="Done (E)"
             isDisabled={!INBOX.waits(t)}
             data-s-done=""
             onClick={() => INBOX.done(K)}
           />
         )}
-        <MoreMenu
-          size="sm"
-          variant="secondary"
-          alignment="end"
-          label="More actions"
-          icon={<Icon name="ellipsis" />}
-          items={[
-            {
-              label: "Mark as unread",
-              icon: <Icon name="mail" />,
-              onClick: () => INBOX.change(K, t, { unread: true }, "marked as unread.", true)
-            },
-            {
-              label: asleep(c, t.since) ? "Wake now" : "Snooze until tomorrow 09:00",
-              icon: <Icon name="alarm-clock" />,
-              onClick: () => INBOX.snooze(K, t)
-            },
-            {
-              label: c.archived ? "Back to the inbox" : "Archive",
-              icon: <Icon name={c.archived ? "archive-restore" : "archive"} />,
-              onClick: () => INBOX.archive(K, t)
-            },
-            ...(stops
-              ? [
-                  {
-                    label: "They asked us to stop writing",
-                    icon: <Icon name="ban" />,
-                    onClick: () => setAsks(true)
-                  }
-                ]
-              : [])
-          ]}
-        />
-        {asks && stops ? <DoNotWriteWindow K={K} who={stops} r={null} onClose={() => setAsks(false)} /> : null}
+        <More key={`more ${t.id}`} K={K} t={t} />
       </div>
     </header>
+  );
+}
+
+/** only what nothing else on the page says: a snooze, an archive, a refusal, a message that did not go, a holder who left */
+const SAID = /^(Snoozed|Archived|Marked done|Not now|Asked not|The last message here)|nobody holds it now/;
+const stands = (line: string) =>
+  line
+    .split(/(?<=\.) /)
+    .filter(x => SAID.test(x))
+    .join(" ");
+
+function Bar({ K, t }: Of) {
+  const c = INBOX.CH[t.ch],
+    seq = INBOX.sequenceOf(K, t),
+    said = stands(INBOX.stateLine(K, t));
+  return (
+    <div className={`ib-c ${t.ch}`} data-ib-bar="" data-ib-facts="">
+      <span data-ib-channel="">
+        <ChannelSign ch={t.ch} />
+      </span>
+      <b data-say={`inbox:ch-${t.ch}`}>{c.name}</b>
+      {seq ? (
+        <Hit
+          label={seq.name}
+          data-say="inbox:sequence"
+          className="ib-seq"
+          onClick={() => K.go("o01-sequences", `seq=${seq.id}`)}
+        >
+          <span className="ib-cut">{seq.name}</span>
+          <Icon name="arrow-up-right" size={11} />
+        </Hit>
+      ) : null}
+      {said ? (
+        <span className="ib-stands" role="status" data-tip={said}>
+          {said}
+        </span>
+      ) : (
+        <span className="ib-sp" />
+      )}
+      <Contacts K={K} t={t} />
+      <Meaning said={INBOX.meaning(t)} />
+    </div>
   );
 }
 
 export function Conversation({ K, t }: Of) {
   const n = INBOX.needOf(t),
     replies = INBOX.entry(t).replies?.length || 0,
-    end = useRef<HTMLDivElement>(null);
+    end = useRef<HTMLDivElement>(null),
+    at = useRef(0),
+    way = useRef(1),
+    place = INBOX.listed(K).findIndex(x => x.id === t.id);
+  if (place >= 0 && place !== at.current) {
+    way.current = place > at.current ? 1 : -1;
+    at.current = place;
+  }
+  useCross(end, t.id, () => way.current);
   /* on a phone it takes the list's place */
-  useBack(() => INBOX.shut(K), matchMedia("(max-width: 760px)").matches);
-  /* the letters are laid from the bottom (inbox.css), so a box that grows never hides the last one; one just written is shown */
+  useBack(() => INBOX.shut(K), phone());
+  /* a new message, written or received, is in sight */
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new message is what starts it
   useLayoutEffect(() => {
-    end.current?.scrollTo(0, 0);
-  }, [replies, t.msgs.length]);
+    const el = end.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [t.id, replies, t.msgs.length]);
   return (
-    <section className="o01ib-conv" aria-label={`Thread with ${K.P[t.p].short}`} data-ib-conversation="">
+    <section className="ib-conv" aria-label={`Thread with ${K.P[t.p].short}`} data-ib-conversation="">
       <Top K={K} t={t} />
-      <Stands K={K} t={t} />
-      <div className="o01ib-scroll o01ib-end" ref={end}>
+      <Bar K={K} t={t} />
+      <div className="ib-ms" ref={end}>
         {t.msgs.length || replies ? (
           <Letters K={K} t={t} />
         ) : (
-          <EmptyState
-            className="o01ib-new"
-            isCompact
-            headingLevel={2}
-            data-ib-new=""
-            icon={<Icon name="mail-plus" size={20} />}
-            title={`A new thread on ${INBOX.CH[t.ch].name}${n ? ` for ${n.need}` : ""}`}
-            description="Write the first message below."
-          />
+          <p className="ib-new" data-ib-new="">
+            <Icon name="mail-plus" size={18} />
+            <b>
+              A new thread on {INBOX.CH[t.ch].name}
+              {n ? ` for ${n.need}` : ""}
+            </b>
+            <span>Write the first message below.</span>
+          </p>
         )}
       </div>
-      <DoNotWrite K={K} p={K.P[t.p]} className="o01ib-stop" />
+      <DoNotWrite key={t.id} K={K} p={K.P[t.p]} className="ib-stop" />
       {refusedNow(K.P[t.p]) ? null : <Composer K={K} t={t} />}
     </section>
   );
@@ -236,32 +328,29 @@ export function OtherThread({ K, t }: Of) {
     mine = INBOX.isMe(who),
     title = mine ? "Your other thread" : `${who == null ? "Nobody" : INBOX.nameOf(K, who)}'s thread`;
   return (
-    <Side
-      className="o01ib-beside"
+    <Panel
+      className="ib-beside"
       label={`${title}, read beside`}
       title={title}
-      sub={<Facts K={K} t={t} />}
-      end={<Badge label="Read-only" />}
+      sub={`${INBOX.CH[t.ch].name} · ${INBOX.needOf(t)?.need ?? "No need yet"} · ${INBOX.turn(K, t)}`}
       onClose={() => INBOX.set(K, { beside: null })}
       footer={
-        <>
-          <Button
-            variant="secondary"
-            label="Open it"
-            tooltip="Open as the main thread"
-            icon={<Icon name="arrow-left-right" />}
-            data-s-main={t.id}
-            onClick={() => INBOX.go(K, t.id)}
-          />
-        </>
+        <Button
+          icon="arrow-left-right"
+          label="Open it"
+          data-s-main={t.id}
+          onClick={() => {
+            INBOX.set(K, { beside: null });
+            INBOX.go(K, t.id);
+          }}
+        />
       }
     >
-      <Stands K={K} t={t} />
       {t.msgs.length || INBOX.entry(t).replies?.length ? (
         <Letters K={K} t={t} />
       ) : (
-        <EmptyState isCompact headingLevel={3} title="No message yet in this thread" />
+        <p className="ib-new">No message yet in this thread</p>
       )}
-    </Side>
+    </Panel>
   );
 }

@@ -10,14 +10,16 @@
     "criteria": [
       {
         "text": "Near Ghent",
+        "where": "profile",
         "what": "Lives in or near Ghent.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "location",
         "origin": "stated",
         "quote": "in Ghent"
       },
       {
         "text": "Data engineering",
+        "where": "profile",
         "what": "Data engineering, or building data pipelines, is named in a job.",
         "priority": "main-work",
         "factor": "experience",
@@ -26,22 +28,25 @@
       },
       {
         "text": "Spark",
+        "where": "profile",
         "what": "Spark is listed as a skill or named in a job.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "experience",
         "origin": "stated",
         "quote": "Spark and Airflow"
       },
       {
         "text": "Airflow",
+        "where": "profile",
         "what": "Airflow is listed as a skill or named in a job.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "experience",
         "origin": "stated",
         "quote": "Spark and Airflow"
       },
       {
         "text": "French",
+        "where": "profile",
         "what": "French is listed as a language, at a working level or above.",
         "priority": "nice-to-have",
         "factor": "languages",
@@ -50,8 +55,9 @@
       },
       {
         "text": "Start in March",
-        "what": "A start date, a notice period or an end of contract that allows March.",
-        "priority": "nice-to-have",
+        "where": "call",
+        "what": "Can start in March.",
+        "priority": "important",
         "factor": "availability",
         "origin": "stated",
         "quote": "Start in March"

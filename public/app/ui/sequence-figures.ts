@@ -6,6 +6,8 @@
    "Weekdays only" nothing goes on Saturday or Sunday: what falls there goes on Monday. A limit counts the real sends of the day
    (dry: false, not failed, not already sent) and the claims of the timer not answered yet, by the Team screen's limit key. */
 
+import { firstDay, windowOf } from "../../../src/contracts/sending.ts";
+
 /** The Team screen's limits a day until the team saves its own (server/app/schedule/sequences.ts LIMITS). */
 export const LIMITS = Object.freeze({ inv: 20, msg: 40, inm: 25, mail: 60 });
 /** A step's channel to its limit key: an e-mail step ("out") counts against the e-mails a day. */
@@ -55,12 +57,20 @@ export type Run = {
   held?: string;
   wait?: string;
 };
-export type Sequence = { id: string; state?: string; rules?: boolean[]; steps: Array<{ d?: number; cond?: unknown }> };
+export type Sequence = {
+  id: string;
+  state?: string;
+  rules?: boolean[];
+  schedule?: unknown;
+  steps: Array<{ d?: number; cond?: unknown }>;
+};
+/* only the days are asked here, never the hours */
+const ANY_HOURS = { start: "00:00", end: "23:59", time_zone: "UTC" };
 
-/** The first day from `day` on which the sequence sends: Monday for a weekend day, unless its rule "Weekdays only" (rules[1]) is off. */
-export function sendDay(s: Pick<Sequence, "rules">, day: string) {
-  const late = [1, 0, 0, 0, 0, 0, 2][new Date(day).getUTCDay()];
-  return late && s.rules?.[1] !== false ? dayAfter(day, late) : day;
+/** The first day from `day` on which the sequence sends: of its own week and days off, else weekdays unless its rule "Weekdays only"
+ *  (rules[1]) is off. */
+export function sendDay(s: Pick<Sequence, "rules" | "schedule">, day: string) {
+  return firstDay(day, windowOf(s, ANY_HOURS));
 }
 
 /** The next step of a person and its day; null when they are stopped, done, held by a rule or a failed step, or wait for an acceptance.

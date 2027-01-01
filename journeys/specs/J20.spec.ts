@@ -15,8 +15,9 @@
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
 
-import { test, expect, step } from "../lib/journey.ts";
+import { openSearch, openViews } from "../lib/views.ts";
 import { readFileSync } from "node:fs";
+import { expect, step, test } from "../lib/journey.ts";
 import { dropFoundDocs } from "../lib/plant-j20.ts";
 
 /*LOC-BEGIN*/
@@ -27,16 +28,16 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
   tileRemoved: ["css", '[data-pp-open="removed"]', "screen-people.ts:603|data-pp-open", "people", true],
   tileFurthest: ["text", "Furthest step", "screen-people.ts:145|Furthest step", "people", true],
   restoreAll: ["text", "Restore all", "screen-people.ts:685|Restore all", "people-removed", true],
-  noMatch: ["text", "No one matches", "screen-table.ts:256|No one matches", "people-filter", true],
+  sourcesLine: ["css", "[data-pp-sources]", "people/people.tsx|data-pp-sources", "people", true],
   tileCrm: ["text", "Sources", "screen-people.ts:600|Sources", "people", true],
   row: ["css", ".pp [data-t-row]", "table/table.tsx|data-t-row", "people", true],
   rowName: ["css", ".ms-open", "people/cells.tsx|ms-open", "people", true],
   qfNeed: ["css", '[data-t-menu="qf:needs"]', "screen-table.ts:147|qf:", "people", true],
   qfClient: ["css", '[data-t-menu="qf:client"]', "screen-table.ts:147|qf:", "people", true],
   qValue: ["css", "[data-t-qv]", "screen-table.ts:137|data-t-qv", "people-filter", true],
-  chip: ["css", "[data-t-fx]", "table/bar.tsx|data-t-fx", "people-filter", true],
+  chip: ["css", "[data-mt-tag]", "table/bar.tsx|data-t-fx", "people-filter", true],
   count: ["css", "[data-t-count]", "screen-table.ts:349|data-t-count", "people", true],
-  clearAll: ["css", "[data-t-fclr]", "screen-table.ts:155|data-t-fclr", "people-filter", true],
+  clearAll: ["css", "[data-mt-untag]", "screen-table.ts:155|data-t-fclr", "people-filter", true],
   find: ["css", "[data-t-q]", "screen-table.ts:118|data-t-q", "people", true],
   findEvery: ["text", "Find in every column", "the plan: Find in every column", "people-find", true],
   fieldContains: ["text", "Field contains", "the plan: Field contains", "people-find", true],
@@ -47,7 +48,7 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
   panelFull: ["css", "aside.pp-side [data-pp-full]", "people/panel.tsx|data-pp-full", "people-panel", true],
   panelNext: ["css", 'aside.pp-side [data-ms-walk="1"]', "side.tsx|data-ms-walk", "people-panel", true],
   personPage: ["css", ".v-o01-person", "screen-person.ts|o01-person", "person", true],
-  tick: ["css", 'input[type="checkbox"]', "table/table.tsx|getIsItemSelected", "people", true],
+  tick: ["css", "[data-mt-tick]", "table/table.tsx|getIsItemSelected", "people", true],
   bulkNeed: ["css", '[data-pp-bulk="need"]', "screen-people.ts:585|data-pp-bulk", "people-bulk", true],
   bulkSeq: ["css", '[data-pp-bulk="seq"]', "screen-people.ts:585|data-pp-bulk", "people-bulk", true],
   bulkCrm: ["css", '[data-pp-bulk="crm"]', "screen-people.ts:585|data-pp-bulk", "people-bulk", true],
@@ -121,15 +122,18 @@ async function plantHead({ plant, ids }) {
     added: members.map(m => (typeof m === "object" ? m : { id: m, s: 0 }))
   });
   /* P02 is Selected on N1 with its score there (the step and score stored with the add: s 1, sc) */
-  await plant.doc("x.needs", [
-    need(
-      n1,
-      "Data engineer",
-      "Data platform",
-      people.map((p, i) => (i === 1 ? { id: p.id, s: 1, sc: SCORE1 } : p.id))
-    ),
-    need(n2, "Backend developer", "Backend", [people[1].id, people[4].id, people[6].id])
-  ]);
+  await plant.doc(
+    "x.needs",
+    await plant.criteria([
+      need(
+        n1,
+        "Data engineer",
+        "Data platform",
+        people.map((p, i) => (i === 1 ? { id: p.id, s: 1, sc: SCORE1 } : p.id))
+      ),
+      need(n2, "Backend developer", "Backend", [people[1].id, people[4].id, people[6].id])
+    ])
+  );
   // contact.workEmail: the mail the page sends to the doubles check (screen-people.ts dMails); a CRM person with the same mail is the person's one line
   await plant.data({
     invented: true,
@@ -201,19 +205,19 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     await expect(L("tilePeople"), m).toBeVisible();
     // compare: the tile and the rows; the tile's number rolls up to its value (screen-people.ts rollNums), so it is read until it settles
     await expect(page.locator("[data-pp-total]"), m).toHaveText("10");
-    for (const t of ["tileDup", "tileRemoved"]) await expect(L(t), m).toBeVisible();
-    for (const t of ["tileCrm", "tileFurthest"]) await expect(L(t).first(), m).toBeVisible();
-    await expect(L("qValue"), m).toHaveCount(0); // absent before the click
-    await expect(L("qfNeed"), m).toContainText("Need"); // signed J20.1: the quick filter "Need" (screen-people.ts:422)
-    await L("qfNeed").click();
-    await expect(L("qValue").first(), m).toBeVisible();
+    await expect(L("tileDup"), m).toBeVisible();
+    await expect(L("sourcesLine"), m).toHaveAttribute("data-say-line", /Sources/); // the sources are told by the count's tip
+    await page.locator("[data-pp-more]").click(); // the removed people stand behind "More"
+    await expect(L("tileRemoved"), m).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(L("chip"), m).toHaveCount(0); // absent before the words
+    await (await openSearch(page)).fill("Backend developer"); // the name of a need typed in the search is read as a filter
+    await expect(page.locator("[data-mt-offer]"), m).toContainText("Backend developer");
   });
 
   await step("J20#2", async () => {
     const m = M("every person again");
-    await L("qValue").filter({ hasText: "Backend developer" }).click(); // N2, the second need at the sample client
-    await page.keyboard.press("Escape");
-    await expect(L("qfClient"), m).toHaveCount(0); // signed J20.2: "Need" only; there is no "Client" quick filter
+    await (await openSearch(page)).press("Enter"); // N2, the second need at the sample client
     await expect(L("chip"), m).toHaveCount(1);
     await expect(L("row"), m).toHaveCount(3);
     await expect(page.locator("#view"), m).toContainText("3 of 10");
@@ -228,8 +232,6 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     await page.keyboard.press("/");
     await expect(L("find"), m).toBeFocused();
     await page.keyboard.type(p[2].lastName.slice(0, 4)); // narrows as one types
-    await expect(L("findEvery"), m).toHaveCount(0); // signed J20.3: the find box narrows the rows; no suggestions
-    await expect(L("fieldContains"), m).toHaveCount(0);
     await page.keyboard.type(p[2].lastName.slice(4));
     await expect(L("row"), m).toHaveCount(1);
     await expect(rowOf(p[2]), m).toBeVisible();
@@ -238,22 +240,37 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
   });
 
   await step("J20#4", async () => {
-    const m = M('the view "All people"');
-    // signed J20.4: the views bar as it is (screen-people.ts:224); no grouping per need. A view that holds nobody stands in
-    // the Filter menu instead of among the tabs (table/bar.tsx)
-    await expect(page.getByRole("radio", { name: "Consultants" }), m).toHaveCount(0);
-    await page.locator('[data-t-menu="filter"]').click();
-    for (const v of ["All people", "Consultants", "On the bench", "Free within 60 days", "In a need", "Not contacted"])
+    const m = M('the view "All"');
+    // every view stands in the dropdown of the head
+    await openViews(page);
+    for (const v of [
+      "All",
+      "In a need",
+      "To answer",
+      "Not contacted",
+      "Best fits",
+      "In no need",
+      "In two needs or more",
+      "Not in the CRM",
+      "Consultants",
+      "On the bench"
+    ])
       await expect(page.locator("[data-t-view]").filter({ hasText: v }).first(), m + " (" + v + ")").toBeVisible();
-    await page.keyboard.press("Escape");
+    // whoever stands in a need and whoever does not add up to everybody, and the tabs say what their lines show
+    const counted = async (v: string) =>
+      Number(/\d+/.exec(await page.locator(`[data-t-view="${v}"]`).innerText())?.[0]);
+    expect((await counted("inneed")) + (await counted("free")), m).toBe(await counted("all"));
+    expect(await counted("free"), m).toBe(await page.locator("[data-pp-addneed]").count());
     await expect(L("viewByNeed"), m).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await expect(L("row"), m).toHaveCount(10);
-    await expect(L("viewAll"), m).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("#view [data-mt-viewpill]"), m).toHaveAttribute("data-mt-viewpill", "all");
   });
 
   await step("J20#5", async () => {
     const m = M("the list again");
     await expect(L("panel"), m).toHaveCount(0);
+    await L("find").blur(); // the words offered under the search close with it
     await L("row").nth(1).locator(LOC.rowName[1]).first().click(); // the second person of the table
     await expect(L("panel"), m).toContainText(p[1].name);
     const needs = await L("panelNeed").allInnerTexts();
@@ -285,7 +302,7 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     const m = M("the add sheet opens");
     await page.keyboard.press("Escape");
     await expect(L("bulkNeed"), m).toHaveCount(0); // absent before the ticks
-    for (const i of [7, 8, 9]) await rowOf(p[i]).locator(LOC.tick[1]).check(); // P08, P09, P10 by name: the table does not keep the roster's order (key x on a row does the same)
+    for (const i of [7, 8, 9]) await rowOf(p[i]).locator(LOC.tick[1]).click(); // P08, P09, P10 by name: the table does not keep the roster's order (key x on a row does the same)
     for (const b of ["bulkNeed", "bulkSeq", "bulkCrm", "bulkRemove", "bulkCsv"]) await expect(L(b), m).toBeVisible();
     await expect(L("bulkCrm"), m).toContainText("Add to the CRM"); // signed J20.7 (screen-people.ts:585)
     await L("bulkNeed").click();
@@ -356,10 +373,11 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
 
   await step("J20#10", async () => {
     const m = M("the person is back in the table");
-    await rowOf(p[9]).locator(LOC.tick[1]).check(); // P10, by name
+    await rowOf(p[9]).locator(LOC.tick[1]).click(); // P10, by name
     await L("bulkRemove").click();
     await L("removeOk").click(); // confirms
     await expect(L("row").filter({ hasText: p[9].name }), m).toHaveCount(0);
+    await page.locator("[data-pp-more]").click();
     await L("tileRemoved").click();
     await expect(page.getByText(p[9].name).first(), m).toBeVisible();
     await expect(page.getByText("Ilse Marvent").first(), m).toBeVisible();
@@ -367,7 +385,9 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
     await L("restore").first().click();
     await page.keyboard.press("Escape");
     await expect(L("row").filter({ hasText: p[9].name }), m).toHaveCount(1);
+    await page.locator("[data-pp-more]").click();
     await expect(L("tileRemoved"), m).toContainText("none yet");
+    await page.keyboard.press("Escape");
     // data home: ui.people, field removed, no longer holds P10 (the page's store writes a moment after the change: read until it has)
     await expect
       .poll(
@@ -382,20 +402,16 @@ test("J20: Find anyone in the People database", async ({ page, app, ids, plant }
 
   await step("J20#11", async () => {
     const m = M("a CSV file of the view");
-    await L("filterMenu").click();
-    await L("filterAdd").click();
-    await L("filterCol").click();
-    await page.getByRole("option", { name: "Experience", exact: true }).click();
-    await L("filterOp").click();
-    await page.getByRole("option", { name: "at least", exact: true }).click();
-    await L("filterVal").fill("40");
-    await L("filterVal").press("Tab");
+    await (await openSearch(page)).fill("over 40 years"); // nobody has that many
+    await (await openSearch(page)).press("Enter");
     await expect(L("empty"), m).toBeVisible(); // this step is itself the empty state
-    await expect(L("empty"), m).toContainText(LOC.noMatch[1]);
-    await page.keyboard.press("Escape");
-    await L("clearAll").first().click();
+    await expect(L("empty"), m).toContainText("of this list");
+    await page.locator("[data-t-reset]").first().click();
     await expect(L("row"), m).toHaveCount(10);
-    await L("exportMenu").click();
+    await page
+      .locator("#view")
+      .getByRole("button", { name: /^Export/ })
+      .click();
     const [download] = await Promise.all([page.waitForEvent("download"), L("csvView").click()]);
     const lines = readFileSync(await download.path(), "utf8")
       .split(/\r?\n/)

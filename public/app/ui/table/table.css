@@ -297,7 +297,7 @@
   background: #fff;
 }
 :where(.ms-tcards) > li.on {
-  border-color: var(--c0);
+  background: #eef3ff;
 }
 :where(.ms-tbar) > small b {
   font-weight: 600;

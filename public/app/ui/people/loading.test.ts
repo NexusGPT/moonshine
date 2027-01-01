@@ -24,7 +24,8 @@ function head(status: object | null) {
   CP.st = part(status);
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(createElement(Totals, { K }));
-  return page.textContent ?? "";
+  const tip = page.querySelector("[data-pp-sources]")?.getAttribute("data-say-line");
+  return `${page.textContent ?? ""}${tip ? ` | ${tip}` : ""}`;
 }
 
 test("until the copy has answered, People gives no figure and does not say that nobody is there", () => {
@@ -32,12 +33,12 @@ test("until the copy has answered, People gives no figure and does not say that 
 });
 
 test("then it says how many there are and where they come from", () => {
-  assert.equal(head({ counts: { candidate: 248, resource: 0 } }), "248 peopleSources: CRM 248");
-  assert.equal(head({ counts: { candidate: 1, resource: 0 } }), "1 personSources: CRM 1");
+  assert.equal(head({ counts: { candidate: 248, resource: 0 } }), "People 248 | Sources: CRM 248");
+  assert.equal(head({ counts: { candidate: 1, resource: 0 } }), "People 1 | Sources: CRM 1");
 });
 
 test("nobody at all is said once it is known", () => {
-  assert.equal(head({ counts: { candidate: 0, resource: 0 } }), "0 peopleNo source yet");
+  assert.equal(head({ counts: { candidate: 0, resource: 0 } }), "People 0 | No source yet");
 });
 
 test("the views over the table and its count wait for their figures too", () => {

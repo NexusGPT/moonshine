@@ -1,111 +1,177 @@
-/* The list of needs as React draws it: the painting with what the list counts and its controls, the needs as cards or as a
-   table, and the open requests of the CRM under them. needs-list.ts holds the state; every control calls it. */
-import { useEffect } from "react";
-import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { List, ListItem } from "@astryxdesign/core/List";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { TextInput } from "@astryxdesign/core/TextInput";
-import type { App, Needs, ScreenView } from "../../../../src/screen-types.ts";
-import { Icon } from "../../_kit/react/kit.tsx";
-import { Blank, Head, plus, Title } from "../../_kit/react/page.tsx";
+/* The list of needs as cards or as a table, both of the same filtered list, with the open requests of the CRM under the
+   cards. table.tsx holds the columns and views, needs-list.ts what is read and what a need can be made of. */
+import { useEffect, useState } from "react";
+import type { App, Need, Needs, ScreenView } from "../../../../src/screen-types.ts";
+import { Button, Hit } from "../../_kit/react/button.tsx";
+import { Faces, Icon } from "../../_kit/react/kit.tsx";
+import { Blank, Head, Title } from "../../_kit/react/page.tsx";
+import { type Action, Menu, Popup } from "../../_kit/react/popup.tsx";
 import { SaidLine } from "../missing.tsx";
 import { Logo } from "../need-parts.tsx";
 import * as list from "../needs-list.ts";
-import type { CopyLine } from "../screen-need.ts";
-import { O01NEEDLIST } from "../screen-need.ts";
 import { notReady } from "../not-connected.ts";
-import { APPBRAND } from "../words.ts";
-import { Cards, Table } from "./rows.tsx";
+import type { CopyLine } from "../screen-need.ts";
+import { O01NEEDLIST as need } from "../screen-need.ts";
+import { exportActions, saveCsv } from "../table/files.ts";
+import { FilterPill } from "../table/barline.tsx";
+import { BigTable } from "../table/table.tsx";
+import { APPBRAND, APPWORDS } from "../words.ts";
+import { Cover, NewTile, Weeks } from "./cover.tsx";
+import {
+  closesSaid,
+  counts,
+  duplicate,
+  idOf,
+  leftOf,
+  needsAt,
+  needTable,
+  owners,
+  pause,
+  review,
+  stateOf,
+  use,
+  weeks
+} from "./model.ts";
+import { drawCell } from "./table.tsx";
+import "../say/index.ts";
 import "./needs.css";
 
-function Controls({ K, X, view }: { K: App; X: Needs; view: string }) {
-  const u = list.ui(),
-    [open, closed] = ["open", "closed"].map(tab => list.listed(K, X, tab).length);
+function actions(K: App, X: Needs, n: Need): Action[] {
+  const shut = need.shut(n),
+    paused = n.state === "paused";
+  return [
+    { label: "Open the need", icon: "arrow-up-right", run: () => list.openNeed(K, X, n) },
+    ...(shut
+      ? [{ label: "Reopen", icon: "rotate-ccw", run: () => need.reopen(K, [n]) }]
+      : [
+          {
+            label: paused ? "Start again" : "Pause the searches",
+            icon: paused ? "play" : "pause",
+            run: () => pause([n], !paused)
+          }
+        ]),
+    { label: "Duplicate", icon: "copy", run: () => duplicate(n) },
+    ...(shut
+      ? []
+      : [
+          {
+            label: "Close the need…",
+            icon: "circle-x",
+            apart: true,
+            run: () => need.close(K, [n], document.activeElement)
+          }
+        ])
+  ];
+}
+
+export function Dots({ K, X, n }: { K: App; X: Needs; n: Need }) {
+  const [by, setBy] = useState<HTMLElement | null>(null);
   return (
     <>
-      <SegmentedControl
-        label="Open or closed"
-        value={u.tab === "closed" ? "closed" : "open"}
-        onChange={t => list.pickTab(K, t)}
+      <Hit
+        label={`Actions on ${n.need}`}
+        className="o01nl-dots"
+        aria-haspopup="menu"
+        onClick={e => {
+          e.stopPropagation();
+          setBy(e.currentTarget);
+        }}
       >
-        <SegmentedControlItem value="open" label={`Open ${open}`} data-s-tab="open" />
-        <SegmentedControlItem value="closed" label={`Closed ${closed}`} data-s-tab="closed" />
-      </SegmentedControl>
-      <SegmentedControl label="Whose needs" value={String(u.scope)} onChange={s => list.pickScope(K, +s)}>
-        {["Mine", "My team", "All teams"].map((label, i) => (
-          <SegmentedControlItem key={label} value={String(i)} label={label} data-s-scope={String(i)} />
-        ))}
-      </SegmentedControl>
-      <div className="o01nl-find ms-end">
-        <TextInput
-          label="Search the needs"
-          isLabelHidden
-          placeholder="Client, team or title"
-          startIcon={<Icon name="search" />}
-          hasClear
-          value={u.q}
-          onChange={q => list.search(K, q)}
-          data-s-nq=""
-        />
-      </div>
-      <SegmentedControl className="o01nl-view" label="Show as" value={view} onChange={v => list.pickView(K, v)}>
-        <SegmentedControlItem value="cards" label="Cards" icon={<Icon name="layout-grid" />} data-s-view="cards" />
-        <SegmentedControlItem value="table" label="Table" icon={<Icon name="table-2" />} data-s-view="table" />
-      </SegmentedControl>
+        <Icon name="ellipsis" />
+      </Hit>
+      {by ? <Menu by={by} label={`Actions on ${n.need}`} items={actions(K, X, n)} onClose={() => setBy(null)} /> : null}
     </>
   );
 }
 
-function None({ K, X }: { K: App; X: Needs }) {
-  const why = list.whyNone(K, X),
-    button = {
-      clear: (
-        <Button key="clear" label="Clear the search" icon={<Icon name="x" />} onClick={() => list.search(K, "")} />
-      ),
-      open: (
-        <Button
-          key="open"
-          label="See the open needs"
-          icon={<Icon name="briefcase" />}
-          onClick={() => list.pickTab(K, "open")}
-        />
-      ),
-      closed: (
-        <Button
-          key="closed"
-          label="See the closed needs"
-          icon={<Icon name="archive" />}
-          onClick={() => list.pickTab(K, "closed")}
-        />
-      ),
-      all: (
-        <Button key="all" label="Show all teams" icon={<Icon name="users" />} onClick={() => list.pickScope(K, 2)} />
-      ),
-      new: <Button key="new" label="New need" icon={<Icon name="plus" />} data-go="o01-newneed" />
-    };
+function Chip({ n }: { n: Need }) {
+  const d = leftOf(n),
+    s = stateOf(n);
+  if (need.shut(n) || n.state === "paused")
+    return (
+      <span className="o01nl-dl p" data-say="needs:state" data-say-title={need.shut(n) ? s : "Paused"}>
+        {need.shut(n) ? s : "Paused"}
+      </span>
+    );
+  if (d == null) return null;
   return (
-    <EmptyState
-      className="o01nl-none"
-      data-s-nempty={why.key}
-      headingLevel={2}
-      icon={<Icon name={why.icon} size={22} />}
-      title={why.title}
-      description={why.text}
-      actions={why.does.map(d => button[d])}
+    <span
+      className={`o01nl-dl ${d <= 10 ? "w" : ""}`}
+      data-say="needs:days"
+      data-say-line={n.closes ? `Closes ${closesSaid(n)}` : ""}
+    >
+      {d < 0 ? `${-d} days late` : `${d} days left`}
+    </span>
+  );
+}
+
+/** one need as a card; `team` names the team alone, when the client is already said above */
+export function NeedCard({ K, X, n, team }: { K: App; X: Needs; n: Need; team?: boolean }) {
+  const c = counts(n),
+    fresh = review(n),
+    by = weeks(n),
+    added = by.at(-1) ?? 0,
+    shut = need.shut(n),
+    paused = n.state === "paused";
+  return (
+    <Cover
+      name={n.need}
+      sub={(team ? [n.clientTeam] : [n.client, n.clientTeam]).filter(Boolean).join(", ")}
+      hue={n.client || n.need}
+      quiet={paused || shut}
+      mark={<Logo K={K} n={n} size="lg" />}
+      open={() => list.openNeed(K, X, n)}
+      hooks={{ "data-s-need": String(idOf(n)) }}
+      chips={
+        <>
+          <Chip n={n} />
+          <Dots K={K} X={X} n={n} />
+        </>
+      }
+      end={<Faces who={owners(n)} size={20} />}
+      figures={[
+        [fresh, "To review", "needs:fig-rev"],
+        [c[3] ?? 0, APPWORDS.stage(3), "needs:fig-rep"],
+        [c[5] ?? 0, APPWORDS.stage(5), "needs:fig-sub"]
+      ]}
+      footer={
+        <>
+          <span data-say="needs:weeks" data-say-line={`${added} added this week`}>
+            <Weeks by={by} />
+          </span>
+          <small data-say={shut ? "needs:col-end" : "needs:added"}>
+            {shut ? (n.closes ? `Closes ${closesSaid(n)}` : "Closed") : added ? `+${added} this week` : "No new people"}
+          </small>
+          {shut ? (
+            <Button small label="Open again" icon="rotate-ccw" onClick={() => need.reopen(K, [n])} />
+          ) : paused ? (
+            <Button small label="Start again" icon="play" onClick={() => pause([n], false)} />
+          ) : (
+            <Hit
+              label={fresh ? `Review ${fresh}` : `Open ${n.need}`}
+              className="ms-btn white sm o01nl-rev"
+              onClick={() => list.openNeed(K, X, n)}
+            >
+              {fresh ? `Review ${fresh}` : "Open"}
+              <Icon name="arrow-right" size={13} />
+            </Hit>
+          )}
+        </>
+      }
     />
   );
 }
 
 /** the open requests of the CRM that are no need yet, each with the button that makes it one */
-function FromCrm({ K, X }: { K: App; X: Needs }) {
-  const { rows, total, st, busy } = list.requests(X),
-    old = list.copyOld(X);
+function useCrm(K: App, X: Needs, q: string) {
+  const old = list.copyOld(X);
   useEffect(() => {
     if (old) list.readCopy(K, X);
   }, [K, X, old]);
-  const q = list.ui().q.trim(),
+  useEffect(() => {
+    list.search(K, q);
+  }, [K, q]);
+  const { rows, total, st, busy } = list.requests(X),
     wait = list.noRequests(K, X),
     line = wait
       ? null
@@ -120,66 +186,65 @@ function FromCrm({ K, X }: { K: App; X: Needs }) {
               : X.needs.some(n => n.boId)
                 ? "Every open request of the CRM is a need already"
                 : "No open request in the CRM";
+  return { rows, total, st, busy, wait, line };
+}
+
+const about = (r: CopyLine) =>
+  [r.c || "No client in the CRM", r.team, String(r.d || "").replace(/^Received /, ""), r.ad ? `answer by ${r.ad}` : ""]
+    .filter(Boolean)
+    .join(", ");
+
+function Request({ K, X, r, i }: { K: App; X: Needs; r: CopyLine; i: number }) {
   return (
-    <Card className="o01nl-crm">
+    <article data-s-bgrow={String(i)}>
+      <Logo K={K} n={{ client: r.c || "?", domain: "", tone: "soft" }} size="" />
+      <span>
+        <b title={r.t}>{r.t || "Untitled request"}</b>
+        <small title={about(r)}>{about(r)}</small>
+      </span>
+      <Button
+        small
+        data-say="needs:create"
+        label="Create the need"
+        aria-label={`Create the need ${r.t}`}
+        icon="plus"
+        data-s-bgnew={String(i)}
+        clickAction={() => list.createNeed(K, X, r)}
+      />
+    </article>
+  );
+}
+
+function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCrm> }) {
+  const { rows, total, st, busy, wait, line } = crm;
+  return (
+    <section className="o01nl-crm">
       <Title
-        said={wait ? null : total && !line ? `${plus(total, "open request")} with no need yet` : line}
-        end={
-          st === "off" && !wait ? (
-            <Button size="sm" variant="secondary" label="Try again" onClick={() => list.readCopy(K, X)} />
-          ) : null
-        }
+        said={line || (wait ? null : total || null)}
+        end={st === "off" && !wait ? <Button small label="Try again" onClick={() => list.readCopy(K, X)} /> : null}
       >
-        From the CRM
+        <span data-say="needs:crm">Requests in the CRM</span>
       </Title>
       <SaidLine said={wait} />
       {line || wait ? null : (
-        <List hasDividers>
+        <div className="o01nl-rq">
           {rows.map((r, i) => (
             <Request key={r.id ?? r.si} K={K} X={X} r={r} i={i} />
           ))}
-        </List>
+        </div>
       )}
       {!line && !wait && total > rows.length ? (
         <Button
-          size="sm"
-          variant="ghost"
+          kind="quiet"
+          small
           label={`Show more, ${rows.length} of ${total} shown`}
           isLoading={busy}
           onClick={() => list.moreRequests(K, X)}
         />
       ) : null}
-    </Card>
+    </section>
   );
 }
-
-const Request = ({ K, X, r, i }: { K: App; X: Needs; r: CopyLine; i: number }) => (
-  <ListItem
-    data-s-bgrow={String(i)}
-    startContent={<Logo K={K} n={{ client: r.c || "?", domain: "", tone: "soft" }} size="sm" />}
-    label={r.t || "Untitled request"}
-    description={[
-      r.c || "No client in the CRM",
-      r.team,
-      String(r.d || "").replace(/^Received /, ""),
-      r.ad ? `answer by ${r.ad}` : ""
-    ]
-      .filter(Boolean)
-      .join(" · ")}
-    endContent={
-      <Button
-        size="sm"
-        variant="secondary"
-        label={`Create the need ${r.t}`}
-        icon={<Icon name="plus" />}
-        data-s-bgnew={String(i)}
-        clickAction={() => list.createNeed(K, X, r)}
-      >
-        Create the need
-      </Button>
-    }
-  />
-);
 
 /** no need in any tab: what a need is, and the ways to start one */
 function First({ K }: { K: App }) {
@@ -198,14 +263,14 @@ function First({ K }: { K: App }) {
           {notReady("crm") ? null : (
             <Button
               label="Start from a CRM request"
-              icon={<Icon name="database" />}
+              icon="database"
               data-e29-crm=""
               onClick={() => list.startNeed(K)}
             />
           )}
           <Button
             label="From a job description"
-            icon={<Icon name="file-text" />}
+            icon="file-text"
             data-e29-jd=""
             onClick={() => list.startFromText(K)}
           />
@@ -214,74 +279,167 @@ function First({ K }: { K: App }) {
       }
     >
       {rows.length ? (
-        <Card data-e29-rq="">
+        <section className="o01nl-crm" data-e29-rq="">
           <Title
             said={`${total} open`}
-            end={<Button size="sm" variant="ghost" label="See all" data-e29-all="" onClick={() => list.startNeed(K)} />}
+            end={<Button kind="quiet" small label="See all" data-e29-all="" onClick={() => list.startNeed(K)} />}
           >
             From the CRM
           </Title>
-          <List hasDividers>
+          <div className="o01nl-rq">
             {rows.map(r => (
-              <ListItem
-                key={r.id}
-                label={r.t || "Untitled request"}
-                description={[r.c || "No client in the CRM", r.day ? `received ${r.day}` : ""]
-                  .filter(Boolean)
-                  .join(" · ")}
-                endContent={
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    label={`Start ${r.t}`}
-                    data-e29-start=""
-                    onClick={() => list.startNeed(K, r)}
-                  >
-                    Start
-                  </Button>
-                }
-              />
+              <article key={r.id}>
+                <Logo K={K} n={{ client: r.c || "?", domain: "", tone: "soft" }} size="" />
+                <span>
+                  <b>{r.t || "Untitled request"}</b>
+                  <small>
+                    {[r.c || "No client in the CRM", r.day ? `received ${r.day}` : ""].filter(Boolean).join(", ")}
+                  </small>
+                </span>
+                <Button
+                  small
+                  label="Start"
+                  aria-label={`Start ${r.t}`}
+                  data-e29-start=""
+                  onClick={() => list.startNeed(K, r)}
+                />
+              </article>
             ))}
-          </List>
-        </Card>
+          </div>
+        </section>
       ) : null}
     </Blank>
   );
 }
 
-const NeedsList: ScreenView = ({ K, state }) => {
-  const X = O01NEEDLIST.data(K);
+function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
+  use(K, X);
+  const T = needTable(),
+    now = T.look(),
+    look = T.layout(),
+    crm = useCrm(K, X, T.state.q.trim()),
+    [more, setMore] = useState<HTMLElement | null>(null),
+    [asked, setAsked] = useState<HTMLElement | null>(null),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
+    open = now.all.filter(n => !need.shut(n)).length,
+    /* the count of "Late" is in the colour of a late date, and only when there is one */
+    late = T.views(now.C, now.all).find(v => v.id === "late")?.n,
+    byClient = T.state.group === "co",
+    bulk = needsAt([...T.state.tick]);
   useEffect(() => {
-    const redraw = () => K.redraw();
-    list.PHONE.addEventListener("change", redraw);
-    return () => list.PHONE.removeEventListener("change", redraw);
-  }, [K]);
-  if (!X.count(X.needs)) return <First K={K} />;
-  const all = list.listed(K, X),
-    ns = list.found(all),
-    view = list.viewOf(state),
-    closed = list.ui().tab === "closed",
-    wait = closed ? 0 : all.reduce((a, n) => a + O01NEEDLIST.review(n), 0);
+    if (state === "table") T.setLayout("table");
+  }, [T, state]);
   return (
-    <div className="ms-screen o01nl">
+    <div className={`ms-screen o01nl ${late ? "has-late" : ""}`}>
       <Head
-        title={`${all.length || "No"} ${closed ? "closed" : "open"} need${all.length === 1 ? "" : "s"}`}
-        said={wait ? `${plus(wait, "new person", "new people")} to review` : null}
+        className="lb-head"
+        title={
+          <>
+            Needs <small className="o01nl-count">{open}</small>
+          </>
+        }
       >
-        <Controls K={K} X={X} view={view} />
+        <div className="lb-slot" ref={setSlot} />
+        {look === "table" && !crm.line && !crm.wait ? (
+          <Button
+            kind="quiet"
+            icon="inbox"
+            /* a small window keeps the line whole: the number stands alone, and the name is read out and in its card */
+            label={globalThis.matchMedia?.("(max-width: 1360px)").matches ? `${crm.total}` : `Requests ${crm.total}`}
+            aria-label={`Requests ${crm.total}`}
+            aria-haspopup="dialog"
+            data-say="needs:tool-requests"
+            data-s-requests=""
+            onClick={e => setAsked(e.currentTarget)}
+          />
+        ) : null}
+        <Button kind="icon" icon="ellipsis" label="More" aria-haspopup="menu" onClick={e => setMore(e.currentTarget)} />
+        <Button kind="dark" icon="plus" label="New need" data-go="o01-newneed" />
       </Head>
+      {more ? (
+        <Menu
+          by={more}
+          label="More"
+          items={[{ label: "Searches", icon: "search", run: () => K.go("o01-every-search") }, ...exportActions(K, T)]}
+          onClose={() => setMore(null)}
+        />
+      ) : null}
+      {asked ? (
+        <Popup by={asked} label="Requests in the CRM" onClose={() => setAsked(null)} className="o01nl-asked">
+          <div className="o01nl-rq">
+            {crm.rows.map((r, i) => (
+              <Request key={r.id ?? r.si} K={K} X={X} r={r} i={i} />
+            ))}
+          </div>
+        </Popup>
+      ) : null}
       <div className="ms-page">
-        {!ns.length ? (
-          <None K={K} X={X} />
-        ) : view === "table" ? (
-          <Table K={K} X={X} ns={ns} closed={closed} />
-        ) : (
-          <Cards K={K} X={X} ns={ns} />
-        )}
-        {closed ? null : <FromCrm K={K} X={X} />}
+        <BigTable
+          K={K}
+          T={T}
+          bar={slot}
+          pilled={["co", "own"]}
+          pills={
+            <>
+              <FilterPill T={T} col="co" all="All clients" />
+              <FilterPill T={T} col="own" all="All recruiters" />
+            </>
+          }
+          draw={{
+            name: n => (
+              <span className="o01nl-who">
+                <Logo K={K} n={n} size="sm" />
+                <span>
+                  <Hit label={n.need} data-tip={n.need} className="ms-open" onClick={() => list.openNeed(K, X, n)} />
+                  <small>
+                    {(T.state.hide.has("co") ? [n.client, n.clientTeam] : [n.clientTeam || n.client])
+                      .filter(Boolean)
+                      .join(", ")}
+                  </small>
+                </span>
+                <Dots K={K} X={X} n={n} />
+              </span>
+            ),
+            cell: drawCell,
+            value: (c, v) => (c.id === "co" ? <b>{v}</b> : undefined)
+          }}
+          bulk={
+            <>
+              <Button
+                small
+                label="Pause the searches"
+                icon="pause"
+                onClick={() => {
+                  pause(bulk, true);
+                  T.untick();
+                }}
+              />
+              <Button small label="Export" icon="download" onClick={() => saveCsv(K, T, "ticked")} />
+              <Button
+                small
+                label={`Close ${T.many(bulk.length)}…`}
+                icon="circle-x"
+                onClick={e => need.close(K, bulk, e.currentTarget)}
+              />
+            </>
+          }
+          card={n => <NeedCard K={K} X={X} n={n} team={byClient} />}
+          after={
+            T.state.view === "all" && !T.state.q && !T.state.tick.size ? (
+              <NewTile label="New need" onClick={() => K.go("o01-newneed")} />
+            ) : undefined
+          }
+        />
+        {look === "cards" ? <FromCrm K={K} X={X} crm={crm} /> : null}
       </div>
     </div>
   );
+}
+
+const NeedsList: ScreenView = ({ K, state }) => {
+  const X = need.data(K);
+  if (!X.count(X.needs)) return <First K={K} />;
+  return <Page K={K} X={X} state={state} />;
 };
 
 export default NeedsList;

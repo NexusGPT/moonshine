@@ -1,0 +1,79 @@
+{
+  "note": "A maximum exceeded by one month is contradicted. A listed language with no proficiency leaves a level question open.",
+  "input": {
+    "lines": [
+      "1. experience: Contract Manager, Example, 2020-01 to 2024-01",
+      "2. language: English",
+      "3. language: French (fluent)"
+    ],
+    "needs": [
+      {
+        "id": "n1",
+        "title": "Contract manager",
+        "criteria": [
+          {
+            "id": "c1",
+            "kind": "must",
+            "question": "Contract management experience",
+            "levels": []
+          },
+          {
+            "id": "c2",
+            "kind": "nice",
+            "question": "2 to 4 years in contract management",
+            "levels": [
+              {
+                "s": 1,
+                "t": "Outside the range"
+              },
+              {
+                "s": 10,
+                "t": "Within the range"
+              }
+            ]
+          },
+          {
+            "id": "c3",
+            "kind": "nice",
+            "question": "Fluent English",
+            "levels": [
+              {
+                "s": 1,
+                "t": "No level shown"
+              },
+              {
+                "s": 10,
+                "t": "Fluent"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "today": "2026-12-09"
+  },
+  "expected": {
+    "need_id": "n1",
+    "marks": [
+      {
+        "criterion_id": "c1",
+        "answer": true,
+        "level": 10,
+        "line": 1
+      },
+      {
+        "criterion_id": "c2",
+        "answer": false,
+        "level": 1,
+        "line": 1
+      },
+      {
+        "criterion_id": "c3",
+        "answer": false,
+        "level": 1,
+        "line": null
+      }
+    ],
+    "reason": "49 months in contract management, above the range. English level not stated."
+  }
+}

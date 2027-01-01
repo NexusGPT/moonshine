@@ -3,8 +3,14 @@
 export type Weights = { [id: string]: number };
 export type Criterion = { id: string; name: string; w0: number };
 export type Must = { id: string; name: string };
-/** what the AI read of a person: 0 to 10 for each criterion it read, and each must-have met or not */
-export type Reading = { id: string; scores: Weights; musts?: { [mustId: string]: boolean } };
+/** what each scored criterion counts for a person, 0 to 10 as the score counts it (a point not stated counts the need's neutral value),
+    and each must-have met or missed. A must-have nobody can know of is absent; `silent` says why a criterion has no reading. */
+export type Reading = {
+  id: string;
+  scores: Weights;
+  musts?: { [mustId: string]: boolean };
+  silent?: { [id: string]: "silent" | "unread" };
+};
 /** a person as the calibration shows them: what their record holds and the readings with the words they rest on */
 export type Profile = Reading & {
   /** the id a review is kept under, when it is another than the one of this list */

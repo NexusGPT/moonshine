@@ -92,6 +92,8 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
     c.id = `q${i}`;
   }
   const wasScored = s.ac.includes(c) && !c.must;
+  /* a choice of the person: the next reading keeps it */
+  c.isNew = true;
   s.calls = s.calls.filter(x => x !== c);
   if (choice === "call" || choice === "callMust" || choice === "remove") {
     s.ac = s.ac.filter(x => x !== c);
@@ -104,8 +106,6 @@ export function decide(s: Assessed, line: Line | undefined, choice: string, norm
     if (!s.ac.includes(c)) s.ac.push(c);
     c.must = choice === "must";
     c.priority = choice;
-    /* a choice of the person: the next reading keeps it */
-    c.isNew = true;
   }
   const scored = choice === "important" || choice === "nice";
   if (scored) {

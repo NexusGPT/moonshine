@@ -17,7 +17,7 @@
        connectors: { <kind>: { name, label, state, sample? } }, skipped, admin, crm: { views },
        messaging: { channels, live, campaigns, replies, keepsNo }, search: { defaultPlace, contact, feedback, typedPlaces, profiles },
        sending: { start, end, zone, place } }
-     brand.chart only when the settings name one; with none the pages draw #0078d7. All but words and brand only for a caller with a
+     brand.chart only when the settings name one; with none the pages draw #2f5cf2. All but words and brand only for a caller with a
      session. state: "ready", "waiting" or "none" (usecases/connections/service-states.ts); sample: true only when the sample agency
      was chosen; skipped: the parts the agency said it does without, connected since or not; admin: the caller may connect a part;
      views: [] while the CRM is not ready; defaultPlace "" when the settings name none. GET /api/v3/boot/app answers the same

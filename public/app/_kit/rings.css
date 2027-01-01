@@ -1,0 +1,24 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: this one file overrides every ring of every part, the Astryx parts included */
+/* biome-ignore-all lint/style/noDescendingSpecificity: the two modes are written one after the other */
+/* No outline and no ring anywhere after a press, a finger or a focus given by a script. Only while a person moves with Tab or the
+   arrows (html[data-keys], set in keys-mark.ts) a thin pale ring shows where they are, inside the control so nothing cuts it.
+   A field never takes a ring: its caret and a slightly deeper ground say it. */
+:root {
+  --field-on: #eef0f4;
+}
+html:not([data-keys]) :is(:focus, :focus-visible, :focus-within),
+html:not([data-keys]) :has(> :focus-visible),
+html :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]):focus {
+  outline: none !important;
+}
+html[data-keys]
+  :focus-visible:not(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable="true"]) {
+  outline: 2px solid var(--blue-line) !important;
+  outline-offset: -2px !important;
+}
+/* a field's box, the kit's and our own: no blue line and no glow round it, a deeper ground */
+html :is([data-astryx-focus-owner~="field-box"], .mt-find, .sq-box-ed, .sq-find):focus-within {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background-color: var(--field-on) !important;
+}

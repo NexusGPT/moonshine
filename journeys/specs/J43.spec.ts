@@ -60,7 +60,7 @@ test("J43: Client candidates", async ({
   await signIn(page, "R1");
   const view = page.locator("#view"),
     rows = view.locator("[data-cl-prop]"),
-    side = page.locator(".ms-side"),
+    side = page.locator(".pr-panel"),
     at = (name: string) => page.evaluate(k => new URLSearchParams(location.search).get(k), name);
 
   await step("J43#1", async () => {

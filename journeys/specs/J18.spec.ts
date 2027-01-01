@@ -6,21 +6,21 @@ import { scriptOf } from "../../scripts/lib/module-as-script.ts";
 
 // LOC-BEGIN
 const LOC = {
-  menuTeam: {
-    sel: '.side .nav a.ni[data-go="o01-team"]',
-    src: "public/app/ui/shell.ts:16",
+  menuMe: { sel: "[data-me-menu]", src: "public/app/ui/shell/account.tsx", screen: "o01-home", pre: [] },
+  menuSettings: {
+    sel: "[data-me-settings]",
+    src: "public/app/ui/shell/account.tsx",
     screen: "o01-home",
+    pre: ["[data-me-menu]"]
+  },
+  tabMembers: {
+    sel: '[data-st-tab="members"]',
+    src: "public/app/ui/settings/shell.tsx",
+    screen: "o01-connections",
     pre: []
   },
-  menuConnections: {
-    sel: '.side .nav a.ni[data-go="o01-connections"]',
-    src: "public/app/ui/shell.ts:16",
-    screen: "o01-team",
-    pre: []
-  },
-  figures: { sel: "[data-tm-figures] .ms-fig", src: "public/app/ui/screen-team.ts:117", screen: "o01-team", pre: [] },
   memberRows: {
-    sel: "[data-s-mem], [data-tm-invited]",
+    sel: "tr:has([data-s-mem]), [data-tm-invited]",
     src: "journeys/seed-drives/drive-team.mjs:29",
     screen: "o01-team",
     pre: []
@@ -32,13 +32,13 @@ const LOC = {
     pre: []
   },
   memberPanel: {
-    sel: "aside.ms-side",
+    sel: "aside.ms-panel",
     src: "journeys/seed-drives/drive-team.mjs:32",
     screen: "o01-team",
     pre: ["[data-s-mem] >> nth=2"]
   },
   panelName: {
-    sel: "aside.ms-side .ms-side-t b",
+    sel: "aside.ms-panel .ms-panel-t b",
     src: "journeys/seed-drives/drive-team.mjs:33",
     screen: "o01-team",
     pre: ["[data-s-mem] >> nth=2"]
@@ -61,7 +61,7 @@ const LOC = {
     screen: "o01-team",
     pre: ["[data-s-mem] >> nth=2"]
   },
-  keyFigures: { sel: "[data-tm-figures]", src: "public/app/ui/screen-team.ts:120", screen: "o01-team", pre: [] },
+  memberList: { sel: "[data-tm-members]", src: "public/app/ui/team/members.tsx", screen: "o01-team", pre: [] },
   invite: {
     sel: "[data-tm-invite-form]",
     src: "journeys/seed-drives/drive-team.mjs:39",
@@ -103,8 +103,8 @@ const LOC = {
     pre: ['[data-s-tab="rules"]', '[data-rule="wait"] [data-s-edit="wait"]']
   },
   wait14: {
-    sel: '[data-s-wait="14"]',
-    src: "public/app/ui/screen-team.ts:234,234",
+    sel: "[data-s-more]",
+    src: "public/app/ui/team/rules.tsx (the stepper: 7, 10, 14)",
     screen: "o01-team",
     pre: ['[data-s-tab="rules"]', '[data-rule="wait"] [data-s-edit="wait"]']
   },
@@ -161,24 +161,6 @@ const LOC = {
     src: "journeys/seed-drives/drive-team.mjs:60",
     screen: "o01-team",
     pre: ['[data-s-tab="rules"]', '[data-tm-out] >> nth=1 >> button:has-text("Bring back")', "key:b"]
-  },
-  connTabTeam: {
-    sel: '[data-cn-tab="team"]',
-    src: "public/app/ui/screen-connections.ts (the tabs of the page head)",
-    screen: "o01-connections",
-    pre: []
-  },
-  connMemberRows: {
-    sel: "[data-cn-row]",
-    src: "journeys/seed-drives/drive-connections.mjs:56",
-    screen: "o01-connections&state=team",
-    pre: []
-  },
-  connNeedsAttention: {
-    sel: '[data-cn-tf="need"]',
-    src: "journeys/seed-drives/drive-connections.mjs:57",
-    screen: "o01-connections&state=team",
-    pre: []
   },
   signInNotBuilt: {
     sel: "app.signIn",
@@ -348,15 +330,16 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
         [`mem-${id}`, id, teamRow.id]
       );
     }
-    await go(at(page, "menuTeam"));
-    await expect(at(page, "figures"), "J18: expected: the member beside the list (5 figures)").toHaveCount(5);
+    await go(at(page, "menuMe"));
+    await go(at(page, "menuSettings"));
+    await go(at(page, "tabMembers"));
     // the planted members are in the list (red today: the page draws its own sample team)
     await expect(at(page, "memberRows").filter({ hasText: "Ilse Marvent" }), MSG).toHaveCount(1);
     await expect(
       at(page, "memberPanel"),
       "J18: expected: the member beside the list (absent before the click)"
     ).toHaveCount(0);
-    await go(at(page, "memberRows").filter({ hasText: "Ilse Marvent" }));
+    await go(at(page, "memberRows").filter({ hasText: "Ilse Marvent" }).locator("[data-s-mem]"));
     await expect(at(page, "memberPanel"), MSG).toHaveCount(1);
     await expect(at(page, "panelName"), MSG).toHaveText("Ilse Marvent");
   });
@@ -378,7 +361,7 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(at(page, "memberPanel"), MSG).toHaveCount(0);
-    await expect(at(page, "keyFigures"), MSG).toBeVisible();
+    await expect(at(page, "memberList"), MSG).toBeVisible();
   });
 
   await step("J18#3", async () => {
@@ -431,6 +414,7 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
 
   await step("J18#5", async () => {
     MSG = "J18: expected: the card shows 14 days";
+    await go(at(page, "wait14"));
     await go(at(page, "wait14"));
     await expect(
       at(page, "willStop"),
@@ -516,16 +500,16 @@ test("J18: Run the team and its rules of contact", async ({ page, app, ids, plan
   });
 
   await step("J18#7", async () => {
-    await go(at(page, "menuConnections"));
-    await go(at(page, "connTabTeam"));
-    await expect(at(page, "connMemberRows"), "J18: expected: one line per member").toHaveCount(4);
-    await go(at(page, "connNeedsAttention"));
-    const row = at(page, "connMemberRows").filter({ hasText: "Jodie Varn" });
-    await expect(row, "J18: expected: R2 under Needs attention").toHaveCount(1);
-    await expect(row.getByRole("button"), "J18: expected: no button on a colleague's line").toHaveCount(0);
+    await go(at(page, "tabMembers"));
     await expect(
-      page.getByText("Each member signs in to their own accounts"),
-      "J18: expected: the page says who connects an account"
-    ).toBeVisible();
+      at(page, "memberRows").filter({ has: page.locator("[data-ta-row]") }),
+      "J18: expected: one card per member, the invited one too"
+    ).toHaveCount(5);
+    const card = at(page, "memberRows").filter({ hasText: "Jodie Varn" });
+    await expect(card, "J18: expected: R2's card says no account").toContainText("No account");
+    await expect(
+      card.getByRole("button", { name: /Connect/ }),
+      "J18: expected: nobody connects for a colleague"
+    ).toHaveCount(0);
   });
 });

@@ -5,13 +5,14 @@ import { JSDOM } from "jsdom";
 import { noAi } from "./data.ts";
 import { gradeOf } from "./need/facts.ts";
 import { readAnew } from "./read-ahead.ts";
-import { APPBOOT, start as startStore, startAddresses } from "./store.ts";
+import { APPBOOT, startAddresses, start as startStore } from "./store.ts";
 import {
   knownSaid,
   MUSTS,
   mustRank,
   nameOf,
   noScore,
+  pointsOf,
   profileReader,
   saidOf,
   signature,
@@ -256,4 +257,100 @@ test("a scored criterion the profile does not speak of has no value: it is not a
   assert.equal(gradeOf({ status: "not_stated", v: 0 }), null);
   assert.equal(gradeOf({ status: "not_met", v: 0 }), 0);
   assert.equal(gradeOf({ status: "met", v: 10 }), 10);
+});
+
+/* ---- written levels ---- */
+
+const LEVELS = [
+  { s: 10, t: "Built several" },
+  { s: 1, t: "None" }
+];
+
+test("a reading with no level counts as it always did: a need without levels keeps every score", () => {
+  assert.deepEqual(
+    (["met", "probable", "not_stated", "not_met"] as const).map(status => pointsOf({ status })),
+    [10, 7, null, 0]
+  );
+});
+
+test("a written level counts only when the criterion has a verdict supported by evidence", () => {
+  assert.equal(pointsOf({ status: "met", level: 4 }), 4);
+  assert.equal(pointsOf({ status: "not_stated", level: 7 }), null);
+  assert.equal(verdictsFrom({ scores: [{ status: "not stated", level: 7 }] }, [CRIT[1]])?.n2.level, undefined);
+});
+
+test("the level of an answer is kept, one outside 1 to 10 is not", () => {
+  const of = verdictsFrom(
+    {
+      scores: [
+        { status: "met", evidence: ["a"], level: 7 },
+        { status: "met", evidence: ["b"], level: 40 }
+      ]
+    },
+    CRIT
+  );
+  assert.equal(of?.n1.level, 7);
+  assert.equal(of?.n2.level, undefined);
+});
+
+test("levels change the signature only where there are some", () => {
+  const p = person(),
+    plain = signature(p, CRIT);
+  assert.equal(signature(p, [CRIT[0], { ...CRIT[1], levels: [] }]), plain);
+  const written = signature(p, [CRIT[0], { ...CRIT[1], levels: LEVELS }]);
+  assert.notEqual(written, plain);
+  assert.notEqual(signature(p, [CRIT[0], { ...CRIT[1], levels: [{ s: 10, t: "Built one" }, LEVELS[1]] }]), written);
+});
+
+test("the levels of a scored criterion are sent; a must and a criterion without one send what they sent before", async () => {
+  const bodies: unknown[] = [];
+  const read = profileReader({
+    ask: async body => {
+      bodies.push(body.criteria);
+      return null;
+    },
+    read: () => {}
+  });
+  await read([person()], NEED, [
+    { ...CRIT[0], levels: LEVELS },
+    { ...CRIT[1], levels: [...LEVELS, { s: 5, t: " " }] }
+  ]);
+  assert.deepEqual(bodies[0], [
+    { name: "Fluent English", type: "hard" },
+    { name: "Pipelines: Has built data pipelines", type: "soft", levels: LEVELS }
+  ]);
+});
+
+test("a scale with one level written is not sent: the server takes two or more", async () => {
+  const bodies: unknown[] = [];
+  const read = profileReader({
+    ask: async body => {
+      bodies.push(body.criteria);
+      return null;
+    },
+    read: () => {}
+  });
+  const half = [LEVELS[0], { s: 1, t: "" }];
+  await read([person("p2")], NEED, [{ ...CRIT[1], levels: half }]);
+  assert.deepEqual(bodies[0], [{ name: "Pipelines: Has built data pipelines", type: "soft" }]);
+  assert.equal(signature(person(), [{ ...CRIT[1], levels: half }]), signature(person(), [CRIT[1]]));
+});
+
+test("when the levels were not all read, the reading says so; a need without levels has nothing to say", async () => {
+  const seen: unknown[] = [];
+  const run = async (id: string, levelRead?: { outcome: string }) => {
+    const p = person(id);
+    const read = profileReader({
+      ask: async () => ({ ...answer("met", "met"), levelRead }),
+      read: (q: import("./verdicts.ts").Person) => {
+        const kept: import("./verdicts.ts").Reading | undefined = q.verdicts?.[NEED.key];
+        seen.push(kept?.levelsMissed);
+      }
+    });
+    await read([p], NEED, CRIT);
+  };
+  await run("p3", { outcome: "late" });
+  await run("p4", { outcome: "ok" });
+  await run("p5");
+  assert.deepEqual(seen, ["late", undefined, undefined]);
 });

@@ -1,205 +1,33 @@
-/* The Brief part: what waits, the document of the need, and beside it the answers of the team, the client and the best people. */
-import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { Skeleton } from "@astryxdesign/core/Skeleton";
-import type { App, Need } from "../../../../src/screen-types.ts";
-import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
-import { Title, plus } from "../../_kit/react/page.tsx";
+/* The Brief part of a need: the same document as the page of a new need. Its facts in two columns, then the job in words; each one is
+   changed where it stands. */
+import "../newneed/newneed.css";
+import "./brief/brief.css";
+import { useEffect } from "react";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
-import { readyHeads, sourceHead } from "../search-asked.ts";
-import { Client } from "./client.tsx";
-import { Document } from "./document.tsx";
-import { type PartOf, many } from "./parts.tsx";
-import { MUSTS } from "../verdicts.ts";
-
-function Banners({ K, n }: { K: App; n: Need }) {
-  const top = P.ranked(),
-    running = P.searchesOf(n).filter(s => P.runOf(s)),
-    first =
-      !P.shut(n) &&
-      n.state !== "filled" &&
-      top.length > 0 &&
-      P.critOk(n) &&
-      top.every(p => P.stepOf(p) < 2) &&
-      !P.calibrated(n);
-  if (n.state === "filled") {
-    return (
-      <Banner
-        status="info"
-        title="Filled"
-        description="Its searches and messages are stopped. It was filled automatically when someone was marked Submitted. Reopen it if the client has not accepted anyone."
-        data-s-done=""
-        endContent={
-          <>
-            <Button size="sm" variant="secondary" label="Reopen" data-s-reopen="" onClick={() => P.reopen(n)} />
-            <Button size="sm" variant="secondary" label="New need" icon={<Icon name="plus" />} data-go="o01-newneed" />
-          </>
-        }
-      />
-    );
-  }
-  if (running.length) {
-    const r = P.runOf(running[0]),
-      from =
-        [...new Set(running.flatMap(s => s.src?.split(" and ") ?? []))].map(sourceHead).join(" and ") || readyHeads();
-    return (
-      <Banner
-        status="info"
-        title={r?.total ? `Reading people: ${many(r.taken ?? 0)} of ${many(r.total)}` : `Searching ${from}`}
-        description={`${r?.total ? "" : `${plus(top.length, "person", "people")} read so far. `}Each one is scored as they arrive.`}
-        data-s-running=""
-        endContent={
-          <Button
-            size="sm"
-            variant="secondary"
-            label="Stop"
-            icon={<Icon name="square" />}
-            data-s-stop=""
-            onClick={() => P.stopNeed(n)}
-          />
-        }
-      >
-        <ProgressBar
-          label="People read"
-          isLabelHidden
-          value={r?.taken ?? 0}
-          max={r?.total ?? 100}
-          isIndeterminate={!r?.total}
-        />
-      </Banner>
-    );
-  }
-  if (!first) return null;
-  const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
-    scored = top.every(p => P.data(K).scoreOf(p) != null);
-  return (
-    <Banner
-      status="info"
-      title={`${plus(top.length, "person", "people")} found`}
-      description={`${scored ? `${many(meet)} of them ${meet === 1 ? "meets" : "meet"} every must-have. ` : ""}Calibrate by reviewing one person at a time.`}
-      data-s-first=""
-      endContent={
-        <>
-          <Button
-            size="sm"
-            variant="secondary"
-            label={top.length === 1 ? "Review the person" : `Review the ${many(top.length)}`}
-            data-s-review=""
-            onClick={() => P.pickTab("people")}
-          />
-          <Button
-            size="sm"
-            variant="secondary"
-            label="Calibrate"
-            icon={<Icon name="sliders-horizontal" />}
-            data-s-cal=""
-            onClick={() => P.calibrate(n)}
-          />
-        </>
-      }
-    />
-  );
-}
-
-function Best({ K, n }: PartOf) {
-  const top = P.ranked(),
-    running = P.searchesOf(n).some(s => P.runOf(s));
-  return (
-    <section data-s-best="">
-      <Title
-        said={top.length ? `${Math.min(3, top.length)} of ${many(top.length)}` : ""}
-        end={
-          top.length ? (
-            <Button size="sm" variant="ghost" label="Open all" data-s-openall="" onClick={() => P.pickTab("people")} />
-          ) : null
-        }
-      >
-        Best matches
-      </Title>
-      {top.slice(0, 3).map(p => (
-        <Press
-          label={p.short}
-          key={K.idx(p)}
-          className="ms-who nd-best"
-          data-s-bmrow={K.idx(p)}
-          onClick={() => {
-            Object.assign(P.Q, { person: K.idx(p) });
-            P.pickTab("people");
-          }}
-        >
-          <Html html={K.av(p, 28)} />
-          <span className="t">
-            <b>{p.short}</b>
-            <small title={p.current}>{[P.STEPS[P.stepOf(p)], p.current].filter(Boolean).join(" · ")}</small>
-          </span>
-          <Html html={P.data(K).ringOf(p, 30)} />
-        </Press>
-      ))}
-      {top.length ? null : running ? (
-        <Skeleton height={36} />
-      ) : (
-        <p className="nd-none">
-          <small>No one yet. People appear here after the first search.</small>
-          {n.started || n.boId || n.jobText ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              label="Set up a search"
-              icon={<Icon name="search" />}
-              onClick={() => P.pickTab("searches")}
-            />
-          ) : null}
-        </p>
-      )}
-    </section>
-  );
-}
+import { Best } from "./brief/best.tsx";
+import { Facts } from "./brief/facts.tsx";
+import { Calls, Terms } from "./brief/more.tsx";
+import { Words } from "./brief/text.tsx";
+import type { PartOf } from "./parts.tsx";
 
 export function Brief(part: PartOf) {
-  const { K, n } = part;
+  const { n, bump } = part,
+    shut = P.shut(n),
+    /* a new need opens here until its first people arrive: the page is drawn again, and moves to them by itself */
+    waits = !shut && P.searchesOf(n).length > 0 && P.peopleCount(n) === 0;
+  useEffect(() => {
+    if (!waits) return;
+    const again = setInterval(bump, 500);
+    return () => clearInterval(again);
+  }, [waits, bump]);
   return (
-    <div className="nd-stack">
-      <Banners K={K} n={n} />
-      <div className="nd-two-col">
-        <Document {...part} />
-        <div className="nd-rail">
-          <Client {...part} />
-          <Best {...part} />
-          {n.terms?.length ? (
-            <section>
-              <Title>Terms of the mission</Title>
-              <ul className="nd-ask">
-                {n.terms.map(t => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {n.briefAnswers?.length ? (
-            <section>
-              <Title>Hiring team answers</Title>
-              <dl className="nd-qa">
-                {n.briefAnswers.map(q => (
-                  <div key={q.text}>
-                    <dt>{q.text}</dt>
-                    <dd>{q.answer}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-          {n.callQuestions?.length ? (
-            <section>
-              <Title>Ask on the first call</Title>
-              <ul className="nd-ask">
-                {n.callQuestions.map(q => (
-                  <li key={q}>{q}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </div>
+    <div className="nn nd-br" data-s-brief="">
+      <div className="nn-page">
+        <Facts {...part} shut={shut} />
+        <Words key={n.uid ?? n.i} {...part} shut={shut} />
+        <Best {...part} />
+        <Calls {...part} shut={shut} />
+        <Terms {...part} shut={shut} />
       </div>
     </div>
   );

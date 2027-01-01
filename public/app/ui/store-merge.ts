@@ -213,3 +213,16 @@ export function place(dst: StoreDoc, src: StoreDoc): StoreDoc {
   }
   return src;
 }
+
+/* These name a need by its place in x.needs: they are written once its merge has given each new need its stored place. */
+const NAME_A_NEED = ["x.searches", "x.tasks", "x.inbox", "x.sequences"];
+/** The document that must be stored before `key`, or "" when none must. A value of an own field names its field. */
+export function goesAfter(key: string) {
+  if (key.startsWith("x.field-values.")) return "x.fields";
+  return NAME_A_NEED.includes(key) ? "x.needs" : "";
+}
+
+/* not signed in, too slow, a conflict, too many requests: the same write can succeed later */
+const MAY_PASS_LATER = [401, 408, 409, 429];
+/** Whether the server refused a write in a way that sending it again cannot change. */
+export const refusedForGood = (status: number) => status >= 400 && status < 500 && !MAY_PASS_LATER.includes(status);

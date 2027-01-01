@@ -6,17 +6,17 @@
    Round 2: every locator of a kept screen comes from the screen's code or from a seed click test (source beside it). */
 
 import { test, expect, step } from "../lib/journey.ts";
+import { openNeed } from "../lib/pages.ts";
 
 /* LOCATORS: "<screen state>:<name>" -> css selector. The probe (out/probe-locators.mjs) opens each state in today's sample mode and counts them. */
 const LOC = {
-  "home:needEntry": 'nav a[data-sb-k="people"]', // side menu "People 10" under the current need: seen in the sample menu (public/app/ui/screen.ts nav)
-  "need:newSearch": '#top .tacts [data-go="o01-search"]', // "New search" button in the Need page's head: public/app/ui/screen-need.ts:1199 (acts)
-  "search:wayManual": '[data-s-way="manual"]', // public/app/ui/screen.ts:316, drive-search.mjs:45
-  "manual:sheet": 'dialog:has([data-s-sheet="manual"])', // public/app/ui/search/ways.tsx
-  "manual:summaryHead": "[data-s-sumhead]", // the label "Your search" (with a count beside it): public/app/ui/screen.ts:606
-  "manual:summary": "[data-s-sum]", // "Your search" rows: journeys/seed-drives/drive-search.mjs:45
-  "manual:sources": "[data-s-where] [data-s-src]", // the two sources: drive-search.mjs:45
-  "manual:section": "[data-s-sec]", // the 7 sections: drive-search.mjs:46
+  "home:needEntry": '.nav a[data-go="o01-needs"]', // the menu's Needs page: public/app/ui/shell/side.tsx
+  "need:newSearch": "[data-nd-run]", // "New search" in the head of a need with no search yet: public/app/ui/need/head.tsx
+  "search:wayManual": 'dialog[open] [data-s-way="manual"]', // the way of the search window: public/app/ui/search/pane.tsxn.ts:316, drive-search.mjs:45
+  "manual:sheet": '[data-s-sheet="manual"]', // public/app/ui/search/sheet.tsx
+  "manual:summary": "[data-s-sum]", // the lines of the sheet that hold a value: search/sheet.tsx
+  "manual:sources": "[data-s-where] [data-s-src]", // the two sources: the line Sources of the sheet
+  "manual:section": "[data-s-sec]", // the 6 groups of the sheet: search/sheet.tsx
   "manual:suggestion": "[data-s-sug]", // suggested values: drive-search.mjs:47
   "manual:chipInc": '[data-s-val="inc"]', // chips (Can have): drive-search.mjs:57
   "manual:chipExc": '[data-s-val="exc"]', // chips left out: drive-search.mjs:57
@@ -32,7 +32,7 @@ const LOC = {
   "manual:rangeTo": '[data-s-r="1"]', // years to: screen.ts:578
   "manual:keywords": "[data-s-kexpr]", // the keyword box: screen.ts:583, drive-search.mjs:77
   "manual:keywordWarn": "[data-s-kstop]", // the note / warning on ignored words: drive-search.mjs:77
-  "manual:run": ".ms-win [data-s-run]", // "Run search" of the open sheet, not the box behind it (screen.ts:350)
+  "manual:run": "dialog[open] [data-s-run]", // "Run search" at the top of the sheet
   "manual:spotlights": '[data-s-sec="spot"]' // the Spotlights section: screen.ts (data-s-sec), data.ts:185
 };
 const FIELD = {
@@ -47,10 +47,9 @@ const FIELD = {
 }; // drive-search.mjs:57-77, data.ts:179-185
 const sel = (page, key) => page.locator(LOC[key]);
 const inSummary = (page, text) => sel(page, "manual:summary").filter({ hasText: text }).first();
-const SECTION = { languages: "cand", seniority: "cand" }; // a field outside "Most used" sits in a folded section (data.ts groups, sec)
 async function openField(page, name, M) {
-  const f = page.locator(FIELD[name]).first();
-  if (SECTION[name] && !(await f.isVisible())) await page.locator(`[data-s-sec="${SECTION[name]}"]`).click(); // the section opens first
+  const f = page.locator(FIELD[name]).first(); // every field is a line of the one sheet
+  if (await page.locator(".sw-pop").count()) await page.locator(".sw-side h3").first().click(); // a press outside closes the editor that is open
   await expect(f, M).toBeVisible();
   await f.click();
 }
@@ -82,20 +81,14 @@ test("J10: search by hand with every field", async ({ page, app, ids, plant }) =
   await step("J10#1", async () => {
     const M = `J10: expected: the title in "Your search"`;
     await page.goto("/app/ui/index.html");
-    await expect(sel(page, "home:needEntry").first(), M).toBeVisible();
-    await sel(page, "home:needEntry").first().click();
+    await openNeed(page, "Data engineer");
     await expect(sel(page, "need:newSearch").first(), M).toBeVisible(); // signed J10.1: "New search" on the Need page
     await sel(page, "need:newSearch").first().click();
     await expect(sel(page, "search:wayManual"), M).toBeVisible();
     await sel(page, "search:wayManual").click(); // the way "Select manually"
-    await expect(sel(page, "manual:section"), M).toHaveCount(7); // the fields in 7 sections
-    await expect(
-      sel(page, "manual:summaryHead")
-        .filter({ hasText: /^Your search/ })
-        .first(),
-      M
-    ).toBeVisible();
+    await expect(sel(page, "manual:section"), M).toHaveCount(6); // the fields in 6 groups
     await expect(sel(page, "manual:sources"), M).toHaveCount(2); // the two sources
+    await openField(page, "titles", M); // a line opens the field's editor
     await expect(
       sel(page, "manual:tag")
         .or(page.getByText(/Searched on the people search/i))
@@ -220,8 +213,7 @@ test("J10: search by hand with every field", async ({ page, app, ids, plant }) =
 
   await step("J10#9", async () => {
     const M = "J10: expected: the search runs";
-    await expect(sel(page, "manual:spotlights"), M).toBeVisible();
-    await sel(page, "manual:spotlights").click(); // the section opens first (drive-search.mjs:78 does the same for "act")
+    await expect(page.locator(FIELD.spotlights), M).toBeVisible();
     await openField(page, "spotlights", M);
     await expect(page.getByText("Open to work").first(), M).toBeVisible(); // six spotlights of the page file
     await expect(page.getByText("More likely to respond").first(), M).toBeVisible();
@@ -241,11 +233,11 @@ test("J10: search by hand with every field", async ({ page, app, ids, plant }) =
     await page.reload();
     await expect(
       page
-        .locator("#top")
+        .locator("#view")
         .getByText(/Data engineer/)
         .first(),
       M
-    ).toBeVisible(); // reload check: the stored search of the need, its crumb "Needs > Data engineer > Searches" (the page now opens the search itself)
+    ).toBeVisible(); // reload check: the need's page stands, on its Searches tab
     const mine = async () => {
       const doc = (await plant.sql("select value from app_state where key = 'x.searches'"))[0]?.value;
       const searches = Array.isArray(doc) ? doc : Array.isArray(doc?.d) ? doc.d : []; // the page stores its documents as { v, d } (plant.ts)
@@ -267,5 +259,48 @@ test("J10: search by hand with every field", async ({ page, app, ids, plant }) =
     }
     const runs = await plant.sql("select key from app_state where key ~ '^@server/people-run\\.[a-z0-9-]+$'");
     expect(runs.length, M).toBe(before + 1);
+    // a sentence kept by an older page under a key of the need: it does not say which need it was written for, so it is never shown
+    const person = (await plant.sql("select key from app_state where key like 'own/%' limit 1"))[0].key;
+    await plant.doc(person.replace(/[^/]+$/, "ui.search"), {
+      byNeed: { [n1]: "Looking for an FDE", "": "Quay planner in Ghent, written for no need" },
+      ov: {},
+      force: []
+    });
+    // a sentence belongs to its own need: one written for no need is not offered on the need, where nobody wrote one
+    const said = "J10: expected: an empty box on a need where nobody wrote a sentence";
+    await page.goto("/app/ui/index.html?view=o01-need&tab=searches");
+    const tab = page.locator('[data-tp="searches"]');
+    const describe = tab.locator('[data-s-way="jd"]');
+    await expect(tab.getByRole("button", { name: "New search" }).or(describe).first(), said).toBeVisible();
+    if (!(await describe.count())) await tab.getByRole("button", { name: "New search" }).first().click();
+    await page.locator('[data-s-way="jd"]').first().click();
+    await expect(page.locator(".sw [data-s-sq]"), said).toHaveValue("");
+    // Edit of a saved search that began as a sentence opens on Describe, with its sentence
+    const kept = "J10: expected: the sentence of the saved search stands in Describe";
+    await page.keyboard.press("Escape");
+    const doc = (await plant.sql("select value from app_state where key = 'x.searches'"))[0]?.value;
+    const list = Array.isArray(doc) ? doc : (doc?.d ?? []);
+    await plant.doc("x.searches", [
+      ...list,
+      {
+        id: ids.next(),
+        name: "Rail planners",
+        way: "sentence",
+        text: "Rail planners in Antwerp",
+        src: "people search",
+        need: 0,
+        state: "Running",
+        sched: "Once",
+        found: 0,
+        runs: [],
+        fields: { loc: { inc: ["Antwerp"], exc: [], range: null } },
+        invented: true
+      }
+    ]);
+    await page.goto("/app/ui/index.html?view=o01-need&tab=searches");
+    await page.locator("[data-sx-item]").filter({ hasText: "Rail planners" }).first().click();
+    await page.locator("[data-sx-edit]").first().click();
+    await expect(page.locator('.sw [data-s-way="say"]'), kept).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator(".sw [data-s-sq]"), kept).toHaveValue("Rail planners in Antwerp");
   });
 });
