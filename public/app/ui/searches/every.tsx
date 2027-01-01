@@ -210,11 +210,7 @@ const Searches: ScreenView = ({ K }) => {
   editing.open = setEdit;
   return (
     <div className="ms-screen sx-every">
-      <Head
-        className="lb-head"
-        title="Searches"
-        count={<span data-say="searches:total">{all.length}</span>}
-      >
+      <Head className="lb-head" title="Searches" count={<span data-say="searches:total">{all.length}</span>}>
         <div className="lb-slot" ref={setSlot} />
         <Button kind="icon" icon="ellipsis" label="More" aria-haspopup="menu" onClick={e => setMore(e.currentTarget)} />
         {data(K).open ? (

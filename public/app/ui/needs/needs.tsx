@@ -265,11 +265,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
   }, [T, state]);
   return (
     <div className={`ms-screen o01nl ${late ? "has-late" : ""}`}>
-      <Head
-        className="lb-head"
-        title="Needs"
-        count={<small className="o01nl-count">{open}</small>}
-      >
+      <Head className="lb-head" title="Needs" count={<small className="o01nl-count">{open}</small>}>
         <div className="lb-slot" ref={setSlot} />
         {look === "table" && !crm.line && !crm.wait ? (
           <Button

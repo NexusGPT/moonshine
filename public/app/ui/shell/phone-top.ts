@@ -34,7 +34,8 @@ export const pageName = () => {
     .at(-1);
 };
 /** the figure beside the page's title (the Head's count), which the bar draws grey after the name as the head does */
-export const pageCount = () => (pageName() ? (one(document, "#view .ms-head h1 > .ms-n")?.textContent.trim() ?? "") : "");
+export const pageCount = () =>
+  pageName() ? (one(document, "#view .ms-head h1 > .ms-n")?.textContent.trim() ?? "") : "";
 /** the page's main action, when the top bar does not hold it already */
 export const mainOf = () => (one(top(), ".tacts .btn.pri") ? null : one(document, "#view [data-phone-main]"));
 

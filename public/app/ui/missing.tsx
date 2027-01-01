@@ -25,13 +25,7 @@ const Do = ({ act, small }: { act: Act; small?: boolean }) => (
 
 /** In the place of a whole list, under the page's head: the empty page of the app, with what the list holds and its one step. */
 export const SaidBlock = ({ said }: { said: Said }) => (
-  <Blank
-    data-nc=""
-    level={2}
-    title={said.words}
-    said={said.more}
-    does={said.act ? <Do act={said.act} /> : undefined}
-  />
+  <Blank data-nc="" level={2} title={said.words} said={said.more} does={said.act ? <Do act={said.act} /> : undefined} />
 );
 
 /** Beside a count, a draft, a score or a send bar, or above the rows of a list. @param children a button of its own, after the words */
