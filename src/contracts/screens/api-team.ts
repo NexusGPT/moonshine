@@ -17,10 +17,10 @@ export const teamMoveSchema = z
 
 /**
  * This week's standing of one member, computed at read:
- * openNeeds = needs the member owns with status open · interviews = shared number interviews-this-week
- * (pipeline_entry.interviewAt from Monday 00:00 to Sunday 24:00, Brussels time) · interviewTarget =
- * preference.weeklyTargets.interviews (default 5) · underPace = interviews x 5 < target x weekday (Mon 1 .. Fri 5,
- * weekend 5) · repliesWaiting = shared number replies-waiting.
+ * openNeeds = open needs the member owns in x.needs (a lead owns every open need; a paused need is open) ·
+ * interviews = people not skipped who first reached Interviewed or Submitted this week, Monday through today
+ * in the sending time zone · interviewTarget = preference.weeklyTargets.interviews (default 5) ·
+ * underPace = interviews x 5 < target x weekday (Mon 1 .. Fri 5, weekend 5) · repliesWaiting = shared number replies-waiting.
  */
 export const teamWeekSchema = z
   .object({

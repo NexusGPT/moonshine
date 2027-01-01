@@ -137,8 +137,8 @@ describe("api-inbox", () => {
     for (const url of ["/api/screens/inbox", `/api/screens/inbox?thread=${threadId}`]) {
       const r = await call(srv.base, "GET", url, { person: LENA });
       assert.equal(r.status, 200, `${url}: ${JSON.stringify(r.body)}`);
-      // one statement says who calls (identity), ONE statement reads the screen
-      assert.equal(r.sql, 2, `${url}: statements`);
+      // identity, inbox SQL, document reads, then the team members for stage owners
+      assert.equal(r.sql, 7, `${url}: statements`);
       const parsed = inboxReadSchema.safeParse(r.body);
       assert.ok(parsed.success, `${url}: ${JSON.stringify(parsed.error?.issues?.slice(0, 3))}`);
     }
@@ -335,5 +335,97 @@ describe("api-inbox", () => {
     assert.equal(bad.status, 400);
     assert.equal(bad.body.error.field, "threadId");
     assert.equal((await call(srv.base, "GET", "/api/screens/inbox?thread=thr-none", { person: LENA })).status, 404);
+  });
+
+  it("a person on an open need in the documents is not noMatchYet", async () => {
+    await addPerson(s.db, "person-zz-docs", "Ada", "Brouwersveld");
+    await addThread(s.db, {
+      id: "thr-zz-docs",
+      connectionId: LENA_MAIL,
+      personId: "person-zz-docs",
+      owner: LENA
+    });
+    await s.db.query(
+      `insert into app_state (key, value) values ($1, $2::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+      ["data", JSON.stringify({ d: { people: [{ id: "person-zz-docs", first: "Ada", last: "Brouwersveld" }] } })]
+    );
+    await s.db.query(
+      `insert into app_state (key, value) values ($1, $2::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+      [
+        "x.needs",
+        JSON.stringify({
+          d: [
+            {
+              id: "need-zz-docs",
+              need: "Invented inbox need",
+              state: "open",
+              own: [{ n: "Lena Marivaux" }],
+              added: [{ id: "person-zz-docs" }]
+            }
+          ]
+        })
+      ]
+    );
+    const r = await call(srv.base, "GET", "/api/screens/inbox?thread=thr-zz-docs", { person: LENA });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const item = r.body.data.items.find(i => i.kind === "thread" && i.threadId === "thr-zz-docs");
+    assert.equal(item.noMatchYet, false, "noMatchYet stayed true: leftover pipeline_entry is empty");
+  });
+
+  it("an open thread for a person at step 1 names the live stage Selected", async () => {
+    await addPerson(s.db, "person-zz-stage", "Noor", "Veldhuis");
+    await addThread(s.db, {
+      id: "thr-zz-stage",
+      connectionId: LENA_MAIL,
+      personId: "person-zz-stage",
+      owner: LENA
+    });
+    await s.db.query(
+      `insert into app_state (key, value) values ($1, $2::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+      [
+        "data",
+        JSON.stringify({
+          d: {
+            people: [
+              { id: "person-zz-docs", first: "Ada", last: "Brouwersveld" },
+              { id: "person-zz-stage", first: "Noor", last: "Veldhuis", o01st: { "need-zz-stage": 1 } }
+            ]
+          }
+        })
+      ]
+    );
+    await s.db.query(
+      `insert into app_state (key, value) values ($1, $2::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+      [
+        "x.needs",
+        JSON.stringify({
+          d: [
+            {
+              id: "need-zz-docs",
+              need: "Invented inbox need",
+              state: "open",
+              own: [{ n: "Lena Marivaux" }],
+              added: [{ id: "person-zz-docs" }]
+            },
+            {
+              id: "need-zz-stage",
+              need: "Invented stage need",
+              state: "open",
+              own: [{ n: "Lena Marivaux" }],
+              added: [{ id: "person-zz-stage", s: 1 }]
+            }
+          ]
+        })
+      ]
+    );
+    const r = await call(srv.base, "GET", "/api/screens/inbox?thread=thr-zz-stage", { person: LENA });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const parsed = inboxReadSchema.safeParse(r.body);
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues?.slice(0, 3)));
+    assert.equal(r.body.data.openThread.stages[0].stage, "Selected");
   });
 });

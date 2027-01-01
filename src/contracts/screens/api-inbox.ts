@@ -5,7 +5,6 @@ import {
   isoTimeSchema,
   filledTextSchema,
   sampleSchema,
-  stageSchema,
   sendModeSchema,
   roleSchema,
   SOURCE_KINDS,
@@ -95,7 +94,7 @@ export const inboxItemSchema = z.discriminatedUnion("kind", [
       meaning: z.string().nullable(),
       waiting: z.boolean(),
       contact: contactStateSchema,
-      /** The person has no open need with a stage row yet: the row reads "no match yet". */
+      /** The person sits on no open need in the documents the screens save. */
       noMatchYet: z.boolean(),
       noteCount: z.number().int().nonnegative(),
       sample: sampleSchema
@@ -157,11 +156,14 @@ const draftRowSchema = z
   })
   .strict();
 
+/** The six live stage names of a person in a need. The leftover seven-name list stays on other records. */
+export const liveStageSchema = z.enum(["Sourced", "Selected", "Contacted", "Replied", "Interviewed", "Submitted"]);
+
 const stageRowSchema = z
-  .object({ needId: idSchema, needTitle: z.string(), stage: stageSchema, memberId: idSchema })
+  .object({ needId: idSchema, needTitle: z.string(), stage: liveStageSchema, memberId: idSchema })
   .strict();
 
-/** The open thread: every message of it, the colleagues' messages to the same person, notes, stage, draft. */
+/** The open thread: every message of it, the colleagues' messages to the same person, notes, live stages, draft. */
 export const openThreadSchema = z
   .object({
     threadId: idSchema,
