@@ -21,6 +21,9 @@ test("other words for the facts", () => {
     salary: "€650"
   });
   assert.deepEqual(factsIn("Five years of experience."), {});
+  for (const said of ["hybrid, 2 days on site per week", "2 days on-site a week", "2 days in the office per week"])
+    assert.deepEqual(factsIn(said), { onsite: "2 days a week" }, said);
+  assert.deepEqual(factsIn("2 days remote per week"), {}, "days at home are no days on site");
 });
 
 test("a title does not start with the words that ask for it", () => {
