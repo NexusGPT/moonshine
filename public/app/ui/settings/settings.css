@@ -176,6 +176,17 @@
 .st-lg > svg:not(.o01cx-logo) {
   color: #5f6a7e;
 }
+/* this app's own mark or logo, beside a service in the drawing of what flows where */
+.st-lg .st-app {
+  display: grid;
+  place-items: center;
+}
+.st-lg .st-app svg,
+.st-lg > img {
+  width: var(--s);
+  height: var(--s);
+  object-fit: contain;
+}
 
 /* toolbar */
 .st-tools {
