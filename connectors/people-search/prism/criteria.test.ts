@@ -438,6 +438,12 @@ test("the function and the company type are in the sentence, as before, and name
     [ct.body.query, loose(ct)],
     ["Find people at a company that is a Privately held.", [["ctype", ["Privately held"]]]]
   );
+  const study = criteriaBody(criteria({ field: f(["Engineering"]) }));
+  assert.deepEqual(
+    [study.body.query, loose(study)],
+    ["Find people who studied Engineering.", [["field", ["Engineering"]]]],
+    "a field of study has no filter: it is asked in the sentence, so that the people are still ranked by it"
+  );
 });
 
 test("what the service cannot search is named in notSearched with why, and never sent", () => {
@@ -447,7 +453,6 @@ test("what the service cannot search is named in notSearched with why, and never
         titles: f(["Planner"], { employer: { concept: "consultant" } }),
         loc: f(["Belgium"], { exc: ["Ghent"] }),
         zip: f(["9000 Ghent"]),
-        field: f(["Civil engineering"]),
         yrsco: f([], { range: [2, null] }),
         skills: f(["Scheduling"], { exc: ["Sales"] }),
         pastco: f([], { exc: ["Ostrelle"] })
@@ -464,15 +469,13 @@ test("what the service cannot search is named in notSearched with why, and never
     ["titles", ["consultant"]],
     ["loc", ["Ghent"]],
     ["zip", ["9000 Ghent"]],
-    ["field", ["Civil engineering"]],
     ["yrsco", null],
     ["skills", ["Sales"]],
     ["pastco", ["Ostrelle"]]
   ]);
   assert.ok(out.notSearched.every(x => x.label && x.reason && !x.approximate));
   const words = JSON.stringify(out.body);
-  for (const w of ["9000", "Civil engineering", "Sales", "Ostrelle", "Ghent"])
-    assert.equal(words.includes(w), false, w);
+  for (const w of ["9000", "Sales", "Ostrelle", "Ghent"]) assert.equal(words.includes(w), false, w);
   assert.throws(
     () => criteriaBody(criteria({ zip: f(["9000 Ghent"]) })),
     { code: "invalid" },

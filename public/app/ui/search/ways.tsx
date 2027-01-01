@@ -129,18 +129,16 @@ function Sentence({ K, onJob, run }: { K: App; onJob: () => void; run: (g?: Sear
     <SayBox
       K={K}
       run={latest.run}
-      under={
-        <>
-          <Understood K={K} groups={understood.groups} changed={understood.changed} />
-          <Button
-            size="sm"
-            variant="ghost"
-            label="Use a job description"
-            icon={<Icon name="file-text" />}
-            data-s-job=""
-            onClick={onJob}
-          />
-        </>
+      under={M.q.trim() ? <Understood K={K} groups={understood.groups} changed={understood.changed} /> : null}
+      other={
+        <Button
+          size="sm"
+          variant="ghost"
+          label="Use a job description"
+          icon={<Icon name="file-text" />}
+          data-s-job=""
+          onClick={onJob}
+        />
       }
     />
   );

@@ -11,8 +11,11 @@ import { keepSaid, madeWith } from "../search/made.ts";
 import { everySource } from "../search/state.ts";
 import type { SearchValue } from "../search/values.ts";
 import { SearchWindow, searchValue } from "../search/window.tsx";
-import { blocked, closed, missing } from "../search-asked.ts";
+import { Going } from "../need/going.tsx";
+import "../need/running.css";
+import { blocked, closed, missing, sourceHead } from "../search-asked.ts";
 import { AppStore } from "../store.ts";
+import { APPSERVICE } from "../words.ts";
 import { again, data, itemOf, nameOf, okOf, R } from "./base.ts";
 import { Crm, Price } from "./confirm.tsx";
 import { wordsOf } from "./crm.ts";
@@ -482,7 +485,7 @@ export function SearchCard(props: {
               ) : null}
             </header>
             {running && !table ? (
-              <Running S={S} />
+              <Running S={S} here={rows.length} />
             ) : (
               <div className="sx-strip">
                 <Strip K={K} S={S} />
@@ -492,9 +495,15 @@ export function SearchCard(props: {
               <Results K={K} S={S} />
             ) : nobody ? (
               <Loosen K={K} S={S} />
-            ) : rows.length ? (
-              <People key={S.at} K={K} S={S} rows={rows} />
-            ) : running ? null : (
+            ) : rows.length || running ? (
+              <People
+                key={S.at}
+                K={K}
+                S={S}
+                rows={rows}
+                coming={running ? Math.max(1, runNowOf(S).total - rows.length) : 0}
+              />
+            ) : (
               <div className="ms-empty">
                 <b>{empty[0]}</b>
                 <span>{empty[1]}</span>
@@ -512,37 +521,21 @@ export function SearchCard(props: {
   );
 }
 
-function Running({ S }: { S: SearchRec }) {
-  const p = S.runP,
-    /* the sample counts its people by the clock; a run asked of the server says who came, of the most it may take */
-    out = timing() ? R.run : null,
-    held = out?.held ?? 0,
-    taken = out ? out.read - held : Number(p?.taken) || 0,
-    total = out ? out.tot - held : Number(p?.max) || 0;
+/** how far the run of this search is: the sample counts its people by the clock; a run asked of the server says who came, of the most it takes */
+function runNowOf(S: SearchRec) {
+  const out = timing() ? R.run : null,
+    held = out?.held ?? 0;
+  return out
+    ? { taken: out.read - held, total: out.tot - held }
+    : { taken: Number(S.runP?.taken) || 0, total: Number(S.runP?.max) || Number(S.max) || 25 };
+}
+function Running({ S, here }: { S: SearchRec; here: number }) {
+  const { taken, total } = runNowOf(S);
   return (
-    <div className="sx-run" role="status">
-      <span className="sx-orb">
-        <Icon name="search" size={22} />
-      </span>
-      <div>
-        <b>Looking for people</b>
-        <div className="sx-go8">
-          <i
-            className={total && taken ? "" : "busy"}
-            style={total && taken ? { width: `${Math.min(100, (taken / total) * 100)}%` } : undefined}
-          />
-        </div>
-        <small data-run-line="">
-          {taken ? (
-            <>
-              <span data-sr-count="">{taken.toLocaleString("en-US")}</span>
-              {out ? ` of ${total.toLocaleString("en-US")} read` : " found so far"}
-            </>
-          ) : (
-            "Asking"
-          )}
-        </small>
-      </div>
-    </div>
+    <Going
+      from={(S.src ?? "").split(" and ").map(sourceHead).join(" and ") || APPSERVICE.searchHead}
+      here={here}
+      of={taken && total ? { taken, total } : undefined}
+    />
   );
 }

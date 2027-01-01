@@ -17,6 +17,7 @@ import { Ring } from "./marks.tsx";
 import { addPerson, widenBy } from "./people-moves.ts";
 import { rowsOf } from "./rows.ts";
 import { timeWords } from "./schedule.ts";
+import { useArrivals } from "../table/coming.tsx";
 import { peopleFor, shortDay, stepOf } from "./tab-data.ts";
 import { isWd } from "./widen.ts";
 
@@ -152,7 +153,14 @@ function foundSaid(S: SearchRec, p: Person) {
   return /^not run/i.test(said) ? "-" : shortDay(said).replace(/ (\d{1,2}:\d{2})$/, ", $1");
 }
 
-function Row({ K, S, p, step }: { K: App; S: SearchRec; p: Person; step: number }) {
+type RowOf = {
+  K: App;
+  S: SearchRec;
+  p: Person;
+  step: number /** its place in the lines a run just brought */;
+  turn?: number;
+};
+function Row({ K, S, p, step, turn }: RowOf) {
   const name = str(p.short || p.name) || "Name not stated",
     job = [str(pos(p)[0]?.title || p.headline), str(pos(p)[0]?.company)].filter(Boolean).join(", ");
   const face = (
@@ -168,7 +176,11 @@ function Row({ K, S, p, step }: { K: App; S: SearchRec; p: Person; step: number 
     </>
   );
   return (
-    <div className={`sx-p ${step < 0 ? "out" : ""}`} data-t-row={pid(K, p)}>
+    <div
+      className={`sx-p ${step < 0 ? "out" : ""} ${turn == null ? "" : "sx-in"}`}
+      style={turn == null ? undefined : { "--turn": turn }}
+      data-t-row={pid(K, p)}
+    >
       <span className="sx-who">
         <Hit
           label={`Open ${name}`}
@@ -204,6 +216,28 @@ function Row({ K, S, p, step }: { K: App; S: SearchRec; p: Person; step: number 
   );
 }
 
+/** grey lines while a run brings its people */
+const Soon = ({ n }: { n: number }) => (
+  <div aria-hidden="true">
+    {Array.from({ length: n }, (_, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: grey lines, all the same
+      <div key={i} className="sx-p mt-soon" style={{ "--turn": i }}>
+        <span className="sx-who">
+          <i className="mt-round" />
+          <span className="sx-grey2">
+            <i className="mt-grey" style={{ width: `${34 + ((i * 17) % 26)}%` }} />
+            <i className="mt-grey" style={{ width: `${46 + ((i * 23) % 34)}%` }} />
+          </span>
+        </span>
+        <i className="mt-round" />
+        {APPSERVICE.searchScores ? null : <i className="mt-grey" />}
+        <i className="mt-grey" />
+        <i className="mt-grey" />
+      </div>
+    ))}
+  </div>
+);
+
 /** the people of the search, those to review first, then by the order of the search; `only` holds the people of the picked run */
 export function listed(K: App, S: SearchRec, only: Set<string> | null) {
   const order = S.people.length ? rowsOf(K, S) : peopleFor(K, S),
@@ -214,9 +248,19 @@ export function listed(K: App, S: SearchRec, only: Set<string> | null) {
     .sort((a, b) => rank(a.step) - rank(b.step) || a.i - b.i);
 }
 
-export function People({ K, S, rows }: { K: App; S: SearchRec; rows: ReturnType<typeof listed> }) {
+type PeopleOf = {
+  K: App;
+  S: SearchRec;
+  rows: ReturnType<typeof listed> /** how many a running search may still bring */;
+  coming?: number;
+};
+export function People({ K, S, rows, coming = 0 }: PeopleOf) {
   const [all, setAll] = useState(false),
-    shown = all ? rows : rows.slice(0, FIRST);
+    shown = all ? rows : rows.slice(0, FIRST),
+    fresh = useArrivals(
+      shown.map(r => String(r.p.id ?? pid(K, r.p))),
+      coming > 0
+    );
   return (
     <div className={`sx-ls ${APPSERVICE.searchScores ? "nomarks" : ""}`} data-sx-people="">
       <div className="sx-p sx-th" aria-hidden="true">
@@ -227,8 +271,16 @@ export function People({ K, S, rows }: { K: App; S: SearchRec; rows: ReturnType<
         <span data-say="need:decision">Decision</span>
       </div>
       {shown.map(({ p, step }) => (
-        <Row key={String(p.id ?? pid(K, p))} K={K} S={S} p={p} step={step} />
+        <Row
+          key={String(p.id ?? pid(K, p))}
+          K={K}
+          S={S}
+          p={p}
+          step={step}
+          turn={fresh.get(String(p.id ?? pid(K, p)))}
+        />
       ))}
+      {coming ? <Soon n={Math.min(8, coming)} /> : null}
       {rows.length > shown.length ? (
         <Button kind="quiet" small label={`Show ${rows.length - shown.length} more`} onClick={() => setAll(true)} />
       ) : null}

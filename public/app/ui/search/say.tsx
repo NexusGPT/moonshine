@@ -17,7 +17,13 @@ import { TEXT_FILES, takeFile, takePaste } from "./visit.ts";
 
 type Read = Awaited<ReturnType<typeof readText>>;
 
-export function SayBox({ K, run, under }: { K: App; run: () => void; under?: ReactNode }) {
+type Props = {
+  K: App;
+  run: () => void /** the second choice, at the end of the box's bar */;
+  other?: ReactNode;
+  under?: ReactNode;
+};
+export function SayBox({ K, run, other, under }: Props) {
   const [read, setRead] = useState<Read>(null),
     X = data(K),
     chosen = useRef<HTMLInputElement>(null),
@@ -71,88 +77,92 @@ export function SayBox({ K, run, under }: { K: App; run: () => void; under?: Rea
         if (e.key === "Escape") field.current?.focus({ preventScroll: true });
       }}
     >
-      <div className="sw-sentence">
-        <Marked
-          field={field}
-          value={file ? M.fq : text}
-          pieces={file ? [] : piecesOf(text, read)}
-          look={(p, i) =>
-            `${B.menu?.a === p.a ? "open" : ""} ${B.ring?.includes(p.t.toLowerCase()) ? "hit" : ""} ${B.kf === i ? "kf" : ""}`
-          }
-          label="Who do you look for"
-          hint={file ? "Add a sentence to narrow it" : "Write who you look for in one sentence."}
-          hook={{ "data-s-sq": "" }}
-          onChange={v => {
-            if (file) return narrow(v);
-            typed(v);
-            K.redraw();
-          }}
-          onPiece={p => {
-            openPiece(p.a);
-            K.redraw();
-          }}
-          onLongPaste={pasted => takePaste(boxK, pasted)}
-          onKeyDown={e => {
-            if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
-            e.preventDefault();
-            e.stopPropagation();
-            run();
-          }}
-        />
-      </div>
-      {file ? (
-        <FileInBox K={boxK} narrow={v => narrow([M.fq.replace(/[\s,]+$/, ""), v].filter(Boolean).join(", "))} />
-      ) : (
-        <Words K={K} />
-      )}
-      <div className="sw-describe-bar">
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label="Add a file"
-          data-tip="Add a text file: a need, a job description or a profile"
-          icon={<Icon name="paperclip" size={16} />}
-          data-s-file=""
-          onClick={() => {
-            if (X.real) return chosen.current?.click();
-            M.file = M.file || FILE;
-            K.redraw();
-          }}
-        />
-        <input
-          ref={chosen}
-          type="file"
-          hidden
-          accept={TEXT_FILES}
-          data-s-fpick=""
-          onChange={e => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) takeFile(boxK, f).then(() => K.redraw());
-          }}
-        />
-        <small>Search in</small>
-        {SOURCES.filter(s => askable([s.id]).length).map(s => (
-          <ToggleButton
-            key={s.id}
+      <div className="sw-composer">
+        <div className="sw-sentence">
+          <Marked
+            field={field}
+            value={file ? M.fq : text}
+            pieces={file ? [] : piecesOf(text, read)}
+            look={(p, i) =>
+              `${B.menu?.a === p.a ? "open" : ""} ${B.ring?.includes(p.t.toLowerCase()) ? "hit" : ""} ${B.kf === i ? "kf" : ""}`
+            }
+            label="Who do you look for"
+            hint={file ? "Add a sentence to narrow it" : "Write who you look for in one sentence."}
+            hook={{ "data-s-sq": "" }}
+            onChange={v => {
+              if (file) return narrow(v);
+              typed(v);
+              K.redraw();
+            }}
+            onPiece={p => {
+              openPiece(p.a);
+              K.redraw();
+            }}
+            onLongPaste={pasted => takePaste(boxK, pasted)}
+            onKeyDown={e => {
+              if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              run();
+            }}
+          />
+        </div>
+        {file ? (
+          <FileInBox K={boxK} narrow={v => narrow([M.fq.replace(/[\s,]+$/, ""), v].filter(Boolean).join(", "))} />
+        ) : (
+          <Words K={K} />
+        )}
+        <div className="sw-describe-bar">
+          <IconButton
             size="sm"
-            label={s.label()}
-            icon={<Icon name={s.icon} />}
-            isPressed={M.src.has(s.id)}
-            data-s-src={s.id}
-            onPressedChange={() => pressSource(K, s.id)}
-          >
-            {s.label()}
-          </ToggleButton>
-        ))}
-        {picked().includes("CRM") && X.crm.available ? <Availability K={K} /> : null}
+            variant="ghost"
+            label="Add a file"
+            data-tip="Add a text file: a need, a job description or a profile"
+            icon={<Icon name="paperclip" size={16} />}
+            data-s-file=""
+            onClick={() => {
+              if (X.real) return chosen.current?.click();
+              M.file = M.file || FILE;
+              K.redraw();
+            }}
+          />
+          <input
+            ref={chosen}
+            type="file"
+            hidden
+            accept={TEXT_FILES}
+            data-s-fpick=""
+            onChange={e => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) takeFile(boxK, f).then(() => K.redraw());
+            }}
+          />
+          <small>Search in</small>
+          {SOURCES.filter(s => askable([s.id]).length).map(s => (
+            <ToggleButton
+              key={s.id}
+              size="sm"
+              label={s.label()}
+              icon={<Icon name={s.icon} />}
+              isPressed={M.src.has(s.id)}
+              data-s-src={s.id}
+              onPressedChange={() => pressSource(K, s.id)}
+            >
+              {s.label()}
+            </ToggleButton>
+          ))}
+          {picked().includes("CRM") && X.crm.available ? <Availability K={K} /> : null}
+          {other ? <span className="sw-other">{other}</span> : null}
+        </div>
       </div>
       {forNeed(X) ? (
         <small
           className="sw-first"
           data-tip="Found by an earlier search, or in the CRM when it is searched too: the best 25 join the need"
         >
-          <Icon name="history" size={12} /> People you already know join the need first
+          <Icon name="history" size={14} />
+          People you already know join the need first
         </small>
       ) : null}
       {!file && B.menu ? <BoxMenu K={K} X={X} /> : null}
@@ -169,8 +179,8 @@ export function SayBox({ K, run, under }: { K: App; run: () => void; under?: Rea
                   field.current?.focus();
                 }}
               >
-                <Icon name="corner-down-right" />
-                {t}
+                <Icon name="corner-down-right" size={15} />
+                <span>{t}</span>
               </Press>
             </li>
           ))}
