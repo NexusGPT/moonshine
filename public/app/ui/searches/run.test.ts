@@ -11,14 +11,24 @@ import { runToNeed } from "./need-add.ts";
 import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
 import { addRunPeople, loadRun } from "./run-more.ts";
+import { startRun, timing } from "./timer.ts";
 import { enter } from "./visit.ts";
 import { missText } from "./why.ts";
 
 /* the few parts of a page's object that a test needs */
 const part = v => v;
+/** a page that shows motion, with the people search on */
+const moving = () =>
+  Object.assign(globalThis, {
+    window: { __appPdlAsk: true },
+    location: { search: "?nopdl=1" },
+    document: { documentElement: { classList: { contains: () => false } }, body: { dataset: {} } }
+  });
 const person = (n: number) => ({ id: `p${n}`, name: `Person ${n}`, positions: [], education: [] });
 
 test("a connection lost between two pages: the run is asked to go on, and nobody is listed twice or missed", async () => {
+  /* the names of the steps, which the line that ends a run says */
+  start();
   Object.assign(globalThis, { window: { __appPdlAsk: true }, location: { search: "?nopdl=1" } });
   mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   /* the server: three pages of two people; the second ask is refused, the third finds the run held by another request, which then reads
@@ -315,4 +325,111 @@ test("the day a person was found stays theirs when the search runs again", async
   await new Promise(r => setTimeout(r, 5));
   addRunPeople(K, 0, part([person(8)]), false, "r2");
   assert.equal(S.people[0].foundAt, first);
+});
+
+test("the people of a run show as soon as they arrive, and the run ends with its last answer: no clock holds them back", async t => {
+  moving();
+  const answers: ((body: object) => void)[] = [],
+    said: string[] = [];
+  mock.method(
+    globalThis,
+    "fetch",
+    () =>
+      new Promise(r => {
+        answers.push(body => r({ ok: true, status: 200, json: async () => body }));
+      })
+  );
+  const run = (from: number, to: number, status: string) => ({
+      ...{ runId: "run-5", status, at: `t${to}`, from, people: [person(from), person(from + 1)] },
+      progress: { taken: to, total: null, max: 4, done: status === "done" }
+    }),
+    wait = async () => {
+      for (let j = 0; j < 30; j++) await Promise.resolve();
+    },
+    S = part({ k: "x0", at: 0, people: [], crit: [], hasF: false, runKey: "", f: { rep: "once" } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast: (t: string) => said.push(t) });
+  HELD.m = part({ n: data(K).count(data(K).searches), L: [S], real: true });
+  Object.assign(R, { sel: 0, run: null });
+  /* its deadline of five minutes ends with the test */
+  t.after(() => S.o01skCancel?.());
+  startRun(K, 0);
+  assert.equal(timing(), false, "nothing counts the people but the server");
+  askPDL(K, 0);
+  answers.shift()?.(run(0, 2, "running"));
+  await wait();
+  assert.equal(R.run?.read, 2, "both people of the first page are shown while the next one is read");
+  assert.deepEqual(said, []);
+  answers.shift()?.(run(2, 4, "done"));
+  await wait();
+  assert.equal(R.run, null);
+  assert.equal(S.people.length, 4);
+  assert.match(said.join(), /^Run done: 4 new, 4 people/);
+  Object.assign(R, { sel: null });
+});
+
+test("a run that failed ends at once, and is never said to be done", async t => {
+  moving();
+  const said: string[] = [];
+  mock.method(globalThis, "fetch", async () => ({
+    ...{ ok: true, status: 200 },
+    json: async () => ({
+      ...{ runId: "run-6", status: "failed", at: "t1", people: [], error: "no credits", outOfCredits: true },
+      progress: { taken: 0, total: 0, done: true }
+    })
+  }));
+  const S = part({ k: "x0", at: 0, people: [], crit: [], hasF: false, mine: true, runKey: "", f: { rep: "once" } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast: (t: string) => said.push(t) });
+  HELD.m = part({ n: data(K).count(data(K).searches), L: [S], real: true });
+  Object.assign(R, { sel: 0, run: null });
+  /* its deadline of five minutes ends with the test */
+  t.after(() => S.o01skCancel?.());
+  startRun(K, 0);
+  askPDL(K, 0);
+  for (let j = 0; j < 30; j++) await Promise.resolve();
+  assert.deepEqual([S.state, S.pdlMiss?.t, R.run, said], ["Failed", "credits", null, []]);
+  Object.assign(R, { sel: null });
+});
+
+test("a run read back after a reload keeps the time it ran, and an earlier one does not take its place", () => {
+  const S = part({ k: "x0", at: 0, people: [], crit: [], hasF: false, runP: { taken: 1, total: 1 } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} }),
+    ran = "2026-12-01T09:00:00.000Z",
+    before = "2026-11-20T09:00:00.000Z";
+  HELD.m = part({ n: data(K).count(data(K).searches), L: [S] });
+  addRunPeople(K, 0, part([person(21)]), false, "r1", ran);
+  addRunPeople(K, 0, part([person(22)]), false, "r0", before);
+  assert.equal(S.last, ran);
+  assert.deepEqual(
+    S.people.map(p => p.foundAt),
+    [ran, before]
+  );
+  assert.notEqual(S.foundAt(S.people[0]), S.foundAt(S.people[1]), "each line says when its own run found them");
+});
+
+test("Run now after a first search that failed asks a run of its own, not the failed one again", async t => {
+  moving();
+  const keys: string[] = [];
+  mock.method(globalThis, "fetch", async (_: string, init?: { body?: string }) => {
+    keys.push(JSON.parse(init?.body ?? "{}").key);
+    return new Promise(() => {});
+  });
+  const { noteRun } = await import("../newneed/run.ts"),
+    s = part({
+      ...{ name: "First search", src: "LinkedIn", at: "2026-12-01T09:00:00.000Z", state: "Not run yet" },
+      ...{ f: { rep: "once" }, found: 0, runKey: "nn-first" }
+    }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  Object.assign(data(K), { searches: [s], count: (l: unknown[]) => l.length, real: true });
+  HELD.m = undefined;
+  assert.equal(model(K).L[0].runKey, "nn-first", "Searches is drawn while the first search is asked");
+  noteRun(data(K), s, { runId: "run-first", status: "failed", error: "no credits", outOfCredits: true });
+  const S = model(K).L[0];
+  t.after(() => S.o01skCancel?.());
+  assert.deepEqual([S.state, S.pdlMiss?.t], ["Failed", "credits"]);
+  Object.assign(R, { sel: 0, run: null });
+  startRun(K, 0);
+  askPDL(K, 0);
+  assert.equal(keys.length, 1);
+  assert.notEqual(keys[0], "nn-first");
+  Object.assign(R, { sel: null, run: null });
 });

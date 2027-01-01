@@ -8,7 +8,8 @@ import { boughtFor, needOfS } from "./need-add.ts";
 import { RD } from "./reads.ts";
 import { addRunPeople } from "./run-more.ts";
 import { askSim, simOf } from "./similar-run.ts";
-import { stopTimer, timing } from "./timer.ts";
+import { inNeed } from "./need-add.ts";
+import { ranSaid, stopTimer } from "./timer.ts";
 import { rnRun, zeroOf } from "./why.ts";
 
 export const PDL_MS = 25000; /* the server waits up to 25 s for People Data Labs */
@@ -63,6 +64,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
   if (!more && simOf(K, S)) return askSim(K, at()); /* a Find similar search runs the similar search only */
   /* a run that did not run (refused, no answer in time, no credits) or found nobody: its click key is spent, so a draw of the page
    never sends it again by itself (the open of a search asks with a kept key only while no answer came); Run now asks afresh */
+  const ends = () => {
+    if (!R.run || R.run.s !== at()) return;
+    stopTimer();
+    R.run = null;
+  };
   const miss = (m: SearchMiss) => {
     S.pdlMiss = m;
     S.runKey = "";
@@ -70,11 +76,8 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       S.people = [];
       S.found = 0;
       S.pool = 0;
-      if (R.run && R.run.s === at()) R.run.tot = 1;
-    } else if (R.run && R.run.s === at()) {
-      stopTimer();
-      R.run = null;
-    } /* the list stays, so the run's read-out ends now (it would count through every row held) */
+    }
+    ends();
     endState(S, m.t === "none" ? "done" : "failed");
     put(K, S, ["pdlMiss", "state", "runKey"]);
     if (shown()) again(K);
@@ -258,13 +261,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       at(),
       j.people || [],
       false,
-      j.runId || runId || S.runId
+      j.runId || runId || S.runId,
+      j.at
     ); /* a new run adds to what the search holds; it never replaces it */
     /* one counter while a run is going: the people of each page are listed at once and the run's own line counts; the old
          row-by-row read-out ("N of M read", grey rows, the chat's "Reading N of M profiles") ends with the first page */
-    if (R.run && R.run.s === at() && !timing())
-      R.run =
-        null; /* the read-out goes on through the rows that arrived (the run line: search, read, score) and ends by itself; only this search's */
     if (shown()) again(K); /* the page's people and the run's line, at once */
     if (S.o01skStop === true) {
       S.o01skGo = false;
@@ -315,8 +316,10 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     S.pdlMiss = null;
     endState(S, "done");
     put(K, S, ["pdlMiss", "found", "last", "state"]);
-    if (R.run && R.run.s === at() && !timing())
-      R.run = null; /* the run is done: its read-out reads the listed rows to the end, then marks the new people */
+    /* said on the page that followed it: another search opened meanwhile has no run here */
+    if (R.run && R.run.s === at())
+      K.toast(ranSaid(S.people.length - (R.run.held ?? 0), S.people.length, S.people.filter(p => inNeed(K, p)).length));
+    ends();
     if (shown()) again(K);
   };
   const tok: RunToken = {};

@@ -9,7 +9,7 @@ import { keepPriv, pdlPerson, rnHead } from "./person.ts";
 import { endState, RUN_FOLLOW_MS, RUN_POLL_MS, waitOf } from "./run.ts";
 import { timeWords } from "./schedule.ts";
 import { simRead } from "./similar-run.ts";
-import { stopTimer } from "./timer.ts";
+import { stopTimer, timing } from "./timer.ts";
 import { rnRun, runRecord, zeroOf } from "./why.ts";
 
 /** the body of an answer; undefined when the server may answer later, null when it refuses */
@@ -46,7 +46,7 @@ function askMore(K: App, i: number, runId: string | undefined, since = Date.now(
       if ((j.from ?? 0) > have) return readOn(K, at(), runId, have); /* a page this one never got */
       S.runAt = j.at;
       S.runP = { ...j.progress, status: j.status, ...rnRun(j) };
-      addRunPeople(K, at(), j.people || [], false, j.runId || runId);
+      addRunPeople(K, at(), j.people || [], false, j.runId || runId, j.at);
       if (j.status !== "running" || j.progress?.done) endState(S, j.status === "running" ? "done" : j.status);
       put(K, S, ["run", "state", "found", "last"]);
       if (shown()) again(K);
@@ -81,7 +81,8 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
         at(),
         j.people,
         from === 0 && !S.people.length,
-        j.runId
+        j.runId,
+        j.at
       ); /* the saved lines stay; the run's people not listed join them */
       if (shown()) again(K);
       const next = from + j.people.length;
@@ -123,8 +124,16 @@ export function runStop(K: App, S: SearchRec) {
   stopTimer();
   if (R.run && R.run.s === R.sel) R.run = null;
 }
-/* one page of a run joins the list of search i (the first page replaces the empty list); none twice; the run is marked running */
-export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: boolean, rid: string | undefined) {
+/* one page of a run joins the list of search i (the first page replaces the empty list); none twice; the run is marked running.
+   ranAt: when the server wrote the run, which is when it found them: a run read back after a reload did not run now */
+export function addRunPeople(
+  K: App,
+  i: number,
+  ps: ServicePerson[],
+  first: boolean,
+  rid: string | undefined,
+  ranAt?: string
+) {
   const M = model(K),
     S = M.L[i];
   if (!S) return;
@@ -137,9 +146,9 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
       if (p && p.vendor === "renidly" && !p.runId) p.runId = rid;
     });
   /* the day a person was found is theirs: a later run of the search does not move it */
-  const now = clock();
+  const ran = ranAt && Number.isFinite(Date.parse(ranAt)) ? ranAt : clock();
   add.forEach(p => {
-    p.foundAt ||= now;
+    p.foundAt ||= ran;
   });
   decideAll(K, add);
   PDL.push(...add);
@@ -151,9 +160,13 @@ export function addRunPeople(K: App, i: number, ps: ServicePerson[], first: bool
   S.pdl = { n: S.found, total: rp.total || S.found };
   S.run = runRecord(S.runId, rp, S.runLine, S.runPrev);
   countNew(K, S);
-  S.foundAt = () => timeWords(S.last);
-  S.last = clock();
-  if (R.run && R.run.s === i) R.run.tot = Math.max(1, S.people.length);
+  S.foundAt = p => timeWords(p?.foundAt || S.last);
+  /* an earlier run read back is not the last one */
+  if (!(Date.parse(S.last || "") > Date.parse(ran))) S.last = ran;
+  if (R.run && R.run.s === i) {
+    R.run.tot = Math.max(1, S.people.length);
+    if (!timing()) R.run.read = S.people.length;
+  }
   runToNeed(K, i, ps);
 }
 /* a search whose run is kept on the server (it.run) reads its people back after a reload, 1,000 at a time (GET run/:id?from=N
@@ -187,7 +200,7 @@ export function earlier(K: App, i: number, runId: string | null | undefined, ask
         .then(r => (r.ok ? r.json() : null))
         .then(q => {
           if (!q || !Array.isArray(q.people) || !q.people.length) return;
-          addRunPeople(K, at(), q.people, false, q.runId || x);
+          addRunPeople(K, at(), q.people, false, q.runId || x, q.at);
           if (shown()) again(K);
         })
         .catch(() => {});
