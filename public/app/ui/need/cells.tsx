@@ -15,7 +15,6 @@ import { fitIn } from "../need-people.ts";
 import { sayable } from "../score-of.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { fitSays } from "../searches/judged.ts";
-import { Said } from "../searches/person.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import {
   Answered,
@@ -354,8 +353,6 @@ function cell(K: App, c: Col<Person>, p: Person): ReactNode {
       return <Two a={P.job(p).title || ""} b={String(P.job(p).company || "")} />;
     case "company":
       return <Company K={K} p={p} />;
-    case "fit":
-      return <Said fit={fitIn(P.data(K).open, p)} />;
     case "score":
       return <Ring K={K} p={p} size={30} />;
     case "exp": {

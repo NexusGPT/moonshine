@@ -6,6 +6,7 @@ import type { App, Criterion, Need, Needs, Person } from "../../../../src/screen
 import { APP } from "../../_kit/app.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
+import { calibrateOff } from "../not-connected.ts";
 import { AppStore } from "../store.ts";
 import { needKey, type Reading } from "../verdicts.ts";
 import { APPSERVICE, plural } from "../words.ts";
@@ -385,6 +386,7 @@ export function Sheet({ K, X, lead }: SheetProps) {
     : {};
   const unread =
     draft || APPSERVICE.searchScores ? 0 : peopleOf(K, X).filter(p => readingOf(p, n)?.levelsMissed).length;
+  const off = calibrateOff();
   const sheet = (
     <AssessSheet
       {...live}
@@ -432,8 +434,10 @@ export function Sheet({ K, X, lead }: SheetProps) {
                   variant="secondary"
                   label="Calibrate"
                   icon={<Icon name="scale" />}
+                  isDisabled={!!off}
+                  tooltip={off?.why}
                   data-s-round=""
-                  data-say="need:calibrate"
+                  data-say={off ? undefined : "need:calibrate"}
                   onClick={() => {
                     calibrate(K, X);
                     K.redraw();
