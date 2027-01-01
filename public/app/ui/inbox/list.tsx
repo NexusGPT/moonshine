@@ -77,7 +77,7 @@ function Row({ K, t }: { K: App; t: Thread }) {
       onClick={() => INBOX.go(K, t.id)}
     >
       <span className="ib-av">
-        <Html html={K.av(p, 40)} />
+        <Html html={K.av(p, 32)} />
         <ChannelSign ch={t.ch} />
       </span>
       <span className="ib-rb">

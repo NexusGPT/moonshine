@@ -5,6 +5,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
@@ -213,8 +214,11 @@ const CAN: [string, boolean, boolean][] = [
 ];
 function Roles() {
   return (
-    <details className="st-ro">
-      <summary data-say="team:role">What each role can do</summary>
+    <Collapsible
+      className="st-ro"
+      defaultIsOpen={false}
+      trigger={<span data-say="team:role">What each role can do</span>}
+    >
       <table>
         <thead>
           <tr>
@@ -244,7 +248,7 @@ function Roles() {
         </tbody>
       </table>
       <small>Services are connected by the administrator of this installation.</small>
-    </details>
+    </Collapsible>
   );
 }
 

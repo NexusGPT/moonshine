@@ -47,14 +47,19 @@ const Team: ScreenView = ({ K, state }) => {
             <Head
               className="st-h lb-head st-tmh"
               title={
-                <span data-say="team:team" data-say-line={lead ? `${APPWORDS.role("lead")} ${lead}` : ""}>
-                  {!name ? "Your team" : teamCalled(name)}
-                </span>
+                /* the count is in the title, so a phone's top bar says it beside the name as on the other lists */
+                <>
+                  <span data-say="team:team" data-say-line={lead ? `${APPWORDS.role("lead")} ${lead}` : ""}>
+                    {!name ? "Your team" : teamCalled(name)}
+                  </span>{" "}
+                  <small className="st-count" data-tm-total="">
+                    {ms.length}
+                  </small>
+                </>
               }
               said={
-                /* the count is read beside the title; the words and the team lead are for who listens to the page */
+                /* the words and the team lead are for who listens to the page */
                 <>
-                  <span data-tm-total="">{ms.length}</span>
                   {CREW.leads() ? <Rename K={K} name={name} /> : null}
                   <span className="st-sr">
                     {[` ${ms.length === 1 ? "person" : "people"}`, lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
