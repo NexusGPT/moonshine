@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { EXAMPLES } from "./examples.ts";
 import { find } from "./find.ts";
 import { judge } from "./judge.ts";
+import { levelsFor } from "./levels.ts";
 import { inCrm, pool } from "./pool.ts";
 import { readNeed } from "./read-text.ts";
 import { flat } from "./words.ts";
@@ -61,5 +62,36 @@ test("a verdict stands on the profile: a language not listed is not met, one thi
 test("the pool has whole profiles, and nobody twice", () => {
   const all = [...pool(), ...inCrm()].map(o => o.person);
   assert.equal(new Set(all.map(p => p.name)).size, all.length);
+  /* the numbers kept for invented people */
+  find({ titles: ["Head Nurse"], locations: ["Lyon, France"] });
+  for (const o of pool()) {
+    const [country, area, rest = ""] = (o.person.phoneNumbers?.[0] ?? "").split(" ");
+    assert.deepEqual([country, area, rest.slice(0, 3), rest.length], ["+44", "7700", "900", 6], o.person.name);
+  }
   for (const p of all) assert.ok(p.experience?.length && p.education?.length && p.skills?.length && p.summary, p.name);
+});
+
+test("a whole visit's text: both languages, the years alone, the place first, and levels that say something", () => {
+  const r = readNeed(
+      "Head Nurse for an intensive care unit in Lyon. You have 6 years of experience, you manage a team of 20 nurses and you speak French and English. Night planning is a plus."
+    ),
+    names = r.criteria?.map(c => c.name ?? "") ?? [],
+    words = r.search?.keywords?.[0]?.en?.map(String) ?? [],
+    near = find({ fields: { key: { inc: words, groups: [words] }, loc: { inc: ["Lyon, France"] } } }, 12);
+  for (const name of ["English and French", "6 years of experience", "Team leadership", "Lives near Lyon"])
+    assert.ok(names.includes(name), `${name} in ${names.join(", ")}`);
+  assert.deepEqual(
+    near.slice(0, 4).map(o => o.town),
+    ["Lyon", "Lyon", "Lyon", "Lyon"]
+  );
+  for (const name of names) assert.equal(new Set(levelsFor(name).map(l => l.t)).size, 4, name);
+});
+
+test("a place asked never finds more than the same search with none", () => {
+  for (const title of ["Head Nurse", "Backend Engineer", "Contract Manager"])
+    for (const place of ["Lyon, France", "Ghent, Belgium", "Warsaw, Poland"])
+      assert.ok(
+        find({ titles: [title], locations: [place] }).length <= find({ titles: [title] }).length,
+        `${title}, ${place}`
+      );
 });

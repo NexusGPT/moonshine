@@ -3,7 +3,7 @@
 import type { ScorePersonBody } from "../../../src/screen-types-answers.ts";
 import { FAMILIES } from "./families.ts";
 import { languagesIn, placesIn, skillsIn, yearsIn } from "./read-text.ts";
-import { flat, has, JOBS } from "./words.ts";
+import { flat, has, JOBS, kilometres } from "./words.ts";
 
 type Job = { title?: string; company?: string; from?: unknown; to?: unknown; description?: string };
 type Profile = {
@@ -38,8 +38,8 @@ function linesOf(p: Profile) {
     ...String(p.summary ?? "")
       .split(/(?<=[.!?])\s+/)
       .filter(Boolean)
-      .map(s => ({ text: s, weight: 7 })),
-    ...(p.skills?.length ? [{ text: `Skills: ${p.skills.map(nameOf).join(", ")}`, weight: 7 }] : [])
+      .map(s => ({ text: s, weight: 5 })),
+    ...(p.skills?.length ? [{ text: `Skills: ${p.skills.map(nameOf).join(", ")}`, weight: 3 }] : [])
   ];
 }
 const ROLES = FAMILIES.flatMap(f => f.roles);
@@ -102,10 +102,10 @@ export function judge(p: Profile, name: string): Mark {
     const says = `Speaks ${spoken.map(s => (s.level ? `${s.name} (${s.level.toLowerCase()})` : s.name)).join(", ")}`;
     if (held.length === asked.length || (either && held.length)) {
       const strong = held.filter(l => /native|fluent/i.test(spoken.find(s => s.name === l)?.level ?? "")).length;
-      return { status: "met", evidence: [says], level: strong === held.length ? 10 : 8 };
+      return { status: "met", evidence: [says], level: strong === held.length ? 10 : 7 };
     }
     /* one of two asked together is not both */
-    return { status: "not met", evidence: [says], level: held.length ? 4 : 1 };
+    return { status: "not met", evidence: [says], level: held.length ? 3 : 1 };
   }
   if (/\b(?:master|bachelor|degree|diploma|phd|mba|studies)\b/i.test(head)) {
     const e = p.education?.[0];
@@ -113,8 +113,8 @@ export function judge(p: Profile, name: string): Mark {
     const says = `${[e.degree, e.field].filter(Boolean).join(" in ")}, ${e.school}`,
       high = /master|phd|mba/i.test(e.degree);
     return /master/i.test(head) && !high
-      ? { status: "likely", evidence: [says], level: 5 }
-      : { status: "met", evidence: [says], level: high ? 10 : 8 };
+      ? { status: "likely", evidence: [says], level: 3 }
+      : { status: "met", evidence: [says], level: high ? 10 : 3 };
   }
   if (/certific|licen[cs]e|\bacca\b|\bcpa\b|\bcfa\b|\bpmp\b/i.test(head)) {
     const c = (p.certifications ?? []).map(nameOf).filter(Boolean);
@@ -122,15 +122,22 @@ export function judge(p: Profile, name: string): Mark {
   }
   const places = placesIn(head);
   if (places.length && !skills.length) {
-    const here = flat(p.location ?? ""),
-      near = places.find(x => here.includes(flat(x.country))),
-      there = places.find(x => x.town && here.includes(flat(x.name)));
+    const here = p.location ?? "",
+      [lives] = placesIn(here);
     if (!here) return none;
-    return there || (near && !near.town)
-      ? { status: "met", evidence: [`Lives in ${p.location}`], level: 10 }
-      : near
-        ? { status: "likely", evidence: [`Lives in ${p.location}`], level: 6 }
-        : { status: "not met", evidence: [`Lives in ${p.location}`], level: 1 };
+    const far = lives
+        ? Math.min(
+            ...places.map(x =>
+              x.town ? (kilometres(x.name, lives.name) ?? 9999) : x.country === lives.country ? 0 : 9999
+            )
+          )
+        : 9999,
+      level = far < 30 ? 10 : far < 200 ? 7 : places.some(x => x.country === lives?.country) ? 3 : 1;
+    return {
+      status: level > 6 ? "met" : level > 2 ? "likely" : "not met",
+      evidence: [`Lives in ${here}${far > 29 && far < 9999 ? `, about ${Math.round(far / 10) * 10} km away` : ""}`],
+      level
+    };
   }
   /* a job title asked for */
   const job = JOBS.find(j => j.words.some(w => w === flat(head)));
@@ -148,17 +155,20 @@ export function judge(p: Profile, name: string): Mark {
   /* a skill: what a job says proves it, the list of skills only names it */
   const words = skills.length ? skills.flatMap(s => s.words) : wordsOf(head);
   if (!words.length) return none;
-  const scored = lines
+  const proofs = lines
     .map(l => ({ ...l, n: words.filter(w => has(flat(l.text), w)).length }))
     .filter(l => l.n)
     .sort((a, b) => b.n * b.weight - a.n * a.weight);
-  const [best] = scored;
+  const [best] = proofs;
   if (!best) return none;
   const part = skills.length ? 1 : best.n / words.length;
   if (part < 0.34) return none;
-  const more = Math.min(2, scored.length - 1),
-    level = Math.max(3, Math.min(10, Math.round((best.weight - 1 + more * 0.7) * (part > 0.6 ? 1 : 0.7))));
-  return { status: part > 0.6 && best.weight > 6 ? "met" : "likely", evidence: [best.text], level };
+  /* the job of today 10, or 9 when one line alone says it; an earlier job 7 or 8; the summary 5; the list of skills 3 (levels.ts) */
+  const more = proofs.length > 1,
+    level = best.weight > 9 ? (more ? 10 : 9) : best.weight > 7 ? (more ? 8 : 7) : best.weight > 4 ? 5 : 3;
+  return part > 0.6
+    ? { status: level > 5 ? "met" : "likely", evidence: [best.text], level }
+    : { status: "likely", evidence: [best.text], level: Math.min(level, 5) };
 }
 /** POST ai/score-person */
 export const scorePerson = (body: Omit<ScorePersonBody, "person"> & { person: Profile }) => ({

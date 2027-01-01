@@ -32,7 +32,7 @@ const demoPage = (html: string) =>
 <link rel="icon" href="/demo/mark.svg">`
   );
 /** The few lines of the page the demo needs otherwise: its server first, the count beside
-    a search as it is read, and the addresses that start at the top of a server. */
+    a search as it is read, the levels of a criterion written out, and the addresses that start at the top of a server. */
 const DEMO_EDITS: [file: string, was: string, is: string][] = [
   [
     "main.ts",
@@ -43,6 +43,16 @@ const DEMO_EDITS: [file: string, was: string, is: string][] = [
     "newneed/copy.ts",
     "export const READY = [",
     'import { EXAMPLES } from "../../demo-server/examples.ts";\nexport const READY = EXAMPLES;\n['
+  ],
+  [
+    "newneed/read.ts",
+    'import { localSearch } from "./text.ts";',
+    'import { localSearch } from "./text.ts";\nimport { levelsOf } from "../../demo-server/levels.ts";'
+  ],
+  [
+    "newneed/read.ts",
+    "  S.drafted = lines.length > 0;",
+    "  S.drafted = lines.length > 0;\n  S.levels = levelsOf(S.ac, S.levels);"
   ],
   ["newneed/cards.tsx", 'import { N } from "./counts.ts";', 'import { N, recount } from "./counts.ts";'],
   [

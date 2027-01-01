@@ -36,7 +36,7 @@ const app = () => ({
   crm: { views: [] },
   messaging: {
     channels: [
-      { id: "network", label: "a network message" },
+      { id: "network", label: CONNECTIONS.network.product },
       { id: "invitation", label: "an invitation" },
       { id: "paid", label: "a paid message" },
       { id: "email", label: "an e-mail" }

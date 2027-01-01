@@ -2,10 +2,19 @@
    that goes up, what they did in each job, studies, languages and skills. Invented data only. */
 import type { ServicePerson } from "../../../src/screen-types.ts";
 import { FAMILIES, type Family, FIRST, LAST, PLACES, type Role } from "./families.ts";
+import { ALL_PLACES, flat } from "./words.ts";
 
 export type Found = ServicePerson & { id: string; name: string };
 /** One of the pool: the person as a people search answers them, and the family they are of. */
-export type One = { person: Found; family: Family; role: Role; town: string; country: string };
+export type One = {
+  person: Found;
+  family: Family;
+  role: Role;
+  town: string;
+  country: string;
+  /** lives in a town because a search asked for it */
+  settled?: boolean;
+};
 
 /** a number from 0 to 1 for a seed, the same each time (mulberry32) */
 function rolls(seed: number) {
@@ -28,11 +37,12 @@ function nobodys(first: string, from: number): string {
   names.add(name);
   return name;
 }
-function person(at: number, family: Family, role: Role, roleAt: number): One {
+type Home = (typeof PLACES)[number];
+function person(at: number, family: Family, role: Role, roleAt: number, home?: Home, id = `demo-${at + 1}`): One {
   const roll = rolls(at + 7),
     pick = <T>(list: T[]) => list[Math.floor(roll() * list.length)],
     /* each role has people in different towns, one of two in Belgium, France or the Netherlands */
-    place = PLACES[(at * 11 + roleAt * 3) % PLACES.length],
+    place = home ?? PLACES[(at * 11 + roleAt * 3) % PLACES.length],
     speaks = place.speaks,
     first = FIRST[speaks[0]] ?? FIRST.English,
     name = nobodys(first[(at * 5 + roleAt) % first.length], at * 31),
@@ -80,7 +90,7 @@ function person(at: number, family: Family, role: Role, roleAt: number): One {
     town: place.town,
     country: place.country,
     person: {
-      id: `demo-${at + 1}`,
+      id,
       name,
       firstName,
       lastName: rest.join(" "),
@@ -89,7 +99,7 @@ function person(at: number, family: Family, role: Role, roleAt: number): One {
       company: experience[0].company,
       location: `${place.town}, ${place.country}`,
       place: { name: `${place.town}, ${place.country}`, locality: place.town, country: place.country },
-      linkedin: `linkedin.com/in/moonshine-demo-${at + 1}`,
+      linkedin: `linkedin.com/in/moonshine-${id}`,
       years,
       industry: sectors[0],
       summary: `${title} with ${years} years in ${[...new Set(sectors)].join(" and ").toLowerCase()}. ${did[did.length - 1]} Knows ${skills.slice(0, 3).join(", ")}.`,
@@ -111,7 +121,7 @@ function person(at: number, family: Family, role: Role, roleAt: number): One {
       })),
       openToWork: roll() > 0.8,
       workEmail: `${plain.replaceAll(" ", ".")}@example.com`,
-      phoneNumbers: [`+44 7700 ${900100 + at}`],
+      phoneNumbers: [`+44 7700 ${900000 + (at % 1000)}`],
       raw: { certificates: role.certificates?.slice(0, roll() > 0.4 ? 1 : 0) ?? [] }
     }
   };
@@ -129,4 +139,40 @@ const all = () => (everybody ??= { found: made(0, PER_ROLE), known: made(293, 1)
 export const pool = () => all().found;
 /** the people of the agency's own CRM: others than those a people search finds */
 export const inCrm = () => all().known;
-export const byId = (id: string) => pool().find(x => x.person.id === id.replace(/^pdl-/, ""));
+/* people round the towns that were asked for, by career and town: four of each, made once and the same each time */
+const AROUND = 4,
+  settled = new Set<string>();
+const careers = FAMILIES.flatMap(family => family.roles.map(role => ({ family, role })));
+function around(roleAt: number, town: string, country: string) {
+  const key = `${roleAt}-${town}`,
+    like = PLACES.find(p => p.town === town) ?? PLACES.find(p => p.country === country);
+  if (settled.has(key) || !like) return;
+  settled.add(key);
+  const { family, role } = careers[roleAt],
+    seed = 1000 + roleAt * 40 + ([...town].reduce((n, c) => n + c.charCodeAt(0), 0) % 997) * 7;
+  for (let i = 0; i < AROUND; i++)
+    all().found.push({
+      ...person(
+        seed + i,
+        family,
+        role,
+        roleAt,
+        { ...like, town, country },
+        `demo-at-${roleAt}-${flat(town).replaceAll(" ", "_")}-${i}`
+      ),
+      settled: true
+    });
+}
+/** makes sure that people of these careers live in these towns */
+export function settle(roles: Set<string>, towns: { name: string; country: string }[]) {
+  for (const [i, { role }] of careers.entries())
+    if (roles.has(role.titles.join("|"))) for (const t of towns) around(i, t.name, t.country);
+}
+export function byId(given: string) {
+  const id = given.replace(/^pdl-/, ""),
+    /* one of a town, after the page was read again */
+    [, role, name] = /^demo-at-(\d+)-(.+)-\d+$/.exec(id) ?? [],
+    town = name ? ALL_PLACES.find(p => p.town && flat(p.name).replaceAll(" ", "_") === name) : undefined;
+  if (town) around(Number(role), town.name, town.country);
+  return pool().find(x => x.person.id === id);
+}

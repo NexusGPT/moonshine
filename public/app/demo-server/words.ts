@@ -109,6 +109,7 @@ export const ALL_PLACES: Place[] = [
 
 /* the same thing in other words, and in French, Dutch and German */
 const ALIAS: { [skill: string]: string[] } = {
+  "Shift planning": ["night planning", "shifts", "rosters", "planning des equipes", "dienstplanning"],
   "Contract management": [
     "contract manager",
     "contracts",
@@ -275,3 +276,72 @@ export const JOBS: Job[] = FAMILIES.flatMap(f =>
     }))
   )
 );
+
+/** where the towns are, in degrees: near is near, across a border too */
+const AT: { [town: string]: [north: number, east: number] } = {
+  Brussels: [50.8, 4.4],
+  Ghent: [51.1, 3.7],
+  Antwerp: [51.2, 4.4],
+  Liège: [50.6, 5.6],
+  Leuven: [50.9, 4.7],
+  Bruges: [51.2, 3.2],
+  Namur: [50.5, 4.9],
+  Mechelen: [51, 4.5],
+  Hasselt: [50.9, 5.3],
+  Charleroi: [50.4, 4.4],
+  Kortrijk: [50.8, 3.3],
+  Paris: [48.9, 2.4],
+  Lyon: [45.8, 4.8],
+  Nice: [43.7, 7.3],
+  Lille: [50.6, 3.1],
+  Marseille: [43.3, 5.4],
+  Toulouse: [43.6, 1.4],
+  Bordeaux: [44.8, -0.6],
+  Nantes: [47.2, -1.6],
+  Strasbourg: [48.6, 7.8],
+  Amsterdam: [52.4, 4.9],
+  Rotterdam: [51.9, 4.5],
+  "The Hague": [52.1, 4.3],
+  Utrecht: [52.1, 5.1],
+  Eindhoven: [51.4, 5.5],
+  Berlin: [52.5, 13.4],
+  Munich: [48.1, 11.6],
+  Hamburg: [53.6, 10],
+  Cologne: [50.9, 7],
+  Frankfurt: [50.1, 8.7],
+  Stuttgart: [48.8, 9.2],
+  Düsseldorf: [51.2, 6.8],
+  London: [51.5, -0.1],
+  Manchester: [53.5, -2.2],
+  Birmingham: [52.5, -1.9],
+  Edinburgh: [55.9, -3.2],
+  Dublin: [53.3, -6.3],
+  Madrid: [40.4, -3.7],
+  Barcelona: [41.4, 2.2],
+  Valencia: [39.5, -0.4],
+  Seville: [37.4, -6],
+  Lisbon: [38.7, -9.1],
+  Porto: [41.1, -8.6],
+  Milan: [45.5, 9.2],
+  Rome: [41.9, 12.5],
+  Turin: [45.1, 7.7],
+  Vienna: [48.2, 16.4],
+  Zurich: [47.4, 8.5],
+  Geneva: [46.2, 6.1],
+  Basel: [47.6, 7.6],
+  Copenhagen: [55.7, 12.6],
+  Stockholm: [59.3, 18.1],
+  Gothenburg: [57.7, 12],
+  Warsaw: [52.2, 21],
+  Krakow: [50.1, 19.9],
+  Prague: [50.1, 14.4],
+  Luxembourg: [49.6, 6.1]
+};
+/** the kilometres between two towns; null when one is not known */
+export function kilometres(a: string, b: string) {
+  const [x, y] = [AT[a], AT[b]];
+  if (!x || !y) return null;
+  const north = (x[0] - y[0]) * 111,
+    east = (x[1] - y[1]) * 111 * Math.cos(((x[0] + y[0]) / 2) * (Math.PI / 180));
+  return Math.round(Math.hypot(north, east));
+}

@@ -1,8 +1,9 @@
 /* The people search of the demo: ranks the pool by what is asked. Each field says how near a person is, from 0 to 1; a person is found
    when they are near on the whole. Somebody far on a field that leaves people out (a language, years, a word not wanted) is not. */
 import { FAMILIES } from "./families.ts";
-import { type One, pool } from "./pool.ts";
-import { flat, has, JOBS, SKILLS } from "./words.ts";
+import { type One, pool, settle } from "./pool.ts";
+import { placesIn } from "./read-text.ts";
+import { flat, has, JOBS, kilometres, SKILLS } from "./words.ts";
 
 type Field = {
   inc?: string[];
@@ -63,10 +64,13 @@ function near(o: One, word: string) {
   return parts.length > 1 ? (parts.filter(x => has(text(o), x)).length / parts.length) * 0.8 : 0;
 }
 const best = (o: One, words: string[]) => Math.max(0, ...words.map(w => near(o, w)));
+/** 1 in the town or the country asked, less with each kilometre */
 function placeNear(o: One, place: string) {
-  const t = flat(place);
-  if (t.includes(flat(o.town))) return 1;
-  return t.includes(flat(o.country)) ? (t === flat(o.country) ? 1 : 0.8) : 0.25;
+  const [asked] = placesIn(place);
+  if (!asked) return flat(place).includes(flat(o.country)) ? 1 : 0.2;
+  if (!asked.town) return asked.country === o.country ? 1 : 0.15;
+  const far = kilometres(asked.name, o.town) ?? (asked.country === o.country ? 400 : 1200);
+  return far < 30 ? 1 : Math.max(0.05, 0.85 - far / 1000) + (asked.country === o.country ? 0.05 : 0);
 }
 const rangeOf = (r: Field["range"]): [number | null, number | null] =>
   Array.isArray(r) ? [r[0] ?? null, r[1] ?? null] : [r?.min ?? null, r?.max ?? null];
@@ -87,7 +91,7 @@ function missOf(o: One, a: Asked): number | null {
   asked(f.skills?.inc ?? a.skills, 0.6, w => w.reduce((n, s) => n + near(o, s), 0) / w.length);
   asked(f.ind?.inc ?? a.industries, 0.3);
   asked(f.func?.inc, 0.3);
-  asked(f.loc?.inc ?? a.locations, 0.5, w => Math.max(...w.map(x => placeNear(o, x))));
+  asked(f.loc?.inc ?? a.locations, 0.9, w => Math.max(...w.map(x => placeNear(o, x))));
   asked(f.lang?.inc ?? a.languages, 0.45, w => {
     const held = w.filter(l => p.languages?.includes(l)).length;
     return f.lang?.when === "all" ? held / w.length : Math.min(1, held);
@@ -109,14 +113,33 @@ function missOf(o: One, a: Asked): number | null {
 }
 /* who misses more than this is not found: somebody of another trade never is, somebody near the trade is when the rest is right */
 const MOST = 2.95;
-/** everybody the search finds, best first; `least`: when fewer are, the nearest others are added up to it */
-export function find(a: Asked, least = 0): One[] {
-  const all = pool()
+/* `all`: those who were settled in a town a search asked for too (pool.ts settle); else only who was there before */
+const ranked = (a: Asked, all: boolean) =>
+  pool()
+    .filter(o => all || !o.settled)
     .flatMap(one => {
       const miss = missOf(one, a);
       return miss == null ? [] : [{ one, miss }];
     })
     .sort((x, y) => x.miss - y.miss);
-  const found = all.filter(x => x.miss <= MOST);
+/** everybody the search finds, best first; `least`: when fewer are, the nearest others are added up to it */
+export function find(a: Asked, least = 0): One[] {
+  const f = a.fields ?? {},
+    places = f.loc?.inc ?? a.locations ?? [],
+    jobs = [...(f.titles?.inc ?? a.titles ?? []), ...(f.key?.inc ?? a.keywords ?? [])].map(flat),
+    careers = new Set(JOBS.filter(j => jobs.some(w => j.words.includes(w))).map(j => j.role));
+  /* a place asked never finds more than the same search with none: who lives further leaves for who lives there */
+  const most = places.length
+    ? ranked({ ...a, locations: [], fields: { ...f, loc: { exc: f.loc?.exc } } }, false).filter(x => x.miss <= MOST)
+        .length
+    : Number.POSITIVE_INFINITY;
+  /* somebody who does the job lives in the town that is asked for */
+  for (const place of places)
+    settle(
+      careers,
+      placesIn(place).filter(p => p.town)
+    );
+  const all = ranked(a, places.length > 0),
+    found = all.filter(x => x.miss <= MOST).slice(0, most);
   return (found.length >= least ? found : all.slice(0, least)).map(x => x.one);
 }

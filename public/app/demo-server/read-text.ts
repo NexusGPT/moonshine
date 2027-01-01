@@ -23,7 +23,10 @@ const number = (s: string) => NUMBER[s.toLowerCase()] ?? Number(s);
 /** the lines and sentences of a text, each exactly as it stands there */
 const sentences = (text: string) =>
   text
-    .split(/\n+|(?<=[.!?;])\s+(?=[\p{Lu}\d•*-])/u)
+    /* "you have 6 years of experience, you manage a team and you speak French" says three things */
+    .split(
+      /\n+|(?<=[.!?;])\s+(?=[\p{Lu}\d•*-])|,?\s+(?:and\s+)?(?=you (?:have|speak|manage|lead|know|are|work|run|can|will)\b)/iu
+    )
     .map(s =>
       s
         .replace(/^[\s•*–-]+/, "")
@@ -110,6 +113,13 @@ const NAMES = new Set(
   FAMILIES.filter(f => f.id === "software").flatMap(f => f.roles.flatMap(r => r.skills.filter(s => !s.includes(" "))))
 );
 
+/** "French or Dutch": the word stands between two of them, so "years of experience" says nothing of it */
+const eitherOf = (text: string, names: string[]) => {
+  const t = flat(text),
+    at = names.flatMap(n => LANGUAGES[n].map(w => has(t, w)?.index ?? -1).filter(i => i >= 0)).sort((a, b) => a - b);
+  return /\b(?:or|ou|of|oder)\b/.test(t.slice(at[0], at.at(-1)));
+};
+
 const criterion = (
   name: string,
   quote: string,
@@ -154,7 +164,7 @@ function criteriaIn(text: string, title: string) {
       const spoken = languagesIn(part).filter(l => !taken.has(l));
       if (!spoken.length) continue;
       for (const l of spoken) taken.add(l);
-      const either = /\b(?:or|ou|of|oder)\b/i.test(part) && spoken.length > 1,
+      const either = spoken.length > 1 && eitherOf(part, spoken),
         said = spoken.join(either ? " or " : " and ");
       out.push(criterion(said, part, NICE.test(part) ? "nice" : "must", `Speaks ${said}, as the profile lists it.`));
     }
@@ -212,16 +222,16 @@ function criteriaIn(text: string, title: string) {
       )
     );
   const place = placesIn(text)[0];
-  if (place && out.length < 3)
+  if (place && out.length < 9)
     out.push(
       criterion(
         `Lives near ${place.name}`,
         lines.find(l => l.includes(place.said)) ?? place.said,
         "important",
-        `The place of the profile is ${place.name}, or in ${place.country}.`
+        `The place of the profile: in ${place.name}, near it, or further away.`
       )
     );
-  return out.slice(0, 9);
+  return out.slice(0, 10);
 }
 
 /** the people search of a text: its job with the other names of it, its place, its languages, its years; the skills narrow it */
