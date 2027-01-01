@@ -1,6 +1,6 @@
 import type { App } from "../../../../src/screen-types.ts";
 import { closed } from "../search-asked.ts";
-import { R, again, clock, noPDL, pl, shown, still } from "./base.ts";
+import { R, again, clock, pl, shown, still } from "./base.ts";
 import { put } from "./keep.ts";
 import { model } from "./model.ts";
 import { inNeed } from "./need-add.ts";
@@ -10,9 +10,6 @@ let TIMER: ReturnType<typeof setInterval> | null = null;
 /** the read-out of a run goes on */
 export const timing = () => !!TIMER;
 const READ_MS = 650;
-/** The run is asked of the server: who came is shown as they come, and its last answer ends it (run.ts). Only the sample, which asks
-    nobody, reads its people out by the clock. */
-const asks = () => !noPDL() || !!window.__appPdlAsk;
 /** the line that ends a run */
 export const ranSaid = (fresh: number, people: number, kept: number) =>
   `Run done: ${fresh} new, ${pl(people, "person", "people")} in this search, ${kept} at ${APPWORDS.stage(1)}`;
@@ -22,7 +19,8 @@ export function stopTimer() {
     TIMER = null;
   }
 }
-/** the read-out of a run starts after the people the search holds: they stay in view, and the new ones join them */
+/** The clock is for a run that asks nobody, as the sample's: one asked of the server stops it (askPDL), and shows who came as they come.
+    The read-out of a run starts after the people the search holds: they stay in view, and the new ones join them */
 export function startRun(K: App, i: number, from?: number) {
   const M = model(K),
     S = M.L[i],
@@ -46,7 +44,7 @@ export function startRun(K: App, i: number, from?: number) {
       .map(g => (g.id === "loc" && R.loosen.has(0) ? { ...g, inc: ["Ghent and 80 km around"] } : g))
       .filter(g => !(g.id === "skills" && R.loosen.has(1)));
   }
-  if (still() || asks()) return;
+  if (still()) return;
   /* the read-out's start is kept with the search: a page opened again while it goes on takes it up at its place (readOn) */
   S.readAt = Date.now() - read * READ_MS;
   put(K, S, ["readAt"]);
@@ -80,7 +78,7 @@ export function readOn(K: App, i: number) {
   const S = model(K).L[i];
   if (!S?.readAt || S.o01skGo || R.run?.s === i || !S.people.length) return;
   const n = Math.floor((Date.now() - S.readAt) / READ_MS);
-  if (n < S.people.length && !asks()) startRun(K, i, Math.max(0, n));
+  if (n < S.people.length) startRun(K, i, Math.max(0, n));
   else {
     S.readAt = 0;
     put(K, S, ["readAt"]);

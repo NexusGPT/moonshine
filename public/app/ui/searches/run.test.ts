@@ -12,7 +12,7 @@ import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
 import { addRunPeople, loadRun } from "./run-more.ts";
 import { startRun, timing } from "./timer.ts";
-import { enter } from "./visit.ts";
+import { enter, isGoing } from "./visit.ts";
 import { missText } from "./why.ts";
 
 /* the few parts of a page's object that a test needs */
@@ -353,8 +353,8 @@ test("the people of a run show as soon as they arrive, and the run ends with its
   /* its deadline of five minutes ends with the test */
   t.after(() => S.o01skCancel?.());
   startRun(K, 0);
-  assert.equal(timing(), false, "nothing counts the people but the server");
   askPDL(K, 0);
+  assert.equal(timing(), false, "nothing counts the people but the server");
   answers.shift()?.(run(0, 2, "running"));
   await wait();
   assert.equal(R.run?.read, 2, "both people of the first page are shown while the next one is read");
@@ -432,4 +432,54 @@ test("Run now after a first search that failed asks a run of its own, not the fa
   assert.equal(keys.length, 1);
   assert.notEqual(keys[0], "nn-first");
   Object.assign(R, { sel: null, run: null });
+});
+
+test("a run that asks nobody, as the sample's, is still read out by the clock", () => {
+  moving();
+  mock.timers.enable({ apis: ["setInterval"] });
+  const S = part({ k: "x0", at: 0, people: [person(1), person(2)], crit: [], hasF: false, f: { rep: "once" } }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  HELD.m = part({ n: data(K).count(data(K).searches), L: [S], real: true });
+  Object.assign(R, { sel: 0, run: null });
+  startRun(K, 0, 0);
+  assert.equal(timing(), true);
+  mock.timers.tick(650 * 3);
+  mock.timers.reset();
+  assert.equal(R.run, null, "it ends by itself");
+  Object.assign(R, { sel: null });
+});
+
+test("a run that goes on after a reload takes no second one, and says why when it fails", async () => {
+  moving();
+  const answers: ((body: object) => void)[] = [];
+  mock.method(
+    globalThis,
+    "fetch",
+    () =>
+      new Promise(r => {
+        answers.push(body => r({ ok: true, status: 200, json: async () => body }));
+      })
+  );
+  const wait = async () => {
+      for (let j = 0; j < 30; j++) await Promise.resolve();
+    },
+    S = part({
+      ...{ k: "x0", at: 0, people: [], crit: [], hasF: false, state: "Running", f: { rep: "once" } },
+      run: { id: "run-8", status: "running", running: true }
+    }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  HELD.m = part({ n: data(K).count(data(K).searches), L: [S], real: true });
+  Object.assign(R, { sel: null, run: null });
+  loadRun(K, 0);
+  assert.equal(isGoing(S, 0), true, "Run now would pay for a second run");
+  const run = { runId: "run-8", from: 0, people: [person(1)] };
+  answers.shift()?.({ ...run, status: "running", at: "t1", progress: { taken: 1, total: null, done: false } });
+  await wait();
+  assert.equal(isGoing(S, 0), true);
+  answers.shift()?.({
+    ...{ ...run, from: 1, people: [], status: "failed", at: "t2", error: "no credits", outOfCredits: true },
+    progress: { taken: 1, total: null, done: true }
+  });
+  await wait();
+  assert.deepEqual([isGoing(S, 0), S.state, S.pdlMiss?.t], [false, "Failed", "credits"]);
 });

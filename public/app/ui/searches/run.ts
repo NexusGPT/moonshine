@@ -10,7 +10,7 @@ import { addRunPeople } from "./run-more.ts";
 import { askSim, simOf } from "./similar-run.ts";
 import { inNeed } from "./need-add.ts";
 import { ranSaid, stopTimer } from "./timer.ts";
-import { rnRun, zeroOf } from "./why.ts";
+import { missOfRun, rnRun, zeroOf } from "./why.ts";
 
 export const PDL_MS = 25000; /* the server waits up to 25 s for People Data Labs */
 /* An ask with no answer (none in PDL_MS, or the connection lost), or a 409 or a 5xx, does not mean the run did not run: the server may
@@ -61,6 +61,11 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
     at = () => place(K, skey);
   if ((noPDL() && !window.__appPdlAsk) || !R.run || R.run.s !== at())
     return; /* __appPdlAsk: a check that answers the route inside the page */
+  /* from here the server says who came and when it ends, not the page's clock */
+  stopTimer();
+  R.run.wait = true;
+  S.readAt = 0;
+  put(K, S, ["readAt"]);
   if (!more && simOf(K, S)) return askSim(K, at()); /* a Find similar search runs the similar search only */
   /* a run that did not run (refused, no answer in time, no credits) or found nobody: its click key is spent, so a draw of the page
    never sends it again by itself (the open of a search asks with a kept key only while no answer came); Run now asks afresh */
@@ -89,7 +94,6 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
         1,
         Math.min(O01RUNMAX, Number(S.max) || RUN_MAX)
       ); /* the limit of screen-search-read.ts (the server's RUN_MAX_LIMIT) */
-  R.run.wait = true;
   if (!more) {
     S.runP = { taken: 0, total: null, done: false };
     S.lz = null;
@@ -285,14 +289,10 @@ export function askPDL(K: App, i: number, more?: boolean, key?: string, notShown
       return;
     } /* stopped meanwhile: the page that arrived stays */
     put(K, S, ["run", "runKey"]);
-    if (j.error) {
+    const failed = missOfRun(j);
+    if (failed) {
       S.o01skGo = false;
-      if (R.run) R.run.wait = false;
-      return miss(
-        j.outOfCredits
-          ? { t: "credits", ...(j.source === "renidly" ? { v: "renidly" } : {}) }
-          : { t: "run", msg: String(j.error) }
-      );
+      return miss(failed);
     }
     if (!j.progress.done && j.status === "running" && !stopped())
       return j.waiting ? later(step, j.runId, waitOf(j)) : step(j.runId);

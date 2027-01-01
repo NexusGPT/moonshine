@@ -57,6 +57,16 @@ export const NOCREDIT_RN =
   "renidly, the paid people search, has no credits left. Add credits on that account, then run the search again.";
 export const isCredit = (m: SearchMiss | null | undefined) =>
   !!m && (m.t === "credits" || (m.t === "run" && /no credits left/i.test(str(m.msg))));
+/** why the run of an answer failed; null when it did not */
+export const missOfRun = (j: RunAnswer): SearchMiss | null =>
+  !j.error
+    ? null
+    : j.outOfCredits
+      ? { t: "credits", ...(j.source === "renidly" ? { v: "renidly" } : {}) }
+      : {
+          t: "run",
+          msg: typeof j.error === "string" ? j.error : j.error.message || "The people search did not answer"
+        };
 export const missText = (m: SearchMiss) =>
   m && m.t === "still"
     ? RUN_STILL

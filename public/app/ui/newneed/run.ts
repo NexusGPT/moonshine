@@ -10,7 +10,7 @@ import { O01NEEDADD } from "../screen-searches.ts";
 import { HELD } from "../searches/base.ts";
 import { boughtFor, keepOnce } from "../searches/need-add.ts";
 import { pdlPerson } from "../searches/person.ts";
-import { rnRun, ruledCount, runRecord } from "../searches/why.ts";
+import { missOfRun, rnRun, ruledCount, runRecord } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { bodyOf } from "./counts.ts";
 import { draftFields } from "./draft-search.ts";
@@ -62,12 +62,11 @@ export function noteRun(X: Needs, s: Search, a: RunAnswer & { runId: string }) {
     run: runRecord(a.runId, { ...a.progress, status: a.status, ...rnRun(a) }, a.line),
     state: stateOf(s, a.status),
     found: a.progress?.taken ?? people.length,
-    last: new Date().toISOString()
+    last: a.at || new Date().toISOString()
   });
   /* a run that failed says why, after a reload too, as every other run does; one that stopped for credits is said on the need */
-  const why = said(a.error);
-  if (why && a.outOfCredits) s.pdlMiss = { t: "credits", ...(a.source === "renidly" ? { v: "renidly" } : {}) };
-  else if (why) s.pdlMiss = { t: "run", msg: why };
+  const why = missOfRun(a);
+  if (why) s.pdlMiss = why;
   else if (s.pdlMiss?.t === "credits" || s.pdlMiss?.t === "run") delete s.pdlMiss;
   relist();
   X.save("searches");

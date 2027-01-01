@@ -133,6 +133,7 @@ test("a first search that fails is kept as failed with its reason, and the page'
     ["Done", undefined],
     "a later run that ends well says nothing of the old failure"
   );
+  assert.equal(s.last, "2026-12-01T09:00:01.000Z", "it ran when the server says, not when this page read it");
 });
 
 test("a first search the server refuses did not run: it says so, and its key is spent", () => {
