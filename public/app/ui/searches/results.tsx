@@ -334,15 +334,18 @@ function Running({ K, S }: { K: App; S: SearchRec }) {
   if (!run) return null;
   const held = run.held ?? 0,
     [read, all] = [run.read - held, run.tot - held];
-  /* nobody new came back yet: who is listed was found by the runs before this one */
-  if (all < 1 || (run.wait && !S.runP?.taken))
+  /* the server is asked: how many it will find is not known before its last answer */
+  if (all < 1 || run.wait)
     return (
       <div className="srs-going" role="status">
         <span className="srs-read">
           <b>Searching on {APPSERVICE.search}</b>
           <ProgressBar label="Searching" isLabelHidden isIndeterminate />
         </span>
-        <small>It can take half a minute. {S.people.length ? "The new people join the list below." : ""}</small>
+        <small>
+          {S.runP?.taken ? `${plus(S.runP.taken, "person", "people")} found so far. ` : "It can take half a minute. "}
+          {S.people.length ? "The new people join the list below." : ""}
+        </small>
       </div>
     );
   return (

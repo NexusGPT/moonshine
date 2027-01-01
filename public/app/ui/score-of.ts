@@ -1,4 +1,4 @@
-import { nothingConnected } from "./not-connected.ts";
+import { noAi, nothingConnected } from "./not-connected.ts";
 import { NOAI, noScore, UNREAD } from "./verdicts.ts";
 import { APPSERVICE } from "./words.ts";
 
@@ -24,6 +24,9 @@ export type Model = {
 };
 /** a need that has criteria and none of them counts. One with no criteria held keeps the score stored with its people. */
 export const unrated = (model: Model) => model.crit.length > 0 && nothingCounts(model.scored, model.S.w);
+/** Nobody can have a score yet, so a filter on it keeps nobody out. Else who has none is not among those "at least 70". */
+export const scoresHeld = (X: { critOK: () => unknown; model: Model }) =>
+  !APPSERVICE.searchScores && (noAi() || !X.critOK() || unrated(X.model));
 /** the empty place of a score: a dash that says why */
 export const emptyScore = (
   X: {

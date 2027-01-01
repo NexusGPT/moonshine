@@ -6,7 +6,7 @@ import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
 import { heldOf } from "./need-add.ts";
 import { isOut, mustRankOf } from "./rows.ts";
-import { fitIn } from "../need-people.ts";
+import { fitIn, lineFit } from "../need-people.ts";
 import { MUSTS } from "../verdicts.ts";
 import { APPSERVICE } from "../words.ts";
 import { fitSays } from "./judged.ts";
@@ -43,7 +43,7 @@ export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; o
           : v == null
             ? undefined
             : APPSERVICE.searchScores
-              ? fitSays(p.fit ?? fitIn(data(K).open, p) ?? {})
+              ? fitSays(lineFit(p) ?? fitIn(data(K).open, p) ?? {})
               : [p.pdl && "Read by the AI on the criteria of this need", AFTER[mustRankOf(K, p)]]
                   .filter(Boolean)
                   .join(". ") || undefined

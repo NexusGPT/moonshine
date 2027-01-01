@@ -142,6 +142,7 @@ test("J29: Set the search of a new need", async ({ page, app, ids, plant }) => {
     await hit(win().locator('[data-s-grp="key"]'), m, "click");
     const keys = page.locator(".sw-pop [data-s-keygroups]");
     await expect(keys.locator("[data-kname]").first(), m + " (a group of the text)").toBeVisible();
+    await expect(keys.locator("[data-kadd]").first(), m + " (it opens on the first group)").toBeFocused();
     const count = await keys.locator("[data-kname]").count(),
       offered = keys.locator("[data-knarrow] [data-kopen]"),
       before = await offered.count(); // the reading offers a group of its own where the server's rule of required groups says so

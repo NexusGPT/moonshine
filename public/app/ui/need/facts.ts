@@ -165,7 +165,7 @@ export function factOf(n: Need, f: Field): Fact {
   const v =
       f === "team"
         ? text(n.clientTeam) || (request ? crm : null)
-        : request
+        : request && (crm || f !== "place")
           ? crm
           : f === "place"
             ? text(n.place)
