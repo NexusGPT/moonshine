@@ -1,5 +1,6 @@
 /* The people search of the demo's server: runs, their pages, the count, similar people. A run is read a page at a time and takes its time,
    as a real one does. */
+import { did } from "./done.ts";
 import { type Asked, find } from "./find.ts";
 import { byId, type Found, type One, pool } from "./pool.ts";
 import { stamp, wait } from "./state.ts";
@@ -70,6 +71,7 @@ export async function run(body: Body) {
       }))
     };
     dispatchEvent(new Event("demo:run"));
+    did("launch");
     runs.set(r.id, r);
     if (body.key) byKey.set(body.key, r.id);
     await wait(1900);

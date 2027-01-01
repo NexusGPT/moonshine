@@ -50,6 +50,7 @@ const DEMO_EDITS: [file: string, was: string, is: string][] = [
     "export function Cards({ open }: { open: (door: Door) => void }) {",
     "export function Cards({ open }: { open: (door: Door) => void }) {\n  if (!S.reading) recount();"
   ],
+  ["connector-window.ts", "`../_kit/", "`/demo/app/_kit/"],
   ["connect-part.ts", "`/connectors/", "`/demo/connectors/"],
   ["need-doc/office-safe.ts", 'new URL("../_vendor/", location.href)', 'new URL("/demo/app/_vendor/", location.href)']
 ];

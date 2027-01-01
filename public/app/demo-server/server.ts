@@ -5,6 +5,7 @@ import { scorePerson } from "./judge.ts";
 import { languagesIn, marksIn, placesIn, readNeed, searchIn, skillsIn, titleIn, yearsIn } from "./read-text.ts";
 import { count, readRun, readSimilar, run, similar, stop } from "./search.ts";
 import { carried, carry, docs, put, wait } from "./state.ts";
+import { did } from "./done.ts";
 import { begin } from "./begin.ts";
 import * as TALK from "./talk.ts";
 import { writeMessage } from "./write.ts";
@@ -66,6 +67,10 @@ function fieldsOf(text: string) {
   return f;
 }
 
+/** how many needs had their weights taken from a calibration */
+const calibrated = (v: unknown) =>
+  JSON.stringify(v ?? null).split('"applied"').length + JSON.stringify(v ?? null).split('"calib"').length;
+
 const ROUTES: { [address: string]: Route } = {
   "GET /api/v3/boot": ({ url }) => {
     const skip = ["@demo/", ...(url.searchParams.get("skip") ?? "").split(",").filter(Boolean)],
@@ -103,8 +108,13 @@ const ROUTES: { [address: string]: Route } = {
       return { status: 409, body: { error: { code: "conflict", message: "changed meanwhile" }, current: held } };
     const scored = (v: unknown) => JSON.stringify(v).match(/"scoredBy":"\w+"/)?.[0],
       other = id === "x.team" && scored(held?.value ?? {}) !== scored(value ?? {});
-    const at = put(id, value ?? null);
-    if (other) carry();
+    const was = held?.value ?? null,
+      at = put(id, value ?? null);
+    if (id === "x.needs" && calibrated(value) > calibrated(was)) did("calibrate");
+    if (other) {
+      did("scores");
+      carry();
+    }
     if (id === "x.sequences") TALK.sendDue();
     return ok({ ok: true, key: id, at });
   },
@@ -211,13 +221,16 @@ const ROUTES: { [address: string]: Route } = {
     /* every service a connector folder describes, as on a server that has them all */
     const { described } = await import("../ui/connections/about.ts"),
       kinds = Object.entries(CONNECTIONS.choices.kinds).map(([kind, k]) => {
-        const more = described().filter(d => d.kind === kind && !k.options.some(o => o.name === d.name));
+        const more = described().filter(
+          d => d.kind === kind && d.about.label && !k.options.some(o => o.name === d.name)
+        );
         return [
           kind,
           {
             ...k,
             options: [
-              ...k.options,
+              /* the example connector of the guide is nobody's service */
+              ...k.options.filter(o => !o.example),
               ...more.map(({ name, about }) => ({
                 name,
                 label: about.label,

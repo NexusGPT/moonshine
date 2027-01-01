@@ -26,7 +26,24 @@
   text-underline-offset: 2px;
 }
 @media (max-width: 760px) {
+  .demo-more {
+    display: none;
+  }
   .demo-note {
     bottom: 72px;
   }
+}
+
+/* the list of acts stands in the line without making it taller */
+.demo-line {
+  align-items: center;
+}
+.demo-line button {
+  height: 22px;
+  min-height: 0;
+  margin: -3px 0;
+  font-size: 12.5px;
+}
+.demo-did {
+  color: #12805c;
 }

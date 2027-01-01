@@ -1,5 +1,6 @@
 /* The conversations of the demo and the job that sends the sequences: a few seconds after a sequence starts its first messages have left,
    and one or two people write back. The page's own copy of what changed is changed with it, as it reads its documents once. */
+import { did } from "./done.ts";
 import { byId } from "./pool.ts";
 import { content, docs, type Json, put, stamp } from "./state.ts";
 import { PERSON } from "./team.ts";
@@ -91,6 +92,7 @@ let turn = 0;
 export function reply({ threadId, text }: { threadId: string; text: string }) {
   const t = all().find(x => x.id === threadId);
   if (!t) return null;
+  did("answer");
   write(t.person, "out", text, t.product);
   if (t.messages.filter(m => m.direction === "in").length < 2)
     setTimeout(() => {
@@ -140,6 +142,7 @@ async function send(id: string, people: string[]) {
     s = d?.list.find(x => x.id === id);
   for (const p of people) busy.delete(`${id}|${p}`);
   if (s?.state !== "active") return;
+  did("sequence");
   const needs: { need: string; client: string }[] = content("x.needs") ?? [],
     need = s.need == null ? undefined : needs[s.need],
     step = s.steps[0],

@@ -70,6 +70,14 @@ export const CLIENTS: Client[] = [
         contact: 0,
         days: 7,
         text: "Fresco Market Group looks for a Financial Controller in Antwerp.\n5 years of experience in financial control.\nMonth-end closing and budgeting for 40 shops.\nIFRS is required, SAP is a plus.\nDutch and French."
+      },
+      {
+        title: "HR Business Partner",
+        team: "People",
+        place: "Antwerp",
+        contact: 1,
+        days: 9,
+        text: "Fresco Market Group needs an HR Business Partner in Antwerp.\n4 years of experience in employee relations.\nLabour law is required.\nPerformance management and change management are important.\nDutch is required, French is a plus."
       }
     ],
     last: 6,

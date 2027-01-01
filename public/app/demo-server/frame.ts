@@ -44,12 +44,18 @@ function line() {
   const p = document.createElement("p"),
     says = document.createElement("span");
   p.className = "demo-line";
-  says.textContent = "Demo: invented data, nothing is saved.";
+  const more = document.createElement("span");
+  more.className = "demo-more";
+  more.textContent = ", nothing is saved";
+  says.append("Demo: invented data", more);
   addEventListener("demo:run", () => {
     says.textContent = "Demo: invented people, the closest to your text. Nothing is saved.";
   });
-  p.append(says, link("Get your own copy"));
+  const tries = document.createElement("span");
+  p.append(says, tries, link("Get your own copy"));
   main.prepend(p);
+  /* drawn once the page has started: the list uses the page's own parts */
+  void import("./guide.tsx").then(g => g.mount(tries));
   return true;
 }
 if (!line()) {
