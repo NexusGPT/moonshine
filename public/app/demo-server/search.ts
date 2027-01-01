@@ -4,6 +4,7 @@ import { did } from "./done.ts";
 import { type Asked, find } from "./find.ts";
 import { byId, type Found, type One, pool } from "./pool.ts";
 import { stamp, wait } from "./state.ts";
+import { flat } from "./words.ts";
 
 const PAGE = 8,
   MOST = 24;
@@ -96,38 +97,38 @@ export const count = (body: { criteria?: Asked }) => {
   return { total, ranked: true };
 };
 
-/** the people most like one or more others: the same career, the same skills, the same place */
+/** the people most like one or more others, of their trade alone: the same career first, then the skills they share and the place */
 function like(seeds: One[]) {
-  const skills = new Set(seeds.flatMap(s => s.person.skills ?? []));
+  const skills = new Set(seeds.flatMap(s => s.person.skills ?? [])),
+    alike = (o: One) =>
+      (seeds.some(s => s.role === o.role) ? 4 : 0) +
+      (o.person.skills ?? []).filter(s => skills.has(s)).length +
+      (seeds.some(s => s.country === o.country) ? 1 : 0);
   return pool()
-    .filter(o => !seeds.includes(o))
-    .map(o => ({
-      o,
-      n:
-        (seeds.some(s => s.role === o.role) ? 5 : seeds.some(s => s.family === o.family) ? 2 : 0) +
-        (o.person.skills ?? []).filter(s => skills.has(s)).length +
-        (seeds.some(s => s.country === o.country) ? 1 : 0)
-    }))
-    .sort((a, b) => b.n - a.n)
-    .map(x => x.o);
+    .filter(o => !seeds.includes(o) && seeds.some(s => s.family === o.family))
+    .sort((a, b) => alike(b) - alike(a));
 }
 type Similar = {
   need?: string;
   seeds?: { id?: string }[];
   max?: number;
   exclude?: string[];
-  filter?: { countries?: string[]; languages?: string[] };
+  filter?: { countries?: string[]; towns?: string[]; languages?: string[] };
 };
 export async function similar(body: Similar) {
   const seeds = (body.seeds ?? []).flatMap(s => byId(String(s.id)) ?? []),
     out = new Set((body.exclude ?? []).map(String)),
-    langs = body.filter?.languages ?? [],
-    people = like(seeds.length ? seeds : pool().slice(0, 1))
-      .filter(
-        o =>
-          !out.has(o.person.id) && langs.every(l => o.person.languages?.some(x => x.toLowerCase() === l.toLowerCase()))
-      )
-      .slice(0, Math.min(Number(body.max) || 20, 20))
+    { languages = [], towns = [], countries = [] } = body.filter ?? {},
+    places = [...towns, ...countries].map(flat),
+    spoken = like(seeds.length ? seeds : pool().slice(0, 1)).filter(
+      o =>
+        !out.has(o.person.id) &&
+        (!languages.length || languages.some(l => o.person.languages?.some(x => flat(x) === flat(l))))
+    ),
+    there = spoken.filter(o => places.some(x => x.includes(flat(o.town)) || x.includes(flat(o.country)))),
+    /* a place where nearly nobody of the trade lives: the others come after them */
+    people = (places.length && there.length > 3 ? there : [...new Set([...there, ...spoken])])
+      .slice(0, Math.min(Number(body.max) || 12, there.length > 3 ? 20 : 12))
       .map(told);
   const r: Run = {
     id: `sim-${Date.now().toString(36)}`,
