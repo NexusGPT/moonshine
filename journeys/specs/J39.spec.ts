@@ -422,7 +422,8 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       await page.goto(at("o01-connections"));
       await page.locator("[data-cx-scoring-edit]").click();
       await page.locator(`[data-cx-score-by="${by}"]`).click();
-      await page.locator("[data-cx-scoring-save]").click();
+      /* the page is read again once the choice is saved */
+      await Promise.all([page.waitForEvent("load"), page.locator("[data-cx-scoring-save]").click()]);
       await expect(page.locator(`[data-cx-scoring="${by}"]`), msg).toBeVisible();
       await page.goto(at("o01-need&tab=people"));
       await expect(rows, msg).toHaveCount(KEPT);
