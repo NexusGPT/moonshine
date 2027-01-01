@@ -16,6 +16,7 @@ Or in the server's environment (never in the settings file, never in this folder
 | `MOONSHINE_AI_DIRECT_ADDRESS` | the address before `/chat/completions`, http:// or https:// |
 | `MOONSHINE_AI_DIRECT_KEY` | the key |
 | `MOONSHINE_AI_DIRECT_MODEL` | the model of a step that names none |
+| `MOONSHINE_AI_DIRECT_EFFORT` | how long the model thinks before it answers, sent as `reasoning_effort`; `low` when not set, and nothing is sent when it is set but empty |
 
 In `moonshine.settings.yaml`: `ai-steps: direct` under `connectors:` for every step, or `runner: direct` for one step
 under `ai_steps:`; `model:` there names that step's own model. Restart to apply.
@@ -24,7 +25,8 @@ under `ai_steps:`; `model:` there names that step's own model. Restart to apply.
 
 The step's prompt and output format go as the system message, `{ step, input }` as JSON as the user message. The
 answer must be one JSON object in the step's output format; an answer outside it is asked again once with what was
-wrong, then refused. An input outside the step's input format, or with a protected field, is refused before any call.
+wrong, then refused. A model that refuses the request with a 400 is asked again without `reasoning_effort`; when it
+then answers, it is asked without it until the server restarts. An input outside the step's input format, or with a protected field, is refused before any call.
 
 ## Test it
 

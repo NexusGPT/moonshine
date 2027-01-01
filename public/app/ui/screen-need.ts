@@ -89,6 +89,7 @@ import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { orderRank, ranks, tieOf, tieRows } from "./need-order.ts";
 import { sayable } from "./score-of.ts";
 import { addedOf, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
+import { peopleComing } from "./newneed/run.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
 import { writeToCrm } from "./people/actions.ts";
 import { removedHere } from "./people/members.ts";
@@ -2064,9 +2065,6 @@ function build() {
       ? []
       : X.searches.filter(s => s && s.draft !== true && (s.need == null ? !REAL() && n.i === 0 : s.need === i));
   };
-  /* a run of one of the need's searches found people who are not written into the need yet (the first run of a new need): they are on their way */
-  const peopleComing = (X: Needs, n: Need) =>
-    searchesOf(X, n).some(s => s.runId && +s.found > 0 && !s.runIn && String(s.runKey || "").startsWith("nn-"));
   /* REAL: never the stored n.last_run, which no run renews */
   const lastRun = (n: Need) => {
     if (!REAL()) return n.last_run || "";
@@ -2180,7 +2178,7 @@ function build() {
     keepOpen(X);
     if (Q.rs && Q.rs.i !== Q.person) Q.rs = null;
     const key = String(X.needs.indexOf(n)),
-      filled = peopleCount(n) > 0 || peopleComing(X, n);
+      filled = peopleCount(n) > 0 || peopleComing(n, searchesOf(X, n));
     if (Q.tabNeed !== key) {
       /* a need with people, or with people on their way, opens on them; an empty one on its Brief, with the ways to start */
       const asked = new URLSearchParams(location.search).get("tab");

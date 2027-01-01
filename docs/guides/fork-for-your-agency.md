@@ -62,6 +62,6 @@ The names to set on the server instead, in `.env` for the containers or `.env.lo
 | `typing-suggestions/ai-autocomplete` | `APP_AUTOCOMPLETE_PUBLIC_KEY`, or `APP_AUTOCOMPLETE_KEY` with `APP_AUTOCOMPLETE_PRODUCT_ID` |
 | `company-logos/people-search-lookup` | `NEXUS_API_KEY`, `NEXUS_BASE_URL`, `APP_LINKEDIN_TOOL_ID`, `APP_LINKEDIN_CREDENTIAL_ID` |
 | `email/smtp` | `MOONSHINE_KEY_EMAIL_SMTP`, the password; the rest in the settings file ([email](../connectors/email.md)) |
-| `ai-steps/direct` | `MOONSHINE_AI_DIRECT_ADDRESS`, `MOONSHINE_AI_DIRECT_KEY`, `MOONSHINE_AI_DIRECT_MODEL` |
+| `ai-steps/direct` | `MOONSHINE_AI_DIRECT_ADDRESS`, `MOONSHINE_AI_DIRECT_KEY`, `MOONSHINE_AI_DIRECT_MODEL`, and `MOONSHINE_AI_DIRECT_EFFORT` to change how long the model thinks |
 | `ai-steps/nexus` | `NEXUS_API_KEY`, `NEXUS_BASE_URL`, and one `NEXUS_TASK_<STEP>` a step |
 | `scheduled-jobs/caller` | `SCHEDULE_SECRET` ([scheduled jobs](../connectors/scheduled-jobs.md)) |

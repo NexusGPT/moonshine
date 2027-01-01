@@ -69,6 +69,8 @@ type Props<R> = {
   none?: ReactNode;
   /** the page still reads the lines */
   wait?: boolean;
+  /** with cells: lines are on their way; at most how many in all */
+  coming?: number;
 };
 
 const SMALL = matchMedia("(max-width:760px)");

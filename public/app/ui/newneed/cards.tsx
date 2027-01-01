@@ -56,7 +56,7 @@ export function Cards({ open }: { open: (door: Door) => void }) {
                 ? valuesSaid(S.srch).slice(0, 4)
                 : []),
             ...(S.boolTxt ? ["Boolean"] : []),
-            ...(N.people != null && searchSet() ? [`${N.people} people`] : [])
+            ...(N.people != null && !N.busy && searchSet() ? [`${N.people} people`] : [])
           ].join(" · ")
     },
     assess: Card = {
@@ -86,18 +86,22 @@ export function Cards({ open }: { open: (door: Door) => void }) {
           return (
             <div
               key={c.id}
-              className={`nn-card ${c.set ? (check ? "check" : "ok") : c.wait ? "later" : "unset"}`}
+              className={`nn-card ${c.set ? (check ? "check" : "ok") : c.wait ? "later" : "unset"} ${S.reading ? "reads" : ""}`}
               data-s-card={c.id}
             >
               <i>
-                <Icon name={c.set ? "check" : c.wait ? "scale" : "triangle-alert"} size={15} />
+                <Icon name={S.reading ? "sparkles" : c.set ? "check" : c.wait ? "scale" : "triangle-alert"} size={15} />
               </i>
               <div>
                 <b data-say={`newneed:${c.id}`} data-say-line={c.set ? c.said : (c.wait ?? "Not set")}>
                   {c.title}
                 </b>
                 <small data-s-cardsaid="">
-                  {c.set ? `${check ? "To check · " : ""}${c.said}` : (c.wait ?? "Not set")}
+                  {S.reading
+                    ? "Reading the text"
+                    : c.set
+                      ? `${check ? "To check · " : ""}${c.said}`
+                      : (c.wait ?? "Not set")}
                 </small>
               </div>
               <Button

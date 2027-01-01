@@ -10,6 +10,7 @@
      the key       a key typed on Connections, else the environment's MOONSHINE_AI_DIRECT_KEY (keyFor, server/connectors/keys.ts)
      the model     the step's own model of the settings (ai_steps.<step>.model, handed to run() as model), else the
                    environment's MOONSHINE_AI_DIRECT_MODEL
+     the effort    the environment's MOONSHINE_AI_DIRECT_EFFORT, else "low"; set but empty, none is sent
 
    run(): the request is checked against the contract and the input against the step's input format (a protected field,
    server/connectors/protected.ts, is refused); the model gets the step's prompt and output format as the system message
@@ -37,7 +38,8 @@ import type { Chat, Message } from "./lib/chat-http.ts";
 export const ENV = Object.freeze({
   address: "MOONSHINE_AI_DIRECT_ADDRESS",
   key: "MOONSHINE_AI_DIRECT_KEY",
-  model: "MOONSHINE_AI_DIRECT_MODEL"
+  model: "MOONSHINE_AI_DIRECT_MODEL",
+  effort: "MOONSHINE_AI_DIRECT_EFFORT"
 });
 export const LABEL = "OpenAI or another provider";
 /* the shape of the OpenAI logo, from Simple Icons (CC0) */
@@ -177,7 +179,7 @@ export default function create({
     const key = parts ? parts[2] : keyFor({ typed, env: env[ENV.key] }).key;
     if (!key) return { problem: `no key of the AI service: type it on Connections, or set ${ENV.key} on the server` };
     return {
-      chat: httpChat({ address: a.address, key, timeoutMs }),
+      chat: httpChat({ address: a.address, key, timeoutMs, effort: env[ENV.effort]?.trim() ?? "low" }),
       model: parts ? parts[1] : textOf(env[ENV.model]),
       whole: !!parts
     };

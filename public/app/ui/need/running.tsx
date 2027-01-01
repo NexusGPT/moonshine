@@ -4,14 +4,24 @@ import type { App, Need, Search } from "../../../../src/screen-types.ts";
 import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { plus } from "../../_kit/react/page.tsx";
+import { readingOf } from "../newneed/run.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { readyHeads, sourceHead } from "../search-asked.ts";
 import { isCredit } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { MUSTS } from "../verdicts.ts";
 import { APPSERVICE } from "../words.ts";
+import { Going } from "./going.tsx";
 import { many } from "./parts.tsx";
 import "./running.css";
+
+/** the people a search of this need is bringing now: at most how many, and since when; null when none runs */
+export function comingTo(n: Need) {
+  const first = readingOf(n);
+  if (first) return first;
+  const s = P.searchesOf(n).find(s => P.running.runOf(s));
+  return s ? { most: Number(P.running.runOf(s)?.total) || Number(s.max) || 25, since: 0 } : null;
+}
 
 const stop = (K: App, n: Need) => {
   P.running.stopRun(P.searchesOf(n).find(s => P.running.runOf(s)));
@@ -36,21 +46,22 @@ export function creditsSaid(searches: Pick<Search, "pdlMiss">[]) {
 }
 
 export function RunLine({ K, n }: { K: App; n: Need }) {
-  const running = P.searchesOf(n).filter(s => P.running.runOf(s));
+  const running = P.searchesOf(n).filter(s => P.running.runOf(s)),
+    first = readingOf(n);
   if (n.state === "filled") return null;
-  if (running.length) {
-    const r = P.running.runOf(running[0]),
-      from =
-        [...new Set(running.flatMap(s => s.src?.split(" and ") ?? []))].map(sourceHead).join(" and ") || readyHeads();
+  if (first || running.length) {
+    const from =
+        [...new Set(running.flatMap(s => s.src?.split(" and ") ?? []))].map(sourceHead).join(" and ") || readyHeads(),
+      r = P.running.runOf(running[0]),
+      here = P.ranked().length;
     return (
-      <p className="nd-run" data-s-running="">
-        <span className="nd-run-dot" aria-hidden="true" />
-        <span>
-          <b>{r?.total ? `Reading people: ${many(r.taken ?? 0)} of ${many(r.total)}` : `Searching ${from}`}</b>
-          {r?.total ? "" : `, ${plus(P.ranked().length, "person", "people")} read so far`}
-        </span>
-        <Button kind="quiet" small icon="square" label="Stop" data-s-stop="" onClick={() => stop(K, n)} />
-      </p>
+      <Going
+        from={from}
+        since={first?.since}
+        here={here}
+        of={r?.total ? { taken: r.taken ?? 0, total: r.total } : undefined}
+        stop={running.length ? () => stop(K, n) : undefined}
+      />
     );
   }
   const dry = creditsSaid(P.searchesOf(n));
@@ -64,8 +75,8 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
       </p>
     );
   const top = P.ranked(),
-    first = !P.shut(n) && top.length > 0 && P.critOk(n) && top.every(p => P.stepOf(p) < 2) && !calibrated(K, n);
-  if (!first) return null;
+    fresh = !P.shut(n) && top.length > 0 && P.critOk(n) && top.every(p => P.stepOf(p) < 2) && !calibrated(K, n);
+  if (!fresh) return null;
   const meet = top.filter(p => P.mustRankOf(p) === MUSTS.met).length,
     /* a people search that scores gives no verdict on a must-have, and takes no weight */
     own = !APPSERVICE.searchScores,

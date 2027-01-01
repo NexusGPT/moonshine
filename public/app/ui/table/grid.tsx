@@ -51,6 +51,8 @@ export type GridProps<R> = {
   fold?: boolean;
   /** the lines are still read */
   waiting?: boolean;
+  /** lines are on their way, such as the people of a search that runs: at most how many in all */
+  coming?: number;
   /** a narrow screen shows cards in place of the lines */
   phone?: boolean;
   cards?: ReactNode;
@@ -365,10 +367,10 @@ export function Grid<R>(p: GridProps<R>) {
         {carded && now.rows.length && !p.waiting ? p.cards : null}
         {p.waiting ? (
           <div className="mt-wait" role="status" aria-label="Reading the list" />
-        ) : now.rows.length ? null : (
+        ) : now.rows.length || p.coming ? null : (
           (p.none ?? <Empty T={T} now={now} />)
         )}
-        <div hidden={carded || p.waiting || !now.rows.length} className="mt-body">
+        <div hidden={carded || p.waiting || !(now.rows.length || p.coming)} className="mt-body">
           <div
             ref={box}
             className="mt-scroll"
@@ -421,6 +423,7 @@ export function Grid<R>(p: GridProps<R>) {
                 lineClass={p.lineClass}
                 box={box}
                 lines={lines}
+                coming={p.coming}
                 drawn={g.paint}
               />
               <tfoot>
