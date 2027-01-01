@@ -1,6 +1,6 @@
 /* What a new need holds while it is made (state.ts), and the answers it is made from. */
 
-import type { App, Needs } from "../../../../src/screen-types.ts";
+import type { App, FlushFail, Needs } from "../../../../src/screen-types.ts";
 import type {
   NewNeedCriterion,
   NewNeedFollowUp,
@@ -166,6 +166,8 @@ export type State = Kept & {
   offer: { title: string } | null;
   created: boolean;
   saving: boolean;
+  /** why the need just made is not saved, or not yet */
+  saveFail: FlushFail | null;
   /** the first search's place in the list of searches */
   madeAt: number | null;
   frun: FirstRun | null;

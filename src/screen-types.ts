@@ -664,6 +664,11 @@ export interface Needs {
 }
 
 /* ---------- the store (ui/store.ts) ---------- */
+/** why a write did not land. "offline": the store tries it again, and `later` is how that ended */
+export type FlushFail =
+  | { ok: false; reason: "signed-out" | "refused" | "older"; line: string }
+  | { ok: false; reason: "offline"; line: string; later: Promise<FlushResult> };
+export type FlushResult = { ok: true } | FlushFail;
 export interface Store {
   /** draws the line that says what could not be read or saved */
   showLine(): void;
@@ -674,7 +679,7 @@ export interface Store {
   set<T>(key: string, value: T, version?: number | string): T;
   save(key: string): void;
   load(key: string, version?: number | string): Promise<unknown>;
-  flush(): Promise<void>;
+  flush(): Promise<FlushResult>;
   /** the JSON answer of POST /api/v3/ai/<name> */
   ai(name: "read-need", body: ReadNeedBody): Promise<ReadNeedAnswer | null>;
   ai(name: "read-search", body: { sentence: string }): Promise<ReadSearchAnswer | null>;

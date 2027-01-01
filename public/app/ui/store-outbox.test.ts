@@ -49,7 +49,7 @@ type Doc = { items: { id: string; name: string }[]; t: string; n: number };
 type Store = {
   get(k: string, d: Partial<Doc>): Doc;
   save(k: string): void;
-  flush(): Promise<void>;
+  flush(): Promise<{ ok: boolean }>;
   refused(): string;
   clearOutbox(): void;
   storedItem(k: string, item: object): boolean;
@@ -344,8 +344,8 @@ test("nobody is signed in any more: no try every 5 s, and what waits is in the o
   S.refuse[KEY] = 401;
   p.A.get(KEY, { items: [] }).items.push({ id: "a1", name: "Ada Lovelace" });
   p.A.save(KEY);
-  p.A.flush();
-  await settle();
+  const signed = await p.A.flush();
+  assert.equal(signed.ok, false);
   assert.deepEqual([S.puts.length, p.delays.includes(5000)], [1, false]);
   p.leave();
   await settle();

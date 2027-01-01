@@ -86,6 +86,7 @@ import { dayIn } from "./sequence-figures.ts";
 import { shared } from "./shared.ts";
 import { interviewedThisWeek } from "./step-days.ts";
 import { AppStore } from "./store.ts";
+import { flushed } from "./store-flush.ts";
 import type { Ask, TeamMember } from "./team-list.ts";
 import { O01TLIST } from "./team-list.ts";
 import { APPBRAND, APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
@@ -537,7 +538,7 @@ function model() {
     keep();
     set(to);
     /* said once it is: a refusal says its own words (store.ts), and what is not saved yet says that */
-    void AppStore.flush().then(() => AppStore.refused() || APP.toast(words));
+    void flushed(AppStore).then(r => r.ok && APP.toast(words));
   };
   /** The values the address asks for, once each time it names another state. */
   function follow(K: App, state: string) {

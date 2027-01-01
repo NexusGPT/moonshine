@@ -276,7 +276,11 @@ export async function doWithout(K: Page, part: Skippable): Promise<boolean> {
 export async function clearSample(K: Page) {
   change(K, { busy: true, failed: false });
   try {
-    await AppStore?.flush();
+    const wrote = await AppStore?.flush();
+    if (!wrote?.ok) {
+      change(K, { busy: false, failed: true, sure: false });
+      return;
+    }
     const r = await fetch(`${SETUP_URL}/clear-sample`, { method: "POST" });
     if (r.ok) return location.reload();
     console.info(`[app setup] clear: ${r.status}`);

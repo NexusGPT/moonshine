@@ -21,7 +21,7 @@ import { startRun, stopTimer } from "./timer.ts";
 import { isGoing, openAt, openOne, toList } from "./visit.ts";
 
 /** a change that is kept at once, not after the pause the store makes between saves */
-const flush = () => ST()?.flush?.();
+const flush = () => void ST()?.flush?.();
 
 export function openSearch(K: App, i: number, person: number | null = null) {
   openAt(i);
