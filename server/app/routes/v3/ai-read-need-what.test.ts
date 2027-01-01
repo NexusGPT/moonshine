@@ -268,6 +268,9 @@ test("a quote that differs only by case is kept", () => {
 
 test("a sample answer is of another text: its quotes stay, as the page marks it a sample", () => {
   const [line] = WITH.criteria,
-    { criteria } = mapReadNeed({ ...WITH, criteria: [{ ...line, origin: "stated", quote: "words of another text" }] }, null);
+    { criteria } = mapReadNeed(
+      { ...WITH, criteria: [{ ...line, origin: "stated", quote: "words of another text" }] },
+      null
+    );
   assert.deepEqual([criteria[0].origin, criteria[0].quote], ["stated", "words of another text"]);
 });
