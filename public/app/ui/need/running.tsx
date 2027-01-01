@@ -97,7 +97,7 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
         onClick={() => P.pickTab("people")}
       />
       {/* a nudge, so it goes where Calibrate could do nothing; the Assessment tab says why */}
-      {calibrateOff() ? null : (
+      {!own || calibrateOff() ? null : (
         <Button
           kind="quiet"
           small

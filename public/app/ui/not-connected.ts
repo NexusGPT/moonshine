@@ -9,7 +9,6 @@ import { connectPart } from "./connect-part.ts";
 import { inDemo } from "./demo.ts";
 import { near } from "./dom.ts";
 import { APPBOOT } from "./store.ts";
-import { APPSERVICE } from "./words.ts";
 
 /** What stands in the place of something a screen cannot show, and the one thing to do. missing.tsx draws it. */
 export type Said = {
@@ -151,12 +150,8 @@ export function mountNotConnected(given: Pick<ConnectPage, "redraw" | "say">): v
 export const noAi = () =>
   !inDemo() && (notReady("ai-steps") || APPBOOT?.app?.connectors?.["ai-steps"]?.sample === true);
 
-/** Why Calibrate can do nothing now, in a few words and in full, or null when it can. It sets the weights of the criteria's score from
-    what the AI read of each person: the people search's own score has no weights, and with no AI nobody is read. The sample agency's
+/** Why Calibrate can do nothing now, in a few words and in full, or null when it can: it weighs what the AI read of each person, and
+    with no AI nobody is read. Where the people search scores, it is not shown at all (screen-team.ts scoredBy). The sample agency's
     people come read, by its AI or the demo's. */
 export const calibrateOff = (): { short: string; why: string } | null =>
-  APPSERVICE.searchScores
-    ? { short: "Not used", why: `Not supported by ${APPSERVICE.searchHead} at this time` }
-    : !inDemo() && notReady("ai-steps")
-      ? { short: "Needs an AI", why: "Connect an AI to calibrate" }
-      : null;
+  !inDemo() && notReady("ai-steps") ? { short: "Needs an AI", why: "Connect an AI to calibrate" } : null;

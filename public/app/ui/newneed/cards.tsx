@@ -11,6 +11,7 @@ import { S } from "./state.ts";
 import { source } from "./weights.ts";
 import { O01X } from "../data.ts";
 import { calibrateOff } from "../not-connected.ts";
+import { APPSERVICE } from "../words.ts";
 import { inWindowOrder } from "./card-order.ts";
 
 type Card = {
@@ -77,7 +78,7 @@ export function Cards({ open }: { open: (door: Door) => void }) {
   return (
     <>
       <div className="nn-cards">
-        {[search, assess, calibrate].map(c => {
+        {[search, assess, ...(APPSERVICE.searchScores ? [] : [calibrate])].map(c => {
           const check =
             c.set &&
             c.id !== "calibrate" &&

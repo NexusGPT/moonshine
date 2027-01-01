@@ -387,12 +387,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.locator("[data-s-done]").click();
     await page.locator("[data-s-jd]").fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
     await page.locator("[data-s-title]").fill(TITLE);
-    /* the search's score is the one score: Calibrate, which weighs the criteria, stays in sight and says why it does nothing */
-    const one = `${msg} (Calibrate greyed out, with its reason)`;
-    await expect(page.locator('[data-s-card="calibrate"]'), one).toContainText("Not used");
-    await expect(page.locator('[data-s-open="calibrate"]'), one).toHaveAttribute("aria-disabled", "true");
-    await page.locator('[data-s-open="calibrate"]').hover();
-    await expect(page.getByRole("tooltip"), one).toHaveText("Not supported by Prism at this time");
+    /* the search's score is the one score: Calibrate, which weighs the criteria, is not offered (Connections says so) */
+    const one = `${msg} (Calibrate only where it can work, and says why where it cannot)`;
+    await expect(page.locator('[data-s-card="search"]'), one).toBeVisible();
+    await expect(page.locator('[data-s-card="calibrate"]'), one).toHaveCount(0);
     await page.locator('[data-s-open="assess"]').click();
     await page.getByRole("button", { name: "Add to Important" }).click();
     await page.locator("[data-owntop]").click();

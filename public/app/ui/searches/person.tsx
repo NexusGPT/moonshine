@@ -39,7 +39,7 @@ export function Fit({ fit }: { fit: Person["fit"] }) {
   return (
     <Part id="fit" name="Fit with the search">
       <div data-search-fit="">
-        {f.score == null || !APPSERVICE.searchScores ? null : (
+        {f.score == null ? null : (
           <p>
             <b className="num" data-search-fit-score="">
               {f.score}

@@ -428,20 +428,22 @@ export function Sheet({ K, X, lead }: SheetProps) {
             </>
           ) : (
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                label="Calibrate"
-                icon={<Icon name="scale" />}
-                isDisabled={!!off}
-                tooltip={off?.why}
-                data-s-round=""
-                data-say={off ? undefined : "need:calibrate"}
-                onClick={() => {
-                  calibrate(K, X);
-                  K.redraw();
-                }}
-              />
+              {APPSERVICE.searchScores ? null : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label="Calibrate"
+                  icon={<Icon name="scale" />}
+                  isDisabled={!!off}
+                  tooltip={off?.why}
+                  data-s-round=""
+                  data-say={off ? undefined : "need:calibrate"}
+                  onClick={() => {
+                    calibrate(K, X);
+                    K.redraw();
+                  }}
+                />
+              )}
               {runs ? (
                 <Button
                   size="sm"

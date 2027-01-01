@@ -15,7 +15,7 @@ import { SaidLine } from "../missing.tsx";
 import { calibrateOff, nothingConnected, notReady } from "../not-connected.ts";
 import { Head } from "../search/window.tsx";
 import { AppStore } from "../store.ts";
-import { APPBRAND } from "../words.ts";
+import { APPBRAND, APPSERVICE } from "../words.ts";
 import { decide } from "./clarify.ts";
 import { add, remove, setWeight, undo } from "./list.ts";
 import { changed, read } from "./read.ts";
@@ -187,14 +187,18 @@ export function Assessment({ onCalibrate, onDone }: { onCalibrate: () => void; o
           ]
         : []),
       { label: "Add criterion", icon: "plus", run: () => add(), hooks: { "data-s-addwin": "" } },
-      {
-        label: "Calibrate",
-        icon: "scale",
-        run: onCalibrate,
-        off: !!calibrateOff(),
-        why: calibrateOff()?.why,
-        hooks: { "data-s-view": "calibrate" }
-      }
+      ...(APPSERVICE.searchScores
+        ? []
+        : [
+            {
+              label: "Calibrate",
+              icon: "scale",
+              run: onCalibrate,
+              off: !!calibrateOff(),
+              why: calibrateOff()?.why,
+              hooks: { "data-s-view": "calibrate" }
+            }
+          ])
     ];
   /* the line whose card is shown has been looked at */
   useEffect(() => {
