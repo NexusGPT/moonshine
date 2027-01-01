@@ -73,3 +73,15 @@ test("Back to an old page name goes to the page that stands there now, not to Ho
   pop();
   assert.equal(APP.S.view, "o01-needs");
 });
+
+test("a panel that took another's place and closes at once takes one step back, not two", async t => {
+  APP.go("o01-needs");
+  const back = t.mock.method(history, "back", () => {});
+  cover(() => {})();
+  cover(() => {})();
+  await new Promise(done => setTimeout(done));
+  assert.equal(back.mock.callCount(), 1);
+  history.replaceState(null, "");
+  pop();
+  assert.equal(APP.S.view, "o01-needs");
+});
