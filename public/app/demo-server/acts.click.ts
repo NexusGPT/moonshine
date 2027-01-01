@@ -115,6 +115,56 @@ const ACTS: { [act: string]: [name: string, does: (v: Visit) => Promise<void>] }
       assert.ok(!/Dutch|Brussels|German/.test(said), "nothing is read that is not in the text");
     }
   ],
+  count: [
+    "the search card counts by itself, with no other part of the page opened",
+    async v => {
+      await v.act("launch");
+      await v.p.locator("textarea").first().fill(TEXT);
+      const said = v.p.locator('[data-s-card="search"] [data-s-cardsaid]');
+      await until("the search is read", async () => /Lyon/.test(await said.innerText()));
+      assert.doesNotMatch(await said.innerText(), /\b0 people/, "nobody was counted yet, which is not 0");
+      await until(
+        "the card says how many",
+        async () => /\b[1-9]\d* (people|person)\b/.test(await said.innerText()),
+        5000
+      );
+    }
+  ],
+  names: [
+    "the clients named over Home's funnel stand apart and inside it, with each one's colour",
+    async v => {
+      /* a need for a fourth client */
+      await v.act("launch");
+      await v.p.locator("textarea").first().fill(TEXT);
+      await until("the text is read", async () => /Job description read/.test(await v.view()));
+      await pickClient(v, "Orrinvale Rail");
+      await v.press(/^Launch/);
+      await until("the people are there", async () => /Review the \d+/.test(await v.view()), 25000);
+      await v.go("o01-home");
+      await until("four clients or more", async () => (await v.p.locator(".funnel [data-hm-client]").count()) >= 4);
+      const wrong = await v.p.locator(".funnel .lk").evaluate(lk => {
+        const box = lk.closest(".funnel")?.getBoundingClientRect() ?? new DOMRect();
+        const all = [...lk.querySelectorAll("[data-hm-client]")].map(b => {
+          const words = document.createRange();
+          words.selectNodeContents(b);
+          return {
+            name: b.textContent ?? "",
+            dot: b.querySelector("i")?.getBoundingClientRect(),
+            r: words.getBoundingClientRect()
+          };
+        });
+        return all.flatMap((a, i) => [
+          ...(a.dot && a.dot.width >= 6 ? [] : [`${a.name}: no colour`]),
+          ...(a.r.left >= box.left && a.r.right <= box.right ? [] : [`${a.name}: out of the tile`]),
+          ...all
+            .slice(i + 1)
+            .filter(b => a.r.right > b.r.left && b.r.right > a.r.left && a.r.bottom > b.r.top && b.r.bottom > a.r.top)
+            .map(b => `${a.name} over ${b.name}`)
+        ]);
+      });
+      assert.deepEqual(wrong, []);
+    }
+  ],
   launch: [
     "a launch brings people line by line, each scored on the criteria of that need with a proof",
     async v => {

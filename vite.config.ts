@@ -31,8 +31,8 @@ const demoPage = (html: string) =>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/demo/mark.svg">`
   );
-/** The few lines of the page the demo needs otherwise: its server first, the count beside
-    a search as it is read, the levels of a criterion written out, and the addresses that start at the top of a server. */
+/** The few lines of the page the demo needs otherwise: its server first, the
+    examples of New need, the levels of a criterion written out, and the addresses that start at the top of a server. */
 const DEMO_EDITS: [file: string, was: string, is: string][] = [
   [
     "main.ts",
@@ -53,12 +53,6 @@ const DEMO_EDITS: [file: string, was: string, is: string][] = [
     "newneed/read.ts",
     "  S.drafted = lines.length > 0;",
     "  S.drafted = lines.length > 0;\n  S.levels = levelsOf(S.ac, S.levels);"
-  ],
-  ["newneed/cards.tsx", 'import { N } from "./counts.ts";', 'import { N, recount } from "./counts.ts";'],
-  [
-    "newneed/cards.tsx",
-    "export function Cards({ open }: { open: (door: Door) => void }) {",
-    "export function Cards({ open }: { open: (door: Door) => void }) {\n  if (!S.reading) recount();"
   ],
   ["connector-window.ts", "`../_kit/", "`/demo/app/_kit/"],
   ["connect-part.ts", "`/connectors/", "`/demo/connectors/"],
