@@ -65,3 +65,11 @@ test("Back closes the overlay and keeps the screen", () => {
   assert.equal(closed, 1);
   assert.equal(APP.S.view, "o01-needs");
 });
+
+test("Back to an old page name goes to the page that stands there now, not to Home", () => {
+  APP.go("o01-home");
+  Object.assign(shared, { O01: () => ({ needs: [], searches: [], open: null }) });
+  history.replaceState(null, "", "/app/ui/index.html?view=o01-searches&nostore=1");
+  pop();
+  assert.equal(APP.S.view, "o01-needs");
+});

@@ -84,16 +84,23 @@ export function droppedTables(downSql: string) {
   return [...downSql.matchAll(/^\s*drop\s+table\s+("?)([a-z_][a-z0-9_]*)\1\s*;/gim)].map(m => m[2]);
 }
 
-/** The columns a down file drops, in order. Matches `alter table <t> drop column <c>` including a comma list. */
+const NAME = '("?)([a-z_][a-z0-9_]*)\\1';
+/** The columns a down file drops, in order: a list, `if exists` and names in quotes too. A drop it cannot read stops the reverse:
+    it would else take data away without a word. */
 export function droppedColumns(downSql: string): { table: string; column: string }[] {
-  const sql = downSql.replace(/--[^\n]*/g, "");
   const found: { table: string; column: string }[] = [];
-  const statements =
-    /alter\s+table\s+([a-z_][a-z0-9_]*)\s+((?:drop\s+column\s+[a-z_][a-z0-9_]*\s*,\s*)*drop\s+column\s+[a-z_][a-z0-9_]*)\s*;/gi;
-  for (const statement of sql.matchAll(statements)) {
-    const table = statement[1];
-    for (const column of statement[2].matchAll(/drop\s+column\s+([a-z_][a-z0-9_]*)/gi))
-      found.push({ table, column: column[1] });
+  for (const part of downSql.replace(/--[^\n]*/g, "").split(";")) {
+    const drops =
+      part.match(/\bdrop\s+(?!table|index|constraint|not\b|default|type|view|function|trigger|schema)/gi)?.length ?? 0;
+    if (!drops) continue;
+    const table = new RegExp(
+        `^\\s*alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(?:public\\.)?${NAME}\\s`,
+        "i"
+      ).exec(part)?.[2],
+      columns = [...part.matchAll(new RegExp(`\\bdrop\\s+column\\s+(?:if\\s+exists\\s+)?${NAME}(?![\\w."])`, "gi"))];
+    if (!table || columns.length !== drops)
+      throw new MigrationError(`refused: cannot read which columns this drops: ${part.trim()}. Nothing was changed.`);
+    for (const c of columns) found.push({ table, column: c[2] });
   }
   return found;
 }

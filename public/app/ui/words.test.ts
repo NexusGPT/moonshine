@@ -68,3 +68,13 @@ test("the whole profile of a person is offered only where the start answer says 
   const offered = (search?: object) => read({ search }).searchProfiles;
   assert.deepEqual([offered({ profiles: true }), offered({ profiles: false }), offered()], [true, false, false]);
 });
+
+test("the score of the people search is the one shown only while no AI reads the people", () => {
+  const shown = (ai?: object) =>
+    read({ search: { scores: true }, connectors: ai ? { "ai-steps": ai } : {} }).searchScores;
+  assert.deepEqual(
+    [shown(), shown({ state: "none" }), shown({ state: "waiting" }), shown({ state: "ready", sample: true })],
+    [true, true, true, true]
+  );
+  assert.equal(shown({ state: "ready" }), false, "with an AI, the criteria and Calibrate give the score");
+});

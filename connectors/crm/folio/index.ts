@@ -128,7 +128,10 @@ export function createFolio({
         redirect: "error"
       });
     } catch {
-      throw new ConnectorError("unavailable");
+      throw new ConnectorError(
+        "unavailable",
+        "Folio did not answer, or its address sends on to another one: give the final address"
+      );
     }
     const code = errorOf(res.status);
     if (code) throw new ConnectorError(code);

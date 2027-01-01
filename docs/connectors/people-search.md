@@ -10,7 +10,7 @@ What a connector may keep of a raw record is the shape below and nothing else: n
 - `typedPlaces: true`, optional: a place goes to the connector as the recruiter typed it ("London"). Without it, a place that is not on the screens' own list is left out of the search, and the screens name it before the search runs.
 - `recountsLeftOut: true`, optional: each page of a search counts again the people the pages before it left out (`filtered`, `leftOutBy`), so a run says the largest count. Without it, a page counts only its own and a run adds them up.
 - `employerKinds: true`, optional: the connector searches a broad role ("consultant") through the kind of its employers too (the `employer` of the job titles). Without it, the job titles the AI adds to such a role stay in the search.
-- `scores: true`, optional: the connector scores each person it finds (`fit.score`). The screens then show that score alone, and the app's AI scores nobody. Without it, the score is the app's own.
+- `scores: true`, optional: the connector scores each person it finds (`fit.score`). While no AI is connected, the screens show that score. With one, the score is the app's own, from the criteria and their weights.
 - `connect-window.js`: the Connect window this connector draws (docs/connectors/connect-window.md).
 - A key is never in the folder or in the settings file: it comes from the environment or the Connections screen.
 

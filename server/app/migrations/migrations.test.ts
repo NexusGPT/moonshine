@@ -654,6 +654,26 @@ describe("Migrations", () => {
     }
   });
 
+  it("droppedColumns reads a list, `if exists` and names in quotes, and refuses a drop it cannot read", () => {
+    assert.deepEqual(
+      droppedColumns('alter table t drop column a, drop column if exists b;\nalter table "u" drop column "c";'),
+      [
+        { table: "t", column: "a" },
+        { table: "t", column: "b" },
+        { table: "u", column: "c" }
+      ]
+    );
+    assert.deepEqual(
+      droppedColumns("drop table t;\ndrop index i;\nalter table t drop constraint k; -- drop column x"),
+      []
+    );
+    for (const sql of [
+      "alter table t drop a;",
+      'alter table t drop column "A b";',
+      "alter table t drop column a, drop b;"
+    ])
+      assert.throws(() => droppedColumns(sql), /cannot read which columns/, sql);
+  });
   it("droppedColumns reads the columns 0010 and 0009 drop", () => {
     const scripts = listScripts();
     assert.deepEqual(droppedColumns(scripts.find(s => s.id === "0010").downSql), [
