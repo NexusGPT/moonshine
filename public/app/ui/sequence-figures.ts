@@ -13,10 +13,16 @@ export const LIMITS = Object.freeze({ inv: 20, msg: 40, inm: 25, mail: 60 });
 /** A step's channel to its limit key: an e-mail step ("out") counts against the e-mails a day. */
 const LIMIT_OF: Record<string, string> = { out: "mail" };
 
+/** one formatter for each zone: a page asks for the day of every step of every person, and making a formatter is slow */
+const days = new Map<string, (t: Date | string) => string>();
 /** The day of a time in a time zone, "YYYY-MM-DD". */
 export function dayIn(zone: string): (t: Date | string) => string {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: zone });
-  return t => f.format(new Date(t));
+  const kept = days.get(zone);
+  if (kept) return kept;
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: zone }),
+    day = (t: Date | string) => f.format(new Date(t));
+  days.set(zone, day);
+  return day;
 }
 /** The day `n` days after `day` ("YYYY-MM-DD"). */
 export function dayAfter(day: string, n: number) {

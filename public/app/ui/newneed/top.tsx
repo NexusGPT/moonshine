@@ -8,16 +8,14 @@ import { Icon } from "../../_kit/react/kit.tsx";
 import { Head } from "../../_kit/react/page.tsx";
 import { Menu, Popup } from "../../_kit/react/popup.tsx";
 import { Window } from "../../_kit/react/window.tsx";
-import { AppStore } from "../store.ts";
 import { plural } from "../words.ts";
 import { nobody } from "./counts.ts";
-import { create } from "./create.ts";
 import type { Door } from "./doors.tsx";
 import { searchSet } from "./draft-search.ts";
+import { finish } from "./launch.ts";
 import { clearText } from "./read.ts";
-import { firstRun } from "./run.ts";
 import { schedule } from "./schedule.ts";
-import { real, S, sources } from "./state.ts";
+import { real, S } from "./state.ts";
 
 /** what must be there before "Launch": each names what it opens */
 type Missing = { id: "client" | "title" | "search" | "assess"; label: string };
@@ -29,22 +27,6 @@ function missing(): Missing[] {
     [S.ac.length > 0, { id: "assess", label: "Assessment criteria" }]
   ];
   return list.filter(([done]) => !done).map(([, m]) => m);
-}
-
-async function finish(K: App) {
-  if (!sources().length) return K.toast("Pick at least one source");
-  const n = create();
-  if (real()) {
-    /* "The need is created" is said once the store has it, and the first run starts then */
-    S.saving = true;
-    await AppStore.flush();
-    S.saving = false;
-  }
-  K.toast(`${n.need} created and saved`);
-  firstRun(K, n).then(() => {
-    if (S.frun?.err) K.toast(`The first search stopped: ${S.frun.err}`);
-  });
-  K.go("o01-need");
 }
 
 /** the schedule in a few words, for the button beside "Launch" */

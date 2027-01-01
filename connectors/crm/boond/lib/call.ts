@@ -1,6 +1,8 @@
 /* One call to the CRM tool, through the injected `execute(action, input)`.
    - No `execute` (the server is not wired yet): `unavailable`, no call.
-   - A search asks one page (the caller's page, 1 to MAX_PAGE, else 1) of at most MAX_ROWS rows, whatever the caller asked.
+   - A search asks one page (the caller's page, 1 to MAX_PAGE, else 1) of at most `rows` rows, whatever the caller asked:
+     MAX_ROWS, unless the reader of the copy names more.
+   - `execute` throws a ConnectorError: it says itself what happened, and is passed on as it is.
    - `execute` throws: code "not-found" (the tool endpoint said 404: an id CRM does not hold) → `not-found`;
      code "unavailable" whose message starts "The firm's CRM tool is not set up" or "The firm's Nexus is not set up"
      → `unavailable` with that message (it names variables only); anything else, "refused" (a 401 or 403 of the tool
@@ -12,7 +14,7 @@
 import { CrmAdapterError, UNAVAILABLE_WORDS } from "../../sample/lib/errors.ts";
 import { MAX_ROWS, MAX_PAGE } from "./constants.ts";
 import { isRecord } from "../../../_lib/outside.ts";
-import { codeOf } from "../../../../server/connectors/errors.ts";
+import { codeOf, ConnectorError } from "../../../../server/connectors/errors.ts";
 import { productName } from "../../../../server/settings/load.ts";
 
 const LOG = "[crm]";
@@ -23,6 +25,7 @@ const NOT_SET_UP_RE = /^The firm's (CRM tool|Nexus) is not set up/;
 /** Error codes a log line may name; any other code text could carry a body and is logged as "other". */
 const SAFE_CODES: Set<unknown> = new Set([
   "unavailable",
+  "rate-limited",
   "refused",
   "not-found",
   "invalid",
@@ -52,7 +55,8 @@ export type Json = ReturnType<typeof JSON.parse>;
 export async function callCrm(
   { execute }: { execute: Execute },
   action: string,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  rows: number = MAX_ROWS
 ): Promise<{ data: Json; included: Json[]; meta: Json }> {
   if (typeof execute !== "function") {
     console.error(`${LOG} ${action}: no CRM connection is wired in this server`);
@@ -63,7 +67,7 @@ export async function callCrm(
       ? Math.min(input.page, MAX_PAGE)
       : 1;
   const sent = SEARCH_RE.test(action)
-    ? { ...input, page, maxResults: Math.min(Number(input.maxResults) || MAX_ROWS, MAX_ROWS) }
+    ? { ...input, page, maxResults: Math.min(Number(input.maxResults) || rows, rows) }
     : input;
   let result;
   try {
@@ -71,6 +75,7 @@ export async function callCrm(
   } catch (e) {
     const code = codeOf(e);
     console.error(`${LOG} ${action}: the tool call failed, code ${SAFE_CODES.has(code) ? code : "other"}`);
+    if (e instanceof ConnectorError) throw e;
     // The firm's tool client throws "not-found" for an HTTP 404 of the tool endpoint (an id CRM does not hold) and
     // "refused" for a 401 or 403 of that endpoint, which the person cannot fix: it reads as CRM not answering.
     if (code === "not-found") throw new CrmAdapterError("not-found", "CRM does not hold this record.");

@@ -1,6 +1,6 @@
 /* crmWord(repo): the word of the CRM product one connector of this repository reaches, found at run time so that no
    test writes it: the name of the one folder under connectors/crm/ that is neither an invented CRM (sample, folio)
-   nor a public product the README names on purpose (hubspot, salesforce).
+   nor one of the two public products the app may say (hubspot, salesforce).
    The environment name CRM_WORD overrides it. A test uses it to check that a core screen says "CRM", never the product. */
 import { readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";

@@ -18,6 +18,7 @@ import { inner } from "../schedule/sequences.ts"; /* used at call time only: seq
 export type StoredRules = {
   wait?: unknown;
   cliEdited?: unknown;
+  scoredBy?: unknown;
   clients?: unknown;
   /** the agency's own name */
   agency?: unknown;

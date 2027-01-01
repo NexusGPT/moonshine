@@ -45,10 +45,7 @@ test("each connector line's comment names the other connectors of its kind in th
     const line = text.split("\n").find(l => new RegExp(`^  ${kind}: ${name}\\s+#`).test(l));
     assert.ok(line, `a commented line "${kind}: ${name}"`);
     const comment = line.slice(line.indexOf("#"));
-    for (const other of folders(kind).filter(n => n !== name)) {
-      if (kind === "crm")
-        assert.match(comment, /the example CRM connector/, "crm: the other CRM connector, by its kind");
-      else assert.match(comment, new RegExp(`\\b${other}\\b`), `${kind}: the comment names ${other}`);
-    }
+    for (const other of folders(kind).filter(n => n !== name))
+      assert.match(comment, new RegExp(`\\b${other}\\b`), `${kind}: the comment names ${other}`);
   }
 });

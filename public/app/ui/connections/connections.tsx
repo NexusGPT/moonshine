@@ -17,6 +17,7 @@ import { Settings } from "../settings/shell.tsx";
 import { Failed, Line, Mark, Offer, Service, Stand, standIn } from "./card.tsx";
 import { History } from "./history.tsx";
 import { nextStep, readAgain, testAll } from "./run.ts";
+import { Scoring } from "./scoring.tsx";
 import { Sending } from "./sending.tsx";
 
 const { N, ME, OFFLINE, keyOf } = CONN;
@@ -157,6 +158,7 @@ function Connections() {
       ) : (
         <>
           <Jobs go={go} />
+          <Scoring />
           <div className="st-tools">
             <fieldset className="st-seg" aria-label="Services shown">
               {chips.map(([id, label, n]) => (

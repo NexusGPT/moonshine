@@ -7,6 +7,7 @@ import { O01COPY } from "../copy.ts";
 import { isFromFile } from "../copy-ids.ts";
 import { askDoubles, keyOf, LINKS, mailsOf, outside, readLinks } from "../crm-links.ts";
 import { AppStore } from "../store.ts";
+import { flushed } from "../store-flush.ts";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
 import { refresh } from "./copy.ts";
 import {
@@ -255,7 +256,7 @@ function mergeServer(K: App, { p, fields }: Pair, copy: Partial<CrmLine>, pick: 
   if (!isFromFile(p.bo?.id)) p.bo = data(K).crm.toPerson(copy).bo;
   data(K).save("data");
   /* written before the list is read again */
-  return AppStore.flush();
+  return flushed(AppStore);
 }
 async function decideServer(K: App, shown: Pair, same: boolean) {
   /* by what is shown, never by its place: a pair of the server whose person is not here is not drawn, and places shift */
@@ -270,12 +271,18 @@ async function decideServer(K: App, shown: Pair, same: boolean) {
   const { status } = await askDoubles("/decide", { pair: pair.pair, decision: same ? "same" : "two" });
   DB.note = status === 404 || status === 409 ? "The list changed, so it was read again." : "";
   if (status === 200) {
-    if (same && shape) await mergeServer(K, shape, pair.copy ?? {}, pick);
+    let unsaved = "";
+    if (same && shape) {
+      const wrote = await mergeServer(K, shape, pair.copy ?? {}, pick);
+      /* the decision is kept by now: what is not saved is what the person took over */
+      if (!wrote.ok) unsaved = wrote.line;
+    }
     /* somebody of a file is a line less */
     O01COPY.forget();
     refresh();
     DB.key = LINKS.key = "";
-    say(K, same, shape?.p);
+    if (unsaved) K.toast(unsaved);
+    else say(K, same, shape?.p);
   } else if (!DB.note) K.toast("The decision was not saved. Try again");
   await readPairs(K);
   if (!DB.key) await compare(K);

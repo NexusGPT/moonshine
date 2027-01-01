@@ -6,6 +6,7 @@
      the envelope is not success | `result` is a string | `result` is missing | result.os holds an entry with k "error". Every error
    thrown for a tool status carries that status in the field `toolStatus` (a number, nothing else of the body), so that the
    engine tells 429 (wait and ask again) from 422 (CRM refuses everything, e.g. its monthly call quota) or 403 (stop).
+   One thrown because Nexus itself refused carries Nexus's status in the field `nexusStatus`.
    Logging: ONE line per call, "[app:nexus-firm] <action>: <class>", only on a failure. No body, no input and no
    result is ever logged (the client runs quiet). Error texts carry the class, never a body.
    An action that names a send, an invitation or an InMail is refused before any call (every send is a dry run). */
@@ -137,12 +138,14 @@ export async function executeFirmTool(
       console.error(`${LOG} ${action}: ${cls}`);
       throw err;
     }
-    if (isRecord(nexusBody) && nexusBody.success === false) throw fail(action, "envelope-not-success");
+    /* the status of Nexus itself goes with the error: a wrong key is not an outage */
+    const told = nexusStatus === undefined ? {} : { nexusStatus };
+    if (isRecord(nexusBody) && nexusBody.success === false)
+      throw Object.assign(fail(action, "envelope-not-success"), told);
     if (nexusStatus)
-      throw fail(
-        action,
-        "http-error",
-        `The firm's tool did not answer the action ${action} (http-error ${nexusStatus})`
+      throw Object.assign(
+        fail(action, "http-error", `The firm's tool did not answer the action ${action} (http-error ${nexusStatus})`),
+        told
       );
     throw fail(action, "unreachable");
   }

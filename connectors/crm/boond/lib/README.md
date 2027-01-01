@@ -4,7 +4,7 @@ Five functions on the firm's CRM tool. It has the same functions as the sample a
 
 ## How it is chosen
 
-An installation uses this CRM as it does any other: `crm: boond` in the settings file, or a pick on Connections. The connector is `../index.ts`. It reads through `connector/reads.ts` and `v3/`, waits as not connected until `CRM_TOOL_ID`, `CRM_CREDENTIAL_ID` and a key are there, and changes the CRM only with `CRM_WRITES=1`.
+The connector an agency connects is `../index.ts`, described in [its own README](../README.md).
 
 `CRM_MODE=real` is an older way that is still read: the server then reads the CRM through this tool, whatever connector is chosen. Leave it unset.
 

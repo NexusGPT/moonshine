@@ -141,17 +141,23 @@ async function draw(card: Card, d: WindowDeps): Promise<void> {
     d.answered({ result: "closed", changed: false, copy: false });
     d.importFile?.();
   };
-  /* one window gives way to another: until it is there, a press on the page opens nothing more */
-  const next = (name: string) => {
+  /* one window gives way to another: until it is there, a press on the page opens nothing more. The window on screen stays until the next
+     one is ready and is then taken away in the same moment it is put up, so that no drawing of the page lacks the darkening behind it. */
+  const next = (name: string, leaving?: { close?: () => void }) => {
+    if (opening) return;
     opening = true;
-    show(name)
-      .catch(() => d.answered({ result: "unopened", changed: false, copy: false }))
+    show(name, leaving)
+      .catch(() => {
+        leaving?.close?.();
+        d.answered({ result: "unopened", changed: false, copy: false });
+      })
       .finally(() => {
         opening = false;
       });
   };
-  async function show(name: string) {
+  async function show(name: string, leaving?: { close?: () => void }) {
     const mod = await d.load(card.kind, name);
+    leaving?.close?.();
     const inUse = name === card.name && current === name;
     const state = card.state === "connected" || card.state === "failed" ? card.state : "not-connected";
     const crms = d.leaves?.crms;
@@ -187,9 +193,10 @@ async function draw(card: Card, d: WindowDeps): Promise<void> {
         .map(o => ({ ...o, current: o.name === (current === card.name ? choices.current : current) }))
         .concat(file.map(o => ({ ...o, current: false }))),
       pick: other => {
-        frame.close?.();
-        if (other === FILE.name) toFile();
-        else next(other);
+        if (other === FILE.name) {
+          frame.close?.();
+          toFile();
+        } else next(other, frame);
       },
       leave: inUse ? d.leave : null,
       mayType: d.admin,
@@ -222,9 +229,10 @@ async function draw(card: Card, d: WindowDeps): Promise<void> {
       onClose: () => ctx.done({ result: "closed" })
     });
     const tiles = k.pick("", [...start.which, ...file], o => {
-      frame.close();
-      if (o === FILE) toFile();
-      else next(o.name);
+      if (o === FILE) {
+        frame.close();
+        toFile();
+      } else next(o.name, frame);
     });
     frame.body.append(tiles.el);
     return frame;

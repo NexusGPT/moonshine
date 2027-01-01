@@ -1,6 +1,7 @@
 /* A page left open while a new version of the app went online asks for files that are gone. When a screen's code is not found, the page
    fetches the new version by itself, at the address the person asked for. Once a minute at most, and only when the server answers. */
 import { AppStore } from "./store.ts";
+import { flushed } from "./store-flush.ts";
 
 const KEY = "moonshine:new-version";
 const MINUTE = 60_000;
@@ -20,7 +21,7 @@ export async function newVersion(
 ): Promise<Failed> {
   if (at - Number(box.getItem(KEY) ?? 0) < MINUTE || !(await answers())) return "stays";
   box.setItem(KEY, String(at));
-  await AppStore?.flush();
+  if (AppStore) await flushed(AppStore);
   again();
   return "reloads";
 }

@@ -124,10 +124,14 @@ export function createFolio({
     try {
       res = await fetch(url, {
         headers: { authorization: `Bearer ${useKey}`, accept: "application/json" },
-        signal: AbortSignal.timeout(TIMEOUT_MS)
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: "error"
       });
     } catch {
-      throw new ConnectorError("unavailable");
+      throw new ConnectorError(
+        "unavailable",
+        "Folio did not answer, or its address sends on to another one: give the final address"
+      );
     }
     const code = errorOf(res.status);
     if (code) throw new ConnectorError(code);

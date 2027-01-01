@@ -1,6 +1,7 @@
 /* The teams of a client: those a person made here (x.client-teams) and, beside them, those the contacts of the CRM name. */
 import type { ClientTeam } from "../../../../src/contracts/documents.ts";
 import { AppStore } from "../store.ts";
+import { flushed } from "../store-flush.ts";
 import { flat, teamSaid } from "./record.ts";
 import type { Visit } from "./types.ts";
 
@@ -66,7 +67,7 @@ export function addTeam(v: Visit, team: { n: string; up: string; people: string[
   const at = list.push(made) - 1;
   AppStore.save("x.client-teams");
   /* a team the server still refuses is taken back, or every later save of the teams would be refused with it */
-  void Promise.resolve(AppStore.flush()).then(() => {
+  void flushed(AppStore).then(() => {
     if (!AppStore.refused().includes(`Not saved: ${at}.`)) return;
     list.splice(list.indexOf(made), 1);
     AppStore.save("x.client-teams");

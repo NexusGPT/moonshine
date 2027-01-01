@@ -784,6 +784,32 @@ test("correction 6: a 429 on the search route is rate-limited like any 429, and 
   assert.equal(f.seen[0].init.method, "POST");
 });
 
+test("a live call refuses a redirect", async () => {
+  const redirects: unknown[] = [];
+  const f = fakeFetch(200, { results: [], paging: {} });
+  const c = createHubspot({
+    key: INVENTED_KEY,
+    fetch: async (url, init) => {
+      redirects.push(init.redirect);
+      return f(url, init);
+    }
+  });
+  await c.listPeople({});
+  assert.equal(f.seen.length, 1);
+  assert.equal(redirects[0], "error");
+});
+
+test("a redirect that is refused reads as no answer", async () => {
+  const c = createHubspot({
+    key: INVENTED_KEY,
+    fetch: async (_url, init) => {
+      if (init.redirect === "error") throw new TypeError("fetch failed");
+      return new Response(JSON.stringify({ results: [], paging: {} }));
+    }
+  });
+  await assert.rejects(c.listPeople({}), { code: "unavailable", message: "HubSpot did not answer" });
+});
+
 test("correction 7: the README says what was checked against the documentation, and what was run on an account", async () => {
   const { readFileSync } = await import("node:fs");
   const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");

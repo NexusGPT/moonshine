@@ -3,12 +3,17 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer, type Server } from "node:http";
 import { protectedPaths } from "../../../server/connectors/protected.ts";
 import { person } from "../../../server/connectors/contracts/crm.ts";
 import { createFolio } from "./index.ts";
 
 const noCall = () => {
   throw new Error("the connector called out");
+};
+const portOf = (s: Server) => {
+  const at = s.address();
+  return at && typeof at === "object" ? at.port : 0;
 };
 const folio = () => createFolio({ fetch: noCall });
 
@@ -47,4 +52,38 @@ test("no answer carries gender, birth date or age", async () => {
     answers.flatMap(a => protectedPaths(a)),
     []
   );
+});
+
+test("a live call refuses a redirect", async () => {
+  const redirects: unknown[] = [];
+  let calls = 0;
+  const c = createFolio({
+    base: "https://folio.example.test",
+    key: "invented-folio-key-0000",
+    fetch: async (_url, init) => {
+      calls++;
+      redirects.push(init?.redirect);
+      return new Response(JSON.stringify({ data: [], paging: {} }), { status: 200 });
+    }
+  });
+  await c.listPeople({});
+  assert.equal(calls, 1);
+  assert.equal(redirects[0], "error");
+});
+
+test("an address that sends on to another one is unavailable, in words that say so, and the key goes nowhere else", async () => {
+  const seen: string[] = [],
+    other = createServer((req, res) => {
+      seen.push(req.headers.authorization ?? "no key");
+      res.end("{}");
+    }),
+    first = createServer((_req, res) => res.writeHead(302, { location: `http://127.0.0.1:${portOf(other)}/` }).end());
+  for (const s of [other, first]) await new Promise<void>(up => s.listen(0, "127.0.0.1", up));
+  try {
+    const c = createFolio({ base: `http://127.0.0.1:${portOf(first)}`, key: "invented-folio-key-0000" });
+    await assert.rejects(c.listPeople({}), { code: "unavailable", message: /final address/ });
+    assert.deepEqual(seen, []);
+  } finally {
+    for (const s of [other, first]) s.close();
+  }
 });

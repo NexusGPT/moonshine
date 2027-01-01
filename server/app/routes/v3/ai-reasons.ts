@@ -510,7 +510,13 @@ export function reasonsInput(b: ReasonsBody, today: string) {
       name: c.name.trim(),
       kind: c.kind,
       text: c.text ?? "",
-      levels: c.levels ?? []
+      levels: (c.levels ?? []).map(l =>
+        typeof l === "string"
+          ? l
+          : typeof l?.s === "number"
+            ? { s: l.s, t: typeof l.t === "string" ? l.t : "" }
+            : (l?.t ?? "")
+      )
     })),
     reasons: b.reasons.map(r => ({
       kind: r.kind,

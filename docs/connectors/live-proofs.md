@@ -52,7 +52,7 @@ No call left the machine. The stand-in answers with the connector's own recorded
 
 | Connector | Why |
 |---|---|
-| the connector of one agency's own CRM (its folder under `connectors/crm/` carries the product's name) | reads that agency's CRM; it has not run from this repository |
+| `crm/boond`, directly and through Nexus | the only key at hand belongs to an agency and reaches real people. Reading waits for a check of five calls that prints no value (`connectors/crm/boond/live-check/shapes.ts`). Saving waits for a sandbox, or for that agency's agreement to one test record. The names of the steps in its window were not compared with a real screen |
 | `messaging/unipile` | needs the address of an account; a proof may read, and must send no message |
 | `email/smtp` | a proof would send an e-mail; none is sent |
 | `people-search/pdl` | a paid search; no key where these proofs run |

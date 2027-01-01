@@ -123,14 +123,14 @@ test("S1 the 22 fields: ids, labels, kinds and bounds in order; a fixed list fro
     assert.equal(f.values === null, f.kind !== "values", `${f.id}: values only on a fixed-list field`);
 });
 
-test("S1 the step read-search gets the sentence as typed, the server's date and the fields, nothing else", async () => {
+test("S1 the step read-search gets the sentence trimmed, the server's date and the fields, nothing else", async () => {
   const typed = `  ${SENT}  `;
   const r = await call(routes, NAME, { sentence: typed });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const seen = fake.seen[0];
   assert.equal(seen.step, STEP);
   assert.deepEqual(Object.keys(seen.body.input).sort(), ["fields", "sentence", "today"]);
-  assert.equal(seen.body.input.sentence, typed);
+  assert.equal(seen.body.input.sentence, typed.trim());
   assert.equal(seen.body.input.today, new Date().toISOString().slice(0, 10));
   assert.match(seen.body.input.today, /^\d{4}-\d{2}-\d{2}$/);
 });

@@ -178,7 +178,7 @@ Four defaults are stand-ins: the two `sample` ones, `dry-run` and `canned`. They
 | Kind | Connector | What it reaches | Key |
 |---|---|---|---|
 | `crm` | **`sample`** | invented people, clients and needs in its own files | no |
-| | the example CRM connector, in `connectors/crm/` | a real CRM, through a hosted tool | yes |
+| | `boond` | BoondManager's candidates, companies and opportunities, with the agency's own keys or through a Nexus tool; it can add a candidate, and changes no record; not run on a live account from this repository yet | yes |
 | | `folio` | an invented CRM: the small example to copy | yes, and an address |
 | | `hubspot` | HubSpot's contacts, companies and deals, read only; read once on a live test account that held invented records | yes |
 | | `salesforce` | Salesforce's Contact, Account and Opportunity records, read only; connected once to a live test account, which was empty: no record of a live account has been read yet | yes, and an address |
@@ -247,7 +247,7 @@ No input of a step holds a person's age, gender, origin, religion, health or fam
 - `connectors/`: the connectors, one folder per kind, one folder per connector:
   - `connectors/ai-steps`: `connectors/ai-steps/canned`, `connectors/ai-steps/direct`, `connectors/ai-steps/nexus`.
   - `connectors/company-logos`: `connectors/company-logos/site`, `connectors/company-logos/people-search-lookup`.
-  - `connectors/crm`: `connectors/crm/sample`, `connectors/crm/folio` (the small example to copy: a CRM connector written from the guide alone, on recorded invented replies), and the example CRM connector of a real CRM.
+  - `connectors/crm`: `connectors/crm/sample`, `connectors/crm/folio` (the small example to copy: a CRM connector written from the guide alone, on recorded invented replies), `connectors/crm/boond`, `connectors/crm/hubspot`, `connectors/crm/salesforce`.
   - `connectors/email`: `connectors/email/off`, `connectors/email/smtp`.
   - `connectors/file-reading`: `connectors/file-reading/builtin`, `connectors/file-reading/address`.
   - `connectors/messaging`: `connectors/messaging/dry-run`, `connectors/messaging/unipile`, `connectors/messaging/prism`.

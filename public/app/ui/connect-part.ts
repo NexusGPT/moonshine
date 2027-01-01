@@ -110,7 +110,8 @@ function logOwn(c: Card, ev: string, t: string) {
 /** A passed test or Connect of an own account connects it; every test is one line of the log; saved in x.connections. */
 export function keepOwn(c: Card, ok: boolean, how: string): Promise<unknown> {
   const a = ownOf(c),
-    name = partName(c.kind, APPSERVICE.networkHead);
+    name = partName(c.kind, APPSERVICE.networkHead),
+    was = a?.state;
   if (a && ok && a.state === "down") {
     a.state = "ok";
     delete a.reason;
@@ -121,7 +122,14 @@ export function keepOwn(c: Card, ok: boolean, how: string): Promise<unknown> {
   /* written at once: the screen says connected only once x.connections holds it */
   if (AppStore.off) return Promise.resolve();
   AppStore.save("x.connections");
-  return AppStore.flush().catch(e => console.info(`[app connections] save: ${e?.message || e}`));
+  return AppStore.flush()
+    .then(r => (!r.ok && r.reason === "offline" ? r.later : r))
+    .then(r => {
+      if (r.ok) return;
+      console.info(`[app connections] save: ${r.line}`);
+      /* only a refusal is for good: what waits for a sign-in is saved after it */
+      if (a && was && r.reason === "refused") a.state = was;
+    });
 }
 
 /** The page where a person signs in to their own account, and until when it works; or the problem in words. The server takes the

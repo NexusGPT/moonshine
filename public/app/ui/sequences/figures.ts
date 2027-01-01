@@ -7,13 +7,14 @@ import type { Figures } from "../../../../src/contracts/sequence-queue.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import { SEQ } from "../screen-sequences.ts";
 import { AppStore } from "../store.ts";
+import { flushed } from "../store-flush.ts";
 import { countsStore } from "./counts-read.ts";
 import type { Counts, Reads } from "./funnel.ts";
 import { countsHere } from "./funnel.ts";
 import { askReal } from "./real.ts";
 
 async function ask(from: string): Promise<Counts> {
-  await AppStore.flush();
+  await flushed(AppStore);
   const r = await askReal(AppStore, () =>
     fetch(`/api/v3/sequences/figures${from ? `?from=${from}` : ""}`, { credentials: "same-origin" })
   );

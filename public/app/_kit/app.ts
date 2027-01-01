@@ -238,14 +238,14 @@ export function start() {
     window.addEventListener("popstate", () => {
       if (uncover()) return;
       let q = new URLSearchParams(location.search),
-        v = q.get("view"),
+        v = known(q.get("view")),
         state = q.get("state");
-      const to = v ? moved(K, v, q) : null;
+      /* an old page name goes to its new page; any other unknown name, or none, is Home as on the first draw */
+      const to = moved(K, q.get("view") ?? "", q);
       if (to) {
         history.replaceState(history.state, "", address(...to));
         [v, q, state] = [to[0], new URLSearchParams(to[1]), null];
       }
-      if (!v || !SC[v]) return;
       ["view", "nostore", "nopdl", "store", "state"].forEach(k => q.delete(k));
       const at = places.get(location.search);
       open(v, q, state);
@@ -358,6 +358,9 @@ export function start() {
       history.replaceState(history.state, "", address(...old));
       Object.assign(S, { view: old[0], arg: new URLSearchParams(old[1]) });
       S.state = stateOf(S.view, null);
+    } else if (qs.has("view") && qs.get("view") !== S.view) {
+      /* a page that is no page (a mistyped or an old link) is Home: the address says so, and keeps no word of what it named */
+      history.replaceState(history.state, "", address(S.view));
     }
     drawView();
     requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("ready")));

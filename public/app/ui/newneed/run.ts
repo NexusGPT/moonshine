@@ -12,6 +12,7 @@ import { boughtFor, keepOnce } from "../searches/need-add.ts";
 import { pdlPerson } from "../searches/person.ts";
 import { missOfRun, rnRun, ruledCount, runRecord } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
+import { flushed } from "../store-flush.ts";
 import { bodyOf } from "./counts.ts";
 import { draftFields } from "./draft-search.ts";
 import { again, asked, keepMade, real, S, shown } from "./state.ts";
@@ -101,15 +102,20 @@ const standOf = (a: RunAnswer, found: number): FirstRun => ({
 });
 /** the pages ended: a run this page still read goes on at the server */
 const ended = ({ reading, ...run }: FirstRun): FirstRun => (reading ? { ...run, left: true } : run);
-/** the people of one answer join the need */
+/** the people of one answer join the need; false when they are not saved */
 async function join(K: App, X: Needs, n: Need, s: Search, at: number, people: ServicePerson[]) {
   const all = (await Promise.all(people.map(p => person(K, X, p, s.name, s.runId)))).filter(p => p !== null);
   if (all.length) O01NEEDADD(n, all, { search: s.name, s: 0, sx: at, run: s.runId });
-  await AppStore.flush();
+  const wrote = await flushed(AppStore);
   if (shown() || (all.length && document.body.dataset.cur === "o01-need")) APP.redraw();
+  return wrote.ok;
 }
-/** every page is with the need: the search is marked, so its people join once */
-function joined(X: Needs, s: Search) {
+/** every page is with the need: the search is marked, so its people join once. People who are not saved join again after a reload */
+function joined(X: Needs, s: Search, kept: boolean) {
+  if (!kept) {
+    silent = s;
+    return;
+  }
   s.runIn = true;
   X.save("searches");
 }
@@ -140,7 +146,8 @@ export async function firstRun(K: App, n: Need) {
   X.save("searches");
   /* the answer can take half a minute */
   again();
-  let done = S.frun;
+  let done = S.frun,
+    kept = true;
   back = true;
   try {
     /* first, so that nobody the agency knows is paid for */
@@ -150,9 +157,9 @@ export async function firstRun(K: App, n: Need) {
       const people = noteRun(X, s, a);
       done = standOf(a, s.found);
       if (same()) S.frun = done;
-      await join(K, X, n, s, at, people);
+      kept = (await join(K, X, n, s, at, people)) && kept;
     }
-    joined(X, s);
+    joined(X, s, kept);
   } catch (e) {
     if (e instanceof Refused) noteRefused(X, s, errorOf(e));
     done = done.busy ? { busy: false, source: "", found: 0, err: errorOf(e) } : { ...done, err: errorOf(e) };
@@ -180,8 +187,9 @@ export async function resumeFirstRun(K: App, n: Need) {
     const first = s.runId
       ? await ask(`/${encodeURIComponent(s.runId)}`)
       : await ask("", { criteria: s.runCrit, max: s.max, key: s.runKey, ...ofNeed(n) });
-    for await (const a of pages(first)) await join(K, X, n, s, at, noteRun(X, s, a));
-    joined(X, s);
+    let kept = true;
+    for await (const a of pages(first)) kept = (await join(K, X, n, s, at, noteRun(X, s, a))) && kept;
+    joined(X, s, kept);
   } catch (e) {
     /* the need's own page shows its search, with "Run now" */
     if (e instanceof Refused) noteRefused(X, s, errorOf(e));
