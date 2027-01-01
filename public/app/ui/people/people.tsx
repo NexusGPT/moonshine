@@ -48,18 +48,13 @@ export function Totals({ K, children }: { K: App; children?: ReactNode }) {
   return (
     <Head
       className="lb-head pp-head"
-      title={
-        <>
-          People
-          {unread ? null : (
-            <>
-              {" "}
-              <span data-pp-total="" data-pp-sources="" data-say="people:total" data-say-line={sourcesOf(K)}>
-                {many(total)}
-              </span>
-            </>
-          )}
-        </>
+      title="People"
+      count={
+        unread ? null : (
+          <span data-pp-total="" data-pp-sources="" data-say="people:total" data-say-line={sourcesOf(K)}>
+            {many(total)}
+          </span>
+        )
       }
     >
       {children}

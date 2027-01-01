@@ -4,19 +4,19 @@ import { useEffect, useState } from "react";
 import type { App, Need, Needs, ScreenView } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
 import { Faces, Icon } from "../../_kit/react/kit.tsx";
-import { Blank, Head, Title } from "../../_kit/react/page.tsx";
+import { Head, Title } from "../../_kit/react/page.tsx";
 import { type Action, Menu, Popup } from "../../_kit/react/popup.tsx";
 import { SaidLine } from "../missing.tsx";
 import { Logo } from "../need-parts.tsx";
 import * as list from "../needs-list.ts";
-import { notReady } from "../not-connected.ts";
 import type { CopyLine } from "../screen-need.ts";
 import { O01NEEDLIST as need } from "../screen-need.ts";
 import { exportActions, saveCsv } from "../table/files.ts";
 import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
-import { APPBRAND, APPWORDS } from "../words.ts";
+import { APPWORDS } from "../words.ts";
 import { Cover, NewTile, Weeks } from "./cover.tsx";
+import { NoNeed } from "./first.tsx";
 import {
   closesSaid,
   counts,
@@ -246,72 +246,6 @@ function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCr
   );
 }
 
-/** no need in any tab: what a need is, and the ways to start one */
-function First({ K }: { K: App }) {
-  const { list: rows, total } = list.newest;
-  useEffect(() => {
-    list.readNewest(K);
-  }, [K]);
-  return (
-    <Blank
-      className="o01nl"
-      data-e29-needs=""
-      title="No need yet"
-      said={`A need is a role a client asks you to fill. ${APPBRAND.name} finds the people for it, scores them and follows your messages.`}
-      does={
-        <>
-          {notReady("crm") ? null : (
-            <Button
-              label="Start from a CRM request"
-              icon="database"
-              data-e29-crm=""
-              onClick={() => list.startNeed(K)}
-            />
-          )}
-          <Button
-            label="From a job description"
-            icon="file-text"
-            data-e29-jd=""
-            onClick={() => list.startFromText(K)}
-          />
-          <Button label="Start empty" data-e29-blank="" onClick={() => list.startNeed(K)} />
-        </>
-      }
-    >
-      {rows.length ? (
-        <section className="o01nl-crm" data-e29-rq="">
-          <Title
-            said={`${total} open`}
-            end={<Button kind="quiet" small label="See all" data-e29-all="" onClick={() => list.startNeed(K)} />}
-          >
-            From the CRM
-          </Title>
-          <div className="o01nl-rq">
-            {rows.map(r => (
-              <article key={r.id}>
-                <Logo K={K} n={{ client: r.c || "?", domain: "", tone: "soft" }} size="" />
-                <span>
-                  <b>{r.t || "Untitled request"}</b>
-                  <small>
-                    {[r.c || "No client in the CRM", r.day ? `received ${r.day}` : ""].filter(Boolean).join(", ")}
-                  </small>
-                </span>
-                <Button
-                  small
-                  label="Start"
-                  aria-label={`Start ${r.t}`}
-                  data-e29-start=""
-                  onClick={() => list.startNeed(K, r)}
-                />
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
-    </Blank>
-  );
-}
-
 function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
   use(K, X);
   const T = needTable(),
@@ -333,11 +267,8 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
     <div className={`ms-screen o01nl ${late ? "has-late" : ""}`}>
       <Head
         className="lb-head"
-        title={
-          <>
-            Needs <small className="o01nl-count">{open}</small>
-          </>
-        }
+        title="Needs"
+        count={<small className="o01nl-count">{open}</small>}
       >
         <div className="lb-slot" ref={setSlot} />
         {look === "table" && !crm.line && !crm.wait ? (
@@ -438,7 +369,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
 
 const NeedsList: ScreenView = ({ K, state }) => {
   const X = need.data(K);
-  if (!X.count(X.needs)) return <First K={K} />;
+  if (!X.count(X.needs)) return <NoNeed K={K} />;
   return <Page K={K} X={X} state={state} />;
 };
 

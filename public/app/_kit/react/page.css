@@ -67,6 +67,12 @@
   font-size: 12.5px;
   color: var(--g2);
 }
+/* the figure beside a page's title is grey, in the head and in the phone's bar (shell/phone.tsx) */
+.ms-n {
+  margin-left: 4px;
+  font-weight: 430;
+  color: var(--g2);
+}
 .ms-up {
   display: inline-flex;
   align-items: center;
@@ -118,9 +124,20 @@
   padding: 44px var(--pad);
   text-align: center;
 }
-.ms-first h1 {
+.ms-first > :is(h1, h2) {
   font: 610 19px / 26px var(--font);
   letter-spacing: -0.031em;
+}
+/* in the place of a list under the page's own head: it takes the rest of the page, its words in the middle */
+.ms-screen:has(> .ms-page > .ms-screen > .ms-first) {
+  display: flex;
+  flex-direction: column;
+}
+.ms-page:has(> .ms-screen > .ms-first) {
+  flex: 1;
+}
+:where(.ms-page) .ms-first {
+  min-height: 100%;
 }
 :where(.ms-first) > p {
   max-width: 46ch;
@@ -137,6 +154,11 @@
   width: min(520px, 100%);
   margin-top: 14px;
   text-align: left;
+}
+/* the heading of a card under it stays smaller than the page's own */
+.ms-first > .astryx-card .ms-h h2 {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* a section: its heading, a few words beside it, what can be done at the end of the line */
