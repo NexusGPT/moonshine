@@ -218,6 +218,11 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     prism.asked
       .filter(a => a.what === `POST /searches/${PAGE.id}/people/${id}/feedback`)
       .map(a => (a.body && typeof a.body === "object" && "verdict" in a.body ? a.body.verdict : null));
+  /** the reasons the service was told with those verdicts */
+  const notes = (id: string) =>
+    prism.asked
+      .filter(a => a.what === `POST /searches/${PAGE.id}/people/${id}/feedback`)
+      .map(a => (a.body && typeof a.body === "object" && "note" in a.body ? String(a.body.note) : null));
 
   await step("J39#1", async () => {
     const msg = "J39: expected: a wrong key is refused in words, and nothing is connected";
@@ -266,7 +271,8 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
   });
 
   await step("J39#5", async () => {
-    const msg = "J39: expected: a found person who is skipped is told to the search that found them, with no reason";
+    const msg =
+      "J39: expected: a found person who is skipped is told to the search that found them, with the reason given";
     const run = await page.evaluate(async () => {
       const r = await fetch("/api/v3/people-search/run", {
         method: "POST",
@@ -294,9 +300,14 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await openNeed(page, "Quay planner", "people");
     await openPerson(page.locator('#view [data-tp="people"] [data-t-row]'), FOUND.name);
     await page.locator(".pp-side [data-pf-skip]").click();
-    await page.locator("[data-rs-in]").fill("Invented reason that stays here");
+    await page.locator("[data-rs-in]").fill("Invented reason for Prism");
     await page.keyboard.press("Enter");
-    await expect.poll(() => told(FOUND.id), { message: msg }).toEqual(["rejected"]);
+    await expect.poll(() => told(FOUND.id).at(-1), { message: msg }).toBe("rejected");
+    expect(notes(FOUND.id).at(-1), `${msg} (the recruiter's words go with it)`).toContain("Invented reason for Prism");
+    expect(
+      notes(FOUND.id).every(n => n?.includes("Invented reason for Prism")),
+      `${msg} (no later word takes it away)`
+    ).toBe(true);
   });
 
   await step("J39#6", async () => {
@@ -327,9 +338,12 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       .filter({ hasText: ADDED.name })
       .locator("[data-sx-yes]")
       .click();
-    await page.locator("[data-rs-in]").fill("Invented reason that stays here too");
+    await page.locator("[data-rs-in]").fill("Invented reason for Prism too");
     await page.keyboard.press("Enter");
-    await expect.poll(() => told(ADDED.id), { message: msg }).toEqual(["accepted"]);
+    await expect.poll(() => told(ADDED.id).at(-1), { message: msg }).toBe("accepted");
+    await expect
+      .poll(() => notes(ADDED.id).at(-1), { message: `${msg} (with the reason)` })
+      .toContain("Invented reason for Prism too");
   });
 
   await step("J39#7", async () => {

@@ -55,9 +55,9 @@ optional: the credits the account has left; the asking is free. The people searc
 
 ### feedback() (optional)
 
-optional: whether a person a search returned fits what was looked for (null: taken back), so the pages after it look for more like the ones who do; the asking is free. The core calls it when a recruiter adds, skips or takes back a person a search found (`POST /api/v3/people-search/feedback`). It gives the verdict only, never the reason typed.
+optional: whether a person a search returned fits what was looked for (null: taken back), so the pages after it look for more like the ones who do; the asking is free. The core calls it when a recruiter adds, skips or takes back a person a search found (`POST /api/v3/people-search/feedback`). With a yes or a no it gives the reason the recruiter gave, in words (`note`): the criteria ticked by their names, new ones, and what they wrote, so the search learns the agency's taste. A take-back has none.
 
-- input: `{ search: text, id: text, fits: yes or no or null }`: search, the one the page named
+- input: `{ search: text, id: text, fits: yes or no or null, note?: text of 1 to 1000 characters }`: search, the one the page named
 - answer: `{ ok: true }`
 
 ### similar() (optional)

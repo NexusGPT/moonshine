@@ -317,13 +317,13 @@ export default async function create({ settings = null, env = process.env, db = 
     async balance() {
       return { credits: Balance.parse(await call("GET", "/balance", undefined, { paid: false })).available_credits };
     },
-    /* the verdict only: why a person does not fit is the agency's own words about them, and stays here */
-    async feedback({ search, id, fits }) {
+    /* with a yes or a no, the recruiter's reason in words: Prism keeps it for this agency's own later searches, so they follow its taste */
+    async feedback({ search, id, fits, note }) {
       if (!CURSOR.test(search) || !PERSON_ID.test(id)) throw new ConnectorError("not-found");
       await call(
         fits === null ? "DELETE" : "POST",
         `/searches/${search}/people/${id}/feedback`,
-        fits === null ? undefined : { verdict: fits ? "accepted" : "rejected" },
+        fits === null ? undefined : { verdict: fits ? "accepted" : "rejected", ...(note ? { note } : {}) },
         { paid: false }
       );
       return { ok: true };
