@@ -143,4 +143,26 @@ test("J23: Reach a need from its client", async ({
     const kept = async () => (await plant.sql("select value from app_state where key = 'x.ui'"))[0]?.value;
     await expect.poll(async () => JSON.stringify(await kept()), { message: m }).toContain('"sbCollapsed":true');
   });
+
+  await step("J23#7", async () => {
+    const m =
+      "J23: expected: under 1200 px the menu starts closed, and opening it there leaves the person's choice as it was";
+    const app = page.locator("#app");
+    const kept = async () =>
+      JSON.stringify((await plant.sql("select value from app_state where key = 'x.ui'"))[0]?.value);
+    await page.locator('.side [data-act="collapse"]').click();
+    await expect(app, m).not.toHaveClass(/\bcollapsed\b/);
+    await expect.poll(kept, { message: m }).toContain('"sbCollapsed":false');
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 1100, height: wide?.height ?? 800 });
+    await expect(app, m).toHaveClass(/\bcollapsed\b/);
+    await expect(page.locator('.side [data-act="collapse"]'), m).toHaveAttribute("aria-expanded", "false");
+    await page.locator('.side [data-act="collapse"]').click();
+    await expect(app, m).not.toHaveClass(/\bcollapsed\b/);
+    await page.locator('.side [data-act="collapse"]').click();
+    await expect(app, m).toHaveClass(/\bcollapsed\b/);
+    expect(await kept(), `${m} (still open for wider windows)`).toContain('"sbCollapsed":false');
+    await page.setViewportSize({ width: wide?.width ?? 1280, height: wide?.height ?? 800 });
+    await expect(app, m).not.toHaveClass(/\bcollapsed\b/);
+  });
 });

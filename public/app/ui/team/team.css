@@ -252,6 +252,9 @@
 }
 .o01cw .st-tmh .ms-said p {
   margin: 0;
+}
+.st-count {
+  margin-left: 2px;
   font-size: 17px;
   font-weight: 430;
   color: var(--g2);
@@ -270,10 +273,10 @@
 .o01cw .st-tmh .mt-head > small {
   display: none;
 }
-/* what the team did this week: one slim line of even parts, the sample mark at its end */
+/* what the team did this week: one slim line of even parts, the sample mark at its end. A name on two lines keeps its figure on
+   the line of the others */
 .st-tot {
   display: flex;
-  align-items: center;
   margin: 0 0 16px;
   padding: 9px 0;
   border: 1px solid var(--line);
@@ -281,7 +284,9 @@
   background: #fff;
 }
 .st-tot > div {
+  display: grid;
   flex: 1;
+  align-content: end;
   min-width: 0;
   padding: 0 16px;
 }
@@ -301,6 +306,7 @@
 }
 .st-tot-s {
   flex: none;
+  align-self: center;
   padding-right: 12px;
 }
 .st-tot-s:empty {
@@ -344,10 +350,12 @@
   margin-top: 4px;
   font-size: 12.5px;
 }
-.st-ro summary {
+.st-ro > button {
   width: max-content;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
   color: var(--sub);
-  cursor: pointer;
 }
 .st-ro table {
   max-width: 620px;
@@ -372,6 +380,24 @@
   }
   .o01cw .st-tmh {
     flex-wrap: wrap;
+    padding-bottom: 10px;
+  }
+  /* each member is one card: the line of the list draws no frame round it, and its box to tick stands on the card's corner */
+  .o01cw .ms-tcards > li {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .o01cw .ms-tcards > li > :first-child {
+    position: absolute;
+    top: 23px;
+    right: 14px;
+    z-index: 2;
+  }
+  .o01cw .ms-tcards .st-mb > header {
+    padding-right: 40px;
   }
 }
 .st-nl {
@@ -389,6 +415,26 @@
   flex: none;
   color: var(--sub);
 }
-.o01cw .o01nl-who [data-tm-you]::after {
+.o01cw [data-tm-you]::after {
   content: "· ";
+}
+
+/* a member's accounts: the state of each, today's sends against the limits (parts.tsx Accounts) */
+:where(.o01cw-accs) > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+}
+:where(.o01cw-accs) > div:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+:where(.o01cw-accs) > div > div:nth-child(2) {
+  display: grid;
+}
+:where(.o01cw-accs) > div > :nth-child(n + 4) {
+  grid-column: 2 / -1;
 }

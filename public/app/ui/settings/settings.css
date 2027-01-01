@@ -746,3 +746,17 @@
 .st-grid ~ .st-parts {
   margin-top: 22px;
 }
+
+/* "Stop using it?" on a connection: the question, its two answers, and what went wrong (connections/card.tsx) */
+.o01cx-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+}
+:where(.o01cx-key) > small {
+  align-self: center;
+}
+.o01cx-no {
+  color: var(--bad);
+}

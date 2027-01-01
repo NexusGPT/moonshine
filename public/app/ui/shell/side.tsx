@@ -12,7 +12,7 @@ import { O01INBOX } from "../screen-inbox.ts";
 import { data } from "../search/state.ts";
 import { shared } from "../shared.ts";
 import { Account } from "./account.tsx";
-import { FRAME, show } from "./frame.ts";
+import { FRAME, folded, show } from "./frame.ts";
 
 export type Page = { go: string; label: string; icon: string; n?: number };
 
@@ -125,7 +125,7 @@ export const SearchButton = ({ rail }: { rail?: boolean }) => (
 );
 
 export function Side({ K }: { K: App }) {
-  const rail = FRAME.collapsed,
+  const rail = folded(),
     fold = `${rail ? "Open" : "Close"} menu`;
   return (
     <aside className="side" aria-label="Menu">

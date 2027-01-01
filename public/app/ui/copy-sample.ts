@@ -252,14 +252,16 @@ export function start() {
       unknown: 0
     });
     type SampleClient = (typeof CLIENTS)[number];
-    /** the open requests are all the year holds: two make a strong relationship here, one an average one */
+    /** the open requests are all the year holds: two make a strong relationship here, one an average one. The place and the
+        count are the server's rule: 1 + the active clients with more, out of the clients with a request */
+    const ACTIVE = CLIENTS.filter(c => c.needs.length);
     const relationOf = (c: SampleClient) => ({
       level: ["none", "average"][c.needs.length] ?? "strong",
       requests12: c.needs.length,
       filled12: 0,
       points: c.needs.length,
-      place: null,
-      of: 0
+      place: c.needs.length ? 1 + ACTIVE.filter(o => o.needs.length > c.needs.length).length : null,
+      of: ACTIVE.length
     });
     const domainOf = (w: string | null) =>
       w
