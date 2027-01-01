@@ -275,10 +275,8 @@ export function start() {
     APPSERVICE.searchContact = !!(app.search && app.search.contact === true);
     /* whether the people search wants to know who fits (boot.ts app.search.feedback, found-feedback.ts) */
     APPSERVICE.searchFeedback = app.search?.feedback === true;
-    /* whether the score of the people search is the one shown (boot.ts app.search.scores): only while no AI reads the people against the
-       criteria. With one, the criteria, their weights and Calibrate give the score, and the search's own words stand on the person */
-    APPSERVICE.searchScores =
-      app.search?.scores === true && (con["ai-steps"]?.state !== "ready" || con["ai-steps"]?.sample === true);
+    /* whether the people search scores whom it finds: its score is then the only one (boot.ts app.search.scores) */
+    APPSERVICE.searchScores = app.search?.scores === true;
     /* whether the people search reads one person's whole profile on a click (boot.ts app.search.profiles) */
     APPSERVICE.searchProfiles = app.search?.profiles === true;
     /* whether a member connects a mailbox too: the messaging connection writes e-mails, and is no stand-in */

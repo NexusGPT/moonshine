@@ -297,6 +297,6 @@ export type PeopleSearchConnector = import("./_shapes.ts").ConnectorOf<typeof sp
   /** true: it searches a broad role ("consultant") through the kind of its employers too (the titles criterion's employer), so the other
       titles the AI adds to that role are not needed. Without it they stay, and nothing says the search was widened. */
   employerKinds?: boolean;
-  /** true: it scores each person it finds (fit.score). The screens show it while no AI is connected. */
+  /** true: it scores each person it finds (fit.score). That is the one score the screens show, and the app's AI scores nobody. */
   scores?: boolean;
 };
