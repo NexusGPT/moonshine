@@ -10,13 +10,17 @@ let TIMER: ReturnType<typeof setInterval> | null = null;
 /** the read-out of a run goes on */
 export const timing = () => !!TIMER;
 const READ_MS = 650;
+/** the line that ends a run */
+export const ranSaid = (fresh: number, people: number, kept: number) =>
+  `Run done: ${fresh} new, ${pl(people, "person", "people")} in this search, ${kept} at ${APPWORDS.stage(1)}`;
 export function stopTimer() {
   if (TIMER) {
     clearInterval(TIMER);
     TIMER = null;
   }
 }
-/** the read-out of a run starts after the people the search holds: they stay in view, and the new ones join them */
+/** The clock is for a run that asks nobody, as the sample's: one asked of the server stops it (askPDL), and shows who came as they come.
+    The read-out of a run starts after the people the search holds: they stay in view, and the new ones join them */
 export function startRun(K: App, i: number, from?: number) {
   const M = model(K),
     S = M.L[i],
@@ -50,7 +54,7 @@ export function startRun(K: App, i: number, from?: number) {
       return;
     }
     if (R.run.wait && R.run.read >= R.run.tot - 1)
-      return; /* waiting for People Data Labs: the last line stays a skeleton */
+      return; /* waiting for the people search: the last line stays a skeleton */
     R.run.read++;
     if (R.run.read >= R.run.tot) {
       stopTimer();
@@ -64,7 +68,7 @@ export function startRun(K: App, i: number, from?: number) {
       const nIn = T.people.filter(p => inNeed(K, p)).length;
       if (!M.real) T.fresh = nT - nIn;
       put(K, T, ["fresh"]);
-      K.toast(`Run done: ${T.fresh} new, ${pl(nT, "person", "people")} in this search, ${nIn} at ${APPWORDS.stage(1)}`);
+      K.toast(ranSaid(Number(T.fresh) || 0, nT, nIn));
     }
     if (shown()) again(K);
   }, READ_MS);

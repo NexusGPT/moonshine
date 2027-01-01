@@ -94,7 +94,7 @@ export function Props({ K, X, onClient }: StepOf & { onClient: () => void }) {
             <span>{S.team || "The whole client"}</span>
           </Hit>
         ) : (
-          <span className="nn-pv off">{S.pool ? "No team" : "After the client"}</span>
+          <span className="nn-pv off">{S.pool ? "No team" : "Pick a client first"}</span>
         )}
       </Row>
       <Row id="onsite" icon="building" label="On site">

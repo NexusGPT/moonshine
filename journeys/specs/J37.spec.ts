@@ -350,6 +350,30 @@ test("J37: Found people keep their marks", async ({ page, app, ids }: Fixtures) 
       expect(starts(), m + " (one run)").toBe(n + 1);
     }
   );
+  await step("J37#11", "presses Run now on a search whose run the people search refuses, then again", async () => {
+    const m = "J37: expected: a run that failed says so and why, and the next press asks a run of its own";
+    const card = page.locator("#view [data-sx-card]"),
+      keys: unknown[] = [];
+    await page.reload(); // the last run's own message goes
+    await page.route("**/api/v3/people-search/run", async r => {
+      keys.push(r.request().postDataJSON().key);
+      await r.fulfill({
+        json: {
+          ...{ runId: `run-refused-${keys.length}`, status: "failed", at: new Date().toISOString(), people: [] },
+          ...{ progress: { taken: 0, total: 0, done: true }, error: "no credits", outOfCredits: true }
+        }
+      });
+    });
+    for (const n of [1, 2]) {
+      await card.locator("[data-sr-runnow]").click();
+      await expect.poll(() => keys.length, { message: m }).toBe(n);
+      await expect(card, m).toContainText("has no credits left");
+      await expect(card, m).toContainText("Failed");
+      await expect(page.getByText(/^Run done/), m + " (never said to be done)").toHaveCount(0);
+    }
+    expect(new Set(keys).size, m).toBe(2);
+    await page.unroute("**/api/v3/people-search/run");
+  });
   expect(errs).toEqual([]);
   await plant.close();
 });

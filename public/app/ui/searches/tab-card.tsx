@@ -30,6 +30,7 @@ import { nextOf, stateOf } from "./overview.ts";
 import { best } from "./own.ts";
 import { isRunning, peopleTable } from "./people-table.ts";
 import { Results } from "./results.tsx";
+import { timing } from "./timer.ts";
 import { Miss, Strip } from "./strip.tsx";
 import { chipsOf, dayHour, kindIcon, peopleFor, type Run, runsOf, toReview } from "./tab-data.ts";
 import { listed, People } from "./tab-people.tsx";
@@ -387,6 +388,15 @@ export function Window(props: { K: App; S: SearchRec; i: number; field: string; 
   );
 }
 
+/** the two lines of a search that shows nobody */
+function emptySaid(S: SearchRec, ran: boolean, failed: boolean): [string, string] {
+  if (failed) return [ran ? "The run failed" : "It did not run", "Nobody was added. Run it again once this is solved."];
+  if (!ran) return ["Not run yet", "Run it to see who fits."];
+  return S.found
+    ? ["No one new in this run", "Everyone who fits was already in this need."]
+    : ["Nobody found", "Change what it looks for, then run it again."];
+}
+
 export function SearchCard(props: {
   K: App;
   S: SearchRec;
@@ -411,6 +421,9 @@ export function SearchCard(props: {
     rows = listed(K, S, running ? null : (cur?.who ?? null)),
     review = toReview(K, S).length,
     found = peopleFor(K, S).length,
+    /* its last run failed and it holds nobody: nobody was looked for, so the criteria are not to blame */
+    failed = S.state === "Failed" && !found,
+    empty = emptySaid(S, !!runs.length, failed),
     nobody = !running && !found && (S.k === "e" || lzEmpty(S, running));
   useDates(K, runs);
   /* another search: the card stays, its words cross in and its height moves to the new one */
@@ -477,31 +490,15 @@ export function SearchCard(props: {
             )}
             {table && !nobody ? (
               <Results K={K} S={S} />
-            ) : running ? null : nobody ? (
+            ) : nobody ? (
               <Loosen K={K} S={S} />
             ) : rows.length ? (
               <People key={S.at} K={K} S={S} rows={rows} />
             ) : running ? null : (
               <div className="ms-empty">
-                <b>
-                  {runs.length
-                    ? S.found
-                      ? "No one new in this run"
-                      : "Nobody found"
-                    : S.state === "Failed"
-                      ? "It did not run"
-                      : "Not run yet"}
-                </b>
-                <span>
-                  {runs.length
-                    ? S.found
-                      ? "Everyone who fits was already in this need."
-                      : "Change what it looks for, then run it again."
-                    : S.state === "Failed"
-                      ? "Change what it looks for, then run it again."
-                      : "Run it to see who fits."}
-                </span>
-                {runs.length ? null : (
+                <b>{empty[0]}</b>
+                <span>{empty[1]}</span>
+                {runs.length && !failed ? null : (
                   <Button icon="play" label="Run now" {...blocked(S)} onClick={() => runNow(K, i)} />
                 )}
               </div>
@@ -517,10 +514,11 @@ export function SearchCard(props: {
 
 function Running({ S }: { S: SearchRec }) {
   const p = S.runP,
-    /* the page's own count of the run while it reads, else the server's */
-    held = R.run?.held ?? 0,
-    taken = R.run ? R.run.read - held : Number(p?.taken) || 0,
-    total = R.run ? R.run.tot - held : Number(p?.total) || 0;
+    /* the sample counts its people by the clock; a run asked of the server says who came, of the most it may take */
+    out = timing() ? R.run : null,
+    held = out?.held ?? 0,
+    taken = out ? out.read - held : Number(p?.taken) || 0,
+    total = out ? out.tot - held : Number(p?.max) || 0;
   return (
     <div className="sx-run" role="status">
       <span className="sx-orb">
@@ -530,15 +528,15 @@ function Running({ S }: { S: SearchRec }) {
         <b>Looking for people</b>
         <div className="sx-go8">
           <i
-            className={total ? "" : "busy"}
-            style={total ? { width: `${Math.min(100, (taken / total) * 100)}%` } : undefined}
+            className={total && taken ? "" : "busy"}
+            style={total && taken ? { width: `${Math.min(100, (taken / total) * 100)}%` } : undefined}
           />
         </div>
         <small data-run-line="">
           {taken ? (
             <>
               <span data-sr-count="">{taken.toLocaleString("en-US")}</span>
-              {total ? ` of ${total.toLocaleString("en-US")}` : ""} read
+              {out ? ` of ${total.toLocaleString("en-US")} read` : " found so far"}
             </>
           ) : (
             "Asking"

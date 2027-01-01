@@ -12,7 +12,7 @@ const CONTRACTS: [RegExp, string][] = [
 export function factsIn(text: string): Said {
   const out: Said = {},
     contract = CONTRACTS.find(([re]) => re.test(text)),
-    days = /\b([1-4]) days? (?:a|per) week\b/i.exec(text),
+    days = /\b([1-4]) days? (?:(?:on[- ]site|(?:in|at) (?:the )?office) )?(?:a|per) week\b/i.exec(text),
     pay =
       /\b(?:salary|day rate|daily rate|pay)\b\s*(?:of|:|is|from)?\s*((?:[€£$]\s?)?\d[^.;\n]{0,60}|[€£$]\s?\d[^.;\n]{0,60})/i.exec(
         text

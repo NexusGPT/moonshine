@@ -85,9 +85,13 @@ const listed = (g: SearchField) => !g.kind;
 function Editor({ K, g, by, close }: { K: App; g: SearchField; by: HTMLElement; close: () => void }) {
   const X = data(K),
     total = X.real ? 0 : manualCount(X);
-  /* the popup takes its first button (Include): what is typed belongs in the field */
+  /* the popup takes its first button (Include): what is typed belongs in the field. Groups of keywords stand over the expression: the
+     first of them takes it, or the popup would open scrolled past them all */
   useEffect(
-    () => document.querySelector<HTMLElement>(".sw-pop :is([data-s-ta], [data-s-of], [data-s-kexpr])")?.focus(),
+    () =>
+      document
+        .querySelector<HTMLElement>(".sw-pop :is([data-s-ta], [data-s-of], [data-kadd], [data-s-kexpr])")
+        ?.focus(),
     []
   );
   return (

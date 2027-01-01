@@ -14,7 +14,7 @@ import type {
 import { O01ME } from "../data.ts";
 import { handleAt } from "../do-not-write.ts";
 import { skipIn } from "../need-join.ts";
-import { fitIn } from "../need-people.ts";
+import { fitIn, lineFit } from "../need-people.ts";
 import { notesOf } from "../person-notes.ts";
 import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
@@ -101,14 +101,15 @@ export function takeScores(K: App, S: SearchRec) {
   return changed;
 }
 /** what the people search said of a person of this search: as it answered, else as the need it is for kept it */
-export const fitHere = (K: App, S: SearchRec, p: Person) => p.fit ?? fitIn(needOfS(K, S), heldOf(K, p));
+export const fitHere = (K: App, S: SearchRec, p: Person) => lineFit(p) ?? fitIn(needOfS(K, S), heldOf(K, p));
 /** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets
  it, with what else the search read of them */
 export const keepOnce = async (K: App, X: Needs, p: Person, marks: Parameters<Needs["keepFound"]>[1]) => {
   const own = ownOf(K, p),
     kept = own && !own.xf ? own : await X.keepFound(own ? { ...p, id: own.id } : p, marks);
-  /* what the search said of them is not in their record, which holds them across searches: the need they join keeps it (addPeople) */
-  if (kept && p.fit) kept.fit = p.fit;
+  /* what the search said of them is not in their record, which holds them across searches: the need they join keeps it (addPeople).
+     Nothing said now: what an earlier search said is not for this need */
+  if (kept) kept.fit = p.fit;
   return kept;
 };
 /* "In the need": the need holds the person (any search brought it) at the step after found or further; a person a run found stands at the first step */
@@ -305,6 +306,8 @@ export function addPeople(K: App, n: Need, people: Person[], meta: AddMeta | und
       added++;
     } else had++;
   });
+  /* the need has it now: the next one they join is not given it */
+  for (const q of qs) if (q && !lineFit(q)) delete q.fit;
   NW.k = null;
   if (dch) X.save("data");
   /* the score the search gave them stands on them from now on */

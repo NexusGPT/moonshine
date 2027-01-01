@@ -7,9 +7,10 @@ import { O01X } from "../data.ts";
 import { addKnown, foundIds } from "../known.ts";
 import { notReady } from "../not-connected.ts";
 import { O01NEEDADD } from "../screen-searches.ts";
+import { HELD } from "../searches/base.ts";
 import { boughtFor, keepOnce } from "../searches/need-add.ts";
 import { pdlPerson } from "../searches/person.ts";
-import { rnRun, ruledCount, runRecord } from "../searches/why.ts";
+import { missOfRun, rnRun, ruledCount, runRecord } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { flushed } from "../store-flush.ts";
 import { bodyOf } from "./counts.ts";
@@ -28,6 +29,8 @@ export const peopleComing = (n: Need, searches: Search[]) =>
 /** the search whose run did not answer this page: a redraw does not ask it again */
 let silent: Search | undefined;
 const SILENT = "The people search did not answer";
+/** the server refused to start the run: nothing of it can be read later */
+class Refused extends Error {}
 export const made = (X: Needs): Search | undefined => (S.madeAt == null ? undefined : X.searches[S.madeAt]);
 
 async function ask(route: string, body?: object): Promise<RunAnswer & { runId: string }> {
@@ -36,27 +39,55 @@ async function ask(route: string, body?: object): Promise<RunAnswer & { runId: s
       ...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {})
     }),
     a = await r.json().catch(() => null);
-  if (!r.ok || !a?.runId) throw new Error(a?.error?.message || SILENT);
+  /* 409 and the server's own faults: the run may be read there */
+  if (!r.ok || !a?.runId)
+    throw new (r.status >= 400 && r.status < 500 && r.status !== 409 ? Refused : Error)(a?.error?.message || SILENT);
   return a;
 }
 const errorOf = (e: unknown) => (e instanceof Error && e.message ? e.message : SILENT);
 const said = (e: RunAnswer["error"]) => (e ? (typeof e === "string" ? e : e.message || SILENT) : null);
 
+/** Searches holds each search as it was when its list was made: made again, it has the run, its state and no key left to send */
+const relist = () => {
+  if (HELD.m) HELD.m.n = -1;
+};
+const stateOf = (s: Search, status: string | undefined) =>
+  status === "failed"
+    ? "Failed"
+    : status === "stopped"
+      ? "Stopped"
+      : status !== "done"
+        ? "Running"
+        : s.f && s.f.rep !== "once"
+          ? "Scheduled"
+          : "Done";
 /** what a run answered, kept with its search: the Searches screen goes on from it */
 export function noteRun(X: Needs, s: Search, a: RunAnswer & { runId: string }) {
   const people = (a.people ?? []).filter(Boolean);
   Object.assign(s, {
     runId: a.runId,
     run: runRecord(a.runId, { ...a.progress, status: a.status, ...rnRun(a) }, a.line),
-    state: a.status !== "done" ? "Running" : s.f && s.f.rep !== "once" ? "Scheduled" : "Done",
+    state: stateOf(s, a.status),
     found: a.progress?.taken ?? people.length,
-    last: new Date().toISOString()
+    last: a.at || new Date().toISOString()
   });
-  /* a run that stopped for credits is said on the need, after a reload too, as every other run is */
-  if (a.error && a.outOfCredits) s.pdlMiss = { t: "credits", ...(a.source === "renidly" ? { v: "renidly" } : {}) };
-  else if (s.pdlMiss?.t === "credits") delete s.pdlMiss;
+  /* a run that failed says why, after a reload too, as every other run does; one that stopped for credits is said on the need */
+  const why = missOfRun(a);
+  if (why) s.pdlMiss = why;
+  else if (s.pdlMiss?.t === "credits" || s.pdlMiss?.t === "run") delete s.pdlMiss;
+  relist();
   X.save("searches");
   return people;
+}
+/** the server did not start the run: the search says so, and "Run now" asks with a key of its own */
+export function noteRefused(X: Needs, s: Search, why: string) {
+  Object.assign(s, {
+    state: "Failed",
+    runKey: "",
+    pdlMiss: { t: "error", msg: why.replace(/[.\s]+$/, "") }
+  });
+  relist();
+  X.save("searches");
 }
 /** what a run is told of its need: whom the agency found before is not paid for, and whom the team's rules keep out does not join */
 const ofNeed = (n: Need) => ({ needId: n.uid, exclude: [...new Set([...foundIds(n), ...boughtFor(n)])] });
@@ -137,6 +168,7 @@ export async function firstRun(K: App, n: Need) {
     }
     joined(X, s, kept);
   } catch (e) {
+    if (e instanceof Refused) noteRefused(X, s, errorOf(e));
     done = done.busy ? { busy: false, source: "", found: 0, err: errorOf(e) } : { ...done, err: errorOf(e) };
   }
   done = ended(done);
@@ -169,8 +201,9 @@ export async function resumeFirstRun(K: App, n: Need) {
     let kept = true;
     for await (const a of pages(first)) kept = (await join(K, X, n, s, at, noteRun(X, s, a))) && kept;
     joined(X, s, kept);
-  } catch {
+  } catch (e) {
     /* the need's own page shows its search, with "Run now" */
+    if (e instanceof Refused) noteRefused(X, s, errorOf(e));
     silent = s;
   }
   back = false;

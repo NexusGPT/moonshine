@@ -195,7 +195,7 @@ export function simRead(K: App, i: number, id: string | undefined, from: number)
         status: j.status,
         src: "similar"
       };
-      addRunPeople(K, at(), ps, false, id);
+      addRunPeople(K, at(), ps, false, id, j.at);
       if (S.run) S.run.kind = "similar";
       put(K, S, ["run", "runKey"]);
       if (R.run && R.run.s === at()) {
