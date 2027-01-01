@@ -45,8 +45,18 @@ test("with own data every step is refused, even for the input of one of its case
   const settings = await started({});
   assert.ok(STEPS.length > 0);
   for (const step of STEPS)
-    for (const input of [readStep(step).cases[0].input, { invented: "another input" }])
-      await assert.rejects(runStep(step, input, { settings }), REFUSED, step);
+    await assert.rejects(runStep(step, readStep(step).cases[0].input, { settings }), REFUSED, step);
+});
+
+test("with no AI connected, an input the folder schema rejects is a StepError, not not-connected", async () => {
+  const settings = await started({});
+  await assert.rejects(
+    runStep("read-need", { invented: "another input" }, { settings }),
+    e =>
+      e instanceof Error &&
+      e.name === "StepError" &&
+      /does not hold in its format \(input\.schema\.json\)/.test(e.message)
+  );
 });
 
 test("a step whose own runner is not the connector in use is refused too", async () => {
@@ -73,10 +83,13 @@ test("the sample agency keeps its sample answers, from the runner in use and fro
     forgetConnectors();
     const settings = await started({ ...runners, sampleAgency: true });
     const { cases } = readStep("read-need");
-    assert.deepEqual(await runStep("read-need", { needText: "Another invented need" }, { settings }), {
-      output: cases[0].expected,
-      sample: true
-    });
+    assert.deepEqual(
+      await runStep("read-need", { needText: "Another invented need", today: "2026-12-31" }, { settings }),
+      {
+        output: cases[0].expected,
+        sample: true
+      }
+    );
   }
 });
 

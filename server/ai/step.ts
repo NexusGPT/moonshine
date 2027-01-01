@@ -7,8 +7,9 @@
 
    readStep(name) -> { name, dir, prompt, inputSchema, outputSchema, cases: [{ name, input, expected }] }  or throws StepError
    runStep(name, input, { settings, runner }) -> { output, sample }  through the runner the settings name for the step;
-     an output that does not hold in the step's own output.schema.json throws StepError with its first fault; a runner
-     that waits for its key, or a sample one without the sample agency, throws ConnectorError "not-connected" */
+     an input that does not hold in input.schema.json, or that has a protected field, throws StepError before the runner
+     is called; an output that does not hold in the step's own output.schema.json throws StepError with its first fault;
+     a runner that waits for its key, or a sample one without the sample agency, throws ConnectorError "not-connected" */
 
 import type { Settings } from "../settings/schema.ts";
 import type { AiStepsConnector, RunInput } from "../connectors/contracts/ai-steps.ts";
@@ -19,6 +20,7 @@ import { inUse, tryConnector } from "../connectors/registry.ts";
 import { runOutput } from "../connectors/contracts/ai-steps.ts";
 import { lintJsonSchema } from "../connectors/lint-inputs.ts";
 import { validate } from "../../scripts/lib/json-schema.ts";
+import { protectedPaths } from "../connectors/protected.ts";
 
 export class StepError extends Error {
   step: string;
@@ -119,6 +121,15 @@ export async function runStep(
   const step = readStep(name);
   const which = runnerOf(name, settings, runner);
   const c = connector ?? (await runnerNamed(which, settings));
+  const inputFaults = validate(input, step.inputSchema);
+  if (inputFaults.length)
+    throw new StepError(name, `the input does not hold in its format (input.schema.json): ${inputFaults[0]}`);
+  const leak = protectedPaths(input);
+  if (leak.length)
+    throw new StepError(
+      name,
+      `the input has a protected field (${leak.join(", ")}): no AI input carries age, gender, origin, religion, health, family situation or a person's picture`
+    );
   const out = await c.run({
     step: name,
     prompt: step.prompt,

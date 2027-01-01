@@ -97,6 +97,19 @@ export function specialtyOf(rawOut: NeedSearchAnswer) {
   return { fr: clean(m.fr), nl: clean(m.nl), en: clean(m.en) };
 }
 
+/** The check-keywords input: specialty cut to the schema's 80, terms to its 39.
+    A term longer than 80 characters is left out of the check and stays in the search. */
+export function checkKeywordsInput(text: string, rawOut: NeedSearchAnswer, search: NeedSearch) {
+  const specialty = specialtyOf(rawOut);
+  return {
+    text,
+    specialty: { fr: specialty.fr.slice(0, 80), nl: specialty.nl.slice(0, 80), en: specialty.en.slice(0, 80) },
+    terms: coreTermsWithLangs(search)
+      .filter(t => [...t.term].length <= 80)
+      .slice(0, 39)
+  };
+}
+
 /**
  * The task's answer read strictly: { fault } when it is not its form, else { drop: Map(key -> reason), add: [{ term, lang }], ignored }.
  * @param answer the task's parsed output
