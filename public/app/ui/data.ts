@@ -1321,7 +1321,8 @@ export function start() {
     const pts = (p: Person, c: Criterion, w = SS.w, n = SS.neutral) => (w[c.id] * cnts(p, c, n)) / 10;
     /* null (no score) until the AI has read the person, and while there is no criterion to read */
     const score = (p: Person, w = SS.w, n = SS.neutral) => {
-      if (APPSERVICE.searchScores || nothingCounts(scored, w) || crit.some(c => !verdict(p, c))) return null;
+      if (APPSERVICE.searchScores) return foundScore(openNeed(), p);
+      if (nothingCounts(scored, w) || crit.some(c => !verdict(p, c))) return null;
       return Math.round(scoreOfCounted(scored, w, c => cnts(p, c, n)));
     };
     const apply = () =>
@@ -1343,7 +1344,7 @@ export function start() {
       mustRank: rankOfMusts,
       decide: (p: Person) => {
         p.score = score(p);
-        p.gate = musts.every(c => read(p, c).status !== "not_met");
+        p.gate = APPSERVICE.searchScores || musts.every(c => read(p, c).status !== "not_met");
         return p;
       }
     };
@@ -1725,7 +1726,7 @@ export function start() {
       ringOf: (p: Person, s: number | undefined, n: Need | undefined) =>
         X.scoreOf(p, n) != null ? K.ring({ score: X.scoreOf(p, n) }, s) : emptyScore(X, s, !!critOK(n), noAi()),
       critLine: (n: Need | undefined) =>
-        critOK(n)
+        critOK(n) || APPSERVICE.searchScores
           ? ""
           : `<p class="muted" data-critline style="display:flex;align-items:center;gap:8px;margin:0">${K.ic("scale")}<span>Scores appear when the assessment criteria of this need are confirmed.</span><a class="lnk" data-go="o01-criteria">Review the criteria</a></p>`
     });

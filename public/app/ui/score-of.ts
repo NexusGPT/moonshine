@@ -44,7 +44,7 @@ export const scoreLine = <P>(X: { scoreOf: (p: P) => number | null | undefined }
   !APPSERVICE.searchScores && people.some(p => X.scoreOf(p) == null) ? nothingConnected("ai-steps") : null;
 
 /** Whether a criterion's answer can be shown for a person: once they have a score, and also where no criterion counts, so none
-    ever will, as soon as the AI has read them on it. */
+    ever will, as soon as the AI has read them on it. Never where the people search scores: it says nothing of each. */
 export const sayable = <P, C>(
   X: {
     scoreOf: (p: P) => number | null | undefined;
@@ -53,4 +53,6 @@ export const sayable = <P, C>(
   },
   p: P,
   c: C
-) => X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model) && !X.model.read(p, c).pending);
+) =>
+  !APPSERVICE.searchScores &&
+  (X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model) && !X.model.read(p, c).pending));

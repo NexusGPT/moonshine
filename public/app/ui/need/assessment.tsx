@@ -16,6 +16,7 @@ import "./brief/assessment.css";
 import { canRedraft, redraft } from "./suggest/redraft.ts";
 import { Redrafting } from "./suggest/redraft.tsx";
 import { Suggestions } from "./suggest/suggest.tsx";
+import { APPSERVICE } from "../words.ts";
 
 function Confirmed({ K, X }: { K: App; X: Needs }) {
   if (!X.model.crit.length) return <span />;
@@ -27,7 +28,7 @@ function Confirmed({ K, X }: { K: App; X: Needs }) {
     </p>
   ) : (
     <p className="nd-as-ok wait">
-      Not confirmed: no person of this need has a score yet.
+      Not confirmed{APPSERVICE.searchScores ? "" : ": no person of this need has a score yet"}.
       <Button
         kind="white"
         small

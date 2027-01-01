@@ -175,7 +175,13 @@ const ownColumns = (K: App): C[] => {
       from: "A step changes with a reason, on the person.",
       see: seeNeed
     },
-    { ...S.best, l: "Fit", w: 68, icon: "gauge", from: "The fit comes from the criteria of the need." },
+    {
+      ...S.best,
+      l: "Fit",
+      w: 68,
+      icon: "gauge",
+      from: APPSERVICE.searchScores ? undefined : "The fit comes from the criteria of the need."
+    },
     {
       id: "decision",
       g: "Needs",

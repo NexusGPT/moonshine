@@ -19,6 +19,7 @@ import { fitHere } from "./need-add.ts";
 import { Answers, Fit, Languages, Record } from "./person.tsx";
 import { profOf, recent, spanOf } from "./person.ts";
 import { openPanel } from "./score.ts";
+import { APPSERVICE } from "../words.ts";
 
 const None = () => <p className="z">Not stated</p>;
 
@@ -194,26 +195,28 @@ export function FullProfile({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
                 </MetadataListItem>
               ))}
           </MetadataList>
-          <section data-sec="match">
-            <Title end={v == null ? undefined : <Ring K={K} p={p} size={46} />}>Match with this need</Title>
-            {v == null ? (
-              <div className="srs-none">
-                <p>
-                  <b>Not scored yet.</b> The need has no confirmed assessment criteria.
-                </p>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  label="Set the criteria"
-                  icon={<Icon name="scale" />}
-                  data-sr-setcrit=""
-                  onClick={() => openPanel(K, S)}
-                />
-              </div>
-            ) : (
-              <Made K={K} p={p} v={v} />
-            )}
-          </section>
+          {APPSERVICE.searchScores ? null : (
+            <section data-sec="match">
+              <Title end={v == null ? undefined : <Ring K={K} p={p} size={46} />}>Match with this need</Title>
+              {v == null ? (
+                <div className="srs-none">
+                  <p>
+                    <b>Not scored yet.</b> The need has no confirmed assessment criteria.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    label="Set the criteria"
+                    icon={<Icon name="scale" />}
+                    data-sr-setcrit=""
+                    onClick={() => openPanel(K, S)}
+                  />
+                </div>
+              ) : (
+                <Made K={K} p={p} v={v} />
+              )}
+            </section>
+          )}
           <Fit fit={fitHere(K, S, p)} />
           {p.lite && !p.vendor ? null : (
             <section data-sec="contact">

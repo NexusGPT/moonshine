@@ -20,7 +20,7 @@ import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
 import { reached } from "../step-days.ts";
-import { APPWORDS, plural } from "../words.ts";
+import { APPSERVICE, APPWORDS, plural } from "../words.ts";
 import { again, data, HELD, MY, per, pid, privOf, pst, R, ST, shown, str, svcId } from "./base.ts";
 import { model, place } from "./model.ts";
 import { fillRn, RNF } from "./reads.ts";
@@ -307,6 +307,8 @@ export function addPeople(K: App, n: Need, people: Person[], meta: AddMeta | und
   });
   NW.k = null;
   if (dch) X.save("data");
+  /* the score the search gave them stands on them from now on */
+  if (ch && APPSERVICE.searchScores && n === X.open) for (const q of qs) if (q) X.model.decide(q);
   if (ch) X.save("needs");
   return { need: n, added, had };
 }

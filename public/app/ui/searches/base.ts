@@ -1,7 +1,7 @@
 import type { App, Needs, Person, PersonPrivate, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
 import { fold } from "../fold.ts";
-import { foundScore } from "../need-people.ts";
+import { fitIn, scoreOfFit } from "../need-people.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
@@ -42,7 +42,7 @@ export const ST = () => AppStore;
     as every other one there; a line of a search has it once it was worked out for that line */
 export const sc = (K: App, p: Person) =>
   APPSERVICE.searchScores
-    ? foundScore(data(K).open, p)
+    ? scoreOfFit(p.fit ?? fitIn(data(K).open, p))
     : p.pdl && !p.xf
       ? p.computed && Number.isFinite(p.score) && data(K).critOK()
         ? p.score

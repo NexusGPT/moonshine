@@ -400,7 +400,7 @@ export function PersonPanel({ K, S, p }: Of) {
         </p>
         <Fit fit={fitHere(K, S, p)} />
         <Similar K={K} S={S} p={p} />
-        <Readings K={K} p={p} />
+        {APPSERVICE.searchScores ? null : <Readings K={K} p={p} />}
         <Record K={K} S={S} p={p} />
         <Holds K={K} S={S} p={p} />
       </div>

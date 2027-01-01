@@ -9,10 +9,11 @@ import { Hit } from "../../../_kit/react/button.tsx";
 import { Html, Icon } from "../../../_kit/react/kit.tsx";
 import { Popup } from "../../../_kit/react/popup.tsx";
 import { data, steps } from "../../people/members.ts";
-import { NOTHING_COUNTS, unrated } from "../../score-of.ts";
+import { emptyScore, NOTHING_COUNTS, unrated } from "../../score-of.ts";
 import { noScore } from "../../verdicts.ts";
 import { came, photoOf } from "../photo.ts";
 import { copyOf } from "../record.ts";
+import { APPSERVICE } from "../../words.ts";
 
 /** their photo: the one of the CRM copy, else the one the search found, else their letters */
 export function Picture({ K, p, size }: { K: App; p: Person; size: number }) {
@@ -159,5 +160,6 @@ export const Section = ({
 /** the dash where no criterion counts in the score, so there is none; nothing while a score is only not there yet */
 export function Unweighed({ K, size, or = null }: { K: App; size: number; or?: ReactNode }) {
   const X = data(K);
+  if (APPSERVICE.searchScores) return <Html html={emptyScore(X, size, true, false)} />;
   return unrated(X.model) ? <Html html={noScore(size, NOTHING_COUNTS)} /> : or;
 }

@@ -5,6 +5,9 @@ import { test } from "node:test";
 import { sayable } from "./score-of.ts";
 import { orderRank } from "./need-order.ts";
 import { MUSTS } from "./verdicts.ts";
+import { APPSERVICE, start } from "./words.ts";
+
+start();
 
 const must = { id: "m", must: true };
 const needs = (pending: boolean, confirmed = true, counted = false) => ({
@@ -31,4 +34,14 @@ test("the order is by must-haves passed, and a person nobody read yet has passed
   assert.ok(orderRank(needs(true), {}, MUSTS.met) > MUSTS.open);
   assert.ok(orderRank(needs(true), {}, MUSTS.met) < MUSTS.failed);
   assert.equal(orderRank(needs(true, true, true), {}, MUSTS.likely), MUSTS.likely);
+});
+
+test("where the people search scores, a must-have read before says nothing: no mark, and no place before or after anybody", () => {
+  APPSERVICE.searchScores = true;
+  try {
+    assert.equal(sayable(needs(false), {}, must), false);
+    assert.equal(orderRank(needs(true), {}, MUSTS.met), MUSTS.met, "who was never read is not put after who was");
+  } finally {
+    APPSERVICE.searchScores = false;
+  }
 });

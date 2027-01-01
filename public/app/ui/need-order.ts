@@ -31,4 +31,7 @@ export const orderRank = <P, C extends { must?: boolean }>(
   X: { model: Omit<Model, "crit"> & { crit: readonly C[]; read: (p: P, c: C) => { pending?: boolean } } },
   p: P,
   rank: number
-) => (unrated(X.model) && X.model.crit.some(c => c.must && X.model.read(p, c).pending) ? MUSTS.open + 0.5 : rank);
+) =>
+  !APPSERVICE.searchScores && unrated(X.model) && X.model.crit.some(c => c.must && X.model.read(p, c).pending)
+    ? MUSTS.open + 0.5
+    : rank;

@@ -66,11 +66,11 @@ function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): Partial<Ne
 }
 /** what the people search said of a person when it found them for this need */
 export const fitIn = (n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined => markIn(n, p)?.fit;
-/** the score the people search gave them, a whole number; null when it gave none */
-export const foundScore = (n: Pick<Need, "added"> | null | undefined, p: Known & { fit?: Fit }) => {
-  const score = (fitIn(n, p) ?? p.fit)?.score;
-  return typeof score === "number" ? Math.round(score) : null;
-};
+/** the score of what the people search said, a whole number; null when it gave none */
+export const scoreOfFit = (fit: Partial<Fit> | undefined) =>
+  typeof fit?.score === "number" ? Math.round(fit.score) : null;
+/** the score it gave them for this need alone: another need's says nothing here */
+export const foundScore = (n: Pick<Need, "added"> | null | undefined, p: Known) => scoreOfFit(fitIn(n, p));
 /** when a person joined this need, "" when no day was stored */
 export const addedAt = (n: Pick<Need, "added"> | null | undefined, p: Known) => markIn(n, p)?.at ?? "";
 /** The search that found a person for this need: two may share a name, so the one at the place kept with them, while it still has that name

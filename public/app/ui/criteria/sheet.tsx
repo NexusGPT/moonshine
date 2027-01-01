@@ -92,7 +92,8 @@ function items(K: App, X: Needs): Criterion9[] {
 /** the people of the need: those who pass every must first, then by score. With a draft, what it would give, and the score of today beside it */
 function people(K: App, X: Needs, draft?: Criterion9[]): Person9[] {
   const m = X.model,
-    musts = draft ? draft.filter(c => c.kind === "must") : m.musts.map(c => ({ id: c.id, name: c.name })),
+    own = !APPSERVICE.searchScores,
+    musts = !own ? [] : draft ? draft.filter(c => c.kind === "must") : m.musts.map(c => ({ id: c.id, name: c.name })),
     w = draft ? Object.fromEntries(draft.filter(scores).map(c => [c.id, c.weight])) : null;
   return peopleOf(K, X)
     .map(p => {
@@ -108,10 +109,10 @@ function people(K: App, X: Needs, draft?: Criterion9[]): Person9[] {
       }
       const now = X.scoreOf(p),
         was = now == null ? null : Math.round(now),
-        none = w && !Object.values(w).some(Boolean),
+        none = own && w && !Object.values(w).some(Boolean),
         score = none
           ? null
-          : w && was != null && !APPSERVICE.searchScores
+          : own && w && was != null
             ? preview(w, (id, v) => {
                 const c = find(X, id);
                 return c ? m.pts(p, c, { ...m.S.w, [id]: v }) : 0;
@@ -382,7 +383,8 @@ export function Sheet({ K, X, lead }: SheetProps) {
         )
       }
     : {};
-  const unread = draft ? 0 : peopleOf(K, X).filter(p => readingOf(p, n)?.levelsMissed).length;
+  const unread =
+    draft || APPSERVICE.searchScores ? 0 : peopleOf(K, X).filter(p => readingOf(p, n)?.levelsMissed).length;
   const sheet = (
     <AssessSheet
       {...live}
@@ -390,10 +392,14 @@ export function Sheet({ K, X, lead }: SheetProps) {
       readOnly={readOnly}
       lead={lead}
       weighed={calibratedOn(X)}
-      onScore={id => {
-        C.person = K.P.find(p => String(p.id) === id)?.id ?? null;
-        setScore(true);
-      }}
+      onScore={
+        APPSERVICE.searchScores
+          ? undefined
+          : id => {
+              C.person = K.P.find(p => String(p.id) === id)?.id ?? null;
+              setScore(true);
+            }
+      }
       picked={C.open}
       onPick={select}
       actions={
