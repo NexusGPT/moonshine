@@ -54,7 +54,16 @@ export type TStored = {
   tabs?: string[];
 };
 /** the part of a column the rules read */
-export type Values<R> = { id: string; l: string; t?: string; u?: string; opts?: string[]; v: (r: R) => TCell };
+export type Values<R> = {
+  id: string;
+  l: string;
+  t?: string;
+  u?: string;
+  opts?: string[];
+  /** whether nobody can have a number yet: a line without one is then no reason to keep it out. Not said: so it is */
+  held?: () => boolean;
+  v: (r: R) => TCell;
+};
 
 export const OPS: { [type: string]: string[][] } = {
   text: [
@@ -90,7 +99,7 @@ export function test<R>(c: Values<R>, f: TFilter, r: R) {
   const v = c.v(r),
     vs = [f.v].flat();
   /* a number held back (a score while the criteria are not confirmed: null) leaves a number filter off */
-  if (v === null && (f.op === "gte" || f.op === "lte" || f.op === "eq")) return true;
+  if (v === null && (f.op === "gte" || f.op === "lte" || f.op === "eq")) return !vs[0] || (c.held?.() ?? true);
   switch (f.op) {
     case "in":
       /* nothing is picked yet: the filter holds nobody back */

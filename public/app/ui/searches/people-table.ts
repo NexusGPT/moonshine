@@ -2,10 +2,11 @@
    what is hidden stay as the person set them; the filters, the sort and the ticks go when another search opens. */
 import type { App, Person, SearchRec } from "../../../../src/screen-types.ts";
 import { fitCol } from "../need-people.ts";
+import { scoresHeld } from "../score-of.ts";
 import { type Col, type Model, tableModel } from "../table/model.ts";
 import type { TSaved } from "../table/rules.ts";
 import { APPWORDS } from "../words.ts";
-import { again, MY, pid, pos, R, sc, str } from "./base.ts";
+import { again, data, MY, pid, pos, R, sc, str } from "./base.ts";
 import { keptPlace, noContact } from "./crm.ts";
 import { av, found, lastEdu, mail, otw, tel, words } from "./facts.ts";
 import { fitHere, inNeed, isSkipped } from "./need-add.ts";
@@ -67,7 +68,7 @@ function cols(): Col<Person>[] {
     ...(best(K, S) ? [match] : []),
     ...(timed ? [status] : []),
     ...fitCol(S.people, p => fitHere(K, S, p)),
-    { id: "score", l: "Score", g: "Fit", w: 100, t: "num", v: p => sc(K, p) },
+    { id: "score", l: "Score", g: "Fit", w: 100, t: "num", held: () => scoresHeld(data(K)), v: p => sc(K, p) },
     {
       id: "role",
       l: "Current role",
