@@ -369,8 +369,3 @@
   font: 500 11px / 1 var(--font);
   color: var(--sub);
 }
-
-/* a slide's thumbnail keeps its width while it is drawn (slides.tsx) */
-.ned-sths .ned-th .ph {
-  width: 84px;
-}
