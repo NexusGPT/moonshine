@@ -163,6 +163,22 @@ test("a page shorter than its own total fails: it would end the list, and everyb
   assert.equal(await codeIn(listPeople(over(listed(600, {}, 99)).deps, { after: "2" })), "invalid");
 });
 
+test("a page that holds more than its total says fails: that total would end the list, and everybody after it would read as removed", async () => {
+  const contradicts =
+    (total: number, given: number): Run =>
+    async (action, input) => ({
+      ...Object(await listed(given)(action, { ...input, page: 1 })),
+      meta: { totals: { rows: total } }
+    });
+  for (const total of [0, 30, 499])
+    for (const list of [listPeople, listClients])
+      assert.equal(await codeIn(list(over(contradicts(total, 500)).deps, {})), "invalid", `${list.name} ${total}`);
+  assert.equal(await codeIn(listNeeds(over(contradicts(0, 500)).deps, { state: "open" })), "invalid");
+  assert.equal(await codeIn(listPeople(over(contradicts(600, 500)).deps, { after: "2" })), "invalid");
+  /* people who left while the copy ran: the page after the last one is empty, and ends the list */
+  assert.equal((await listPeople(over(contradicts(450, 0)).deps, { after: "2" })).next, null);
+});
+
 test("a page that does not tell its total fails: nobody knows whether another one follows", async () => {
   for (const meta of [undefined, {}, { totals: {} }, { totals: { rows: null } }, { totals: { rows: "many" } }]) {
     const run: Run = async () => ({ meta, data: [row(1, { state: 0, name: "Invented" })], included: [] });
