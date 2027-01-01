@@ -1,4 +1,5 @@
 import type { Person, Position, ServicePerson } from "../../../../src/screen-types.ts";
+import { saw } from "../../_kit/faces.ts";
 import { rnContact } from "./contact.ts";
 import { PRIV, str, yr } from "./base.ts";
 
@@ -58,6 +59,7 @@ export function pdlPerson(x: ServicePerson, k: number | string): Person {
   pos0.website = str(x.companyWebsite); /* the host name the server kept, for the company icon */
   const li = str(x.linkedin),
     link = !li ? "" : /^https?:\/\//i.test(li) ? li : /^[\w.-]*linkedin\.com\//i.test(li) ? "https://" + li : "";
+  saw("pdl-" + str(x.id), x.picture);
   return {
     pdl: true,
     id: "pdl-" + (str(x.id) || k),

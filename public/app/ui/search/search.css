@@ -437,25 +437,81 @@
     flex-basis: 100%;
   }
 }
+.sw-describe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* the sentence, what is read in it and where it is asked stand in one box */
+.sw-composer {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-xs);
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.sw-composer:focus-within {
+  border-color: #b9c8fb;
+  box-shadow: 0 0 0 3px #2f5cf214;
+}
+.sw-composer > .sw-sentence {
+  padding: 14px 16px 4px;
+  background: none;
+}
+.sw-composer > .sch-words {
+  padding: 2px 14px 10px;
+}
 .sw-describe-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 6px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--line-2);
+}
+.sw-other {
+  margin-left: auto;
 }
 .sw-describe-bar small,
 .sw-first {
   color: var(--g2);
   font-size: 12px;
 }
-.sw-try {
-  list-style: none;
-  margin: 6px 0;
-  padding: 0;
-  color: var(--g1);
-  font-size: 12.5px;
+.sw-first {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
 }
-.sw-try li {
-  padding: 5px 0;
+.sw-try {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--g1);
+  font-size: 13px;
+}
+.sw-try .ms-press {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+.sw-try .ms-press:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.sw-try .ic {
+  flex: none;
+  color: var(--faint);
+}
+.sw-describe > .sw-understood {
+  padding: 0 16px;
 }

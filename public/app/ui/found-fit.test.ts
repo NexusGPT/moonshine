@@ -35,6 +35,7 @@ function page() {
     "public/app/_kit/team.ts",
     "public/app/_kit/tip.ts",
     "public/app/_kit/mark.ts",
+    "public/app/_kit/faces.ts",
     "public/app/_kit/app.ts"
   ])
     w.eval(scriptOf(path.join(ROOT, f)));

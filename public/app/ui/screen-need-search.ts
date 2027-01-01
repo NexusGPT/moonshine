@@ -62,6 +62,8 @@ const startKit = (K: App): App =>
     state: () => H.st,
     setState(s: string) {
       if (s === "loaded") {
+        /* what was just written is read in the tab, in place of the search that was open */
+        setS(null);
         H.reads = C?.key ?? null;
         H.focus = "[data-s-sent]";
       } else if (!isWay(s)) return; /* "one", after the move to the search: it is open in the tab */

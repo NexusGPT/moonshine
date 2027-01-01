@@ -43,7 +43,7 @@ export function Going({ from, since, here, of, stop }: Props) {
   }, [since]);
   const seconds = since ? Math.max(0, Math.round((Date.now() - since) / 1000)) : 0;
   return (
-    <div className="nd-going" role="status" data-s-running="">
+    <div className="nd-going" role="status" data-s-running="" data-run-line="">
       <span className="nd-orb" aria-hidden="true">
         <Icon name="search" size={15} />
       </span>
@@ -51,7 +51,12 @@ export function Going({ from, since, here, of, stop }: Props) {
       {here ? (
         <span>
           <Count to={here} /> {here === 1 ? "person" : "people"} found
-          {of ? `, ${many(of.taken)} of ${many(of.total)} read` : ""}
+          {of ? (
+            <>
+              {", "}
+              <span data-sr-count="">{many(of.taken)}</span> of {many(of.total)} read
+            </>
+          ) : null}
         </span>
       ) : (
         <span aria-hidden="true">{seconds > 1 ? `${plus(seconds, "second", "seconds")}` : ""}</span>

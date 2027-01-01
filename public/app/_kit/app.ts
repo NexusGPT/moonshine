@@ -4,6 +4,7 @@ import { mayAct } from "../ui/table/letters.ts";
 import { undoFor } from "./undo-key.ts";
 import { markKeys } from "./keys-mark.ts";
 import { hueOf } from "./mark.ts";
+import { faceOf, wanting } from "./faces.ts";
 import { drawIcons } from "./icons.ts";
 import type { App, AppData, AppState, Person, Screen } from "../../../src/screen-types.ts";
 import { liveScreen } from "../ui/live-screen.ts";
@@ -87,8 +88,8 @@ export function start() {
     /* a person's picture: the https address a people search gave (picture), else a sample person's file (img); the letters stay under it,
    and for good when it does not load. No referrer: the picture's host is not told which page shows it. */
     const img = (p: Person) =>
-      /^https:\/\//i.test(String(p.picture))
-        ? String(p.picture)
+      /^https:\/\//i.test(faceOf(p))
+        ? faceOf(p)
         : "../../_data/img/" +
           encodeURIComponent(
             String(p.img || "")
@@ -107,8 +108,10 @@ export function start() {
         },
         true
       );
-    const av = (p: Person, s = 32) =>
-      `<span class="av" data-hue="${hueOf(p.name)}" style="--s:${s}px">${esc(p.initials)}${p.picture ? `<img src="${esc(img(p))}" alt="" referrerpolicy="no-referrer" data-over>` : ""}</span>`;
+    const av = (p: Person, s = 32) => {
+      const face = wanting(p) ? ` data-face="${esc(p.id)}"` : "";
+      return `<span class="av"${face} data-hue="${hueOf(p.name)}" style="--s:${s}px">${esc(p.initials)}${faceOf(p) ? `<img src="${esc(img(p))}" alt="" referrerpolicy="no-referrer" data-over>` : ""}</span>`;
+    };
     /* a person's stage is kept under a fixed key (KW.KEY); a screen draws KW.stageOf(key) */
     const KW = APPWORDS;
     const stage = (p: Person) =>

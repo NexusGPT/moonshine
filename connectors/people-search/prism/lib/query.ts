@@ -164,6 +164,7 @@ const CLAUSE: Record<string, (v: string) => string> = {
   ind: v => `in the industry ${v}`,
   csize: v => `at a company of ${v}`,
   ctype: v => `at a company that is a ${v}`,
+  field: v => `who studied ${v}`,
   loc: v => `located in ${v}`,
   lang: v => `who speak ${v}`
 };
@@ -268,7 +269,7 @@ const REASON = {
   text: "asked in the text, not filtered: the people search has no filter for it",
   size: (b: string) => `approximate: the people search's nearest company size is ${b} employees, so it is not asked`
 };
-/** The fields criteriaBody sends (func and ctype in the sentence only); every other field with a value is named in notSearched. */
+/** The fields criteriaBody sends (func, ctype and field in the sentence only); every other field with a value is named in notSearched. */
 const SENT = new Set([
   "titles",
   "loc",
@@ -284,7 +285,8 @@ const SENT = new Set([
   "csize",
   "key",
   "func",
-  "ctype"
+  "ctype",
+  "field"
 ]);
 /** The fields whose left-out values are sent (as exclude_titles and exclude_companies). */
 const EXCLUDED = new Set(["titles", "comp"]);
@@ -443,8 +445,8 @@ export function criteriaBody(criteria: Criteria) {
     degrees = put(requirements, "degrees", "degree", inc("degree"));
   if (schools.length) clauses.push(["school", `who studied at ${or(schools)}`]);
   if (degrees.length) clauses.push(["degree", `with a degree ${or(degrees)}`]);
-  /* the function and the company type: in the sentence, as search() always sent them */
-  for (const id of ["func", "ctype"]) {
+  /* the function, the company type and the field of study have no filter: they are asked in the sentence */
+  for (const id of ["func", "ctype", "field"]) {
     const v = inc(id);
     if (v.length) {
       clauses.push([id, CLAUSE[id](or(v))]);
