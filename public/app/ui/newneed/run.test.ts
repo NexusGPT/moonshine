@@ -16,7 +16,8 @@ for (const [name, value] of Object.entries({
   }
 }))
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-const { noteRun, pages, person, runsFirst } = await import("./run.ts"),
+const { noteRefused, noteRun, pages, person, runsFirst } = await import("./run.ts"),
+  { HELD } = await import("../searches/base.ts"),
   { S } = await import("./state.ts"),
   { readSearchForm } = await import("./search.ts"),
   { keepOnce } = await import("../searches/need-add.ts"),
@@ -111,4 +112,36 @@ test("the first search that stops for credits is kept as that, so the need says 
   X.save = () => {};
   noteRun(X, s, { runId: "run-invented", status: "failed", error: "no credits", outOfCredits: true });
   assert.equal(s.pdlMiss?.t, "credits");
+});
+
+test("a first search that fails is kept as failed with its reason, and the page's own list of searches is read again", () => {
+  const X = JSON.parse("{}"),
+    failed = (more: object) => {
+      const s = JSON.parse('{ "found": 0, "state": "Not run yet", "f": { "rep": "once" } }');
+      HELD.m = JSON.parse('{ "n": 1, "L": [] }');
+      noteRun(X, s, { runId: "run-invented", status: "failed", error: "It did not answer", ...more });
+      return s;
+    };
+  X.save = () => {};
+  assert.equal(failed({ outOfCredits: true }).state, "Failed");
+  assert.equal(HELD.m?.n, -1, "Searches held the search as it was before the run: its key, and Not run yet");
+  assert.deepEqual(failed({}).pdlMiss, { t: "run", msg: "It did not answer" });
+  const s = failed({});
+  noteRun(X, s, page(1, "done"));
+  assert.deepEqual(
+    [s.state, s.pdlMiss],
+    ["Done", undefined],
+    "a later run that ends well says nothing of the old failure"
+  );
+});
+
+test("a first search the server refuses did not run: it says so, and its key is spent", () => {
+  const X = JSON.parse("{}"),
+    s = JSON.parse('{ "state": "Not run yet", "runKey": "nn-invented" }');
+  X.save = () => {};
+  noteRefused(X, s, "The people search cannot read these criteria.");
+  assert.deepEqual(
+    [s.state, s.runKey, s.pdlMiss],
+    ["Failed", "", { t: "error", msg: "The people search cannot read these criteria" }]
+  );
 });

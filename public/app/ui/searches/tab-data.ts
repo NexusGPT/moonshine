@@ -94,7 +94,11 @@ export function runsOf(K: App, S: SearchRec, said: Map<string, string>): Run[] {
     out = ids.map(id => {
       const mine = added.filter(a => a.run === id),
         at = mine.map(a => String(a.at || "")).sort()[0] ?? (id === S.run?.id ? S.run?.at : undefined) ?? said.get(id);
-      return { id, at: at ?? "", n: mine.length, who: who(mine.map(a => a.id)) };
+      const failed = id === S.run?.id && S.run.status === "failed" && !mine.length;
+      return {
+        ...{ id, at: at ?? "", n: mine.length, who: who(mine.map(a => a.id)) },
+        ...(failed ? { label: "Failed" } : {})
+      };
     });
   else if (kept.length)
     out = kept.map((r, i) => {
