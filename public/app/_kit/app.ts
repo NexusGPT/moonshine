@@ -358,6 +358,9 @@ export function start() {
       history.replaceState(history.state, "", address(...old));
       Object.assign(S, { view: old[0], arg: new URLSearchParams(old[1]) });
       S.state = stateOf(S.view, null);
+    } else if (qs.has("view") && qs.get("view") !== S.view) {
+      /* a page that is no page (a mistyped or an old link) is Home: the address says so, and keeps no word of what it named */
+      history.replaceState(history.state, "", address(S.view));
     }
     drawView();
     requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("ready")));

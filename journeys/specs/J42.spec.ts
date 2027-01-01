@@ -146,5 +146,13 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     await expect(page.locator("#toast")).toContainText("That need is gone");
     expect(errs, "J42: expected: no page error on the way").toEqual([]);
   });
+  await step("J42#6", async () => {
+    await open("view=o01-nosuchpage&need=gone&tab=people");
+    await expect
+      .poll(() => at("view"), "J42: expected: an address that names no page is Home, in the address too")
+      .toBe("o01-home");
+    expect(await at("need"), "J42: expected: and keeps nothing of what it named").toBeNull();
+    expect(await at("nostore"), "J42: expected: and keeps what the test opened the page with").toBe("1");
+  });
   await plant.close();
 });
