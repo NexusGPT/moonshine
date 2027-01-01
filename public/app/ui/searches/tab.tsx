@@ -135,7 +135,8 @@ export function NeedSearches({ K, need, bump }: NeedSearchesProps) {
     [, turn] = useState(0),
     key = P.SKEY(need),
     reads = !named && O01NSX.readsFor(key),
-    way = named ? null : O01NSX.way();
+    /* New search stands over the open search too, which is there again after Cancel */
+    way = O01NSX.way();
   useState(() => {
     R.last = "";
   });

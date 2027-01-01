@@ -413,6 +413,9 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       "1 person left out by your team's rules of contact"
     );
     await page.keyboard.press("Escape");
+    /* New search opens from a saved search that is open too: a press on one names it in the address */
+    const open = await page.locator("[data-sx-item]").first().getAttribute("data-sx-item");
+    await page.goto(at(`o01-need&tab=searches&s=${open}`));
     await page.locator('[data-tp="searches"]').getByRole("button", { name: "New search" }).first().click();
     await page.locator('[data-s-way="jd"]').click();
     await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
