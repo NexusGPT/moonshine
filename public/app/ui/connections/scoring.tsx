@@ -2,13 +2,13 @@
    changes it in a window that says what each choice does. */
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { CONN } from "../screen-connections.ts";
 import { CREW } from "../screen-team.ts";
+import { AppStore } from "../store.ts";
 import { APPSERVICE, APPWORDS } from "../words.ts";
-import { O01TLIST } from "../team-list.ts";
 import { aboutService } from "./about.ts";
 import { Mark } from "./card.tsx";
 import "./scoring.css";
@@ -23,10 +23,6 @@ export function Scoring() {
     [busy, setBusy] = useState(false),
     [failed, setFailed] = useState(false),
     card = CONN.cards().find(c => c.kind === "people-search");
-  /* whether this person leads the team is in the team's own list, which this page has not asked for */
-  useEffect(() => {
-    if (!CONN.OFFLINE && !O01TLIST.state.data) void Promise.resolve(O01TLIST.reread()).then(CONN.redraw);
-  }, []);
   if (!card || !(APPSERVICE.searchCanScore || CONN.OFFLINE)) return null;
   const search = CONN.rowOf(card).by,
     choices: { by: By; name: string; says: string; sets: string }[] = [
@@ -50,7 +46,8 @@ export function Scoring() {
         <Mark icon="scale" size={size} />
       ),
     shown = choices.find(c => c.by === now()) ?? choices[0],
-    may = CONN.OFFLINE || !CREW.signedIn() || CREW.leads();
+    /* the signed-in person's own role, as the start answer gives it: the team's list holds the others' addresses, which no one needs here */
+    may = CONN.OFFLINE || !CREW.signedIn() || AppStore.me()?.role === "partner";
   const save = async () => {
     if (!pick) return;
     setBusy(true);
@@ -73,9 +70,9 @@ export function Scoring() {
           onClick={() => setPick(shown.by)}
           data-cx-scoring-edit=""
         />
-      ) : O01TLIST.state.data ? (
+      ) : (
         <small>Only a {APPWORDS.role("lead").toLowerCase()} changes this</small>
-      ) : null}
+      )}
       {pick ? (
         <Window
           title="Who scores people"
