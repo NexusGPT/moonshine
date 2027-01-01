@@ -18,6 +18,13 @@ export function liveScreen() {
           open = view.openView;
           loaded.set(id, screen.default);
         });
+  const openingScreen = () => {
+    const p = document.createElement("p");
+    p.className = "opening-screen";
+    p.setAttribute("role", "status");
+    p.textContent = "Opening the screen…";
+    return p;
+  };
   let live: { id: string; view: OpenView } | null = null,
     reading = "";
   const close = () => {
@@ -61,6 +68,7 @@ export function liveScreen() {
       return draw(K, load);
     }
     v.setAttribute("aria-busy", "true");
+    if (!live) v.replaceChildren(openingScreen());
     wait.then(
       () => {
         if (left()) return;
