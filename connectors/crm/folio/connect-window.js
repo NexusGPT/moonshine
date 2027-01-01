@@ -5,7 +5,8 @@
 export default function mount(kit, ctx) {
   const frame = kit.frame({ title: "Connect Folio", brand: ctx.brand, onClose: () => ctx.done({ result: "closed" }) });
   const words = document.createElement("p");
-  words.textContent = "Reads the people, companies and requests of your Folio.";
+  words.textContent =
+    "Reads the people, companies and requests of your Folio. The address must be the final one, because a redirect is refused.";
   const key = kit.keyBox({ label: "Key of Folio", last4: ctx.state.last4 });
   const line = kit.stateLine(ctx.state.state);
   const test = kit.testButton(async () => {
