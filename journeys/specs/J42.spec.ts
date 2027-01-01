@@ -118,6 +118,14 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
     await page.goBack();
     await expect.poll(() => at("seq"), "J42: expected: Back shows the list").toBeNull();
     expect(await at("view")).toBe("o01-sequences");
+    /* the searches of a need open as a list alone; a press on the first, the one a laptop shows beside the list, opens it too */
+    const search = view.locator("[data-sx-card]");
+    await open("view=o01-need&tab=searches");
+    await expect(search).toBeHidden();
+    await view.locator("[data-sx-item]").first().click();
+    await expect(search, "J42: expected: a press on the first search opens it").toBeVisible();
+    await page.goBack();
+    await expect(search, "J42: expected: Back shows the searches again").toBeHidden();
     expect(errs, "J42: expected: no page error on the way").toEqual([]);
   });
 

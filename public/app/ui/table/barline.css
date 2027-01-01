@@ -170,9 +170,15 @@
   }
 }
 @media (max-width: 760px) {
+  /* one line that scrolls edge to edge, as the bar of a page does (_kit/react/page.css): room round it for the finger and the
+     edges of the controls; a control the edge cuts fades out, the sign that the line scrolls, and at either end the fade lies
+     on that room */
   .lb {
     overflow-x: auto;
     scrollbar-width: none;
+    margin: -6px -16px;
+    padding: 6px 16px;
+    mask-image: linear-gradient(to right, #0000, #000 16px, #000 calc(100% - 16px), #0000);
   }
   .lb-search.open {
     flex-basis: 100%;

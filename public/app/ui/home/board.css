@@ -1545,8 +1545,9 @@
   .o01hm-all .sc7 {
     padding: 4px 3px;
   }
+  /* six names in a phone's width: the longest, "Interviewed", keeps a space before the line of the next */
   .o01hm-all .sc7 span {
-    font-size: 10.5px;
+    font-size: 10px;
     letter-spacing: -0.03em;
   }
   .o01hm-all .sc7 .v small {

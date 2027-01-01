@@ -1509,6 +1509,10 @@ body.mt-choosing * {
   opacity: 1;
   pointer-events: auto;
 }
+/* while it shows, the end of the name fades out before it rather than being cut under it; nothing in the line moves */
+.mt.mt tbody tr:hover td.mt-nm > span:has(> .mt-open) > :nth-child(2) {
+  mask-image: linear-gradient(to left, #0000 34px, #000 64px);
+}
 
 /* the tools: Sort has its pale ground, the words weigh a little more, the key of the search is named */
 .mt-tools > .mt-tool {
