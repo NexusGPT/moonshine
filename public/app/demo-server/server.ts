@@ -71,15 +71,22 @@ function fieldsOf(text: string) {
 const calibrated = (v: unknown) =>
   JSON.stringify(v ?? null).split('"applied"').length + JSON.stringify(v ?? null).split('"calib"').length;
 
+/** the documents of the page, less those it leaves for later and the server's own */
+function held(url: URL) {
+  const skip = ["@demo/", ...(url.searchParams.get("skip") ?? "").split(",").filter(Boolean)],
+    given = [...docs].filter(([key]) => !skip.some(s => key.startsWith(s)));
+  return {
+    docs: Object.fromEntries(given.map(([key, d]) => [key, d.value])),
+    at: Object.fromEntries(given.map(([key, d]) => [key, d.at])),
+    me: { userId: PERSON.userId, email: PERSON.email }
+  };
+}
+
 const ROUTES: { [address: string]: Route } = {
   "GET /api/v3/boot": ({ url }) => {
-    const skip = ["@demo/", ...(url.searchParams.get("skip") ?? "").split(",").filter(Boolean)],
-      given = [...docs].filter(([key]) => !skip.some(s => key.startsWith(s)));
     return ok({
       status: 200,
-      docs: Object.fromEntries(given.map(([key, d]) => [key, d.value])),
-      at: Object.fromEntries(given.map(([key, d]) => [key, d.at])),
-      me: { userId: PERSON.userId, email: PERSON.email },
+      ...held(url),
       crm: { status: 200, body: { mode: "real", available: false, reason: "no CRM is connected" } },
       signin: {
         status: 200,
@@ -99,6 +106,7 @@ const ROUTES: { [address: string]: Route } = {
   "GET /api/v3/setup": () => ok(CONNECTIONS.setup),
 
   /* the page's documents */
+  "GET /api/v3/state": ({ url }) => ok(held(url)),
   "GET /api/v3/state/:id": ({ id }) =>
     ok({ key: id, value: docs.get(id)?.value ?? null, at: docs.get(id)?.at ?? null }),
   "PUT /api/v3/state/:id": ({ id, body }) => {

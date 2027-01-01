@@ -149,18 +149,14 @@ function criteriaIn(text: string, title: string) {
       );
       if (on) taken.add(on.name);
     }
-    const spoken = languagesIn(line).filter(l => !taken.has(l));
-    if (spoken.length) {
+    /* "Fluent in French, English is a plus": each part of the line asks for its own language */
+    for (const part of NICE.test(line) ? line.split(/\s*[,;]\s*/) : [line]) {
+      const spoken = languagesIn(part).filter(l => !taken.has(l));
+      if (!spoken.length) continue;
       for (const l of spoken) taken.add(l);
-      const either = /\b(?:or|ou|of|oder)\b/i.test(line) && spoken.length > 1;
-      out.push(
-        criterion(
-          spoken.join(either ? " or " : " and "),
-          line,
-          NICE.test(line) ? "nice" : "must",
-          `Speaks ${spoken.join(either ? " or " : " and ")}, as the profile lists it.`
-        )
-      );
+      const either = /\b(?:or|ou|of|oder)\b/i.test(part) && spoken.length > 1,
+        said = spoken.join(either ? " or " : " and ");
+      out.push(criterion(said, part, NICE.test(part) ? "nice" : "must", `Speaks ${said}, as the profile lists it.`));
     }
     if (DEGREE.test(line) && !taken.has("degree")) {
       taken.add("degree");
