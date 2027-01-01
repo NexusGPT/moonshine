@@ -122,7 +122,7 @@ const ALIAS: { [skill: string]: string[] } = {
   Procurement: ["purchasing", "achats", "inkoop", "einkauf", "buying"],
   Tenders: ["tender", "tendering", "appels d'offres", "aanbestedingen"],
   Negotiation: ["negotiations", "negotiate", "negotiating", "negociation", "onderhandelen", "verhandlung"],
-  Infrastructure: ["infrastructure projects", "infrastructuur", "infrastruktur", "civil works"],
+  Infrastructure: ["infrastructure projects", "infrastructuur", "infrastruktur"],
   "Risk management": ["risk", "risks", "gestion des risques"],
   PostgreSQL: ["postgres", "sql"],
   Kubernetes: ["k8s"],

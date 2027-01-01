@@ -11,12 +11,17 @@ export const TEAM = {
   name: "Brightmoor Talent",
   /** each member's own accounts, and what they sent */
   accounts: () => {
-    const of = (i: number) => ({
-      network: "connected",
-      email: "connected",
-      week: [34, 28, 41, 17, 22][i] ?? 0,
-      today: [6, 4, 9, 2, 3][i] ?? 0
-    });
+    /* what left on each day of this week, from Monday to today */
+    const day = (new Date().getDay() + 6) % 7,
+      of = (i: number) => {
+        const week = Array.from({ length: 7 }, (_, d) => (d > day || d > 4 ? 0 : 3 + ((i * 5 + d * 3) % 7)));
+        return {
+          network: true,
+          email: true,
+          week,
+          today: { inv: Math.min(2, week[day]), msg: Math.max(0, week[day] - 2), inm: 0, mail: 0 }
+        };
+      };
     return {
       people: {},
       members: Object.fromEntries([PERSON.name, ...OTHERS].map((_, i) => [`member-${i + 1}`, of(i)]))
