@@ -24,6 +24,16 @@ A comma-separated list of IP addresses, off by default. Only a request that come
 X-Forwarded-For read: the last address in it that is not one of your proxies is the person. A forwarded header from any
 other caller is ignored.
 
+If a hosting platform runs the proxy and its address changes from one request to the next, there is no address to name.
+Name the header in which the platform writes the person's address instead:
+
+    MOONSHINE_CLIENT_ADDRESS_HEADER=x-real-ip
+
+Off by default. Set it only when both are true: the platform writes this header over any copy the caller sent, and nobody
+can reach the app except through the platform. The header is believed from every connection, so a caller who reaches the
+app another way could write any address in it. When the header is missing or holds no single IP address, the rules above
+apply.
+
 ## What the setting does not cover
 
 - **Several people on one machine.** People who use the app on the machine that runs it all come from 127.0.0.1. For the

@@ -65,6 +65,7 @@ To look around first, press "Explore the demo" on "Name your team", on Home or i
 - **A web address.** Both ways, the app answers on this machine only (127.0.0.1). Put a reverse proxy with HTTPS in front of its port.
 - **`BETTER_AUTH_URL`**: the address your team types, for example `BETTER_AUTH_URL=https://moonshine.example.com`. Sign-in then works from that address only; without it, from `localhost` and `127.0.0.1` only. The invitation e-mails use it too.
 - **`MOONSHINE_TRUSTED_PROXIES`**: the address of your proxy, so that the limits on wrong passwords count per person: [connectors/sign-in/local/README.md](connectors/sign-in/local/README.md).
+- **`MOONSHINE_CLIENT_ADDRESS_HEADER`**: on a hosting platform whose proxy has no fixed address, the header that holds the person's address, for the same limits: the same page says when it is safe.
 - **`MOONSHINE_LISTEN=all`**: with `pnpm start`, the app then answers on every network of the machine, on its own port and on 3000 and 8080, and asks for a setup code, which it prints in its log. The containers set it themselves. You do not need it for a proxy on the same machine.
 
 These go in `.env` for the containers and in `.env.local` for `pnpm start`. Start the app again to apply them.

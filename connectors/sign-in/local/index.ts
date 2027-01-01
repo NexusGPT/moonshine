@@ -118,7 +118,26 @@ export function trustedProxies(env: Env = {}) {
     );
   return new Set(list.filter(ip => isIP(ip)));
 }
-export function clientAddress(req: import("node:http").IncomingMessage, trusted: Set<string> = new Set()) {
+/* A hosting platform whose proxies have no fixed address: MOONSHINE_CLIENT_ADDRESS_HEADER (off by default) names the one
+   header in which the platform writes the person's address, over any copy the caller sent. It is believed from every
+   connection, so set it only when each request comes through that platform. See README.md. */
+export const PERSON_HEADER_VAR = "MOONSHINE_CLIENT_ADDRESS_HEADER";
+export function personHeader(env: Env = {}) {
+  const name = String(env[PERSON_HEADER_VAR] ?? "")
+    .trim()
+    .toLowerCase();
+  if (!name) return null;
+  if (/^[a-z0-9-]+$/.test(name)) return name;
+  console.error(`${LOG} ${PERSON_HEADER_VAR}: not the name of a header, left out`);
+  return null;
+}
+export function clientAddress(
+  req: import("node:http").IncomingMessage,
+  trusted: Set<string> = new Set(),
+  header: string | null = null
+) {
+  const named = header ? bareIp(req.headers?.[header]) : "";
+  if (isIP(named)) return named;
   const peer = bareIp(req.socket?.remoteAddress) || "unknown";
   if (!trusted.size || !trusted.has(peer)) return peer;
   const raw = req.headers?.["x-forwarded-for"];
@@ -208,6 +227,7 @@ export default function create({
   let ready: Promise<State> | null = null;
   const where = addressOf(env);
   const trusted = trustedProxies(env);
+  const fromHeader = personHeader(env);
 
   /** { auth, pool, cookie } or { reason }; built once, on first use. A failure is tried again at the next call. */
   const state = () => {
@@ -452,9 +472,9 @@ export default function create({
         res.end(JSON.stringify({ error: { code: "unavailable", message: s.reason } }));
         return;
       }
-      /* The library's rate limit reads the address from PEER_HEADER only (lib/auth.ts): the socket's, never a client's value. */
+      /* The library's rate limit reads the address from PEER_HEADER only (lib/auth.ts): the one clientAddress gives, never a client's value. */
       for (const k of Object.keys(req.headers)) if (k.toLowerCase() === PEER_HEADER) delete req.headers[k];
-      req.headers[PEER_HEADER] = clientAddress(req, trusted);
+      req.headers[PEER_HEADER] = clientAddress(req, trusted, fromHeader);
       return s.node(req, strippingTokens(res));
     },
 
