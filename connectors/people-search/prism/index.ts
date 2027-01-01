@@ -284,6 +284,7 @@ export default async function create({ settings = null, env = process.env, db = 
     typedPlaces: true,
     /* more of a search leaves out the people it returned; those its checks left out are found, and counted, again */
     recountsLeftOut: true,
+    scores: true,
     connect: {
       /* the card waits only while none of the keys keyNow reads is there: the server's setting counts (no request) */
       needsKey: async () => !(await keyNow()),

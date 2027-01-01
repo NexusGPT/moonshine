@@ -13,6 +13,7 @@ import { ClientLogo } from "./parts.tsx";
 import { Props } from "./props.tsx";
 import { readAlone } from "./read.ts";
 import { resumeFirstRun } from "./run.ts";
+import { SaveLine } from "./save-line.tsx";
 import { again, clearDraft, LOADED, persist, restore, S, set } from "./state.ts";
 import { Top } from "./top.tsx";
 import "./newneed.css";
@@ -78,6 +79,7 @@ function Page({ K, X }: { K: App; X: Needs }) {
     >
       <Top K={K} open={open} focusTitle={() => title.current?.focus()} />
       <div className="nn-page">
+        {S.saveFail ? <SaveLine fail={S.saveFail} /> : null}
         {S.offer ? <Offer /> : null}
         <span className="nn-mark">
           {S.client && !S.pool ? (
@@ -122,7 +124,7 @@ const NewNeed: ScreenView = ({ K }) => {
     const t = setTimeout(() => {
       loadCopy();
       /* a reload of a need already made reads on in its first search and goes to its page */
-      if (S.created && !S.saving) {
+      if (S.created && !S.saving && !S.saveFail) {
         const n = X.needs[X.searches[S.madeAt ?? -1]?.need ?? -1];
         if (n) resumeFirstRun(K, n);
         K.go("o01-need");

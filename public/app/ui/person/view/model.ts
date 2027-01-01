@@ -10,6 +10,7 @@ import { addressOf, copyOf, readRecord } from "../record.ts";
 import { fromCopy, fromPerson, type Shown } from "../shown.ts";
 import { activityOf, allNotes, placesOf, talkWith } from "../talk.ts";
 import { decode } from "../text.ts";
+import { APPSERVICE } from "../../words.ts";
 
 export type NeedRow = {
   n: number;
@@ -49,10 +50,11 @@ export function needsOf(K: App, p: Person): NeedRow[] {
   });
 }
 
-/** the criteria of one need with what was read of this person for each; none while the need's criteria are not confirmed */
+/** the criteria of one need with what was read of this person for each; none while the need's criteria are not confirmed, or where the
+    people search scores, which says nothing of each */
 export function criteriaOf(K: App, p: Person, row: NeedRow | undefined): Reading[] {
   const X = data(K);
-  if (!row || X.open?.i !== row.n || !X.critOK(row.need)) return [];
+  if (APPSERVICE.searchScores || !row || X.open?.i !== row.n || !X.critOK(row.need)) return [];
   const { model } = X;
   return [...model.musts, ...model.scored].map(c => ({ c, r: model.read(p, c) }));
 }

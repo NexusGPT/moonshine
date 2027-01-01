@@ -240,7 +240,10 @@ async function home(t: TestContext, first: SetupAnswer) {
     Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   await readAnew(startAddress);
   store.start();
-  t.mock.method(store.AppStore, "flush", async () => void asked.push("saved"));
+  t.mock.method(store.AppStore, "flush", async () => {
+    asked.push("saved");
+    return { ok: true };
+  });
   await readAnew(SETUP_URL);
   document.body.dataset.cur = "o01-home";
   const K = { redraw: () => void at.draws++ };

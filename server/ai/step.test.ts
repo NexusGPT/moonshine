@@ -58,6 +58,45 @@ test("the canned runner: a case's own input answers its expected output; any oth
   });
 });
 
+test("canned runStep refuses an input the folder schema rejects", async () => {
+  const settings = loadSettings();
+  assert.equal(settings.connectors["ai-steps"], "canned");
+  await assert.rejects(
+    runStep("read-need", { notAField: true }, { settings }),
+    e =>
+      e instanceof Error &&
+      e.name === "StepError" &&
+      /does not hold in its format \(input\.schema\.json\)/.test(e.message)
+  );
+});
+
+test("runStep refuses an extra field the folder schema rejects", async () => {
+  const settings = loadSettings();
+  await assert.rejects(runStep("fixture-echo", { text: "x", extra: true }, { settings }), { name: "StepError" });
+});
+
+test("runStep refuses a protected field in the input and does not call the runner", async () => {
+  let called = false;
+  const settings = loadSettings();
+  await assert.rejects(
+    runStep(
+      "fixture-echo",
+      { text: "x", gender: "invented" },
+      {
+        settings,
+        connector: {
+          run: async () => {
+            called = true;
+            return { output: { echo: "x" }, sample: false };
+          }
+        }
+      }
+    ),
+    { name: "StepError" }
+  );
+  assert.equal(called, false);
+});
+
 test("a runner that calls a chat: the stub is called once per run", async () => {
   const chat = createChatStub();
   const out = await runStep(

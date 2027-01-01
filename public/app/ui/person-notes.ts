@@ -94,7 +94,7 @@ export function addNote(K: App, p: Person, real: boolean, text: string, crit?: s
     ...(crit ? { crit } : {})
   });
   AppStore.save("ui.person");
-  AppStore.flush();
+  void AppStore.flush();
 }
 
 /* a note of ui.person, found by what it says and when it was written, under any of the person's keys */
@@ -112,7 +112,7 @@ function find(K: App, p: Person, real: boolean, note: { t: string; at?: string }
 }
 const keep = () => {
   AppStore.save("ui.person");
-  AppStore.flush();
+  void AppStore.flush();
 };
 
 export function editNote(K: App, p: Person, real: boolean, note: PersonNote, text: string) {

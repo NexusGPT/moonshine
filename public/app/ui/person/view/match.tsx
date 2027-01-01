@@ -13,6 +13,7 @@ import { addNote } from "../../person-notes.ts";
 import { S } from "../../profile/state.ts";
 import { keepDraft } from "../../profile/talk.ts";
 import { Fit } from "../../searches/person.tsx";
+import { APPSERVICE } from "../../words.ts";
 import { saidOf } from "../../verdicts.ts";
 import { isMet, type Reading, toCheck } from "./model.ts";
 import { Ring, Section, Tick, Unweighed } from "./parts.tsx";
@@ -31,6 +32,14 @@ const SearchFit = ({ p, v }: Pick<Part, "p" | "v">) =>
     </div>
   ) : null;
 
+/** what stands where no criterion was read */
+const Unread = ({ v }: Pick<Part, "v">) =>
+  !APPSERVICE.searchScores ? (
+    <p className="pr-empty">The criteria of this need are not confirmed yet.</p>
+  ) : v.cur?.score == null ? (
+    <p className="pr-empty">{APPSERVICE.searchHead} scores only the people it finds for this need.</p>
+  ) : null;
+
 export function Match({ K, p, v, to }: Part) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set()),
     flip = (id: string) => setOpen(was => new Set(was.has(id) ? [...was].filter(x => x !== id) : [...was, id])),
@@ -42,7 +51,7 @@ export function Match({ K, p, v, to }: Part) {
     return (
       <>
         <SearchFit p={p} v={v} />
-        <p className="pr-empty">The criteria of this need are not confirmed yet.</p>
+        <Unread v={v} />
       </>
     );
   const rank = rankOf(K, p, v),
@@ -328,7 +337,7 @@ export function PageMatch(part: Part) {
     return (
       <>
         <SearchFit p={p} v={v} />
-        <p className="pr-empty">The criteria of this need are not confirmed yet.</p>
+        <Unread v={v} />
       </>
     );
   const flip = (id: string) => setShut(was => new Set(was.has(id) ? [...was].filter(x => x !== id) : [...was, id])),

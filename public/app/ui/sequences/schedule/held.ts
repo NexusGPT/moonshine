@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { contactedIn, type Held, type HeldBody, type Hold } from "../../../../../src/contracts/held.ts";
 import { AppStore } from "../../store.ts";
+import { flushed } from "../../store-flush.ts";
 import { askReal, awayFromReal } from "../real.ts";
 
 export type Answer = { holds: Hold[]; wait: string };
@@ -49,7 +50,7 @@ export function useHeld(body: HeldBody, here: () => Hold[]): Answer {
     let gone = false;
     const read = async () => {
       try {
-        await AppStore.flush();
+        await flushed(AppStore);
         const r = await askReal(AppStore, () =>
           fetch("/api/v3/sequences/held", {
             method: "POST",

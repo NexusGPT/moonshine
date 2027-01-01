@@ -91,6 +91,31 @@ test("200 with every field of the contract, through the step read-need", async (
   assert.equal(r.body.sample, false);
 });
 
+test("an invented quote is not shown as stated", async () => {
+  fake.reply = req =>
+    req.step === SEARCH_STEP
+      ? { status: 200, body: envelope(SEARCH_OUT) }
+      : {
+          status: 200,
+          body: envelope({
+            ...OUTPUT,
+            criteria: [
+              {
+                text: "Invented skill",
+                priority: "must-have",
+                factor: "experience",
+                origin: "stated",
+                quote: "this quote is not in the pasted text"
+              }
+            ]
+          })
+        };
+  const r = await call(routes, NAME, BODY);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.criteria[0].quote, "");
+  assert.equal(r.body.criteria[0].origin, "assumed");
+});
+
 test("empty lists and null when the task finds no need", async () => {
   fake.reply = () => ({
     status: 200,

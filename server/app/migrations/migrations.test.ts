@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { createRequire } from "node:module";
 import { RECORD_SCHEMAS, TECHNICAL_SCHEMAS } from "../../../src/contracts/records.ts";
-import { checkTarget, listScripts } from "./runner.ts";
+import { checkTarget, droppedColumns, listScripts } from "./runner.ts";
 import { testScratchDb } from "../../../journeys/lib/scratch-db.ts";
 
 const pg = createRequire(import.meta.url)("pg");
@@ -566,6 +566,125 @@ describe("Migrations", () => {
     assert.match(r.err, /refused: reversing 0011_file_opt_out would delete data in file_opt_out \(1 rows\)/);
     await db.query("delete from file_opt_out");
     assert.equal(run("up").code, 0);
+  });
+
+  it("0010 is not reversed while a person still holds an e-mail or calls mark", async () => {
+    await insert("crm_person", {
+      id: "candidate:opt1",
+      kind: "candidate",
+      crm_id: "opt1",
+      no_email: true,
+      no_calls: true
+    });
+    try {
+      assert.equal(run("down").code, 0, "0012");
+      assert.equal(run("down").code, 0, "0011");
+      const r = run("down");
+      assert.equal(r.code, 1, r.out);
+      assert.match(
+        r.err,
+        /refused: reversing 0010_email_opt_out would drop data in crm_person\.no_calls \(1 rows\), crm_person\.no_email \(1 rows\)/
+      );
+      const cols = await columnsOf("crm_person");
+      assert.ok(cols.includes("no_email"));
+      assert.ok(cols.includes("no_calls"));
+      assert.match(run("status").out, /0010_email_opt_out {2}applied/);
+    } finally {
+      await db.query("delete from crm_person where id = 'candidate:opt1'");
+      run("up");
+    }
+  });
+
+  it("0010 reverses once the e-mail and calls marks are cleared", async () => {
+    await insert("crm_person", {
+      id: "candidate:opt1",
+      kind: "candidate",
+      crm_id: "opt1",
+      no_email: true,
+      no_calls: true
+    });
+    try {
+      assert.equal(run("down").code, 0, "0012");
+      assert.equal(run("down").code, 0, "0011");
+      assert.equal(run("down").code, 1, "0010 refused while marks remain");
+      await db.query("update crm_person set no_email = null, no_calls = null where id = 'candidate:opt1'");
+      const r = run("down");
+      assert.equal(r.code, 0, r.err);
+      assert.ok(!(await columnsOf("crm_person")).includes("no_email"));
+    } finally {
+      await db.query("delete from crm_person where id = 'candidate:opt1'");
+      run("up");
+    }
+  });
+
+  it("0010 reverses on a person whose e-mail and calls marks are still null", async () => {
+    await insert("crm_person", { id: "candidate:here", kind: "candidate", crm_id: "here" });
+    try {
+      assert.equal(run("down").code, 0, "0012");
+      assert.equal(run("down").code, 0, "0011");
+      const r = run("down");
+      assert.equal(r.code, 0, r.err);
+      assert.ok(!(await columnsOf("crm_person")).includes("no_email"));
+      assert.ok(!(await columnsOf("crm_person")).includes("no_calls"));
+    } finally {
+      await db.query("delete from crm_person where id = 'candidate:here'");
+      run("up");
+    }
+  });
+
+  it("0009 is not reversed while a person still holds a missing_since mark", async () => {
+    try {
+      assert.equal(run("down").code, 0, "0012");
+      assert.equal(run("down").code, 0, "0011");
+      assert.equal(run("down").code, 0, "0010");
+      await insert("crm_person", {
+        id: "candidate:hold",
+        kind: "candidate",
+        crm_id: "hold",
+        missing_since: "2026-12-01T00:00:00Z"
+      });
+      const r = run("down");
+      assert.equal(r.code, 1, r.out);
+      assert.match(r.err, /crm_person\.missing_since/);
+      assert.ok((await columnsOf("crm_person")).includes("missing_since"));
+      assert.match(run("status").out, /0009_removals_on_hold {2}applied/);
+    } finally {
+      await db.query("delete from crm_person where id = 'candidate:hold'");
+      run("up");
+    }
+  });
+
+  it("droppedColumns reads a list, `if exists` and names in quotes, and refuses a drop it cannot read", () => {
+    assert.deepEqual(
+      droppedColumns('alter table t drop column a, drop column if exists b;\nalter table "u" drop column "c";'),
+      [
+        { table: "t", column: "a" },
+        { table: "t", column: "b" },
+        { table: "u", column: "c" }
+      ]
+    );
+    assert.deepEqual(
+      droppedColumns("drop table t;\ndrop index i;\nalter table t drop constraint k; -- drop column x"),
+      []
+    );
+    for (const sql of [
+      "alter table t drop a;",
+      'alter table t drop column "A b";',
+      "alter table t drop column a, drop b;"
+    ])
+      assert.throws(() => droppedColumns(sql), /cannot read which columns/, sql);
+  });
+  it("droppedColumns reads the columns 0010 and 0009 drop", () => {
+    const scripts = listScripts();
+    assert.deepEqual(droppedColumns(scripts.find(s => s.id === "0010").downSql), [
+      { table: "crm_person", column: "no_calls" },
+      { table: "crm_person", column: "no_email" }
+    ]);
+    assert.deepEqual(droppedColumns(scripts.find(s => s.id === "0009").downSql), [
+      { table: "crm_company", column: "missing_since" },
+      { table: "crm_person", column: "erased_at" },
+      { table: "crm_person", column: "missing_since" }
+    ]);
   });
 
   it("0012 indexes only who is marked do not contact, and loses no mark on the way back", async () => {

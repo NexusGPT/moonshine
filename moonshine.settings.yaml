@@ -43,7 +43,7 @@ contact_rules:
 # Beside each line: the other connectors of that kind.
 # Check one before you choose it: pnpm run test:connector <kind> <name>
 connectors:
-  crm: sample                   # invented people and clients; also: the example CRM connector in connectors/crm/
+  crm: sample                   # invented people and clients; also: boond, folio, hubspot, salesforce
   people-search: sample         # invented people; also: pdl, renidly, nexus-similar, prism
   messaging: dry-run            # writes the message down, sends nothing; also: unipile, prism
   file-reading: builtin         # reads PDF, Word and text files on this machine; also: address

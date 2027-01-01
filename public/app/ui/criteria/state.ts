@@ -13,6 +13,7 @@ import { shared } from "../shared.ts";
 import { placeAdded } from "./wanted.ts";
 import { drop, setKind, setWeight } from "./weights.ts";
 import { type Host, openOne, openWords, W } from "./window.ts";
+import { APPSERVICE } from "../words.ts";
 
 type Page = {
   need: Need | null;
@@ -163,7 +164,7 @@ export function step(K: App, X: Needs, by: number) {
 
 export function confirm(K: App, X: Needs) {
   X.confirmCrit();
-  const unread = peopleOf(K, X).some(p => X.scoreOf(p) == null);
+  const unread = !APPSERVICE.searchScores && peopleOf(K, X).some(p => X.scoreOf(p) == null);
   /* with no AI the page says so beside the score */
   K.toast(`Criteria confirmed.${unread && !X.noAi ? " The AI now reads the people of this need." : ""}`);
   again();

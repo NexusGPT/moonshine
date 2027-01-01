@@ -239,6 +239,7 @@ async function appPart({ db, caller }: { db: Database; caller: Caller }) {
       contact: typeof connectors["people-search"].connector.contact === "function",
       feedback: typeof connectors["people-search"].connector.feedback === "function",
       typedPlaces: connectors["people-search"].connector.typedPlaces === true,
+      scores: connectors["people-search"].connector.scores === true,
       profiles: connectors["people-search"].name === PROFILES_FROM && states["people-search"].state === "ready"
     } /* contact: it gives a found person's e-mail and phone, on a click; typedPlaces: it takes a place as it was typed; profiles: it reads the whole profile of one person, on a click (person-full.ts) */,
     sending: {

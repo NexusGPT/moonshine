@@ -41,6 +41,8 @@ export type Rules = {
   why: { [id: string]: { scope: string; reason: string } };
   wait?: number;
   cliEdited?: boolean;
+  /** who scores the people of a need where the people search can: the search itself, unless the criteria were chosen */
+  scoredBy?: "search" | "criteria";
 };
 export type Doc = { teams: string[]; members: DocMember[]; invites: Invite[]; rules: Rules; seq: number };
 export type Brief = {
@@ -86,6 +88,7 @@ import { dayIn } from "./sequence-figures.ts";
 import { shared } from "./shared.ts";
 import { interviewedThisWeek } from "./step-days.ts";
 import { AppStore } from "./store.ts";
+import { flushed } from "./store-flush.ts";
 import type { Ask, TeamMember } from "./team-list.ts";
 import { O01TLIST } from "./team-list.ts";
 import { APPBRAND, APPSENDING, APPSERVICE, APPWORDS } from "./words.ts";
@@ -282,6 +285,17 @@ function model() {
   const keep = () => {
     if (AppStore) AppStore.save("x.team");
   };
+  const scoredBy = () => (R.scoredBy === "criteria" ? "criteria" : "search");
+  APPSERVICE.searchScores = APPSERVICE.searchCanScore && scoredBy() === "search";
+  /** Kept for the team, then the page is read again: every score on it is another one. False when it was not saved. */
+  async function scoreBy(by: "search" | "criteria") {
+    const was = R.scoredBy;
+    R.scoredBy = by;
+    keep();
+    if (!AppStore || (await flushed(AppStore)).ok) return true;
+    R.scoredBy = was;
+    return false;
+  }
   const pk = (K: App, i: number) => String((K.P[i] || {}).id || i);
   const isBack = (K: App, i: number) => R.back.includes(pk(K, i));
 
@@ -537,7 +551,7 @@ function model() {
     keep();
     set(to);
     /* said once it is: a refusal says its own words (store.ts), and what is not saved yet says that */
-    void AppStore.flush().then(() => AppStore.refused() || APP.toast(words));
+    void flushed(AppStore).then(r => r.ok && APP.toast(words));
   };
   /** The values the address asks for, once each time it names another state. */
   function follow(K: App, state: string) {
@@ -793,6 +807,8 @@ function model() {
     stops,
     startEdit,
     saveRule,
+    scoredBy,
+    scoreBy,
     ruledOut,
     keptOut,
     openPerson,

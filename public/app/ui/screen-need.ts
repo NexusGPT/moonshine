@@ -108,7 +108,7 @@ import { AppStore } from "./store.ts";
 import { type Col, type Id, type Model, tableModel } from "./table/model.ts";
 import { MUSTS } from "./verdicts.ts";
 import { readTable } from "./views/store.ts";
-import { APPWORDS } from "./words.ts";
+import { APPSERVICE, APPWORDS } from "./words.ts";
 
 /** the people of the open need in the order the table shows */
 export type RankSet = {
@@ -1717,7 +1717,7 @@ function build() {
       },
       ...fitCol(mine(APP), p => fitIn(X.open, p)),
       { id: "score", g: "Match", l: "Score", w: 78, t: "num", v: p => X.scoreOf(p) },
-      ...M.crit.map(
+      ...(APPSERVICE.searchScores ? [] : M.crit).map(
         (c): Col<Person> => ({
           id: `c-${c.id}`,
           g: "Match",

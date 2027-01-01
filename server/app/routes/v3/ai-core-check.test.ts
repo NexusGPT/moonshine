@@ -156,7 +156,7 @@ test("L1 sample: a check answered by the canned runner with sample true makes bo
   assert.equal((await post("read-need", { text: TEXT })).body.sample, false);
 });
 
-test('L2 the check gets { text, specialty, terms }: the text the writer got, plan.mainFunction with "" for a missing language, the core\'s distinct terms with the lists that hold them (fr, nl, en), 40 at most; no core: not called', async () => {
+test('L2 the check gets { text, specialty, terms }: the text the writer got, plan.mainFunction with "" for a missing language, the core\'s distinct terms with the lists that hold them (fr, nl, en), 39 at most; no core: not called', async () => {
   await ws();
   assert.equal(checkCalls().length, 1);
   assert.deepEqual(checkCalls()[0].body.input, {
@@ -180,7 +180,7 @@ test('L2 the check gets { text, specialty, terms }: the text the writer got, pla
   await ws();
   assert.deepEqual(
     checkCalls()[0].body.input.terms,
-    many.slice(0, 40).map(term => ({ term, langs: ["en"] }))
+    many.slice(0, 39).map(term => ({ term, langs: ["en"] }))
   );
   assert.deepEqual(checkCalls()[0].body.input.specialty, { fr: "", nl: "aanbestedingen", en: "" });
   for (const w of [

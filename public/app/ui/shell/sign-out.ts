@@ -7,7 +7,7 @@ export async function signOut(force: boolean): Promise<"left" | "unsaved" | "fai
   if (!force && AppStore) {
     const saved = await Promise.race([
       AppStore.flush().then(
-        () => true,
+        r => r.ok,
         () => false
       ),
       new Promise(r => setTimeout(() => r(false), 5000))

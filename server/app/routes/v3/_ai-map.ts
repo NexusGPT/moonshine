@@ -17,6 +17,7 @@ import { z } from "zod";
 import { runStep } from "../../../ai/step.ts";
 import { productName } from "../../../settings/load.ts";
 import { ordersTheReader } from "./_ai-words.ts";
+import { loose } from "../../../../src/quotes.ts";
 
 /* The includes() of a fixed list of words takes any string. */
 const FACTOR_NAMES: readonly string[] = FACTORS;
@@ -170,8 +171,13 @@ const MARK_OF = {
   "nice-to-have": "nice"
 } as const;
 
+/* a quote counts as stated only when its words are in the pasted text. Without a text (a sample answer, whose quotes are of another
+   text and which the page marks as a sample) each quote is kept */
+const quoteHolds = (quote: string, text: string | null) =>
+  text === null ? quote !== "" : loose(quote) !== "" && loose(text).includes(loose(quote));
+
 /** Task output { noNeed, title, criteria[{ text, priority, where?, factor, origin, quote, what? }], conditions, questions } -> contract. */
-export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
+export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>, needText: string | null) {
   const crit = list(out?.criteria),
     /* what only a call settles is no word of a search */
     seen = crit.filter(c => c?.where !== "call");
@@ -183,21 +189,23 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
   const title = out?.title ? str(out.title) : null;
   return {
     title,
-    criteria: crit.map(c => ({
-      name: str(c.text),
-      type: MARK_OF[c.priority] === "must" ? "hard" : "soft",
-      importance: MARK_OF[c.priority],
-      where: c.where ?? "profile",
-      weight: WEIGHT[MARK_OF[c.priority]],
-      assess:
-        c.origin === "stated" && c.quote
+    criteria: crit.map(c => {
+      const stated = c.origin === "stated" && quoteHolds(str(c.quote), needText);
+      return {
+        name: str(c.text),
+        type: MARK_OF[c.priority] === "must" ? "hard" : "soft",
+        importance: MARK_OF[c.priority],
+        where: c.where ?? "profile",
+        weight: WEIGHT[MARK_OF[c.priority]],
+        assess: stated
           ? `Stated in the need: "${str(c.quote)}"`
           : "Assumed by the AI: not in the need text" /* kept for older screens */,
-      what: str(c.what) /* crit-clear C1: the AI's sentence (what counts on a CV), "" when absent */,
-      quote: c.origin === "stated" ? str(c.quote) : "" /* the text's own words, "" when none */,
-      origin: c.origin === "assumed" ? "assumed" : "stated",
-      levels: []
-    })),
+        what: str(c.what) /* crit-clear C1: the AI's sentence (what counts on a CV), "" when absent */,
+        quote: stated ? str(c.quote) : "" /* the text's own words, "" when none */,
+        origin: stated ? "stated" : "assumed",
+        levels: []
+      };
+    }),
     fields: {
       location: byFactor("location"),
       jobTitles: title ? [title] : [],

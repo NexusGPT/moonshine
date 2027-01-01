@@ -44,9 +44,8 @@ import {
   CORE_CHECK_STEP,
   checkOf,
   coreTerms,
-  coreTermsWithLangs,
   hasSpecialty,
-  specialtyOf,
+  checkKeywordsInput,
   readCheck,
   applyCheck
 } from "./_ai-core-check.ts";
@@ -225,20 +224,16 @@ async function coreCheck<S extends NeedSearch | null>(
   text: string,
   leftMs: number
 ) {
-  const terms = coreTerms(search);
-  if (!search || !terms.length) return { search, check: checkOf("no-core"), sample: false };
-  const specialty = specialtyOf(rawOut);
-  if (!hasSpecialty(specialty)) return { search, check: checkOf("no-specialty"), sample: false };
+  if (!search || !coreTerms(search).length) return { search, check: checkOf("no-core"), sample: false };
+  const input = checkKeywordsInput(text, rawOut, search);
+  const terms = input.terms.map(t => t.term);
+  if (!hasSpecialty(input.specialty)) return { search, check: checkOf("no-specialty"), sample: false };
   if (leftMs < CORE_CHECK_TIMING.minLeftMs) return { search, check: checkOf("late"), sample: false };
   const limit = Math.min(CORE_CHECK_TIMING.timeoutMs, leftMs - CORE_CHECK_TIMING.marginMs),
     t1 = Date.now();
   const ms = () => Date.now() - t1;
   try {
-    const { output, sample } = await askStep<import("./_ai-core-check.ts").CheckAnswer>(
-      CORE_CHECK_STEP,
-      { text, specialty, terms: coreTermsWithLangs(search) },
-      limit
-    );
+    const { output, sample } = await askStep<import("./_ai-core-check.ts").CheckAnswer>(CORE_CHECK_STEP, input, limit);
     const reading = readCheck(output, terms, text);
     if (reading.fault !== undefined) return { search, check: checkOf("shape", { ms: ms() }), sample: false };
     const applied = applyCheck(search, terms, reading);
@@ -370,7 +365,7 @@ export const routes = [
       const title = typeof b.title === "string" && b.title.trim() && b.title.length <= 200 ? b.title.trim() : null;
       const searching = needSearch(text, title);
       const got = await run(ctx, "read-need", readNeedInput(b, today()), readNeedOutputSchema);
-      const answer = mapReadNeed(got.output);
+      const answer = mapReadNeed(got.output, got.sample ? null : text);
       /* search-groups: the search as the page's criteria map (_ai-search-fields.ts searchToFields), next to `search`. Its
          name is searchFields: `fields` is already read-need's own answer (location, jobTitles, years, ...) and stays as it is. */
       const s = await searching;
@@ -434,12 +429,9 @@ export const routes = [
     handler: async (ctx: Ctx) => {
       await caller(ctx);
       const b = await bodyOf(ctx, writeMessageBodySchema);
-      const { output, sample } = await run(
-        ctx,
-        "write-message",
-        writeMessageInput(b, today()),
-        writeMessageOutputSchema
-      );
+      const input = writeMessageInput(b, today());
+      if (!input.person.firstName) ctx.fail("invalid", "person needs a first name", "person");
+      const { output, sample } = await run(ctx, "write-message", input, writeMessageOutputSchema);
       return { ...mapWriteMessage(output), sample };
     }
   }

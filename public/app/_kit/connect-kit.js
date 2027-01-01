@@ -829,6 +829,7 @@
       const tiles = options.map(o => {
         const b = button({ class: "ck-tile", "data-ck-pick": "", "aria-pressed": "false" }, () => {
           for (const t of tiles) t.setAttribute("aria-pressed", String(t === b));
+          last.failed = false; /* nobody tried this answer yet */
           onPick(o);
         });
         b.append(o.logo ? logoOf(o.logo) : letter(o.label), el("span", { text: o.label }));

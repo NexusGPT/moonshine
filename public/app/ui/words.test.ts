@@ -68,3 +68,9 @@ test("the whole profile of a person is offered only where the start answer says 
   const offered = (search?: object) => read({ search }).searchProfiles;
   assert.deepEqual([offered({ profiles: true }), offered({ profiles: false }), offered()], [true, false, false]);
 });
+
+test("where the people search scores whom it finds, its score is the one shown, with an AI connected too", () => {
+  const ai = { "ai-steps": { state: "ready" } };
+  assert.equal(read({ search: { scores: true }, connectors: ai }).searchScores, true);
+  assert.equal(read({ search: {}, connectors: ai }).searchScores, false);
+});

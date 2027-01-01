@@ -1,9 +1,11 @@
 import type { App, Needs, Person, PersonPrivate, SearchRec } from "../../../../src/screen-types.ts";
 import { O01SNAME } from "../data.ts";
 import { fold } from "../fold.ts";
+import { fitIn, scoreOfFit } from "../need-people.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
+import { APPSERVICE } from "../words.ts";
 import type { Model, RState } from "./types.ts";
 
 export const RUNS = (v: unknown) =>
@@ -36,10 +38,16 @@ export const pst = (K: App, p: Person) => {
   return open ? O01NEEDPPL.step(open, p) : 0;
 };
 export const ST = () => AppStore;
-/** our score of a person of a search. A found person kept in Moonshine (xf) has it as every other one there; a line of a search has it once
-    it was worked out for that line */
+/** the score of a person of a search: the people search's own when it scores, else ours. A found person kept in Moonshine (xf) has ours
+    as every other one there; a line of a search has it once it was worked out for that line */
 export const sc = (K: App, p: Person) =>
-  p.pdl && !p.xf ? (p.computed && Number.isFinite(p.score) && data(K).critOK() ? p.score : null) : data(K).scoreOf(p);
+  APPSERVICE.searchScores
+    ? scoreOfFit(p.fit ?? fitIn(data(K).open, p))
+    : p.pdl && !p.xf
+      ? p.computed && Number.isFinite(p.score) && data(K).critOK()
+        ? p.score
+        : null
+      : data(K).scoreOf(p);
 export const PDL: Person[] = [];
 export const PRIV: Map<string, PersonPrivate> = new Map();
 export const privOf = (p: Person) => (p?.id && PRIV.get(p.id)) || null;

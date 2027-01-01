@@ -27,6 +27,7 @@ import { PersonPanel } from "./person.tsx";
 import { FullProfile } from "./profile.tsx";
 import { ScheduleWindow } from "./schedule.tsx";
 import { ScorePanel } from "./score.tsx";
+import { APPSERVICE } from "../words.ts";
 import { SearchCard, stateWords } from "./tab-card.tsx";
 import { kindIcon, type Line, linesOf, peopleFor, searchName, toReview } from "./tab-data.ts";
 import { listed } from "./tab-people.tsx";
@@ -71,6 +72,7 @@ function Ways({ go }: { go: (w: string) => void }) {
 function Scored({ K }: { K: App }) {
   const X = data(K),
     ok = X.critOK();
+  if (APPSERVICE.searchScores) return null;
   return ok ? (
     <p className="sx-scored">
       <Icon name="circle-check" size={14} />

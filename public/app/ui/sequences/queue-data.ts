@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { Queue, QueueItem } from "../../../../src/contracts/sequence-queue.ts";
 import { AppStore } from "../store.ts";
 import type { App } from "../../../../src/screen-types.ts";
+import { flushed } from "../store-flush.ts";
 import { actHere, queueHere } from "./queue-here.ts";
 import { awayFromReal } from "./real.ts";
 
@@ -29,7 +30,7 @@ export async function readQueue() {
   if (awayFromReal(AppStore)) return put({ queue: here(), failed: "", reading: false });
   put({ reading: true });
   try {
-    await AppStore.flush();
+    await flushed(AppStore);
     const r = await fetch(`/api/v3/sequences/queue?days=${DAYS}`, { credentials: "same-origin" });
     if (!r.ok) return put({ failed: await said(r), reading: false });
     const queue: Queue = await r.json();
