@@ -5,6 +5,7 @@ import { APP } from "../../_kit/app.ts";
 import { O01COPY } from "../copy.ts";
 import { letGo } from "../people/copy.ts";
 import { AppStore } from "../store.ts";
+import { flushed } from "../store-flush.ts";
 import { plural } from "../words.ts";
 
 /** What is typed here and not saved yet is waited for this long: somebody may just have been put in a need. */
@@ -25,9 +26,9 @@ export function undoneSaid({ removed, stay }: Pick<ImportUndone, "removed" | "st
 const saved = () =>
   new Promise<boolean>(end => {
     const late = setTimeout(end, SAVED, false);
-    void AppStore.flush().then(() => {
+    void flushed(AppStore).then(r => {
       clearTimeout(late);
-      end(true);
+      end(r.ok);
     });
   });
 

@@ -1,6 +1,6 @@
 /* The document of a need as it is kept: the job text, the notes and the files, one stored document under "needdoc.<need id>" that two tabs
    can share. Blocks of an older version (lists, recordings, files) stay as they are until a person changes the text. */
-import type { Need } from "../../../../src/screen-types.ts";
+import type { FlushResult, Need } from "../../../../src/screen-types.ts";
 import { O01X } from "../data.ts";
 import { AppStore } from "../store.ts";
 import { keyOf } from "./keys.ts";
@@ -121,10 +121,10 @@ export function changed(id: unknown) {
   if (AppStore && !AppStore.off) AppStore.save(keyOf(id));
 }
 
-export function persist(id: unknown) {
+export function persist(id: unknown): Promise<FlushResult> {
   if (AppStore && !AppStore.off) {
     AppStore.save(keyOf(id));
     return AppStore.flush();
   }
-  return Promise.resolve();
+  return Promise.resolve({ ok: true });
 }

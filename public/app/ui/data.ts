@@ -45,6 +45,7 @@ import { emptyFields } from "./search-fields.ts";
 import { shared, TYPED } from "./shared.ts";
 import { callMe, who } from "./shell/who.ts";
 import { APPBOOT, AppStore } from "./store.ts";
+import { flushed } from "./store-flush.ts";
 import { mustRank, needKey, noScore, pointsOf, profileReader, verdictOf } from "./verdicts.ts";
 import { APPSERVICE, APPWORDS } from "./words.ts";
 
@@ -1907,12 +1908,12 @@ export function start() {
                 }
               })
             : () => {};
-        ST.flush().then(() => {
+        /* a failed write is told by the check below, as long as the store tries it again */
+        void flushed(ST).then(r => {
           off();
-          if (!end) {
-            end = true;
-            res(true);
-          }
+          if (end) return;
+          end = true;
+          res(r.ok);
         });
         const iv = setInterval(() => {
           if (end) return clearInterval(iv);

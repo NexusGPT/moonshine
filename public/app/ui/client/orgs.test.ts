@@ -21,7 +21,7 @@ test("a team the server refuses is taken back out, so later saves of the teams g
   const { flush, refused } = AppStore;
   const d = AppStore.get<{ id: string }[]>("x.client-teams", [], 1),
     at = d.length;
-  AppStore.flush = async () => {};
+  AppStore.flush = async () => ({ ok: true });
   AppStore.refused = () => `Not saved: ${at}.people: Too big.`;
   addTeam(visit(), { n: "Refused", up: "", people: [] });
   await new Promise(r => setImmediate(r));

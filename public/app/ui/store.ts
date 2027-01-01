@@ -5,7 +5,7 @@
                                        Change the document in place, then call save(key).
    AppStore.set(key, value)          replace the document of this key and save it
    AppStore.save(key)                write the document to the database (grouped: 0.4 s after the last change)
-   AppStore.flush()                  write now; resolves when every waiting document is written
+   AppStore.flush()                  write now; resolves { ok: true } or { ok: false, reason, line }; "offline" is tried again, and its `later` resolves once that is over
    AppStore.load(key, version)       a document left out of the start load (LAZY below): asks the server for this one key, once, and resolves with
                                        the live document (as get), or null when the database holds none; rejects when the server cannot be read
                                        (a later load asks again). With nostore=1 it resolves with what this page holds, or null, and asks nothing.
@@ -30,6 +30,7 @@ import { DATA_VERSION } from "../_data/data.ts";
 import { O01MODE } from "./data.ts";
 import { answerOf } from "./read-ahead.ts";
 import { shared } from "./shared.ts";
+import { flushWaiters, SIGNED_OUT } from "./store-flush.ts";
 import { afterOthers, begunBase, goesAfter, isObj, merge, place, refusedForGood } from "./store-merge.ts";
 import { APPBRAND } from "./words.ts";
 
@@ -100,8 +101,8 @@ export function start() {
       me: ReturnType<Store["me"]> = null,
       timer: ReturnType<typeof setTimeout> | undefined = undefined,
       lastError = OFF ? "store off" : null,
-      waiters: (() => void)[] = [],
       inflight = 0;
+    const waiters = flushWaiters(dirty, () => ({ older: OLDER && OLDER_LINE(), signedOut, brand: APPBRAND?.name }));
     const busy = new Set<string>(),
       KEEPALIVE_MAX = 60000;
     let kaBytes = 0; /* busy: the keys whose write is on its way; kaBytes: the keepalive bodies in flight */
@@ -561,10 +562,11 @@ export function start() {
           if (r.ok || forGood(r, key)) delete OVR[key];
           /* refused for good (somebody who is no team lead any more): sent again it is refused again, so the line says why, once */
           if (forGood(r, key)) {
-            refused = await refusalOf(r);
+            waiters.refuse(key, await refusalOf(r));
             continue;
           }
           if (!r.ok) throw new Error("the save answered " + r.status);
+          waiters.landed(key);
           online = true;
           lastError = null;
         } catch (e) {
@@ -584,13 +586,13 @@ export function start() {
       if (failed) {
         clearTimeout(timer);
         if (!signedOut) timer = setTimeout(flush, 5000);
+        /* a write still on its way is not answered yet: its own end tells */
+        if (!inflight) waiters.settle();
       } else if ([...dirty].some(k => !busy.has(k))) {
         clearTimeout(timer);
         timer = setTimeout(flush, 400);
       } else if (!inflight) {
-        const w = waiters;
-        waiters = [];
-        w.forEach(f => f());
+        waiters.settle();
       } /* nothing dirty AND no write in flight */
     }
     /* One PUT with the version this page read; on success the page holds the new version. */
@@ -737,9 +739,8 @@ export function start() {
     let OLDER = false;
     const OLDER_LINE = () =>
       "This tab runs an older " + ((APPBRAND && APPBRAND.name) || "app") + ". Reload to keep working.";
-    /* what the server refused for good, in its words, and whether it knows nobody of this tab any more */
-    let refused = "",
-      signedOut = false;
+    /* whether the server knows nobody of this tab any more; what it refused for good is kept by store-flush.ts */
+    let signedOut = false;
     /* a write refused while the one it names is still on its way is kept and sent again */
     const forGood = (r: Response, key: string) => refusedForGood(r.status) && !waits(key);
     const refusalOf = async (r: Response) => {
@@ -747,10 +748,7 @@ export function start() {
       return `Not saved: ${j?.error?.message || `the server answered ${r.status}`}.`;
     };
     /* why this tab saves something no more: a line that stays, with the way on */
-    const stopLine = () =>
-      OLDER
-        ? OLDER_LINE()
-        : refused || (signedOut ? "You are signed out, so your last change is not saved. Sign in to save it." : "");
+    const stopLine = () => (OLDER ? OLDER_LINE() : waiters.refused() || (signedOut ? SIGNED_OUT : ""));
     const NID = "uid",
       uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
     function keepById<T>(
@@ -956,12 +954,12 @@ export function start() {
       set,
       save,
       load,
-      flush: () =>
-        new Promise(res => {
-          if (!dirty.size && !inflight) return res();
-          waiters.push(res);
-          if (dirty.size) flush();
-        }),
+      flush: () => {
+        const told = waiters.wait();
+        if (dirty.size) flush();
+        else if (!inflight) waiters.settle();
+        return told;
+      },
       ai,
       me: () => me,
       online: () => online,
@@ -976,7 +974,7 @@ export function start() {
       fresh: () => FRESH,
       gen: GEN,
       older: () => OLDER,
-      refused: () => refused,
+      refused: waiters.refused,
       saveBody,
       readCopy,
       rule,
