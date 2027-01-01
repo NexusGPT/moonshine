@@ -5,12 +5,19 @@ import { test } from "node:test";
 import { openPage } from "../tests/open-page.ts";
 
 await openPage({});
+/* the page's own places stay where it expects them: its later drawings (timers of the page) look for them */
+for (const id of ["app", "view", "toast"])
+  if (!document.getElementById(id)) document.body.appendChild(Object.assign(document.createElement("div"), { id }));
 const { asideOf } = await import("./aside.ts");
 const { APPBRAND } = await import("../words.ts");
 
 /** the window, as the kit leaves it when the screen is wide and tall enough for the drawing */
 function drawn() {
-  document.body.innerHTML = '<div data-ck-veil><div class="ck-card"></div></div>';
+  document.querySelector("[data-ck-veil]")?.remove();
+  const veil = document.createElement("div");
+  veil.setAttribute("data-ck-veil", "");
+  veil.innerHTML = '<div class="ck-card"></div>';
+  document.body.append(veil);
   Object.defineProperty(globalThis, "matchMedia", {
     value: () => ({ matches: true }),
     configurable: true,
