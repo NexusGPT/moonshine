@@ -10,22 +10,25 @@
     "criteria": [
       {
         "text": "Near Hasselt",
+        "where": "profile",
         "what": "Lives in or near Hasselt.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "location",
         "origin": "stated",
         "quote": "in Hasselt"
       },
       {
         "text": "Start in February",
-        "what": "A start date, a notice period or an end of contract that allows February.",
-        "priority": "nice-to-have",
+        "where": "call",
+        "what": "Can start in February.",
+        "priority": "important",
         "factor": "availability",
         "origin": "stated",
         "quote": "vanaf februari"
       },
       {
         "text": "Payroll processing",
+        "where": "profile",
         "what": "Payroll processing is named in a job.",
         "priority": "main-work",
         "factor": "experience",
@@ -34,6 +37,7 @@
       },
       {
         "text": "Employee payroll questions",
+        "where": "profile",
         "what": "Answering employees' payroll questions is named in a job.",
         "priority": "nice-to-have",
         "factor": "experience",
@@ -42,8 +46,9 @@
       },
       {
         "text": "Excel",
+        "where": "profile",
         "what": "Excel is listed as a skill or named in a job.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "experience",
         "origin": "stated",
         "quote": "We werken met Excel"

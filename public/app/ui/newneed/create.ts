@@ -2,6 +2,7 @@
 import type { Need, Needs, Search } from "../../../../src/screen-types.ts";
 import { keepLevels } from "../criteria/levels.ts";
 import { O01X } from "../data.ts";
+import { callLine } from "../for-call.ts";
 import { saveFact } from "../need/facts.ts";
 import { newOwner } from "../need-owner.ts";
 import { O01NEEDMADE, O01NEEDTPL } from "../screen-need.ts";
@@ -56,7 +57,7 @@ export function brief(X: Needs, n: Need) {
   /* the sample's needs share one model: this one has criteria of its own */
   if (!real() && S.ac.length) n.critMade = true;
   if (answered.length) n.briefAnswers = answered;
-  if (S.calls.length) n.callQuestions = S.calls.map(c => (c.callMust ? `Must-have · ${c.name}` : c.name));
+  if (S.calls.length) n.callQuestions = S.calls.map(c => callLine(c.name, c.callMust));
   if (S.terms.length) n.terms = S.terms;
   if (S.jd.trim()) Object.assign(n, { jobText: S.jd.trim(), started: true });
   if (S.sq.trim()) n.searchSay = S.sq.trim();

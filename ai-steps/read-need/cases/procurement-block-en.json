@@ -10,6 +10,7 @@
     "criteria": [
       {
         "text": "5 years with Spark",
+        "where": "profile",
         "what": "Past roles using Spark for 5 years or more.",
         "priority": "must-have",
         "factor": "experience",
@@ -18,6 +19,7 @@
       },
       {
         "text": "French",
+        "where": "profile",
         "what": "Language level in French shown on the CV or a language list.",
         "priority": "must-have",
         "factor": "languages",
@@ -26,14 +28,16 @@
       },
       {
         "text": "Master in computer science",
+        "where": "profile",
         "what": "A master's degree in computer science, or equivalent experience.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "studies",
         "origin": "stated",
         "quote": "Master in computer science or equivalent"
       },
       {
         "text": "Banking sector experience",
+        "where": "profile",
         "what": "Past roles in banking or a financial institution.",
         "priority": "nice-to-have",
         "factor": "sector",
@@ -42,7 +46,12 @@
       }
     ],
     "conditions": [
-      { "text": "Day rate at most 650 EUR", "kind": "other", "date": null, "quote": "Day rate cap: 650 EUR" },
+      {
+        "text": "Day rate at most 650 EUR",
+        "kind": "other",
+        "date": null,
+        "quote": "Day rate cap: 650 EUR"
+      },
       {
         "text": "Send CVs by 20 January",
         "kind": "deadline",

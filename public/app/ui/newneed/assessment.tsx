@@ -249,6 +249,8 @@ export function Assessment({ onCalibrate, onDone }: { onCalibrate: () => void; o
           if (c.drafted) S.dropped = [...S.dropped, c.name];
           if (S.calls.includes(c)) {
             S.calls = S.calls.filter(x => x !== c);
+            /* the next reading waits to be asked for, or it would bring the question back */
+            touched(c);
             again();
           } else remove(c);
         }}

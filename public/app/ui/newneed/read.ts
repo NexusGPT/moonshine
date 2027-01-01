@@ -7,6 +7,7 @@ import type {
   ReadNeedCriterion
 } from "../../../../src/screen-types-answers.ts";
 import { APP } from "../../_kit/app.ts";
+import { isForCall } from "../for-call.ts";
 import { notReady } from "../not-connected.ts";
 import { AppStore } from "../store.ts";
 import { questions } from "./clarify.ts";
@@ -69,6 +70,7 @@ function drafted(c: ReadNeedCriterion, name: string, id: string): NewNeedCriteri
     id,
     name,
     must: c.type === "hard",
+    priority: c.importance,
     def: assess,
     drafted: true,
     what: c.what?.trim() ?? "",
@@ -76,23 +78,27 @@ function drafted(c: ReadNeedCriterion, name: string, id: string): NewNeedCriteri
     origin: c.origin === "assumed" || (!c.origin && /^Assumed/.test(assess)) ? "assumed" : "stated"
   };
 }
-/** the drafted criteria take the place of the ones drafted before; those of the person stay */
+/** the drafted lines take the place of the ones drafted before; those the person decided on stay. What only a call settles starts as a
+    question for it. */
 function takeCriteria(list: ReadNeedCriterion[]) {
   const mine = S.ac.filter(c => c.isNew),
-    held = [...mine, ...S.calls],
-    named = list.filter(c => c?.name && !held.some(h => h.name === c.name)),
+    /* one that has its answer is the person's too, however the reader words it now */
+    asked = S.calls.filter(c => c.isNew || S.answers[c.name]?.trim()),
+    held = [...mine, ...asked],
     from = Math.max(0, ...held.map(c => Number(/^a(\d+)$/.exec(c.id)?.[1] ?? 0)));
   const was = Object.fromEntries(mine.filter(c => !c.must).map(c => [c.id, S.w[c.id] || 0])),
-    now = named.map((c, i) => drafted(c, String(c.name), `a${from + i + 1}`));
-  S.ac = [...now, ...mine];
+    lines = list
+      .filter(c => c?.name && !held.some(h => h.name === c.name))
+      .map((c, i) => ({ c, line: drafted(c, String(c.name), `a${from + i + 1}`) })),
+    now = lines.filter(x => !isForCall(x.c));
+  S.calls = [...lines.filter(x => isForCall(x.c)).map(x => ({ ...x.line, callMust: x.line.must })), ...asked];
+  S.ac = [...now.map(x => x.line), ...mine];
   S.w = { ...was };
-  now.forEach((c, i) => {
-    if (!c.must) S.w[c.id] = Math.max(0, Number(named[i].weight) || 0);
-  });
+  for (const { c, line } of now) if (!line.must) S.w[line.id] = Math.max(0, Number(c.weight) || 0);
   even();
-  S.drafted = now.length > 0;
+  S.drafted = lines.length > 0;
   if (!now.length) return;
-  S.wby = named.some(c => Number(c.weight) > 0) ? "draft" : null;
+  S.wby = now.some(x => Number(x.c.weight) > 0) ? "draft" : null;
   const moved = mine.filter(c => !c.must && was[c.id] !== S.w[c.id]).map(c => `${c.name} ${was[c.id]} to ${S.w[c.id]}`);
   S.wline = moved.length ? `Your weights were scaled so the sum stays 100: ${moved.join(", ")}.` : "";
 }

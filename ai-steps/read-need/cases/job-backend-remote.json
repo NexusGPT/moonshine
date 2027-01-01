@@ -1,0 +1,142 @@
+{
+  "note": "invented: a whole job text; 3 of its lines only the call answers",
+  "input": {
+    "needText": "Senior Backend Engineer (Go), remote in Europe\n\nYou will own our payments API: Go, PostgreSQL, Kubernetes, about 2,000 requests per second.\nWe need: 5+ years of backend work, strong Go, experience with high-traffic systems, you have designed a service from scratch and run it in production. Payments or fintech background is a big plus.\nAlso: at least 4 hours overlap with New York, one week of on-call out of five, clear written English. We can't sponsor visas and hire through an EU entity only.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Senior Backend Engineer (Go)",
+    "criteria": [
+      {
+        "text": "Senior Backend Experience",
+        "where": "profile",
+        "what": "Backend roles add up to 5 or more years and include a senior-level role.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "5+ years of backend work"
+      },
+      {
+        "text": "Based in Europe",
+        "where": "profile",
+        "what": "Lives in Europe.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "remote in Europe"
+      },
+      {
+        "text": "Backend API Engineering",
+        "where": "profile",
+        "what": "Backend API engineering is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "You will own our payments API"
+      },
+      {
+        "text": "PostgreSQL",
+        "where": "profile",
+        "what": "PostgreSQL is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "PostgreSQL"
+      },
+      {
+        "text": "Kubernetes",
+        "where": "profile",
+        "what": "Kubernetes is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Kubernetes"
+      },
+      {
+        "text": "Go",
+        "where": "profile",
+        "what": "Go is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "strong Go"
+      },
+      {
+        "text": "High-Traffic Systems",
+        "where": "profile",
+        "what": "Work on high-traffic systems is named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "experience with high-traffic systems"
+      },
+      {
+        "text": "End-to-End Service Ownership",
+        "where": "profile",
+        "what": "A job describes designing a service from scratch and operating that service in production.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "you have designed a service from scratch and run it in production"
+      },
+      {
+        "text": "Payments or Fintech",
+        "where": "profile",
+        "what": "A job names work in payments or fintech.",
+        "priority": "nice-to-have",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "Payments or fintech background is a big plus."
+      },
+      {
+        "text": "4 Hours New York Overlap",
+        "where": "call",
+        "what": "Can overlap with New York working hours for at least 4 hours.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "at least 4 hours overlap with New York"
+      },
+      {
+        "text": "On-Call Rotation",
+        "where": "call",
+        "what": "Can take one week of on-call duty out of every five.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "one week of on-call out of five"
+      },
+      {
+        "text": "Written English",
+        "where": "profile",
+        "what": "Written English is listed at a working level or above.",
+        "priority": "important",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "clear written English"
+      },
+      {
+        "text": "No Visa Sponsorship Needed",
+        "where": "call",
+        "what": "Can legally work for the hiring entity without visa sponsorship.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "We can't sponsor visas"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "Hiring through an EU entity only",
+        "kind": "other",
+        "date": null,
+        "quote": "hire through an EU entity only."
+      }
+    ],
+    "questions": [
+      "When should the engineer start?",
+      "Which countries can the EU hiring entity employ remote candidates in?"
+    ]
+  }
+}

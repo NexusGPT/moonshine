@@ -1,0 +1,117 @@
+{
+  "note": "invented: a whole job text; 2 of its lines only the call answers",
+  "input": {
+    "needText": "CFO, private equity owned manufacturer, 180m revenue, Milan area\n\nThe fund plans to sell in three years. We want a CFO who has already been through an exit with a fund, ideally on the company side, and who has renegotiated bank covenants. Strong in cash and reporting, able to stand up to the board. Manufacturing background preferred. Fluent Italian and English.\nThe person must be ready to relocate to the Milan area and to put some of their own money in the equity plan. Confidential search: the current CFO does not know.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Chief Financial Officer",
+    "criteria": [
+      {
+        "text": "Corporate finance leadership",
+        "where": "profile",
+        "what": "A job as a chief financial officer or equivalent finance executive is listed.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "CFO"
+      },
+      {
+        "text": "Private equity exit experience",
+        "where": "profile",
+        "what": "A job describes participation in a completed private equity exit.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "already been through an exit with a fund"
+      },
+      {
+        "text": "Company-side exit experience",
+        "where": "profile",
+        "what": "A job at a portfolio company describes work on its private equity exit.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "ideally on the company side"
+      },
+      {
+        "text": "Bank covenant renegotiation",
+        "where": "profile",
+        "what": "Renegotiation of bank covenants is named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "renegotiated bank covenants"
+      },
+      {
+        "text": "Cash management and reporting",
+        "where": "profile",
+        "what": "Cash management and financial reporting are named in job descriptions.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Strong in cash and reporting"
+      },
+      {
+        "text": "Manufacturing experience",
+        "where": "profile",
+        "what": "A current or past job at a manufacturing company is listed.",
+        "priority": "nice-to-have",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "Manufacturing background preferred"
+      },
+      {
+        "text": "Fluent Italian",
+        "where": "profile",
+        "what": "Italian is listed as fluent, native, C1 or C2.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent Italian and English"
+      },
+      {
+        "text": "Fluent English",
+        "where": "profile",
+        "what": "English is listed as fluent, native, C1 or C2.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent Italian and English"
+      },
+      {
+        "text": "Relocate to Milan area",
+        "where": "call",
+        "what": "Is willing to relocate to the Milan area.",
+        "priority": "must-have",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "must be ready to relocate to the Milan area"
+      },
+      {
+        "text": "Personal equity investment",
+        "where": "call",
+        "what": "Is willing to invest personal funds in the equity plan.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "The person must be ready to relocate to the Milan area and to put some of their own money in the equity plan."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "Confidential search; incumbent CFO unaware",
+        "kind": "other",
+        "date": null,
+        "quote": "Confidential search: the current CFO does not know."
+      }
+    ],
+    "questions": [
+      "Can you confirm that fluency in both Italian and English, willingness to relocate to the Milan area, and personal investment in the equity plan are non-negotiable?",
+      "What personal investment amount or range should candidates expect?",
+      "When should the new CFO start?",
+      "How many days per week should the CFO be on site?"
+    ]
+  }
+}
