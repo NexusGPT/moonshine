@@ -23,13 +23,11 @@ import { code, found, inRole, mail, otw, tel, words } from "./facts.ts";
 import { Free, Ring } from "./marks.tsx";
 import { model } from "./model.ts";
 import { readMore } from "./moves.ts";
-import { fitHere } from "./need-add.ts";
 import { source, toRead } from "./notes.ts";
 import { REASONS, matchOf } from "./own.ts";
 import { addTicked, widenBy } from "./people-moves.ts";
 import { MISS, OUT, education, isRunning, peopleTable, ticked } from "./people-table.ts";
 import { nm, profOf } from "./person.ts";
-import { Said } from "./person.tsx";
 import { isOut, rowsOf } from "./rows.ts";
 import { openPanel } from "./score.ts";
 import { simOf } from "./similar-run.ts";
@@ -156,8 +154,6 @@ function Cell({ K, S, c, p }: { K: App; S: SearchRec; c: Col<Person>; p: Person 
           <Free p={p} />
         </span>
       );
-    case "fit":
-      return <Said fit={fitHere(K, S, p)} />;
     case "score":
       return <Ring K={K} p={p} size={30} of={S} />;
     case "role": {

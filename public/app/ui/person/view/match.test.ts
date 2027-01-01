@@ -8,9 +8,9 @@ import { emptyPage } from "../../../../../scripts/lib/load-tsx.ts";
 
 emptyPage();
 await import("../../screen-need.ts");
-const { start } = await import("../../words.ts"),
+const words = await import("../../words.ts"),
   { Match, PageMatch } = await import("./match.tsx");
-start();
+words.start();
 
 const part = <T>(v: T) => v,
   p = part({ id: "inv-1", name: "Invented Person" }),
@@ -22,14 +22,30 @@ const part = <T>(v: T) => v,
   need = { added: [{ id: "inv-1", fit }] },
   v = { cur: { need, score: null }, criteria: [] };
 
+const drawn = (View: typeof Match) =>
+  renderToStaticMarkup(createElement(View, JSON.parse(JSON.stringify({ K: {}, p, v }))));
+
 for (const [where, View] of [
   ["side panel", Match],
   ["full page", PageMatch]
-] as const)
-  test(`the ${where} shows the search's score out of 100, its reason and its checks`, () => {
-    const html = renderToStaticMarkup(createElement(View, JSON.parse(JSON.stringify({ K: {}, p, v }))));
-    assert.match(html, /data-search-fit-score="">82</);
-    assert.match(html, /out of 100/);
-    assert.match(html, /Invented reason of the search/);
-    assert.match(html, /data-search-fit-check="met"/);
+] as const) {
+  test(`the ${where} shows the search's score out of 100, its reason and its checks, where the search scores`, () => {
+    words.APPSERVICE.searchScores = true;
+    try {
+      const html = drawn(View);
+      assert.ok(html.includes('data-search-fit-score="">82<'));
+      assert.ok(html.includes("out of 100"));
+      assert.ok(html.includes("Invented reason of the search"));
+      assert.ok(html.includes('data-search-fit-check="met"'));
+    } finally {
+      words.APPSERVICE.searchScores = false;
+    }
   });
+  test(`the ${where} keeps the search's reason and checks but not its number, where the criteria score: one score`, () => {
+    const html = drawn(View);
+    assert.ok(!html.includes("data-search-fit-score"));
+    assert.ok(!html.includes("out of 100"));
+    assert.ok(html.includes("Invented reason of the search"));
+    assert.ok(html.includes('data-search-fit-check="met"'));
+  });
+}

@@ -88,7 +88,7 @@ import { resetRequests } from "./need/requests.ts";
 import { daysLeft, lastRunAt } from "./need-dates.ts";
 import { orderRank, ranks, tieOf, tieRows } from "./need-order.ts";
 import { sayable } from "./score-of.ts";
-import { addedOf, fitCol, fitIn, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
+import { addedOf, isPlace, isWho, memberPlaces, sourceIn, whoOf } from "./need-people.ts";
 import { peopleComing } from "./newneed/run.ts";
 import { keepInAddress, namedIn } from "./page-address.ts";
 import { writeToCrm } from "./people/actions.ts";
@@ -1716,7 +1716,6 @@ function build() {
         group: true,
         v: p => String(job(p).company || "").trim()
       },
-      ...fitCol(mine(APP), p => fitIn(X.open, p)),
       { id: "score", g: "Match", l: "Score", w: 78, t: "num", v: p => X.scoreOf(p) },
       ...(APPSERVICE.searchScores ? [] : M.crit).map(
         (c): Col<Person> => ({
@@ -1781,7 +1780,7 @@ function build() {
   }
   const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
   /* the columns a view leaves for the Columns menu: the list opens on the stage, the job, the score, the criteria and the last activity */
-  const REST = ["company", "fit", "exp", "edu", "lang", "skills", "crm", "owner", "source", "added"];
+  const REST = ["company", "exp", "edu", "lang", "skills", "crm", "owner", "source", "added"];
   const byScore = [{ k: "score", d: -1 }];
   const T: Model<Person> = tableModel<Person>({
     id: "need",

@@ -2,8 +2,6 @@
 
 import type { Member, Need, NeedAdded, Person, Search } from "../../../src/screen-types.ts";
 import { dayWords, storedRun } from "./need-dates.ts";
-import type { Col } from "./table/model.ts";
-import { APPSERVICE } from "./words.ts";
 
 /** The recruiters of a need that can be shown: a stored entry may be a bare name, or hold no name at all (then there is no face). */
 export function namedOwners(own: unknown[] | undefined): Member[] {
@@ -98,12 +96,6 @@ export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: 
 /** the higher score of the people search first, and who has none last */
 export const byFit = (n: Pick<Need, "added">, a: Known, b: Known) =>
   (fitIn(n, b)?.score ?? -1) - (fitIn(n, a)?.score ?? -1);
-/** its score as a column beside ours, once it gave somebody one; where it is the only score it needs none */
-export function fitCol<P extends Known>(people: P[], fitOf: (p: P) => Fit | undefined): Col<P>[] {
-  return !APPSERVICE.searchScores && people.some(p => fitOf(p)?.score != null)
-    ? [{ id: "fit", g: "Match", l: `${APPSERVICE.searchHead} score`, w: 100, t: "num", v: p => fitOf(p)?.score ?? "" }]
-    : [];
-}
 
 let PLACES: { all: Known[]; n: number; at: Map<Stored, number[]> } | null = null;
 /** The places in `all` of each identity a need may have stored: read once for every need of a drawing, and again in the next task. */

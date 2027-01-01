@@ -387,6 +387,12 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.locator("[data-s-done]").click();
     await page.locator("[data-s-jd]").fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
     await page.locator("[data-s-title]").fill(TITLE);
+    /* the search's score is the one score: Calibrate, which weighs the criteria, stays in sight and says why it does nothing */
+    const one = `${msg} (Calibrate greyed out, with its reason)`;
+    await expect(page.locator('[data-s-card="calibrate"]'), one).toContainText("Not used");
+    await expect(page.locator('[data-s-open="calibrate"]'), one).toHaveAttribute("aria-disabled", "true");
+    await page.locator('[data-s-open="calibrate"]').hover();
+    await expect(page.getByRole("tooltip"), one).toHaveText("Not supported by Prism at this time");
     await page.locator('[data-s-open="assess"]').click();
     await page.getByRole("button", { name: "Add to Important" }).click();
     await page.locator("[data-owntop]").click();
@@ -444,6 +450,19 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     };
     await scored("criteria");
     await expect(page.locator("#view"), msg).toContainText("No AI connected");
+    /* one score, never two: the search's own is no column beside the criteria's */
+    await page
+      .locator('#view [data-tp="people"] [data-mt-columns], #view [data-tp="people"] [data-t-menu="cols"]')
+      .first()
+      .click();
+    await expect(page.locator("[data-mt-switch], [data-t-col]").first(), msg).toBeVisible();
+    await expect(page.locator('[data-mt-switch="fit"], [data-t-col="fit"]'), `${msg} (no second score)`).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    /* with no AI nobody is read, so there is nothing to weigh */
+    await page.goto(at("o01-need&tab=assessment"));
+    await page.locator("[data-s-round]").hover();
+    await expect(page.locator("[data-s-round]"), one).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("tooltip"), one).toHaveText("Connect an AI to calibrate");
     await scored("search");
     await expect(rows.first().locator(".ring b"), msg).toHaveText(String(Math.max(...given)));
   });

@@ -10,7 +10,7 @@ import { valuesSaid } from "./search.ts";
 import { S } from "./state.ts";
 import { source } from "./weights.ts";
 import { O01X } from "../data.ts";
-import { APPSERVICE } from "../words.ts";
+import { calibrateOff } from "../not-connected.ts";
 import { inWindowOrder } from "./card-order.ts";
 
 type Card = {
@@ -66,17 +66,18 @@ export function Cards({ open }: { open: (door: Door) => void }) {
       said: [musts ? `${musts} must-have` : "", scored ? `${scored} weighted` : ""].filter(Boolean).join(" · ")
     },
     reviewed = S.wby === "calib" || S.wby === "review",
+    off = calibrateOff(),
     calibrate: Card = {
       id: "calibrate",
       title: "Calibration",
-      set: reviewed,
+      set: reviewed && !off,
       said: source().title,
-      wait: reviewed ? undefined : "Optional"
+      wait: off?.short ?? (reviewed ? undefined : "Optional")
     };
   return (
     <>
       <div className="nn-cards">
-        {[search, assess, ...(APPSERVICE.searchScores ? [] : [calibrate])].map(c => {
+        {[search, assess, calibrate].map(c => {
           const check =
             c.set &&
             c.id !== "calibrate" &&
@@ -108,6 +109,8 @@ export function Cards({ open }: { open: (door: Door) => void }) {
                 small
                 label={c.wait ? "Calibrate" : c.set ? "Edit" : "Set"}
                 aria-label={c.wait ? "Calibrate" : `${c.set ? "Edit" : "Set"} ${c.title}`}
+                isDisabled={c.id === "calibrate" && !!off}
+                tooltip={c.id === "calibrate" ? off?.why : undefined}
                 data-s-open={c.id}
                 onClick={() => open(c.id)}
               />
