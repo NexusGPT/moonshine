@@ -535,3 +535,8 @@ textarea.ned-in {
 .nd-br .ned-job {
   white-space: pre-wrap;
 }
+
+/* the list of blocks of "/" scrolls to its chosen line by its place in the list (slash.ts) */
+.ned-si-list {
+  position: relative;
+}

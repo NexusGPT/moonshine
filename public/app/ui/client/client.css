@@ -920,3 +920,10 @@
 .cl-tiles li > .cl-open {
   overflow: hidden;
 }
+
+/* a client's own name on its panel, beside its logo (clients/own.tsx) */
+.cl-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
