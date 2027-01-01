@@ -71,6 +71,7 @@ import { putAt } from "./need-join.ts";
 import { O01NEED, O01NEEDPPL } from "./screen-need.ts";
 import { O01TEAM } from "./screen-team.ts";
 import { AppStore } from "./store.ts";
+import { tellReason } from "./found-feedback.ts";
 import { plural } from "./words.ts";
 
 const PER = 50,
@@ -183,7 +184,25 @@ function save(need: NeedRef, person: Person | string, kind: string, reason: Reas
   persist(id, c);
   emit("choice", id);
   askSoon(id);
+  if (p && (kind === "yes" || kind === "no")) tellReason(p, kind === "yes", noteOf(c.reason, criteriaOf(need).crit));
   return c;
+}
+
+/** A reason in words, for the people search: the criteria ticked by their names, the new ones, and what the person wrote. */
+export function noteOf(r: Reason, crit: readonly { id: string; name: string }[]) {
+  const names = (ids: string[]) =>
+    ids
+      .map(id => crit.find(c => c.id === id)?.name)
+      .filter(Boolean)
+      .join(", ");
+  return [
+    names(r.good) && `Counts for them: ${names(r.good)}.`,
+    names(r.weak) && `Counts against them: ${names(r.weak)}.`,
+    r.new.length && `Not in the criteria yet: ${r.new.join(", ")}.`,
+    r.text.trim()
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /* ---- what the reasons propose ---- */

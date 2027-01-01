@@ -1,7 +1,8 @@
 /* What the people search in use says of itself, and is told, outside a search. Both are free, for every signed-in person:
      GET  /api/v3/people-search/balance                   -> { credits }: what its account has left; null when it does not say
-     POST /api/v3/people-search/feedback { ids, fits }    -> { ok }: whether people its searches found fit (null: taken back), so
-          the next pages look for more like the ones who do. The verdict only, never a reason. Told of the last search that found
+     POST /api/v3/people-search/feedback { ids, fits, notes? } -> { ok }: whether people its searches found fit (null: taken back), so
+          the next pages look for more like the ones who do; notes: the recruiter's reason for one of them, in words, sent on with a
+          yes or a no so the search learns the agency's taste (never with a take-back). Told of the last search that found
           each one; a person of another service, or of no search, is left out. Whoever ran the search: a need is the whole
           agency's, and a colleague may skip whom another found; the answer does not say whether one was found.
           It is a hint: a failure is logged and changes nothing here. */
@@ -17,7 +18,9 @@ import { failOf } from "../../found/people-connector.ts";
 
 const bodySchema = z.object({
   ids: z.array(z.string().min(1).max(200)).min(1).max(100),
-  fits: z.boolean().nullable()
+  fits: z.boolean().nullable(),
+  /* the reason the recruiter gave for one of them, in words: sent on with a yes or a no, never with a take-back */
+  notes: z.record(z.string().min(1).max(200), z.string().trim().min(1).max(1000)).optional()
 });
 
 export const routes = [
@@ -41,7 +44,7 @@ export const routes = [
     path: "/api/v3/people-search/feedback",
     handler: async (ctx: Ctx) => {
       await reader(ctx);
-      const { ids, fits } = await bodyOf(ctx, bodySchema);
+      const { ids, fits, notes } = await bodyOf(ctx, bodySchema);
       const { connector, name } = await connectorOf(ctx);
       if (typeof connector.feedback !== "function") return { ok: true };
       const { rows }: Rows<{ value: Pick<Run, "searches"> }> = await ctx.db.query(
@@ -58,7 +61,8 @@ export const routes = [
         const search = last.get(id);
         if (!search) continue;
         try {
-          await connector.feedback({ search, id, fits });
+          const note = fits === null ? undefined : notes?.[id];
+          await connector.feedback({ search, id, fits, ...(note ? { note } : {}) });
         } catch (err) {
           console.error(`[app:people-service] req=${ctx.requestId} feedback answered ${failOf(err).code}`);
         }
