@@ -36,7 +36,7 @@ The Connect window makes one key of its boxes. On the server it is `MOONSHINE_KE
 | clients | `/companies`: name, web site |
 | needs | `/opportunities`: title, company, manager, date; the text from `/opportunities/<id>/information` |
 
-- A list is read 500 records a page, the most BoondManager gives, oldest first (companies by name). A page that holds fewer records than its own total says, or tells no total, is an error: taken for the last one, it would mark everybody after it as removed.
+- A list is read 500 records a page, the most BoondManager gives, oldest first (companies by name). A page that holds fewer or more records than its own total says, or tells no total, is an error: taken for the last one, it would mark everybody after it as removed.
 - The reference lists no job title in a candidate's record, though its search can sort by one. The title is shown when it comes.
 - Consultants, client contacts, notes and phone numbers are not copied.
 
@@ -66,6 +66,7 @@ Each agency names its own states in BoondManager, so their numbers mean nothing 
 
 Before that it looks for the person among the candidates, then the consultants: by the full name, then by each e-mail. It compares the whole LinkedIn address and the whole e-mails itself, since the reference promises no exact match. It also lists no check for duplicates when a candidate is made. Somebody added in BoondManager by hand with neither is not recognised.
 
+- The search and the creation are two separate calls. Moonshine saves one person at a time, so two colleagues who press at the same moment make one candidate; the same person added in BoondManager itself between the two calls would be there twice.
 - A person who is there is answered, and nothing is written. A consultant stays out of the lists after the next copy, which reads candidates only, and is still known as saved.
 - Not written: a job title and a company, for which the reference has no field, and a country, which BoondManager takes from a list of its own.
 
