@@ -2,7 +2,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { interviewsThisWeekOf, openNeedsOf, type NeedDoc, type PersonDoc } from "./from-docs.ts";
+import { DatabaseError } from "../../db/database.ts";
+import { fakeDatabase } from "../../db/fake-database.ts";
+import { liveStageSchema } from "../../../../src/contracts/screens/api-inbox.ts";
+import { interviewsThisWeekOf, loadDocs, openNeedsOf, type NeedDoc, type PersonDoc } from "./from-docs.ts";
 
 const lead = "Lena Lead";
 const other = "Ruben Recruiter";
@@ -37,6 +40,59 @@ test("Monday boundary: only the interview that falls this week in Europe/Brussel
   const people: PersonDoc[] = [
     { id: "p-mon", o01on: { "7": { "4": "2026-12-20T23:30:00Z" } } },
     { id: "p-sun", o01on: { "7": { "4": "2026-12-20T20:00:00Z" } } }
+  ];
+  const now = new Date("2026-12-23T12:00:00Z");
+  assert.equal(interviewsThisWeekOf(needs, people, lead, true, "Europe/Brussels", now), 1);
+});
+
+test("who came to an interview this week is found without reading every person for every need", () => {
+  let read = 0;
+  const people: PersonDoc[] = Array.from({ length: 7500 }, (_, i) => ({
+    get id() {
+      read++;
+      return `per_${i}`;
+    },
+    o01on: i % 50 === 0 ? { [String(Math.floor(i / 50))]: { "4": "2026-12-22T08:00:00Z" } } : {}
+  }));
+  const needs: NeedDoc[] = Array.from({ length: 150 }, (_, i) => {
+    const added = Array.from({ length: 50 }, (_, k) => ({ id: `id:per_${i * 50 + k}` }));
+    return { id: String(i), need: `Invented role ${i}`, state: "open", own: [{ n: lead }], added };
+  });
+  const now = new Date("2026-12-23T12:00:00Z");
+  assert.equal(interviewsThisWeekOf(needs, people, lead, true, "Europe/Brussels", now), 150);
+  assert.ok(read < 200_000, `${read} reads of 7,500 people for 150 needs`);
+});
+
+test("the Inbox documents are read in one statement", async () => {
+  let n = 0;
+  const db = fakeDatabase(() => {
+    n++;
+    return [];
+  });
+  await loadDocs(db);
+  assert.equal(n, 1);
+});
+
+test("an unreadable needs document makes the figures unavailable", async () => {
+  const db = fakeDatabase(() => [{ key: "x.needs", value: "nope" }]);
+  await assert.rejects(
+    () => loadDocs(db),
+    (e: unknown) => e instanceof DatabaseError && e.code === "unavailable"
+  );
+});
+
+test("a renamed stage name is a live stage", () => {
+  assert.equal(liveStageSchema.safeParse("Screening").success, true);
+  assert.equal(liveStageSchema.safeParse("").success, false);
+});
+
+test("a skipped person is not counted in interviews this week", () => {
+  const needs: NeedDoc[] = [
+    { id: "7", need: "Need week", state: "open", own: [{ n: lead }], added: [{ id: "p-skip" }, { id: "p-keep" }] }
+  ];
+  const people: PersonDoc[] = [
+    { id: "p-skip", o01on: { "7": { "4": "2026-12-22T08:00:00Z" } }, o01skip: { "7": { why: "invented" } } },
+    { id: "p-keep", o01on: { "7": { "4": "2026-12-22T08:00:00Z" } } }
   ];
   const now = new Date("2026-12-23T12:00:00Z");
   assert.equal(interviewsThisWeekOf(needs, people, lead, true, "Europe/Brussels", now), 1);

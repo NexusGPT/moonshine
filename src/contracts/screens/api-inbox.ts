@@ -156,8 +156,8 @@ const draftRowSchema = z
   })
   .strict();
 
-/** The six live stage names of a person in a need. The leftover seven-name list stays on other records. */
-export const liveStageSchema = z.enum(["Sourced", "Selected", "Contacted", "Replied", "Interviewed", "Submitted"]);
+/** The live stage name of a person in a need. A firm may rename the six stages in its settings. */
+export const liveStageSchema = filledTextSchema;
 
 const stageRowSchema = z
   .object({ needId: idSchema, needTitle: z.string(), stage: liveStageSchema, memberId: idSchema })

@@ -137,8 +137,8 @@ describe("api-inbox", () => {
     for (const url of ["/api/screens/inbox", `/api/screens/inbox?thread=${threadId}`]) {
       const r = await call(srv.base, "GET", url, { person: LENA });
       assert.equal(r.status, 200, `${url}: ${JSON.stringify(r.body)}`);
-      // identity, inbox SQL, document reads, then the team members for stage owners
-      assert.equal(r.sql, 7, `${url}: statements`);
+      // identity, inbox SQL, the documents in one statement, then the team members for stage owners
+      assert.equal(r.sql, 4, `${url}: statements`);
       const parsed = inboxReadSchema.safeParse(r.body);
       assert.ok(parsed.success, `${url}: ${JSON.stringify(parsed.error?.issues?.slice(0, 3))}`);
     }

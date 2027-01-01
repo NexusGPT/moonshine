@@ -2,8 +2,10 @@
    The leftover need and pipeline_entry tables are not the source. Page modules that read window stay out. */
 
 import { z } from "zod";
-import type { Queryable, Rows } from "../../db/database.ts";
+import { DatabaseError, type Queryable, type Rows } from "../../db/database.ts";
 import { readSettings } from "../../../settings/load.ts";
+import { memberPlaces } from "../../../../src/need-people.ts";
+import { dayIn, interviewedThisWeek } from "../../../../src/step-days.ts";
 
 const DEFAULT_ZONE = "Europe/Brussels";
 const DEFAULT_STAGES = ["Sourced", "Selected", "Contacted", "Replied", "Interviewed", "Submitted"] as const;
@@ -60,24 +62,17 @@ const needOpen = (n: NeedDoc) => n.state !== "closed";
 export const needKey = (n: NeedDoc, index: number) => String(n.id ?? index);
 
 const has = (v: unknown) => v != null && v !== "";
-const whoOf = (p: PersonDoc) => (has(p.bo?.id) ? `bo:${p.bo?.id}` : has(p.id) ? `id:${p.id}` : null);
-const storedAs = (p: PersonDoc) => [whoOf(p), has(p.id) ? `id:${p.id}` : null].filter((v): v is string => v !== null);
 const addedName = (a: z.infer<typeof addedSchema>) => (typeof a === "object" && a !== null ? (a.who ?? a.id) : a);
+const storedAs = (p: PersonDoc) =>
+  [has(p.bo?.id) ? `bo:${p.bo?.id}` : has(p.id) ? `id:${p.id}` : null, has(p.id) ? `id:${p.id}` : null].filter(
+    (v): v is string => v !== null
+  );
 
 /** The person sits on the need: stored identity, not listed in gone. Skip is a review mark, not a leave. */
-export function sitsOnNeed(n: NeedDoc, p: PersonDoc) {
-  const gone = new Set((n.gone ?? []).map(String));
-  if (storedAs(p).some(v => gone.has(v)) || (has(p.id) && gone.has(String(p.id)))) return false;
-  const names = new Set([...storedAs(p), String(p.id ?? "")]);
-  for (const a of n.added ?? []) {
-    const name = addedName(a);
-    if (has(name) && names.has(String(name))) return true;
-  }
-  for (const v of n.people ?? []) {
-    if (typeof v === "string" && /^(bo|id):./.test(v) && storedAs(p).includes(v)) return true;
-    if (has(p.id) && String(v) === `id:${p.id}`) return true;
-  }
-  return false;
+export function sitsOnNeed(n: NeedDoc, p: PersonDoc, people: PersonDoc[] = [p]) {
+  const at = people.indexOf(p);
+  if (at < 0) return memberPlaces([p], n, true).length > 0;
+  return memberPlaces(people, n, true).includes(at);
 }
 
 const skippedOn = (p: PersonDoc, key: string) => {
@@ -90,12 +85,6 @@ const ownerName = (o: z.infer<typeof ownSchema>) => (typeof o === "string" ? o.t
 export function ownsNeed(n: NeedDoc, name: string, lead: boolean) {
   return lead || (n.own ?? []).some(o => ownerName(o) === name);
 }
-
-const dayIn = (zone: string) => {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: zone });
-  return (t: Date | string) => f.format(new Date(t));
-};
-const dayAfter = (day: string, n: number) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
 
 export function sendingZone() {
   return readSettings().settings?.sending_hours.time_zone ?? DEFAULT_ZONE;
@@ -112,53 +101,50 @@ export function weekdayOf(zone: string, now: Date) {
   return Math.min(iso, WORKDAYS);
 }
 
-async function readValue(db: Queryable, key: string) {
-  const { rows }: Rows<{ value: unknown }> = await db.query("select value from app_state where key = $1", [key]);
-  return rows[0]?.value;
-}
+const unreadable = (): never => {
+  console.error("[app:docs] docs-unreadable");
+  throw new DatabaseError("unavailable", "the Team and Inbox figures could not be read");
+};
 
-const emptyDocs = (): Docs => ({ needs: [], people: [] });
-
-/** Load the screen documents. Missing keys give empty lists. Unreadable JSON logs a code and gives empty lists. */
+/** Load the screen documents in one statement. Missing keys give empty lists. Unreadable JSON is unavailable. */
 export async function loadDocs(db: Queryable): Promise<Docs> {
+  let rows: { key: string; value: unknown }[] = [];
   try {
-    const needsValue = await readValue(db, "x.needs");
-    const dataValue = await readValue(db, "data");
-    const needsRaw = needsValue == null ? [] : inner(needsValue);
-    const dataRaw = dataValue == null ? {} : inner(dataValue);
-    const needsParsed = z.array(needSchema).safeParse(needsRaw ?? []);
-    const dataParsed = dataDocSchema.safeParse(dataRaw ?? {});
-    if (!needsParsed.success || !dataParsed.success) {
-      console.error("[app:docs] docs-unreadable");
-      return emptyDocs();
-    }
-    const people: PersonDoc[] = [...(dataParsed.data.people ?? [])];
-    const seen = new Set(people.flatMap(p => (p.id == null ? [] : [String(p.id)])));
-    for (let k = -1; ; k++) {
-      const raw = await readValue(db, k < 0 ? "x.found" : `x.found.${k}`);
-      if (raw == null) {
-        if (k >= 0) break;
-        continue;
-      }
-      const found = foundDocSchema.safeParse(inner(raw) ?? {});
-      if (!found.success) {
-        console.error("[app:docs] docs-unreadable");
-        return emptyDocs();
-      }
-      for (const [id, rec] of Object.entries(found.data)) {
-        if (!rec.person) continue;
-        const person = { ...rec.person, id: rec.person.id ?? id };
-        const pid = person.id == null ? "" : String(person.id);
-        if (pid && seen.has(pid)) continue;
-        if (pid) seen.add(pid);
-        people.push(person);
-      }
-    }
-    return { needs: needsParsed.data, people };
-  } catch {
-    console.error("[app:docs] docs-unreadable");
-    return emptyDocs();
+    ({ rows } = await db.query<{ key: string; value: unknown }>(
+      "select key, value from app_state where key in ('x.needs', 'data', 'x.found') or key like 'x.found.%'"
+    ));
+  } catch (e) {
+    if (e instanceof DatabaseError) throw e;
+    unreadable();
   }
+  const byKey = new Map(rows.map(r => [r.key, r.value]));
+  const needsValue = byKey.get("x.needs");
+  const dataValue = byKey.get("data");
+  const needsRaw = needsValue == null ? [] : inner(needsValue);
+  const dataRaw = dataValue == null ? {} : inner(dataValue);
+  const needsParsed = z.array(needSchema).safeParse(needsRaw ?? []);
+  const dataParsed = dataDocSchema.safeParse(dataRaw ?? {});
+  if (!needsParsed.success || !dataParsed.success) unreadable();
+  const people: PersonDoc[] = [...(dataParsed.success ? (dataParsed.data.people ?? []) : [])];
+  const seen = new Set(people.flatMap(p => (p.id == null ? [] : [String(p.id)])));
+  const foundKeys = [
+    "x.found",
+    ...[...byKey.keys()].filter(k => /^x\.found\.\d+$/.test(k)).sort((a, b) => Number(a.slice(8)) - Number(b.slice(8)))
+  ];
+  for (const key of foundKeys) {
+    if (!byKey.has(key)) continue;
+    const found = foundDocSchema.safeParse(inner(byKey.get(key)) ?? {});
+    if (!found.success) unreadable();
+    for (const [id, rec] of Object.entries(found.success ? found.data : {})) {
+      if (!rec.person) continue;
+      const person = { ...rec.person, id: rec.person.id ?? id };
+      const pid = person.id == null ? "" : String(person.id);
+      if (pid && seen.has(pid)) continue;
+      if (pid) seen.add(pid);
+      people.push(person);
+    }
+  }
+  return { needs: needsParsed.success ? needsParsed.data : [], people };
 }
 
 export function openNeedsOf(needs: NeedDoc[], memberName: string, lead: boolean) {
@@ -173,19 +159,14 @@ export function interviewsThisWeekOf(
   zone: string,
   now = new Date()
 ) {
-  const dayOf = dayIn(zone);
-  const today = dayOf(now);
-  const monday = dayAfter(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
   let n = 0;
   needs.forEach((need, index) => {
     if (!needOpen(need) || !ownsNeed(need, memberName, lead)) return;
     const key = needKey(need, index);
-    for (const p of people) {
-      if (!sitsOnNeed(need, p) || skippedOn(p, key)) continue;
-      const on = p.o01on?.[key];
-      const first = on?.["4"] ?? on?.["5"];
-      if (first && dayOf(first) >= monday && dayOf(first) <= today) n += 1;
-    }
+    const onNeed = memberPlaces(people, need, true)
+      .map(i => people[i])
+      .filter((p): p is PersonDoc => !!p && !skippedOn(p, key));
+    n += interviewedThisWeek(onNeed, key, zone, now);
   });
   return n;
 }
@@ -205,7 +186,8 @@ const personOfInbox = (people: PersonDoc[], inboxId: string) =>
 export function noMatchYetOf(needs: NeedDoc[], people: PersonDoc[], inboxPersonId: string) {
   const person = personOfInbox(people, inboxPersonId);
   if (!person) return true;
-  return !needs.some(n => needOpen(n) && sitsOnNeed(n, person));
+  const at = people.indexOf(person);
+  return !needs.some(n => needOpen(n) && memberPlaces(people, n, true).includes(at));
 }
 
 const stepOf = (n: NeedDoc, p: PersonDoc, key: string) => {

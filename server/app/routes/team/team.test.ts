@@ -114,10 +114,10 @@ describe("api-team", () => {
     const r = await screen("team", PARTNER);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(teamReadSchema.safeParse(r.body).success, "team matches its schema");
-    assert.equal(r.sql, "6", "identity, team SQL, then x.needs, data, x.found and x.found.0");
+    assert.equal(r.sql, "3", "identity, team SQL, then the documents in one statement");
     const c = counting();
     await readTeam(c.port, HOME_TEAM);
-    assert.equal(c.n(), 5, "team SQL plus the document reads");
+    assert.equal(c.n(), 2, "team SQL plus the documents in one statement");
   });
 
   it("twin seed with empty documents: open needs and interviews are 0, not the leftover tables", async () => {
