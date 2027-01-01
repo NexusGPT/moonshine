@@ -45,6 +45,15 @@ test("a verdict goes to the search that found the person, and can be taken back"
   assert.deepEqual(asked, [`POST ${at} {"verdict":"rejected"}`, `POST ${at} {"verdict":"accepted"}`, `DELETE ${at}`]);
 });
 
+test("the recruiter's reason goes with a yes or a no, never with a take-back", async () => {
+  const c = await connector(),
+    at = `/searches/${page.id}/people/${id}/feedback`,
+    note = "Counts against them: 5 years in contract management. Invented words of the recruiter.";
+  await c.feedback({ search: page.id, id, fits: false, note });
+  await c.feedback({ search: page.id, id, fits: null, note });
+  assert.deepEqual(asked, [`POST ${at} ${JSON.stringify({ verdict: "rejected", note })}`, `DELETE ${at}`]);
+});
+
 test("an id that is not the service's is never asked for", async () => {
   const c = await connector();
   await assert.rejects(c.feedback({ search: "../accounts", id, fits: true }));

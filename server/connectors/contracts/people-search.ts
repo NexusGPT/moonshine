@@ -201,7 +201,9 @@ const spec = contract({
     },
     feedback: {
       required: false,
-      input: z.object({ search: id, id, fits: z.boolean().nullable() }).strict(),
+      input: z
+        .object({ search: id, id, fits: z.boolean().nullable(), note: z.string().min(1).max(1000).optional() })
+        .strict(),
       output: z.object({ ok: z.literal(true) }).strict(),
       from: "search",
       example: async (c: Searches) => {
@@ -209,7 +211,7 @@ const spec = contract({
         return { search: page.search ?? "no-such-search", id: page.people[0].id, fits: true };
       },
       words:
-        "optional: whether a person a search returned fits what was looked for (null: taken back), so the pages after it look for more like the ones who do; search: the one the page named; the asking is free"
+        "optional: whether a person a search returned fits what was looked for (null: taken back), so the pages after it look for more like the ones who do; search: the one the page named; note: the recruiter's reason, in words, with a yes or a no only; the asking is free"
     },
     similar: {
       required: false,
