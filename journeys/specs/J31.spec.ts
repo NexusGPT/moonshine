@@ -743,16 +743,18 @@ test("J31: Welcome, sign in and sign out", async ({ page, app, repoCopy }: Fixtu
       await page.locator("[data-me-settings]").click();
       await page.locator('[data-st-tab="members"]').click();
     };
+    /* the title holds the team's name and then its size */
+    const teamName = page.locator('.ms-head h1 [data-say="team:team"]');
     await toTeam();
-    await expect(page.locator(".ms-head h1"), msg).toHaveText(A.team);
+    await expect(teamName, msg).toHaveText(A.team);
     await page.locator("[data-tm-rename]").click();
     await page.getByRole("textbox", { name: "Team name" }).fill(NEW.team);
     await page.keyboard.press("Enter");
-    await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
+    await expect(teamName, msg).toHaveText(NEW.team);
     await expect(page.locator("[data-me-role]"), msg).toHaveAttribute("title", new RegExp(NEW.team));
     await page.goto(APP());
     await toTeam();
-    await expect(page.locator(".ms-head h1"), msg).toHaveText(NEW.team);
+    await expect(teamName, msg).toHaveText(NEW.team);
     await expect(page.locator(".ms-head p"), msg).toContainText(NEW.name);
     // no e-mail service here: the button makes a code, and one press copies the message to send oneself
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

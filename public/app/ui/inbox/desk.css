@@ -327,10 +327,6 @@
   display: block;
   line-height: 0;
 }
-.ib-av .av {
-  width: 32px;
-  height: 32px;
-}
 .ib-av .ms-sign {
   --in: 8.5px;
   position: absolute;
@@ -499,5 +495,15 @@
   }
   .ib-s {
     padding-inline: 24px 12px;
+  }
+}
+/* the narrower list keeps its five turns whole on one line: they stand closer, their words on the same left edge */
+@media (min-width: 761px) and (max-width: 1330px) {
+  .ib-turns {
+    gap: 0;
+    padding-inline: 17px 8px;
+  }
+  .ib-turns button {
+    padding-inline: 7px;
   }
 }

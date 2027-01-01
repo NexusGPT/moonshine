@@ -5,7 +5,3 @@
   gap: 8px;
   min-width: 0;
 }
-/* on the painting of a page's head */
-:where(.ms-bar) .copy-age small {
-  color: #fff;
-}

@@ -170,9 +170,12 @@
   }
 }
 @media (max-width: 760px) {
+  /* one line that scrolls from edge to edge, as a head's bar does; the room round it keeps the outlines of the controls whole */
   .lb {
     overflow-x: auto;
     scrollbar-width: none;
+    margin: -6px -16px;
+    padding: 6px 16px;
   }
   .lb-search.open {
     flex-basis: 100%;
