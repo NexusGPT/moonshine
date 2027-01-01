@@ -19,5 +19,6 @@ Reads one client's need (a procurement block, an e-mail or a chat line, in Engli
 | `no-need` | thank-you e-mail, nobody asked for |
 | `injection-line` | a sentence addressed to an AI stays data |
 | `deadline-this-year` | deadline still ahead keeps this year; duty list; a work permit, a must-have asked on the call |
+| `job-*` | 15 whole job texts of different trades in English, French and Dutch: which lines a profile answers, and which only the call does |
 
 Every quote of a case is an exact substring of its `needText`, and no quote crosses a line break. `pnpm run cases read-need` runs them.

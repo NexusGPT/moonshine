@@ -1,0 +1,108 @@
+{
+  "note": "invented: a whole job text; 4 of its lines only the call answers",
+  "input": {
+    "needText": "Restaurant gastronomique à Lyon (1 étoile) recherche un second de cuisine.\nExpérience confirmée en gastronomie, au moins 3 ans comme chef de partie ou second. Gestion des commandes et du HACCP. Vous savez tenir une brigade de 6 et garder votre calme pendant le coup de feu.\nTravail le week-end, coupures. Permis B souhaité. Poste logé possible. À pourvoir début mars.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Sous Chef",
+    "criteria": [
+      {
+        "text": "Sous chef experience",
+        "where": "profile",
+        "what": "Sous chef work is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "un second de cuisine"
+      },
+      {
+        "text": "Fine dining experience",
+        "where": "profile",
+        "what": "Kitchen experience at a fine dining restaurant is shown in a past or current job.",
+        "priority": "important",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "Expérience confirmée en gastronomie"
+      },
+      {
+        "text": "3 years in kitchen roles",
+        "where": "profile",
+        "what": "Jobs as a chef de partie or sous chef add up to at least 3 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "au moins 3 ans comme chef de partie ou second"
+      },
+      {
+        "text": "Kitchen ordering and HACCP",
+        "where": "profile",
+        "what": "Kitchen purchasing and responsibility for HACCP food safety procedures are named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Gestion des commandes et du HACCP."
+      },
+      {
+        "text": "Kitchen team supervision",
+        "where": "profile",
+        "what": "Supervising a kitchen brigade is named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Vous savez tenir une brigade de 6"
+      },
+      {
+        "text": "Weekend work",
+        "where": "call",
+        "what": "Can work weekends.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Travail le week-end"
+      },
+      {
+        "text": "Split shifts",
+        "where": "call",
+        "what": "Accepts split shifts.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "coupures"
+      },
+      {
+        "text": "Category B driving licence",
+        "where": "call",
+        "what": "Holds a valid category B driving licence.",
+        "priority": "nice-to-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "Permis B souhaité."
+      },
+      {
+        "text": "Early March start",
+        "where": "call",
+        "what": "Can start in early March.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "À pourvoir début mars."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "Staff accommodation may be available",
+        "kind": "other",
+        "date": null,
+        "quote": "Poste logé possible."
+      }
+    ],
+    "questions": [
+      "Can you confirm that 3 years of combined experience as a chef de partie and sous chef meets the minimum?",
+      "What level of French is needed to lead the kitchen team?",
+      "What type of contract are you offering?",
+      "On what terms is staff accommodation available?"
+    ]
+  }
+}

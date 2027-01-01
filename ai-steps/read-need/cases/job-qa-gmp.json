@@ -1,0 +1,107 @@
+{
+  "note": "invented: a whole job text; 3 of its lines only the call answers",
+  "input": {
+    "needText": "QA Officer, pharma site in Ghent (client: Medrova)\n\n- 3 to 5 years in quality assurance in a GMP environment (must)\n- Hands-on experience with deviations, CAPA and batch record review (must)\n- Has taken part in a FAMI-QS or FDA inspection (nice to have)\n- Fluent Dutch and good English (must)\n- Comfortable gowning and working in a clean room\n- Two-shift system (6-14, 14-22)\n- Not currently employed by Medrova or one of its suppliers\n- Start: 2 February, 12 months, possible extension",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "QA Officer",
+    "criteria": [
+      {
+        "text": "3–5 Years GMP QA",
+        "where": "profile",
+        "what": "Dated jobs in GMP quality assurance add up to 3 to 5 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "3 to 5 years in quality assurance in a GMP environment (must)"
+      },
+      {
+        "text": "Deviations, CAPA, Batch Review",
+        "where": "profile",
+        "what": "Handling deviations, working on CAPA and reviewing batch records are named in job descriptions.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Hands-on experience with deviations, CAPA and batch record review (must)"
+      },
+      {
+        "text": "FAMI-QS or FDA Inspections",
+        "where": "profile",
+        "what": "Participation in a FAMI-QS or FDA inspection is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Has taken part in a FAMI-QS or FDA inspection (nice to have)"
+      },
+      {
+        "text": "Fluent Dutch",
+        "where": "profile",
+        "what": "Dutch is listed at a fluent or native level.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent Dutch and good English (must)"
+      },
+      {
+        "text": "Good English",
+        "where": "profile",
+        "what": "English is listed at a good working level or above.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent Dutch and good English (must)"
+      },
+      {
+        "text": "Cleanroom Work and Gowning",
+        "where": "call",
+        "what": "Is comfortable gowning and working in a cleanroom.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Comfortable gowning and working in a clean room"
+      },
+      {
+        "text": "Two-Shift Availability",
+        "where": "call",
+        "what": "Can work both the 06:00–14:00 and 14:00–22:00 shifts.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Two-shift system (6-14, 14-22)"
+      },
+      {
+        "text": "Current Employer Exclusion",
+        "where": "profile",
+        "what": "The current employer is neither Medrova nor one of its suppliers.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Not currently employed by Medrova or one of its suppliers"
+      },
+      {
+        "text": "Start on 2 February",
+        "where": "call",
+        "what": "Can start on 2 February.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Start: 2 February"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "12-month assignment with possible extension",
+        "kind": "other",
+        "date": null,
+        "quote": "12 months, possible extension"
+      }
+    ],
+    "questions": [
+      "How do the two shifts rotate?",
+      "How many days per week must the officer work on site in Ghent?",
+      "Which suppliers are covered by the current-employer exclusion?"
+    ]
+  }
+}

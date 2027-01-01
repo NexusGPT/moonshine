@@ -1,0 +1,88 @@
+{
+  "note": "invented: a whole job text; 1 of its lines only the call answers",
+  "input": {
+    "needText": "hi, need a PMO for 6 months at a bank in Lux, start asap, english + french, someone not too expensive who has done it in a bank before",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "PMO Consultant",
+    "criteria": [
+      {
+        "text": "Project management office work",
+        "where": "profile",
+        "what": "Project management office work is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "a PMO"
+      },
+      {
+        "text": "Start as soon as possible",
+        "where": "call",
+        "what": "Can start as soon as possible.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "start asap"
+      },
+      {
+        "text": "English",
+        "where": "profile",
+        "what": "English is listed as a language at a working level or above.",
+        "priority": "important",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "english + french"
+      },
+      {
+        "text": "French",
+        "where": "profile",
+        "what": "French is listed as a language at a working level or above.",
+        "priority": "important",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "english + french"
+      },
+      {
+        "text": "Banking PMO experience",
+        "where": "profile",
+        "what": "A current or past job names project management office work at a bank.",
+        "priority": "important",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "has done it in a bank before"
+      },
+      {
+        "text": "Portfolio reporting",
+        "where": "profile",
+        "what": "Project portfolio reporting is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "assumed",
+        "quote": null
+      }
+    ],
+    "conditions": [
+      {
+        "text": "6-month assignment",
+        "kind": "other",
+        "date": null,
+        "quote": "for 6 months"
+      },
+      {
+        "text": "Rate sensitivity, no cap specified",
+        "kind": "other",
+        "date": null,
+        "quote": "not too expensive"
+      }
+    ],
+    "questions": [
+      "Which are non-negotiable: an immediate start, English, French or prior PMO work at a bank?",
+      "Is the consultant expected to work on site in Luxembourg, and if so, how many days a week?",
+      "What level of English and French is needed?",
+      "What is the maximum day rate?",
+      "Would prior experience with project portfolio reporting be useful?"
+    ]
+  }
+}

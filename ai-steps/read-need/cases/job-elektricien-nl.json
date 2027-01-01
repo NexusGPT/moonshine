@@ -1,0 +1,108 @@
+{
+  "note": "invented: a whole job text; 5 of its lines only the call answers",
+  "input": {
+    "needText": "Wij zoeken een industrieel elektricien voor een voedingsbedrijf in de regio Antwerpen.\n\nWat ga je doen: storingen oplossen aan productielijnen, preventief onderhoud, kleine installaties.\nVereist:\n- Ervaring als industrieel elektricien of onderhoudstechnieker\n- BA5 en VCA\n- Kennis van Siemens PLC is een pluspunt\n- Rijbewijs B en eigen wagen\n- Bereid om in ploegen te werken (vroege/late, om de 4 weken wachtdienst)\n- Nederlands spreken\n- Onmiddellijk beschikbaar",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Industrial Electrician",
+    "criteria": [
+      {
+        "text": "Small electrical installations",
+        "where": "profile",
+        "what": "Small electrical installations are named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "kleine installaties"
+      },
+      {
+        "text": "Industrial electrical maintenance",
+        "where": "profile",
+        "what": "A job as an industrial electrician or maintenance technician is listed.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Ervaring als industrieel elektricien of onderhoudstechnieker"
+      },
+      {
+        "text": "BA5 and VCA",
+        "where": "profile",
+        "what": "Both the BA5 electrical authorization and a VCA certificate are listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "BA5 en VCA"
+      },
+      {
+        "text": "Siemens PLC knowledge",
+        "where": "profile",
+        "what": "Siemens PLCs are listed as a skill or named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Kennis van Siemens PLC is een pluspunt"
+      },
+      {
+        "text": "Category B driving licence",
+        "where": "call",
+        "what": "Holds a valid category B driving licence.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Rijbewijs B"
+      },
+      {
+        "text": "Own car",
+        "where": "call",
+        "what": "Has their own car.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "eigen wagen"
+      },
+      {
+        "text": "Early and late shifts",
+        "where": "call",
+        "what": "Accepts early and late shifts.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Bereid om in ploegen te werken (vroege/late, om de 4 weken wachtdienst)"
+      },
+      {
+        "text": "Standby every 4 weeks",
+        "where": "call",
+        "what": "Can take standby duty every 4 weeks.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "om de 4 weken wachtdienst"
+      },
+      {
+        "text": "Spoken Dutch",
+        "where": "profile",
+        "what": "Dutch is listed as a language at a working level or above.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Nederlands spreken"
+      },
+      {
+        "text": "Immediate availability",
+        "where": "call",
+        "what": "Can start immediately.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Onmiddellijk beschikbaar"
+      }
+    ],
+    "conditions": [],
+    "questions": [
+      "Where exactly in the Antwerp region is the work site?",
+      "What contract type and duration are you offering?"
+    ]
+  }
+}
