@@ -31,6 +31,7 @@ const mark = (logo: Card["logo"], letter: string) => {
     return box;
   }
   const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("class", "o01cx-logo"); /* as every logo of a service: its own colour and size */
   svg.setAttribute("viewBox", logo.box);
   for (const [fill, d] of logo.paths) {
     const path = document.createElementNS(SVG, "path");
@@ -39,6 +40,23 @@ const mark = (logo: Card["logo"], letter: string) => {
     svg.append(path);
   }
   box.append(svg);
+  return box;
+};
+
+/** This app as its own settings name it: their logo, else the product's mark (brand.ts draws it into an empty [data-brand-mark]). */
+const appMark = () => {
+  const box = el("span", "st-lg");
+  box.setAttribute("aria-hidden", "true");
+  if (APPBRAND.logo) {
+    const img = document.createElement("img");
+    img.src = APPBRAND.logo;
+    img.alt = "";
+    box.append(img);
+  } else {
+    const place = el("span", "st-app");
+    place.setAttribute("data-brand-mark", "24");
+    box.append(place);
+  }
   return box;
 };
 
@@ -64,7 +82,7 @@ export function asideOf(card: Card, o?: Option) {
   flow.append(
     node(mark(o?.logo ?? about?.logo ?? card.logo, label.slice(0, 1)), label),
     el("span", "st-arrow"),
-    node(mark(undefined, APPBRAND.name.slice(0, 1)), APPBRAND.name),
+    node(appMark(), APPBRAND.name),
     el("span", "st-arrow"),
     used
   );
