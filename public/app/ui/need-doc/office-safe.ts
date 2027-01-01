@@ -13,7 +13,7 @@ export const pdfLib = () => {
 export const warmPdf = () => void pdfLib().catch(() => {});
 /*
  The old binary forms (.ppt, .doc) keep Download with one line that says why. */
-export const VROOT = new URL("../_vendor/", location.href).href;
+export const VROOT = new URL(`${import.meta.env?.BASE_URL ?? "/"}app/_vendor/`, location.href).href;
 export let pptxP: Promise<PptxLib> | null = null,
   docxP: Promise<DocxLib> | null = null;
 export const pptxLib = () => {

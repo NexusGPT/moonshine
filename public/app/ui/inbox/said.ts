@@ -1,4 +1,5 @@
 /* What the page says of a conversation: who must answer and since when, who a message was written to, and on which channel. */
+import { noAnswer } from "../on-site.ts";
 import type { App } from "../../../../src/screen-types.ts";
 import type { Who } from "../inbox-team.ts";
 import type { Channel, Entry, Thread } from "./types.ts";
@@ -112,3 +113,6 @@ export const sayings = ({ CH, entry, holder, isMe, nameOf, firstOf, waits }: Rul
     return via && via !== CH[t.ch] ? via : null;
   }
 });
+
+/** under an application the AI did not read */
+export const NOT_FIT = noAnswer("The AI step was not reached: the reading below is the app's own.");

@@ -8,6 +8,7 @@ import type { App } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { DEMO_URL } from "../demo.ts";
+import { ON_SITE } from "../on-site.ts";
 import { data } from "../search/state.ts";
 import { AppStore } from "../store.ts";
 import { MyAccount } from "./account-window.tsx";
@@ -128,7 +129,7 @@ export function Account({ K, wide, rail }: { K: App; wide?: boolean; rail?: bool
           />
           <DropdownMenuItem
             icon={<Icon name="flask-conical" />}
-            label="Explore the demo"
+            label={ON_SITE ? "Start the demo again" : "Explore the demo"}
             href={DEMO_URL}
             data-me-demo=""
           />

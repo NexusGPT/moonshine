@@ -220,6 +220,35 @@ select {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.demo-note {
+  position: fixed;
+  inset: auto auto 24px 50%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  translate: -50% 0;
+  border-radius: 12px;
+  background: var(--ink, #101828);
+  color: #fff;
+  font-size: 13px;
+}
+/* over the menu at the foot of a phone */
+@media (max-width: 760px) {
+  .demo-note {
+    bottom: 72px;
+  }
+}
+.demo-note a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 /* the colours of a company with no logo and a person with no photo (mark.ts): the coats, dusk, embers and moss of the paintings */
 [data-hue="0"] {

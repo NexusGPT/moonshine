@@ -1,6 +1,7 @@
 /* What a screen does with an answer of the writing step (POST /api/v3/ai/write-message). With no AI connected the sample agency's
    AI answers a letter written to an invented person: it may never become a person's own text, for that text is sent later. With own
    data the server refuses instead. Both read "No AI connected" on the screen. */
+import { noAnswer } from "./on-site.ts";
 import { nothingConnected, partState, type Said } from "./not-connected.ts";
 
 /** The server's words when it refuses a step because no AI is connected (server/app/routes/v3/_ai-map.ts stepReason). */
@@ -30,7 +31,10 @@ export function draftToShow(answer: unknown): { text: string; sample: boolean } 
 /** What is said when an AI gave no answer. It speaks of a sample only where one is in the box, so never to a person with their own
     data. */
 export const notReached = (sampleShown: boolean, what: "reply" | "message") =>
-  `AI not reached: ${sampleShown ? "sample shown" : `write the ${what} yourself`}`;
+  noAnswer(`AI not reached: ${sampleShown ? "sample shown" : `write the ${what} yourself`}`);
+
+/** The same under a step of a sequence, which shows no sample. */
+export const UNREAD = noAnswer("AI not reached. Try again.");
 
 /** Whether a press on "Draft" can only answer that no AI is connected. Not known yet: no, so the server is asked. */
 export function noAi(): boolean {

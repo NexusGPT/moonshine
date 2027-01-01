@@ -6,7 +6,7 @@
 import { keptUpTo } from "../../../src/contracts/sequence-places.ts";
 import type { App, Member, Need, Person, Position } from "../../../src/screen-types.ts";
 import { APP } from "../_kit/app.ts";
-import { draftOf, noAi } from "./ai-draft.ts";
+import { draftOf, noAi, UNREAD } from "./ai-draft.ts";
 import { asPerson, forEveryone, triedOn } from "./sequences/ai-text.ts";
 import { O01X } from "./data.ts";
 import { type Wrote, wroteTo } from "./last-contact.ts";
@@ -376,8 +376,7 @@ function model() {
       language: draftLang(s, i)
     };
     const r = draftOf(await AppStore.ai("write-message", body).catch((e: unknown) => e));
-    if ("none" in r)
-      Q.ai = { step: x, note: r.none === "unread" ? "AI not reached. Try again." : "", none: r.none === "no-ai" };
+    if ("none" in r) Q.ai = { step: x, note: r.none === "unread" ? UNREAD : "", none: r.none === "no-ai" };
     else {
       const tried = triedOn(p, v, p ? K.city(p) : ""),
         b = forEveryone(r.text, tried),
