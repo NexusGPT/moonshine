@@ -665,6 +665,7 @@ test("J38: the first day of an agency with its own data", async ({
     const places: Place[] = Array.from({ length: offered }, (_, crm) => ({ crm }));
     for (const place of places) {
       const asked = await openCrm(place);
+      await expect(win(page).locator(".ck-test"), `${msg} (nobody tried it yet)`).toHaveText("Connect");
       if (!place.answer) for (let answer = 1; answer < asked; answer++) places.push({ ...place, answer });
       if (await win(page).locator(".ck-step").count()) {
         guided.push(place);

@@ -19,8 +19,8 @@ const NEXUS = ["invented-nexus-key", "https://nexus.example.test", "tool-invente
 const CONNECTED = { state: "connected", account: "Kadenwyck" };
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-type Given = { state?: WindowCtx["state"]; mayType?: boolean; keyed?: boolean; way?: string };
-/** The window as the Connections page opens it: `way` is what the server says is set up, each test is answered with the next of `answers`. */
+type Given = { state?: WindowCtx["state"]; mayType?: boolean; keyed?: boolean; way?: string | null };
+/** The window as the Connections page opens it: `way` is what the server says is set up (null: it gives no answer), each test is answered with the next of `answers`. */
 async function open(
   answers: Partial<WindowAnswer>[] = [],
   { state, mayType, keyed = false, way = "none" }: Given = {}
@@ -28,7 +28,8 @@ async function open(
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
   const calls: Parameters<typeof fetchInto>[0] = [],
     done: object[] = [];
-  dom.window.fetch = fetchInto(calls, () => (calls.at(-1)?.url.endsWith("/way") ? { state: way } : answers.shift()));
+  const told = way === null ? { error: { code: "unavailable", message: "no answer" } } : { state: way };
+  dom.window.fetch = fetchInto(calls, () => (calls.at(-1)?.url.endsWith("/way") ? told : answers.shift()));
   for (const file of KIT) dom.window.eval(file);
   dom.window.ConnectKit.open(
     { default: mount },
@@ -159,6 +160,21 @@ test("another way can be picked after all", async () => {
   assert.deepEqual([w.boxes().length, w.texts("[data-ck-pick]").length], [0, 2]);
   await w.press("Through Nexus");
   assert.deepEqual(w.names(), ["Nexus key", "Nexus address", "Tool id", "Credential id"]);
+});
+
+test("a way nobody tried yet says Connect, also when the server did not say which way is set up, or the other way failed", async () => {
+  const says = (w: Awaited<ReturnType<typeof open>>) => [el(w.doc, ".ck-test").textContent, w.says()];
+  for (const way of ["Directly", "Through Nexus"]) {
+    const silent = await open([], { way: null });
+    await silent.press(way);
+    assert.deepEqual(says(silent), ["Connect", ""], `${way}, with no answer about the way`);
+    assert.ok(silent.boxes().every(b => !b.readOnly && !b.disabled));
+  }
+  const w = await tried("Directly", { state: "failed", code: "refused", mark: "keys" });
+  assert.equal(says(w)[0], "Try again");
+  await w.press("Connect another way");
+  await w.press("Through Nexus");
+  assert.deepEqual(says(w), ["Connect", ""], "the other way failed, not this one");
 });
 
 test("a test that failed says what is wrong, on the box it is about", async () => {
