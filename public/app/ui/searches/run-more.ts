@@ -30,6 +30,8 @@ function unfollow(K: App, S: SearchRec, lost = false) {
   }
   if (shown()) again(K);
 }
+/** the status of a run after an answer: one stopped here stays stopped, though the page that was asked then still says it runs */
+const statusNow = (S: SearchRec, j: RunAnswer) => (S.o01skStop ? "stopped" : j.status);
 /* go on with a run kept on the server (after a reload): the same loop as a first run, from its id. A connection lost, or a run another
  request reads, is read again from the people this page has, until RUN_FOLLOW_MS after its last news (since) */
 function askMore(K: App, i: number, runId: string | undefined, since = Date.now()) {
@@ -38,7 +40,8 @@ function askMore(K: App, i: number, runId: string | undefined, since = Date.now(
   /* the search is found again by its own key after every wait: a draft launched meanwhile moves the others */
   const skey = S?.k,
     at = () => place(K, skey);
-  if (!S || closed(S)) return;
+  if (!S) return;
+  if (closed(S)) return unfollow(K, S);
   const again3s = () => {
     if (Date.now() - since < RUN_FOLLOW_MS)
       later(S, () => readOn(K, at(), runId, Number(S.runP?.taken) || 0, since), RUN_POLL_MS);
@@ -55,18 +58,19 @@ function askMore(K: App, i: number, runId: string | undefined, since = Date.now(
       if (!j || (j.status === "running" && !j.waiting && j.at === S.runAt)) return again3s();
       const have = Number(S.runP?.taken) || 0;
       if ((j.from ?? 0) > have) return readOn(K, at(), runId, have); /* a page this one never got */
+      const status = statusNow(S, j);
       S.runAt = j.at;
-      S.runP = { ...j.progress, status: j.status, ...rnRun(j) };
+      S.runP = { ...j.progress, status, ...rnRun(j) };
       addRunPeople(K, at(), j.people || [], false, j.runId || runId, j.at);
-      if (j.status !== "running" || j.progress?.done) {
+      const over = status !== "running" || !j.progress || j.progress.done;
+      if (over) {
         S.o01skGo = false;
         S.pdlMiss = missOfRun(j);
-        endState(S, j.status === "running" ? "done" : j.status);
+        endState(S, status === "running" ? "done" : status);
       }
       put(K, S, ["run", "state", "found", "last", "pdlMiss"]);
       if (shown()) again(K);
-      if (j.progress && !j.progress.done && j.status === "running" && !S.o01skStop)
-        return j.waiting ? later(S, () => askMore(K, at(), runId), waitOf(j)) : askMore(K, at(), runId);
+      if (!over) return j.waiting ? later(S, () => askMore(K, at(), runId), waitOf(j)) : askMore(K, at(), runId);
     })
     .catch(again3s);
 }
@@ -87,10 +91,11 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
     .then(j => {
       if (j === null) return unfollow(K, S);
       if (!j || !Array.isArray(j.people)) return again3s();
-      const news = j.at === S.runAt ? since : Date.now();
+      const news = j.at === S.runAt ? since : Date.now(),
+        status = statusNow(S, j);
       S.runId = j.runId;
       S.runAt = j.at;
-      S.runP = { ...j.progress, status: j.status, ...rnRun(j) };
+      S.runP = { ...j.progress, status, ...rnRun(j) };
       if (j.line) S.runLine = j.line;
       addRunPeople(
         K,
@@ -103,22 +108,24 @@ function readOn(K: App, i: number, runId: string | undefined, from: number, sinc
       if (shown()) again(K);
       const next = from + j.people.length;
       if (j.people.length && next < (j.progress?.taken || 0)) return readOn(K, at(), runId, next, news, first);
-      if (j.status !== "running") {
+      if (status !== "running") {
+        /* it was going as far as this search says, and ended while the page was away */
+        const went = S.o01skGo;
         S.o01skGo = false;
         S.pdlMiss ??= missOfRun(j);
         const z = zeroOf(S.runP, S.pdlMiss?.held ?? S.people.length);
-        if (z && (!S.pdlMiss || S.pdlMiss.t === "none" || S.pdlMiss.t === "zero")) {
+        if (z && status !== "stopped" && (!S.pdlMiss || S.pdlMiss.t === "none" || S.pdlMiss.t === "zero")) {
           S.pdlMiss = z;
           if (shown()) again(K);
         }
-        if (!first || S.state === "Running") {
-          endState(S, j.status);
+        if (!first || went || S.state === "Running") {
+          endState(S, status);
           put(K, S, ["run", "state", "found", "last", "pdlMiss"]);
           if (shown()) again(K);
         }
       }
       if (first) earlier(K, at(), j.runId, !(Number(j.progress?.taken) > 0));
-      if (j.status === "running" && !S.o01skStop) askMore(K, at(), j.runId, news);
+      if (status === "running") askMore(K, at(), j.runId, news);
     })
     .catch(again3s);
 }

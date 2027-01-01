@@ -10,7 +10,7 @@ import { model } from "./model.ts";
 import { runToNeed } from "./need-add.ts";
 import { nextOf, stateOf } from "./overview.ts";
 import { askPDL } from "./run.ts";
-import { addRunPeople, loadRun } from "./run-more.ts";
+import { addRunPeople, loadRun, runStop } from "./run-more.ts";
 import { startRun, timing } from "./timer.ts";
 import { enter, isGoing } from "./visit.ts";
 import { missText } from "./why.ts";
@@ -482,4 +482,55 @@ test("a run that goes on after a reload takes no second one, and says why when i
   });
   await wait();
   assert.deepEqual([isGoing(S, 0), S.state, S.pdlMiss?.t], [false, "Failed", "credits"]);
+});
+
+/** a search left while it ran, opened again: what the server answers is handed over one answer at a time */
+function leftRunning() {
+  moving();
+  const answers: ((body: object) => void)[] = [];
+  mock.method(
+    globalThis,
+    "fetch",
+    (url: string) =>
+      new Promise(r => {
+        if (!String(url).endsWith("/stop")) answers.push(body => r({ ok: true, status: 200, json: async () => body }));
+      })
+  );
+  const S = part({
+      ...{ k: "x0", at: 0, people: [], crit: [], hasF: false, state: "Not run yet", f: { rep: "once" } },
+      run: { id: "run-8", status: "running", running: true }
+    }),
+    K = part({ P: [], redraw() {}, state: () => "one", view: "o01-searches", toast() {} });
+  Object.assign(data(K), { searches: [{}], count: () => 1 });
+  HELD.m = part({ n: 1, L: [S], real: true });
+  Object.assign(R, { sel: null, run: null });
+  const say = async (body: object) => {
+    answers.shift()?.({ runId: "run-8", from: 0, people: [person(1)], ...body });
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+  };
+  return { S, K, say };
+}
+const going = { status: "running", progress: { taken: 1, total: null, done: false } },
+  ended = (status: string) => ({ status, progress: { taken: 1, total: null, done: true } });
+
+test("a run that ended while the page was away is said to have ended, whatever the search said before", async () => {
+  for (const [more, state, miss] of [
+    [{}, "Done", undefined],
+    [{ error: "no credits", outOfCredits: true }, "Failed", "credits"]
+  ] as const) {
+    const { S, K, say } = leftRunning();
+    loadRun(K, 0);
+    await say({ ...ended(state === "Done" ? "done" : "failed"), at: "t2", ...more });
+    assert.deepEqual([isGoing(S, 0), S.state, S.run.status], [false, state, state === "Done" ? "done" : "failed"]);
+    assert.equal(S.pdlMiss?.t, miss);
+  }
+});
+
+test("Stop pressed while a page is read keeps the run stopped, and the people of that page", async () => {
+  const { S, K, say } = leftRunning();
+  loadRun(K, 0);
+  await say({ ...going, at: "t1" });
+  runStop(K, S);
+  await say({ ...going, at: "t2", from: 1, people: [person(2)], progress: { ...going.progress, taken: 2 } });
+  assert.deepEqual([isGoing(S, 0), S.state, S.run.status, S.people.length], [false, "Stopped", "stopped", 2]);
 });
