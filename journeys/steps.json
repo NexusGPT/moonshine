@@ -374,6 +374,7 @@
     "J42#3": "opens a conversation on a phone, presses Back, then follows its link",
     "J42#4": "opens a sequence, reloads and presses Back",
     "J42#5": "opens two needs from the page of their client, then follows their links",
+    "J42#6": "opens an address that names no page: Home, in the address too",
     "J43#1": "opens the Candidates of a client: the figures, and one proposal of each outcome",
     "J43#2": "filters the proposals to those the client accepted, then back to all",
     "J43#3": "opens a person beside the list on a phone and presses Back",
