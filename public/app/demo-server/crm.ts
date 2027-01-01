@@ -500,3 +500,45 @@ export const history = (id: string) => {
     ]
   });
 };
+
+/* ---- how the copy stands ---- */
+let copied = Date.now() - 42 * 60000;
+const people0 = () => inCrm().length,
+  sum = (of: (c: Client) => number) => CLIENTS.reduce((n, c) => n + of(c), 0);
+/** GET /api/v3/copy */
+export const status = () =>
+  real({
+    crm: "wired",
+    copiedAt: new Date(copied).toISOString(),
+    run: null,
+    lastFailed: null,
+    counts: {
+      candidate: people0(),
+      resource: 0,
+      company: CLIENTS.length,
+      contact: sum(c => c.contacts.length),
+      opportunity: sum(c => c.requests.length),
+      positioning: 0,
+      action: people0(),
+      file: 0,
+      removedPeople: 0
+    },
+    goneInUse: [],
+    logos: { withDomain: 0, found: 0, none: CLIENTS.length, unknown: 0, noDomain: CLIENTS.length }
+  });
+/** GET /api/v3/crm-sync, and a new copy of it */
+export function sync(again = false) {
+  if (again) copied = Date.now();
+  const at = new Date(copied).toISOString(),
+    counts = { people: people0(), clients: CLIENTS.length, needs: sum(c => c.requests.length) };
+  return {
+    mode: "connector",
+    available: true,
+    connector: "hubspot",
+    copy: { state: "whole", people: counts.people, at },
+    run: null,
+    last: { id: "copy-1", kind: "manual", state: "done", startedAt: at, finishedAt: at, at },
+    counts,
+    history: []
+  };
+}

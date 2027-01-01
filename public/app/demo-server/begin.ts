@@ -11,7 +11,9 @@ function moved(v: Json, days: number): Json {
   if (typeof v !== "string") return v;
   if (/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?$/.test(v)) {
     const iso = new Date(Date.parse(v) + days * DAY).toISOString();
-    return v.length === 10 ? iso.slice(0, 10) : iso;
+    if (v.length === 10) return iso.slice(0, 10);
+    /* nothing of the start happened later than now, whatever the hour of the visit */
+    return Date.parse(iso) < Date.now() ? iso : new Date(Date.parse(iso) - DAY).toISOString();
   }
   return v.replace(new RegExp(`\\b(\\d{1,2}) (${MONTHS.join("|")})\\b`, "g"), (_, day, name) => {
     const d = new Date(Date.UTC(Number(GIVEN.day.slice(0, 4)), MONTHS.indexOf(name), Number(day)) + days * DAY);

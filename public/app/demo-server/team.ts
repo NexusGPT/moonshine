@@ -9,6 +9,19 @@ const OTHERS = ["Camille Rostavane", "Thomas Delvorst", "Nora Bexmont", "Lucas V
 
 export const TEAM = {
   name: "Brightmoor Talent",
+  /** each member's own accounts, and what they sent */
+  accounts: () => {
+    const of = (i: number) => ({
+      network: "connected",
+      email: "connected",
+      week: [34, 28, 41, 17, 22][i] ?? 0,
+      today: [6, 4, 9, 2, 3][i] ?? 0
+    });
+    return {
+      people: {},
+      members: Object.fromEntries([PERSON.name, ...OTHERS].map((_, i) => [`member-${i + 1}`, of(i)]))
+    };
+  },
   screen: () => {
     const since = "2026-03-02",
       member = (memberId: string, name: string, role: string, userId: string, week: number[]) => ({

@@ -6,6 +6,8 @@ import { languagesIn, placesIn, readNeed, searchIn, skillsIn, titleIn, yearsIn }
 import { count, readRun, readSimilar, run, similar, stop } from "./search.ts";
 import { carried, carry, docs, put, wait } from "./state.ts";
 import { begin } from "./begin.ts";
+import * as TALK from "./talk.ts";
+import { writeMessage } from "./write.ts";
 import { PERSON, TEAM } from "./team.ts";
 import { JOBS, flat } from "./words.ts";
 
@@ -44,7 +46,7 @@ const app = () => ({
     replies: true
   },
   search: { defaultPlace: "", contact: false, feedback: false, typedPlaces: true, scores: true, profiles: false },
-  sending: { start: "09:00", end: "17:00", zone: "Europe/Brussels", place: "Brussels" }
+  sending: { start: "00:00", end: "23:59", zone: "Europe/Brussels", place: "Brussels" }
 });
 
 /** the search of a sentence as the fields of the page's search window */
@@ -66,7 +68,7 @@ function fieldsOf(text: string) {
 
 const ROUTES: { [address: string]: Route } = {
   "GET /api/v3/boot": ({ url }) => {
-    const skip = (url.searchParams.get("skip") ?? "").split(",").filter(Boolean),
+    const skip = ["@demo/", ...(url.searchParams.get("skip") ?? "").split(",").filter(Boolean)],
       given = [...docs].filter(([key]) => !skip.some(s => key.startsWith(s)));
     return ok({
       status: 200,
@@ -103,6 +105,7 @@ const ROUTES: { [address: string]: Route } = {
       other = id === "x.team" && scored(held?.value ?? {}) !== scored(value ?? {});
     const at = put(id, value ?? null);
     if (other) carry();
+    if (id === "x.sequences") TALK.sendDue();
     return ok({ ok: true, key: id, at });
   },
 
@@ -118,6 +121,11 @@ const ROUTES: { [address: string]: Route } = {
   "POST /api/v3/ai/score-person": async ({ body }) => {
     await wait(260 + Math.random() * 300);
     return ok(scorePerson(body));
+  },
+  "POST /api/v3/ai-reasons": () => ok({ available: true, texts: [], added: [], sample: false }),
+  "POST /api/v3/ai/write-message": async ({ body }) => {
+    await wait(1200);
+    return ok(writeMessage(body));
   },
   "POST /api/v3/ai/write-search": async ({ body }) => {
     await wait(1100);
@@ -214,38 +222,21 @@ const ROUTES: { [address: string]: Route } = {
       });
     return ok({ kinds: Object.fromEntries(kinds) });
   },
-  "GET /api/v3/connections/team-accounts": () => ok({ people: {}, members: {} }),
+  "GET /api/v3/connections/team-accounts": () => ok(TEAM.accounts()),
   "GET /api/v3/connections/live-sends": () => ok({ on: true, by: "screen" }),
   "GET /api/screens/connect-signin": () => ok({ screen: "connect-signin", at: now(), data: CONNECTIONS.network }),
   "GET /api/screens/team": () => ok({ screen: "team", at: now(), data: TEAM.screen() }),
-  "GET /api/screens/inbox": () =>
-    ok({
-      screen: "inbox",
-      at: now(),
-      data: {
-        me: { memberId: PERSON.memberId, name: PERSON.name, role: "partner" },
-        limits: { silenceCount: 3 },
-        counts: { waiting: 0, all: 0 },
-        sourceCounts: [],
-        items: [],
-        accounts: [{ connectionId: "demo-network" }],
-        openThread: null,
-        openApplication: null
-      }
-    }),
-
+  "GET /api/screens/inbox": ({ url }) =>
+    ok({ screen: "inbox", at: now(), data: TALK.inbox(url.searchParams.get("thread")) }),
+  "POST /api/actions/reply-message": async ({ body }) => {
+    await wait(600);
+    const sent = TALK.reply(body);
+    return sent ? ok(sent) : no(404, "not-found", "this conversation is not here");
+  },
+  "POST /api/actions/hand-thread": () => ok({ ok: true, changes: [] }),
   /* the copy of the CRM */
-  "GET /api/v3/copy": () =>
-    ok({
-      mode: "real",
-      available: true,
-      crm: "wired",
-      run: null,
-      lastFailed: null,
-      counts: {},
-      goneInUse: [],
-      logos: {}
-    }),
+  "GET /api/v3/copy": () => ok(CRM.status()),
+  "GET /api/v3/copy/team": () => ok({ mode: "real", available: true, people: [], teams: [], at: now() }),
   "GET /api/v3/copy/logos/kept": () => ok({ mode: "real", available: true, kept: [] }),
   "POST /api/v3/copy/logos": () =>
     ok({ mode: "real", available: true, started: false, reason: null, running: false, total: 0, asked: 0 }),
@@ -261,35 +252,20 @@ const ROUTES: { [address: string]: Route } = {
   "POST /api/v3/copy/clients": ({ body }) => ok(CRM.clients(body)),
   "GET /api/v3/copy/client": ({ url }) =>
     ok(CRM.client({ id: url.searchParams.get("id"), name: url.searchParams.get("name") })),
-  "GET /api/v3/crm-sync": () =>
-    ok({
-      mode: "connector",
-      available: true,
-      connector: "hubspot",
-      copy: { state: "whole", people: 0, at: now() },
-      run: null,
-      last: null,
-      counts: {},
-      history: []
-    }),
+  "GET /api/v3/crm-sync": () => ok(CRM.sync()),
+  "POST /api/v3/crm-sync/start": async () => {
+    await wait(1500);
+    return ok(CRM.sync(true));
+  },
+  "POST /api/v3/crm-sync/stop": () => ok(CRM.sync()),
   "GET /api/v3/crm/write": () =>
     ok({ mode: "real", enabled: false, reason: "The CRM is written in your own copy", fields: null }),
   "GET /api/v3/crm/company": () => ok({ mode: "real", enabled: false, reason: "The CRM is written in your own copy" }),
   "GET /api/v3/import/last": () => ok({ last: null }),
 
   /* sequences */
-  "GET /api/v3/sequences/figures": () => ok({ zone: "Europe/Brussels", from: null, to: null, sequences: [] }),
-  "GET /api/v3/sequences/queue": () =>
-    ok({
-      zone: "Europe/Brussels",
-      today: now().slice(0, 10),
-      days: 14,
-      live: true,
-      byService: false,
-      limits: { inv: 20, msg: 40, inm: 25, mail: 60 },
-      items: [],
-      later: 0
-    })
+  "GET /api/v3/sequences/figures": ({ url }) => ok(TALK.figures(url.searchParams.get("from"))),
+  "GET /api/v3/sequences/queue": () => ok(TALK.queue())
 };
 
 /* what was asked and is answered by no route, and the documents as they stand: the click tests read them */
