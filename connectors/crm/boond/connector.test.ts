@@ -6,19 +6,17 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import card from "./card.ts";
 import create from "./index.ts";
 import contract from "../../../server/connectors/contracts/crm.ts";
 import { guardExecute } from "./lib/connector/guard.ts";
 import { recordedExecute } from "./lib/connector/recorded.ts";
+import { nexusStandIn } from "./lib/tests/stand-ins.ts";
 import { LIST_CALLS, DETAIL_CALLS } from "./lib/connector/copy-calls.ts";
 import { LISTS } from "../../../server/app/crm-copy/lists.ts";
-import { portOf } from "../../../server/port-of.ts";
 
-const FOLDER_WORD = path.basename(path.dirname(fileURLToPath(import.meta.url)));
 const F = contract.functions;
 const realFetch = globalThis.fetch;
 const outside: string[] = [];
@@ -64,8 +62,8 @@ test("recorded mode (no tool ids in the environment): the five functions answer 
   assert.ok(F.listPeople.output.safeParse(people).success, JSON.stringify(people));
   assert.ok(people.items.length >= 3);
   assert.ok(
-    people.items.every(p => p.email === null),
-    "a list line never holds an e-mail"
+    people.items.some(p => /@example\.test$/.test(p.email ?? "")),
+    "a list line holds the e-mail, by which two people are told apart"
   );
   const person = await c.getPerson({ id: people.items[0].id });
   assert.ok(F.getPerson.output.safeParse(person).success, JSON.stringify(person));
@@ -137,10 +135,30 @@ test("connect.needsKey: it waits while a setting of the tool or the Nexus key is
   assert.deepEqual(outside, [], "no call was made");
 });
 
-test("the label says CRM and never the product's name", async () => {
+test("the label is the product's name, as a person who looks for it knows it", async () => {
   const c = await create({ env: {} });
-  assert.match(c.label, /CRM/);
-  assert.ok(!c.label.toLowerCase().includes(FOLDER_WORD.toLowerCase()));
+  assert.equal(c.label, "BoondManager");
+  assert.deepEqual(
+    c.logo.paths.map(([colour]) => colour),
+    ["#ff8858", "#282c32"],
+    "BoondManager's own mark, in its own colours"
+  );
+  assert.ok(!Object.hasOwn(c, "example"), "a CRM an agency can connect, no example of how one is written");
+});
+
+test("Connections says what it brings, what one needs and what it writes, beside the other CRMs", () => {
+  const c = create({ env: {} });
+  assert.equal(card.label, c.label);
+  assert.equal(card.logo, c.logo, "one logo, on the page and in the window");
+  assert.match(card.brings, /candidates, companies and opportunities/);
+  assert.match(card.need ?? "", /BoondManager administrator, or a Nexus tool/);
+  assert.match(
+    card.does ?? "",
+    /^Reads candidates, resources, companies, opportunities\. Adds candidates, changes nothing$/,
+    "every kind of record the window asks the right to read"
+  );
+  assert.equal(card.rank, 3, "after HubSpot and Salesforce, which keep their places");
+  assert.ok(!card.placeholder && !card.first);
 });
 
 test("the writes switch: off by default, a write action is refused before any call; on, it passes; a send is always refused", async () => {
@@ -172,57 +190,8 @@ test("the recorded replies answer like the tool: an unknown id throws not-found,
   assert.equal(await codeOf(recordedExecute("searchUnknownThings", {})), "refused");
 });
 
-/* A stand-in of the Nexus tool route (POST /api/public/v1/tools/<tool id>/execute) on 127.0.0.1, port 0. It answers
-   the recorded replies in the Nexus envelope, or `status` with an error body when set. */
-async function standIn() {
-  const seen: {
-    method: string | undefined;
-    url: string | undefined;
-    key: string | string[] | undefined;
-    body: { credentialId?: string };
-  }[] = [];
-  let status = 200;
-  const server = http.createServer(async (req, res) => {
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const parsed = JSON.parse(body || "{}");
-    seen.push({ method: req.method, url: req.url, key: req.headers["api-key"], body: parsed });
-    res.setHeader("content-type", "application/json");
-    if (status !== 200) {
-      res.statusCode = status;
-      res.end(JSON.stringify({ success: false, error: { code: "UNAUTHORIZED", message: "invented refusal" } }));
-      return;
-    }
-    try {
-      const result = await recordedExecute(parsed.action, parsed.input);
-      res.end(JSON.stringify({ success: true, data: { success: true, result } }));
-    } catch (e) {
-      res.statusCode = 502;
-      res.end(
-        JSON.stringify({
-          success: false,
-          error: {
-            code: "EXTERNAL_TOOL_EXECUTION_FAILED",
-            message:
-              e.code === "not-found" ? "Tool endpoint responded with HTTP 404" : "Tool endpoint responded with HTTP 500"
-          }
-        })
-      );
-    }
-  });
-  await new Promise(r => server.listen(0, "127.0.0.1", () => r(undefined)));
-  return {
-    seen,
-    server,
-    base: `http://127.0.0.1:${portOf(server)}`,
-    setStatus: s => {
-      status = s;
-    }
-  };
-}
-
 test("live mode: the tool id and the credential id come from the environment, the key goes in the header, reads answer the contract", async () => {
-  const s = await standIn();
+  const s = await nexusStandIn();
   try {
     const env = {
       CRM_TOOL_ID: "tool-invented-7",
@@ -262,7 +231,7 @@ test("live mode: the tool id and the credential id come from the environment, th
 });
 
 test("while it waits for its key only, the window's test still tries the typed key on the tool", async () => {
-  const s = await standIn();
+  const s = await nexusStandIn();
   try {
     const c = create({ env: { ...TOOL_SET, CRM_RELAY_BASE_URL: s.base } });
     assert.deepEqual(await c.connect.test({ key: "invented-typed-key-1111" }), { state: "connected" });
@@ -276,7 +245,7 @@ test("while it waits for its key only, the window's test still tries the typed k
 });
 
 test("live mode with writes off: no write action reaches the stand-in", async () => {
-  const s = await standIn();
+  const s = await nexusStandIn();
   try {
     const env = {
       CRM_TOOL_ID: "tool-invented-7",

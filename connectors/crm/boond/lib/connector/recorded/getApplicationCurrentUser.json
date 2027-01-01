@@ -1,0 +1,14 @@
+{
+  "_note": "Invented data, written by hand in the shape of BoondManager's reference: the user the key acts for, and the agency. Nothing here was recorded from a live call.",
+  "action": "getApplicationCurrentUser",
+  "result": {
+    "meta": { "language": "en" },
+    "data": {
+      "id": "900",
+      "type": "currentuser",
+      "attributes": { "firstName": "Corwin", "lastName": "Halbeck" },
+      "relationships": { "agency": { "data": { "id": "3", "type": "agency" } } }
+    },
+    "included": [{ "id": "3", "type": "agency", "attributes": { "name": "Kadenwyck" } }]
+  }
+}

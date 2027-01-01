@@ -29,7 +29,8 @@ function fileOf(action: string) {
 const words = (s: unknown) =>
   String(s ?? "")
     .toLowerCase()
-    .split(/\s+/)
+    /* a search of BoondManager parts the last and the first name with a # */
+    .split(/[\s#]+/)
     .filter(Boolean);
 
 function search(result: { data?: unknown; meta?: object }, input: { [name: string]: unknown }) {
@@ -65,5 +66,7 @@ export async function recordedExecute(action: string, input: { [name: string]: u
     if (!hit) throw new NexusAdapterError("not-found", "The recorded replies hold no record with this id");
     return structuredClone(hit);
   }
+  /* one record, not a list: nothing to search in */
+  if (!Array.isArray(file.result.data)) return structuredClone(file.result);
   return search(file.result, input ?? {});
 }

@@ -7,6 +7,7 @@
 import type { z } from "zod";
 import type contract from "../../../server/connectors/contracts/crm.ts";
 import { codeOf, ConnectorError } from "../../../server/connectors/errors.ts";
+import { handleOf } from "../../_lib/linkedin.ts";
 import type { Hs, Mark, Names } from "./index.ts";
 
 type Candidate = z.output<typeof contract.functions.writeCandidate.input>;
@@ -31,18 +32,6 @@ const FIELDS = {
 /** The one e-mail property HubSpot keeps unique, and reads a contact by. */
 const UNIQUE_EMAIL = "email";
 const PAGE = 100;
-
-/** What tells two LinkedIn addresses apart: the part after /in/, decoded, in small letters. Null for any other text. */
-function handleOf(address: string | null | undefined) {
-  const handle = /linkedin\.com\/in\/([^/?#\s]+)/i.exec(address ?? "")?.[1];
-  if (!handle) return null;
-  try {
-    /* an accent is one letter, or a letter and its mark: the same text */
-    return decodeURIComponent(handle).normalize("NFC").toLowerCase();
-  } catch {
-    return handle.toLowerCase();
-  }
-}
 
 export function hubspotWriter({
   call,

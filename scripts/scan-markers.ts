@@ -37,6 +37,8 @@ export const NO_CUT = "not checked: the cut's mapped files (no scripts/cut/ in t
 /* The CRM connectors whose names the guides and the tests may say: the two invented ones (the sample and the small
    example written from the guide) and the public products this repository names on purpose in its README. */
 const INVENTED_CRMS = ["sample", "folio", "hubspot", "salesforce"];
+/* Where a reader looks for a CRM by its name: the documents, the settings file and the tests may say it. The app itself says "CRM". */
+const MAY_NAME_A_CRM = /^(README\.md|moonshine\.settings\.yaml|docs\/.*|.*\.test\.tsx?)$/;
 /* The CRM connector names: the cut's word, else the folders of connectors/crm/ other than the invented ones (read, never written). */
 function crmNames() {
   if (cutWords) {
@@ -347,7 +349,7 @@ export function scan({
     for (const c of contentClasses) {
       if (allowedIn(f, c)) continue;
       const crmHome = (folder: string | undefined) =>
-        folder && f.startsWith(folder); /* a CRM connector's own folder may name it */
+        folder && (f.startsWith(folder) || MAY_NAME_A_CRM.test(f)); /* and a CRM connector's own folder */
       let n = 0;
       for (const line of lines) {
         let hit = false;
