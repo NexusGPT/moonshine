@@ -59,7 +59,7 @@
 }
 .o01hm-all .nt .nr .qn {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px;
+  grid-template-columns: minmax(0, 1fr) 34px;
   gap: 8px;
   align-items: center;
 }
