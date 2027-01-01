@@ -155,6 +155,8 @@ export type StepRecord = {
   ref?: string;
 };
 export type Run = {
+  /** the day a person moved the next message to (queue.ts moveStep): it replaces that step's own day */
+  at?: { step: number; day: string };
   stopped?: unknown;
   accepted?: boolean;
   wait?: string;
@@ -177,8 +179,9 @@ function nextStep(
   let next = 0;
   while (next < steps.length && counts(done[next])) next++;
   if (next >= steps.length) return null;
-  if (next === 0) return { i: 0, cond: false };
   const step = steps[next];
+  if (run?.at?.step === next) return dayIn(now, hours.time_zone) >= run.at.day ? { i: next, cond: !!step.cond } : null;
+  if (next === 0) return { i: 0, cond: false };
   const before = new Date(done[next - 1].on);
   if (!valid(before)) return null;
   const zone = hours.time_zone,

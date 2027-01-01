@@ -1,0 +1,135 @@
+{
+  "note": "invented: a whole job text; 5 of its lines only the call answers",
+  "input": {
+    "needText": "Registered Nurse (Band 5), Acute Medical Unit, Leeds\n\nEssential: NMC registration (adult), at least 12 months post-registration experience in an acute ward, IV competency. You must be able to work nights and weekends on a rota. Enhanced DBS check required. Right to work in the UK required, no sponsorship.\nDesirable: ILS certificate, experience mentoring students. Compassionate and calm under pressure.\nFull time, 37.5 hours. Start as soon as possible.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Band 5 Registered Nurse",
+    "criteria": [
+      {
+        "text": "Registered nursing",
+        "where": "profile",
+        "what": "Registered nursing is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Registered Nurse"
+      },
+      {
+        "text": "Band 5",
+        "where": "profile",
+        "what": "A nursing job is listed at Band 5.",
+        "priority": "important",
+        "factor": "seniority",
+        "origin": "stated",
+        "quote": "Band 5"
+      },
+      {
+        "text": "Near Leeds",
+        "where": "profile",
+        "what": "Lives in or near Leeds.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Leeds"
+      },
+      {
+        "text": "Adult NMC registration",
+        "where": "profile",
+        "what": "Current NMC registration in adult nursing is listed.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "NMC registration (adult)"
+      },
+      {
+        "text": "12 months acute ward experience",
+        "where": "profile",
+        "what": "Dated acute ward nursing jobs add up to at least 12 months after registration.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "at least 12 months post-registration experience in an acute ward"
+      },
+      {
+        "text": "IV competency",
+        "where": "profile",
+        "what": "Intravenous therapy is listed as a skill or named in a nursing job.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "IV competency"
+      },
+      {
+        "text": "Night and weekend rota",
+        "where": "call",
+        "what": "Can work nights and weekends on a rota.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "You must be able to work nights and weekends on a rota."
+      },
+      {
+        "text": "Enhanced DBS check",
+        "where": "call",
+        "what": "Can meet the Enhanced DBS check requirement.",
+        "priority": "must-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "Enhanced DBS check required."
+      },
+      {
+        "text": "UK right to work",
+        "where": "call",
+        "what": "Has the right to work in the UK without sponsorship.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Right to work in the UK required, no sponsorship."
+      },
+      {
+        "text": "ILS certificate",
+        "where": "profile",
+        "what": "An Immediate Life Support certificate is listed.",
+        "priority": "nice-to-have",
+        "factor": "certifications",
+        "origin": "stated",
+        "quote": "ILS certificate"
+      },
+      {
+        "text": "Student mentoring",
+        "where": "profile",
+        "what": "Mentoring students is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "experience mentoring students"
+      },
+      {
+        "text": "Full time, 37.5 hours",
+        "where": "call",
+        "what": "Can work full time at 37.5 hours per week.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Full time, 37.5 hours."
+      },
+      {
+        "text": "Start as soon as possible",
+        "where": "call",
+        "what": "Can start as soon as possible.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Start as soon as possible."
+      }
+    ],
+    "conditions": [],
+    "questions": [
+      "Is this a permanent role or a fixed-term assignment, and if fixed-term, how long is it?",
+      "Is there a specific English proficiency level or evidence you require?"
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "note": "invented: a whole job text; 2 of its lines only the call answers",
+  "input": {
+    "needText": "Bonjour,\n\nPour notre client, un assureur à Bruxelles, nous cherchons un analyste fonctionnel senior.\n- Minimum 5 ans d'expérience en analyse fonctionnelle, exigé\n- Expérience dans l'assurance (sinistres ou IARD) exigée\n- Animation d'ateliers avec le métier, rédaction de user stories\n- Français courant, néerlandais un plus\n- Permis de travail UE obligatoire\n- 3 jours par semaine sur site\n- Disponible au 1er février\nTJM max 650 EUR. Merci d'envoyer 2 profils maximum pour le 12 janvier.\n\nBien à vous",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Senior Functional Analyst",
+    "criteria": [
+      {
+        "text": "Senior level",
+        "where": "profile",
+        "what": "A recent functional analyst role is listed at senior or lead level.",
+        "priority": "important",
+        "factor": "seniority",
+        "origin": "stated",
+        "quote": "analyste fonctionnel senior"
+      },
+      {
+        "text": "5 years of functional analysis",
+        "where": "profile",
+        "what": "Dated jobs in functional analysis add up to at least 5 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Minimum 5 ans d'expérience en analyse fonctionnelle, exigé"
+      },
+      {
+        "text": "Insurance experience",
+        "where": "profile",
+        "what": "A job names insurance claims or property and casualty insurance.",
+        "priority": "must-have",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "Expérience dans l'assurance (sinistres ou IARD) exigée"
+      },
+      {
+        "text": "Workshops and user stories",
+        "where": "profile",
+        "what": "Job descriptions mention facilitating workshops with business stakeholders and writing user stories.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Animation d'ateliers avec le métier, rédaction de user stories"
+      },
+      {
+        "text": "Fluent French",
+        "where": "profile",
+        "what": "French is listed as fluent, native, C1 or C2.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Français courant"
+      },
+      {
+        "text": "Dutch",
+        "where": "profile",
+        "what": "Dutch is listed as a language at a working level or above.",
+        "priority": "nice-to-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "néerlandais un plus"
+      },
+      {
+        "text": "EU work permit",
+        "where": "call",
+        "what": "Has a valid EU work permit.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Permis de travail UE obligatoire"
+      },
+      {
+        "text": "Near Brussels",
+        "where": "profile",
+        "what": "Lives in or near Brussels.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "3 jours par semaine sur site"
+      },
+      {
+        "text": "Start on 1 February",
+        "where": "call",
+        "what": "Can start on 1 February.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Disponible au 1er février"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "On site 3 days a week",
+        "kind": "other",
+        "date": null,
+        "quote": "3 jours par semaine sur site"
+      },
+      {
+        "text": "Day rate capped at 650 EUR",
+        "kind": "other",
+        "date": null,
+        "quote": "TJM max 650 EUR"
+      },
+      {
+        "text": "At most 2 profiles",
+        "kind": "other",
+        "date": null,
+        "quote": "2 profils maximum"
+      },
+      {
+        "text": "Submit profiles by 12 January",
+        "kind": "deadline",
+        "date": "2027-01-12",
+        "quote": "Merci d'envoyer 2 profils maximum pour le 12 janvier"
+      }
+    ],
+    "questions": ["How long is the assignment expected to last?", "Are any of the three on-site days fixed?"]
+  }
+}

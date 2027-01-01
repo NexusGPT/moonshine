@@ -275,3 +275,7 @@ Output:
 ```
 
 `step` is 2 and the text is a first message: you keep the greeting, write one clause that refers to the earlier message, and keep the template's main question. The introduction ("Je suis Business Manager"), the sectors and the second request are dropped. Email takes a subject; at most 50 words for a follow-up.
+
+# 9. The language of the answer
+
+`language` in the input is the only language of your answer: `nl` Dutch, `fr` French, `en` English. The base text is usually an English starter. When `language` is `fr` or `nl`, translate all of it, the greeting included: not one English sentence or English "Hello" stays. A first name, a title or a company given in the input is copied, whatever it looks like, and never changes the language.

@@ -1,72 +1,142 @@
-/* The Clients page: how many, how the work with them stands, and the table of all of them. list.ts holds the lines and the rules. */
-import { useEffect, useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+/* The Clients page: the same clients as cards or as a table, filtered and sorted alike. list.ts holds the lines and the columns. */
+
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import type { ScreenView } from "../../../../src/screen-types.ts";
-import { Icon } from "../../_kit/react/kit.tsx";
-import { Figure, Figures, Head } from "../../_kit/react/page.tsx";
-import { Beside } from "../../_kit/react/side.tsx";
+import { useEffect, useState } from "react";
+import type { App, ScreenView } from "../../../../src/screen-types.ts";
+import { Button, Hit } from "../../_kit/react/button.tsx";
+import { Face, Icon } from "../../_kit/react/kit.tsx";
+import { Head } from "../../_kit/react/page.tsx";
+import { Menu } from "../../_kit/react/popup.tsx";
+import { agoDays } from "../client/days.ts";
+import { Level, Mark } from "../client/parts.tsx";
 import { copy } from "../client/sync.ts";
 import { CopyAge, CopyNotice } from "../copying.tsx";
 import { SaidBlock } from "../missing.tsx";
+import { Cover, NewTile } from "../needs/cover.tsx";
+import { notReady } from "../not-connected.ts";
 import { many } from "../people/said.ts";
-import { saveCsv } from "../table/files.ts";
+import { FilterPill } from "../table/barline.tsx";
+import { exportActions, saveCsv } from "../table/files.ts";
+import type { Col } from "../table/model.ts";
 import { BigTable } from "../table/table.tsx";
-import { APPBRAND, plural } from "../words.ts";
-import { ClientCard, drawClients } from "./cells.tsx";
-import { LIST, S, arrive, crmTable, enter, figures, noneMine, ownOnly, reload, said } from "./list.ts";
-import { OwnClients } from "./own.tsx";
+import {
+  arrive,
+  beside,
+  type ClientLine,
+  enter,
+  LIST,
+  needsHere,
+  newNeed,
+  open,
+  openCount,
+  ownerName,
+  ownOnly,
+  reload,
+  S,
+  said,
+  since,
+  table,
+  withClient
+} from "./list.ts";
+import { NewClient, useCompany } from "./new.tsx";
+import { OWN } from "./own.ts";
 import { ClientPanel } from "./panel.tsx";
+import "../say/index.ts";
+import "../needs/needs.css";
 import "./clients.css";
 
-/** the clients by how strong the relationship is, on one bar */
-function Relationship({ levels }: { levels: ReturnType<typeof figures>["levels"] }) {
-  const some = levels.filter(l => l.n && l.id !== "none"),
-    none = levels.find(l => l.id === "none")?.n ?? 0;
+const about = (r: ClientLine) => [r.sector, r.town].filter(Boolean).join(", ");
+const lastSaid = (r: ClientLine) => (since(r) == null ? "" : `Last contact ${agoDays(since(r)).toLowerCase()}`);
+const logoOf = (r: ClientLine) => (r.logo ? r.domain : "");
+
+function Card({ K, r }: { K: App; r: ClientLine }) {
+  const own = ownOnly();
   return (
-    <div className="ms-fig cls-rel">
-      <span>Relationship</span>
-      <div aria-hidden="true">
-        {levels.map(l => (l.n ? <i key={l.id} data-l={l.id} style={{ flex: l.n }} /> : null))}
-      </div>
-      <p>
-        {some.map(l => (
-          <small key={l.id}>
-            <i data-l={l.id} />
-            {l.word} <b className="num">{many(l.n)}</b>
+    <Cover
+      name={r.name}
+      sub={about(r)}
+      hue={r.name}
+      mark={<Mark K={K} name={r.name} id={own ? "" : r.id} domain={logoOf(r)} size="lg" />}
+      open={() => open(r)}
+      chips={
+        r.relationship ? (
+          <span className="cls-rel">
+            <Level of={r.relationship} />
+          </span>
+        ) : null
+      }
+      figures={[
+        [openCount(r), "Open needs", "clients:fig-open"],
+        [withClient(r), "With the client", "clients:fig-with"],
+        [r.placedNow ?? 0, "Placed", "clients:fig-placed"]
+      ]}
+      footer={
+        <>
+          <small data-say="clients:card-last">
+            {lastSaid(r) || (own ? `${many(r.people ?? 0)} people in its needs` : "No contact noted")}
           </small>
-        ))}
-        <small>
-          <i data-l="none" />
-          No request in 12 months <b className="num">{many(none)}</b>
-        </small>
-      </p>
-    </div>
+          <Hit label={`Open ${r.name}`} className="ms-btn white sm o01nl-rev" onClick={() => open(r)}>
+            Open
+            <Icon name="arrow-right" size={13} />
+          </Hit>
+        </>
+      }
+    />
   );
 }
 
-function Numbers() {
-  const f = figures();
-  return (
-    <div className="cls-figs">
-      <Figures>
-        <Relationship levels={f.levels} />
-        <Figure name="Open needs" value={many(f.open)} quiet={!f.open}>
-          <small>
-            {f.open
-              ? `at ${plural(f.openIn, "client")}${f.only ? `, ${many(f.only)} in the CRM only` : ""}`
-              : "None now"}
-          </small>
-        </Figure>
-        <Figure name="Placed now" value={many(f.placed)} quiet={!f.placed}>
-          <small>{f.placed ? `at ${plural(f.placedAt, "client")}` : "Nobody now"}</small>
-        </Figure>
-        <Figure name="Answers due" value={f.due} quiet={!f.due}>
-          <small data-tip={`Needs of ${APPBRAND.name} that close in the next 7 days`}>in the next 7 days</small>
-        </Figure>
-      </Figures>
-    </div>
-  );
+const Name = ({ K, r }: { K: App; r: ClientLine }) => (
+  <span className="o01nl-who">
+    <Mark K={K} name={r.name} id={ownOnly() ? "" : r.id} domain={logoOf(r)} size="sm" />
+    <span>
+      <Hit label={r.name} className="ms-open" data-tip={r.name} onClick={() => open(r)} />
+      <small>{about(r)}</small>
+    </span>
+  </span>
+);
+
+function cell(c: Col<ClientLine>, r: ClientLine) {
+  switch (c.id) {
+    case "rel":
+      return <Level of={r.relationship} />;
+    case "openreq": {
+      const names = needsHere(r).map(n => n.need),
+        more = openCount(r) - names.length;
+      if (!names.length && !more) return <span className="z">None</span>;
+      return (
+        <span className="cls-nl">
+          {names.map(n => (
+            <i key={n} title={n}>
+              {n}
+            </i>
+          ))}
+          {more > 0 ? <i>{`${more} in the CRM only`}</i> : null}
+        </span>
+      );
+    }
+    case "owner": {
+      const owner = ownerName(r);
+      return owner ? (
+        <span className="cls-own">
+          <Face who={{ n: owner, i: "" }} size={20} />
+          <span>{owner}</span>
+        </span>
+      ) : (
+        <span className="z">Nobody</span>
+      );
+    }
+    case "last":
+      return <span className={since(r) == null ? "z" : ""}>{agoDays(since(r))}</span>;
+    case "lastdays":
+      return <span className="num">{since(r) ?? ""}</span>;
+    case "with":
+    case "placed":
+    case "contacts": {
+      const v = Number(c.v(r));
+      return <span className={`num ${v ? "" : "z"}`}>{many(v)}</span>;
+    }
+  }
+  return undefined;
 }
 
 /** what stands in place of the whole list: the copy did not answer, or holds no client and why */
@@ -85,85 +155,100 @@ function blank() {
   const why = LIST.body(false);
   return <SaidBlock said={why === "reading" || !why ? { icon: "loader", words: "Reading the CRM" } : why} />;
 }
-const NoneMine = () => (
-  <EmptyState
-    data-cls-mine=""
-    icon={<Icon name="user-round" size={22} />}
-    title="No client is yours yet"
-    description="A client shows here when you are its manager in the CRM."
-  />
-);
 
 const ClientsPage: ScreenView = ({ K, state }) => {
   enter(K, state);
   useState(() => arrive());
   useEffect(() => LIST.follow());
-  const T = crmTable(),
-    beside = S.open == null ? undefined : S.rows.find(r => r.id === S.open),
+  const own = ownOnly(),
+    T = table(),
     logos = copy.st?.logos,
-    reading = S.phase === "reading" || S.phase === "",
-    gone = blank();
-  if (ownOnly())
-    return (
-      <OwnClients K={K} due={figures().due}>
-        <CopyAge list={LIST} />
-      </OwnClients>
-    );
+    reading = !own && (S.phase === "reading" || S.phase === ""),
+    gone = own ? null : blank(),
+    company = useCompany(),
+    [adding, setAdding] = useState(false),
+    [more, setMore] = useState<HTMLElement | null>(null),
+    [slot, setSlot] = useState<HTMLDivElement | null>(null),
+    total = own ? OWN.rows.length : S.total,
+    side = beside(),
+    add = company ? () => setAdding(true) : null;
   return (
-    <Beside className="cls" side={beside ? <ClientPanel key={beside.id} K={K} r={beside} /> : null}>
+    <div className="ms-screen o01nl cls">
       <Head
+        className="lb-head"
         title={
           reading || gone ? (
             "Clients"
           ) : (
             <>
-              <span data-cls-total="">{many(S.total)}</span> {S.total === 1 ? "client" : "clients"}
+              Clients{" "}
+              <small className="o01nl-count" data-cls-total="">
+                {many(total)}
+              </small>
             </>
           )
         }
         said={
-          S.phase === "part"
-            ? "Reading the other clients"
-            : S.short
-              ? "Some clients could not be read; reload to try again"
-              : null
+          own
+            ? "From your needs"
+            : S.phase === "part"
+              ? "Reading the other clients"
+              : S.short
+                ? "Some clients could not be read; reload to try again"
+                : null
         }
       >
-        <CopyAge
-          list={LIST}
-          rows={S.rows.length}
-          tip={
-            logos
-              ? `Logos from the clients' web addresses: ${many(logos.found)} found, ${many(logos.none)} without one, ${many(logos.unknown)} to read`
-              : undefined
-          }
-        />
+        <div className="lb-slot" ref={setSlot} />
+        {own ? null : (
+          <CopyAge
+            list={LIST}
+            rows={S.rows.length}
+            tip={
+              logos
+                ? `Logos from the clients' web addresses: ${many(logos.found)} found, ${many(logos.none)} without one, ${many(logos.unknown)} to read`
+                : undefined
+            }
+          />
+        )}
+        {exportActions(K, T).length ? (
+          <Button
+            kind="icon"
+            icon="ellipsis"
+            label="More"
+            aria-haspopup="menu"
+            onClick={e => setMore(e.currentTarget)}
+          />
+        ) : null}
+        {add ? <Button kind="dark" icon="plus" label="New client" data-cls-new="" onClick={add} /> : null}
+        {!add && notReady("crm") ? <Button kind="dark" icon="plus" label="New need" data-go="o01-newneed" /> : null}
       </Head>
+      {more ? <Menu by={more} label="More" items={exportActions(K, T)} onClose={() => setMore(null)} /> : null}
       <div className="ms-page">
-        {S.rows.length ? <CopyNotice list={LIST} /> : null}
-        {S.rows.length ? <Numbers /> : null}
+        {!own && S.rows.length ? <CopyNotice list={LIST} /> : null}
         {gone ?? (
           <BigTable
             K={K}
             T={T}
-            draw={drawClients(K)}
+            bar={slot}
             open={S.open}
-            wait={reading}
-            bulk={
-              <Button
-                size="sm"
-                variant="secondary"
-                label="Export CSV"
-                icon={<Icon name="download" />}
-                onClick={() => saveCsv(K, T, "ticked")}
-              />
+            pilled={["owner"]}
+            pills={<FilterPill T={T} col="owner" all="All owners" />}
+            draw={{ name: r => <Name K={K} r={r} />, cell }}
+            bulk={<Button small label="Export CSV" icon="download" onClick={() => saveCsv(K, T, "ticked")} />}
+            card={r => <Card K={K} r={r} />}
+            after={
+              add ? (
+                <NewTile label="New client" onClick={add} />
+              ) : (
+                <NewTile label="New need" onClick={() => newNeed()} />
+              )
             }
-            card={r => <ClientCard K={K} r={r} />}
-            none={noneMine() ? <NoneMine /> : undefined}
           />
         )}
       </div>
-    </Beside>
+      {side ? <ClientPanel key={side.id} K={K} r={side} /> : null}
+      {adding ? <NewClient K={K} onClose={() => setAdding(false)} /> : null}
+    </div>
   );
 };
 

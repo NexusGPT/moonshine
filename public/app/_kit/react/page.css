@@ -18,7 +18,14 @@
   padding: 14px 18px 32px;
 }
 .ms-screen {
-  --s0: #dfe5ec; /* the empty part of a bar */
+  --s0: #e9ebf0; /* the empty part of a bar */
+}
+/* the app's own chart colours */
+.ms-react {
+  --c0: var(--chart);
+  --c1: #262b3a;
+  --c2: #7db4f5;
+  --c3: #c9ceda;
 }
 :where(.ms-screen) small {
   font-size: 12px;
@@ -32,31 +39,104 @@
   color: var(--warn);
 }
 
-/* the painting: what the screen shows on one line, its controls under it */
+/* the head: one line, the title and its facts, the controls at the right */
 .ms-head {
-  gap: 10px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  /* the title stands 16 px down and what follows starts at 50, on every page */
+  min-height: 50px;
+  padding: 8px var(--pad) 0;
 }
 .ms-said {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 12px;
+  gap: 0 10px;
+  min-width: 0;
+}
+.ms-said h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 610 19px / 26px var(--font);
+  letter-spacing: -0.031em;
 }
 :where(.ms-said) p {
-  font-size: 13px;
-  color: #fff;
+  font-size: 12.5px;
+  color: var(--g2);
+}
+.ms-up {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 3px;
+  padding: 4px 7px 4px 4px;
+  border-radius: 8px;
+  color: var(--g2);
+}
+.ms-up:hover {
+  background: var(--soft);
+  color: var(--ink);
 }
 .ms-bar {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 :where(.ms-bar) .ic {
-  color: var(--sub);
+  color: var(--g1);
 }
 :where(.ms-bar) .ms-end {
   margin-left: auto;
+}
+.ms-conn {
+  position: relative;
+}
+.ms-conn.warn::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--or);
+  box-shadow: 0 0 0 2px #fff;
+}
+/* nothing to show yet */
+.ms-first {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 100cqh;
+  padding: 44px var(--pad);
+  text-align: center;
+}
+.ms-first h1 {
+  font: 610 19px / 26px var(--font);
+  letter-spacing: -0.031em;
+}
+:where(.ms-first) > p {
+  max-width: 46ch;
+  color: var(--g2);
+}
+.ms-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+:where(.ms-first) > .astryx-card {
+  width: min(520px, 100%);
+  margin-top: 14px;
+  text-align: left;
 }
 
 /* a section: its heading, a few words beside it, what can be done at the end of the line */
@@ -255,7 +335,52 @@
 @media (max-width: 760px) {
   /* the end of the page stays clear of the bottom bar */
   .ms-page {
-    padding: 16px 16px calc(var(--o01bb-h) + 24px);
+    padding: 14px 16px calc(var(--o01bb-h) + 24px);
+  }
+  .ms-head {
+    min-height: 0;
+    padding: 10px 16px 6px;
+  }
+  /* the title and the way back stand in the phone's bar (shell/phone-top.ts): read aloud here, not drawn twice */
+  .ms-head h1:not(:has(button, a, input, select, textarea, [contenteditable])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ms-head .ms-up {
+    display: none;
+  }
+  /* the control of the end comes first on the line, where it is seen without scrolling; no screen lays it over the title,
+     which is not there */
+  .ms-head .ms-bar > .ms-end {
+    position: static;
+    order: -1;
+    margin-left: 0;
+  }
+  /* one line that scrolls; the room around it is for the finger and the edges of the controls */
+  .ms-bar {
+    justify-content: flex-start;
+    flex-basis: calc(100% + 32px); /* a line of its own, edge to edge */
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin: -6px -16px;
+    padding: 6px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ms-bar > * {
+    flex: none;
+  }
+  .ms-bar :is(button, a.btn, .astryx-selector) {
+    height: 32px;
+    min-height: 32px;
+    padding-block: 0;
+  }
+  .ms-first {
+    padding: 32px 16px 110px;
   }
   .ms-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));

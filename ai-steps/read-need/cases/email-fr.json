@@ -10,14 +10,16 @@
     "criteria": [
       {
         "text": "Confirmed level",
+        "where": "profile",
         "what": "Several years in the role with projects led from start to end.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "seniority",
         "origin": "stated",
         "quote": "chef de projet confirmé"
       },
       {
         "text": "5 years in project management",
+        "where": "profile",
         "what": "Past roles managing projects for 5 years or more.",
         "priority": "must-have",
         "factor": "experience",
@@ -26,6 +28,7 @@
       },
       {
         "text": "Fluent English",
+        "where": "profile",
         "what": "English at a fluent level shown on the CV or a language list.",
         "priority": "must-have",
         "factor": "languages",
@@ -34,6 +37,7 @@
       },
       {
         "text": "PMP certification",
+        "where": "profile",
         "what": "A PMP certificate listed on the CV.",
         "priority": "nice-to-have",
         "factor": "certifications",

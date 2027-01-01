@@ -1,4 +1,3 @@
-import type { VendorState } from "./types.ts";
 import type {
   LeftOut,
   RunAnswer,
@@ -8,8 +7,9 @@ import type {
   SearchRec
 } from "../../../../src/screen-types.ts";
 import { APPBRAND, APPSERVICE } from "../words.ts";
-import { HELD, str, nf, noPDL, pl } from "./base.ts";
+import { HELD, nf, noPDL, pl, str } from "./base.ts";
 import { RUN_STILL } from "./run.ts";
+import type { VendorState } from "./types.ts";
 
 /* the line of a search: stored with its run (pdlMiss), or, for a recruiter's search on a page opened without the paid search, "off" */
 export const missOf = (S: SearchRec) =>
@@ -135,6 +135,23 @@ export const above = (S: SearchRec) => {
 /* what a run answer adds to the run's progress: its source, the rows the connector's checks left out (progress.filtered), by
  check (progress.leftOutBy, lbOf) and the fields not searched with the server's reason, kept small ({ label, reason }). Every connector
  that answers its checks or its fields not searched (people-run.ts), renidly always; none of them: nothing (the screens as before) */
+/** what a search keeps of its run, so that the page says it again after a reload: how far it is, what the people search left out and
+    who the team's rules left out. Every run keeps this, a new need's first one too. */
+export const runRecord = (id: string | undefined, rp: RunProgress, line = "", prev: string[] | undefined = []) => ({
+  id,
+  status: rp.status,
+  taken: rp.taken,
+  total: rp.total,
+  found: rp.found,
+  max: rp.max,
+  running: rp.status === "running",
+  line,
+  ...(rp.src
+    ? { src: rp.src, filtered: Number(rp.filtered) || 0, ns: rp.ns || [], lb: rp.lb || [], ...saidOf(rp) }
+    : {}),
+  ...(rp.ruledOut ? { ruledOut: rp.ruledOut } : {}),
+  ...(prev.length ? { prev: prev.slice() } : {})
+});
 export const rnRun = (j: RunAnswer | null | undefined): RunProgress =>
   j &&
   (Number.isFinite(Number(j.progress?.filtered)) ||

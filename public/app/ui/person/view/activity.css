@@ -1,0 +1,167 @@
+/* The Activity of a person: one line of time. Every class starts with pa-. In no layer, so it wins over the older CSS and Astryx. */
+.pa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 750px;
+  min-width: 0;
+}
+.pa-seq,
+.pa-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--g2);
+}
+.pa-seq b,
+.pa-stop b {
+  font-weight: 540;
+  color: var(--ink);
+}
+.pa-f {
+  display: flex;
+  gap: 2px;
+}
+.pa .pa-f [role="radio"] {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--g2);
+  font-weight: 470;
+}
+.pa .pa-f [role="radio"][aria-checked="true"] {
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.pa-tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pa-tl li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 10px;
+  padding: 7px 0;
+}
+.pa-tl li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 33px;
+  bottom: -5px;
+  border-left: 1px solid var(--line-2);
+}
+.pa-tl li > :not(i) {
+  grid-column: 2;
+}
+.pa-tl li > i {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--g1);
+  background: var(--soft);
+}
+.pa-tl li > i.mail {
+  color: var(--blue-ink);
+  background: var(--blue-soft);
+}
+.pa-tl li > i.note {
+  color: var(--or-ink);
+  background: var(--or-soft);
+}
+.pa-tl li > i.call {
+  color: var(--good);
+  background: var(--good-soft);
+}
+.pa-tl header {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+}
+.pa-tl header b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.pa-tl header small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--g2);
+}
+.pa-tl time {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--g2);
+  font-size: 12px;
+}
+.pa .pa-words {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  text-align: left;
+  white-space: normal;
+  color: var(--g1);
+  justify-content: flex-start;
+  font-size: var(--fs);
+  font-weight: 400;
+}
+.pa .pa-words.them {
+  color: var(--ink);
+  background: var(--blue-soft);
+}
+.pa .pa-words > span > span > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pa .pa-words > span > span > span.all {
+  display: block;
+}
+.pa-dry {
+  margin-top: 3px;
+  color: var(--g2);
+  font-size: 12px;
+}
+.pa-answer {
+  margin-top: 4px;
+}
+.pa-answer .ms-btn {
+  margin-left: -8px;
+  color: var(--blue-ink);
+}
+.pa > .ms-btn,
+.pa-add {
+  align-self: flex-start;
+}
+
+/* a phone: the head of a line takes a second line and is not cut */
+@media (max-width: 760px) {
+  .pa-tl header {
+    flex-wrap: wrap;
+  }
+  .pa-tl header b {
+    white-space: normal;
+  }
+}

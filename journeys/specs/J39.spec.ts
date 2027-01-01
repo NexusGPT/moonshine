@@ -10,10 +10,12 @@ import { z } from "zod";
 import { expect, step, test } from "../lib/journey.ts";
 import type { JourneyFixtures } from "../lib/journey.ts";
 import { plantFor } from "../lib/plant.ts";
+import { openNeed } from "../lib/pages.ts";
 import { listenLocal } from "../lib/stand-ins.ts";
 import { recorded, reply } from "../../connectors/people-search/prism/recorded/replay.ts";
 
 type Page = import("@playwright/test").Page;
+type Locator = import("@playwright/test").Locator;
 type Json = import("../../server/connectors/contracts/_shapes.ts").Json;
 
 const LEAD = { name: "Maren Oldwick", email: "maren.oldwick@agency.example", password: "quay-lamp-3315" };
@@ -126,6 +128,9 @@ async function startPrism() {
 }
 
 const win = (p: Page) => p.locator("[data-ck-veil]");
+/** A press in a line selects the cell; the person's name opens them. */
+const openPerson = (rows: Locator, name: string) =>
+  rows.filter({ hasText: name }).getByText(name, { exact: true }).click();
 const tile = (p: Page, kind: string) => p.locator(`[data-cx-tile^="${kind}"]`);
 
 test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: JourneyFixtures & { page: Page }) => {
@@ -284,11 +289,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await plant.doc("x.found", { [FOUND.id]: { person: personOf(FOUND), search: "Planners", at: TIME } });
     await plant.sql("update app_state set key = 'x.found.0' where key = 'x.found'"); // the page reads the numbered documents
     await page.goto(at("o01-needs"));
-    await page.locator("#view [data-s-need]").filter({ hasText: "Quay planner" }).first().click();
-    await page.goto(at("o01-need&tab=people"));
-    await page.locator('#view [data-tp="people"] [data-t-row]').filter({ hasText: FOUND.name }).click();
-    await page.locator("#view [data-s-skip]").click();
-    await page.locator("#view [data-rs-in]").fill("Invented reason that stays here");
+    await openNeed(page, "Quay planner", "people");
+    await openPerson(page.locator('#view [data-tp="people"] [data-t-row]'), FOUND.name);
+    await page.locator(".pp-side [data-pf-skip]").click();
+    await page.locator("[data-rs-in]").fill("Invented reason that stays here");
     await page.keyboard.press("Enter");
     await expect.poll(() => told(FOUND.id), { message: msg }).toEqual(["rejected"]);
   });
@@ -315,9 +319,12 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       }
     ]);
     await page.goto(at("o01-searches"));
-    await page.locator("#view tr[data-sr-open]").filter({ hasText: "Planners" }).click();
-    await page.locator("#view [data-t-row]").filter({ hasText: ADDED.name }).click();
-    await page.locator("[data-sr-add]").click();
+    await page.locator("#view [data-sx-item]").filter({ hasText: "Planners" }).click();
+    await page
+      .locator("#view [data-sx-card] [data-t-row]")
+      .filter({ hasText: ADDED.name })
+      .locator("[data-sx-yes]")
+      .click();
     await page.locator("[data-rs-in]").fill("Invented reason that stays here too");
     await page.keyboard.press("Enter");
     await expect.poll(() => told(ADDED.id), { message: msg }).toEqual(["accepted"]);
@@ -358,24 +365,33 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       "J39: expected: the people of a need's first search keep their profile address, one kept without it gets it, and a second search pays for nobody again and doubles nobody";
     expect(await linksKept(), msg).toEqual([null]);
     await page.goto(at("o01-newneed"));
-    await page.getByPlaceholder("Type the client's name").fill("Talmerei");
-    await page.getByRole("button", { name: /New client/ }).click();
-    const next = page.locator("[data-s-next]"),
-      open = page.getByRole("button", { name: /Open the need/ });
-    await next.click();
-    await page.locator("#view textarea").first().fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
-    await expect(async () => {
-      if (!(await open.isVisible())) await next.click({ timeout: 1000 });
-      await expect(open).toBeVisible({ timeout: 1500 });
-    }, msg).toPass({ timeout: 30_000 });
-    await expect(page.locator("[data-s-frun]"), msg).toContainText(
-      "1 person was left out by your team's rules of contact"
-    );
-    await open.click();
+    await page.locator('[data-s-pick="client"]').click();
+    await page.locator("[data-s-cq]").fill("Talmerei");
+    await page.locator("[data-s-cnew]").click();
+    await page.locator("[data-s-done]").click();
+    await page.locator("[data-s-jd]").fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
+    await page.locator("[data-s-title]").fill(TITLE);
+    await page.locator('[data-s-open="assess"]').click();
+    await page.getByRole("button", { name: "Add to Important" }).click();
+    await page.locator("[data-owntop]").click();
+    await page.locator('[data-cr-win] input[data-fid="name"]').fill("Scheduling");
+    await page.locator("[data-cr-save]").click();
+    await page.locator("[data-s-done]").click();
+    await page.locator('[data-s-open="search"]').click();
+    await page.locator("[data-s-done]").click();
+    await page.locator("[data-s-launch]").click();
+    await expect(page.locator("#view h1"), msg).toContainText(TITLE);
     const rows = page.locator('#view [data-tp="people"] [data-t-row]');
     await expect(rows, msg).toHaveCount(KEPT);
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
     await page.goto(at("o01-need&tab=searches"));
+    await page.locator('[data-tp="searches"] [data-run-details]').first().click();
+    await expect(page.locator('[data-run-note="ruled"]'), msg).toContainText(
+      "1 person left out by your team's rules of contact"
+    );
+    await page.keyboard.press("Escape");
+    await page.locator('[data-tp="searches"]').getByRole("button", { name: "New search" }).first().click();
+    await page.locator('[data-s-way="jd"]').click();
     await page.getByPlaceholder(/Write who you look for/).fill("Planners in Ghent");
     await page.getByRole("button", { name: "Run search" }).click();
     await page.getByRole("button", { name: /Run the search/ }).click();
@@ -436,7 +452,8 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
       "J39: expected: with no CRM the clients are the ones the needs name, each with its needs and their people";
     await page.goto(at("o01-clients"));
     const line = page.locator("#view [data-t-row]").filter({ hasText: "Talmerei" });
-    await expect(line, msg).toContainText("1 open");
+    /* the one open need, by its name, and no "+1" beside it */
+    await expect(line.locator('[data-mt-cell="openreq"]'), msg).toHaveText(TITLE);
     await expect(page.locator("#view [data-t-row]").filter({ hasText: "Northmere Quays" }), msg).toBeVisible();
     await line.getByRole("button", { name: "Talmerei" }).click();
     await expect(page.locator('[data-cl2-state="own"]'), msg).toContainText(TITLE);
@@ -446,15 +463,36 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
   await step("J39#13", async () => {
     const msg = "J39: expected: beside the table, what a person did, knows and speaks, and no heading over nothing";
     await page.goto(at("o01-need&tab=people"));
-    await page.locator('#view [data-tp="people"] [data-t-row]').filter({ hasText: FOUND.name }).click();
-    const known = page.locator(".ms-side.person");
-    for (const said of ["8 years", "Dutch, English", "Scheduling, Cost control", "Brivane", "Lumenhal"])
-      await expect(known, msg).toContainText(said);
-    await expect(known, msg).not.toContainText("Assessment criteria");
+    await openPerson(page.locator('#view [data-tp="people"] [data-t-row]'), FOUND.name);
+    const known = page.locator(".pp-side"),
+      tab = (id: string) => known.locator(`[data-pn-tab="${id}"]`).click();
+    /** a heading of the panel with nothing under it: the words of its block are the heading's alone */
+    const bare = () =>
+      known
+        .locator("section.pr-s")
+        .evaluateAll(
+          l => l.filter(e => e.textContent?.trim() === (e.querySelector("h3")?.textContent?.trim() ?? "")).length
+        );
+    /* the link to their profile stands on the line of the network it opens, not of the service that searched */
     const network = `${msg} (a link to a profile says the network it opens, not the service that searched)`;
-    await expect(page.getByRole("link", { name: `Open ${FOUND.name} in LinkedIn` }).first(), network).toBeVisible();
+    const profile = (where: Locator) =>
+      where
+        .locator(".pr-f")
+        .filter({ has: page.locator("dt").getByText("LinkedIn", { exact: true }) })
+        .getByRole("link");
+    for (const said of ["8 years", "Dutch", "English"]) await expect(known, msg).toContainText(said);
+    await expect(profile(known), network).toHaveAttribute("href", /linkedin\.com\/in\//);
+    expect(await bare(), msg).toBe(0);
+    await tab("career");
+    for (const said of ["Scheduling", "Cost control", "Brivane", "Lumenhal"])
+      await expect(known, msg).toContainText(said);
+    for (const id of ["career", "match"]) {
+      await tab(id);
+      await expect(known.locator("section.pr-s").first(), msg).toBeVisible();
+      expect(await bare(), msg).toBe(0);
+    }
     await page.goto(at("o01-person&p=0"));
-    await expect(page.getByRole("link", { name: "LinkedIn profile" }), network).toBeVisible();
+    await expect(profile(page.locator("#view")), network).toHaveAttribute("href", /linkedin\.com\/in\//);
   });
   prism.stop();
 });

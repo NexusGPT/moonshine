@@ -2,8 +2,9 @@
 .ms-search,
 .ms-keys {
   margin-top: 13vh;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
 }
 .ms-search .astryx-command-palette-input {
   gap: 10px;
@@ -21,18 +22,18 @@
 }
 .ms-search .astryx-command-palette-item {
   padding: 0;
-  border-radius: 9px;
+  border-radius: 10px;
 }
 .ms-search .astryx-command-palette-item[data-highlighted] {
-  background: var(--inset);
+  background: var(--soft);
 }
 .ms-search .astryx-command-palette-group {
   padding: 0;
 }
 .ms-search .astryx-command-palette-group-heading {
   padding: 8px 8px 4px;
-  font: 500 11px / 1.45 var(--font);
-  color: var(--faint);
+  font: 480 12px / 1.45 var(--font);
+  color: var(--g2);
 }
 .ms-search .co {
   display: flex;
@@ -65,12 +66,29 @@
 .ms-search .two small {
   color: var(--faint);
 }
+/* a need's dot: waiting (blue), closing soon (orange), running (green), still (grey) */
+.ms-search .o01cl-d {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cfd3dc;
+}
+.ms-search .o01cl-d.g {
+  background: var(--good);
+}
+.ms-search .o01cl-d.w {
+  background: var(--or);
+}
+.ms-search .o01cl-d.b {
+  background: var(--blue);
+}
 .ms-search .two .o01cl-d {
   margin: 0 3px;
 }
 .ms-search mark {
-  background: #fff2b8;
-  color: inherit;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
   border-radius: 3px;
   padding: 0 1px;
 }

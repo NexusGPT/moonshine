@@ -72,12 +72,12 @@ const drawn = () => {
   return page;
 };
 
-test("a conversation opens with its profile when there is no need", () => {
+test("a conversation opens when there is no need", () => {
   drawn();
   INBOX.go(K, "a");
   INBOX.set(K, { prof: true });
   const page = drawn();
-  assert.match(page.querySelector("[data-ib-conversation]")?.textContent ?? "", /Orla V\..*Not in a need/);
+  assert.match(page.querySelector("[data-ib-conversation]")?.textContent ?? "", /Orla V\..*Add to a need/);
   assert.doesNotMatch(page.textContent ?? "", /71/, "a score belongs to a need");
 });
 

@@ -9,55 +9,46 @@
      J14#5  data home: a note on a person is in the document ui.person, field notes (screen-person.ts:27); the row names the table note.
      J14#6  signed 9 December 2026: "Moonshine would create this candidate record" (profile/crm.tsx);
             the head shows the button "CRM record" (profile/person.tsx) and the table column "In CRM".
+   31 December: the old page of a person in a need is gone. The panel's "Full profile" opens the page of a person with the need around
+   it: the score and its criteria are the tab Match, the messages the tab Activity, the CRM record a card of Overview, the next person
+   is said in a toast, and the need is opened from the Needs page.
    This step needs a runner part the plan lists as lacking: J14#4 (L9).
 
    The block between LOC-BEGIN and LOC-END is read by the locator probe (out/probe, not committed): entry =
    [kind, value, "<file>|<token>", screen, built]. built false = of a part not built yet. */
 
-import { test, expect, step } from "../lib/journey.ts";
 import { crmWord } from "../lib/crm-word.ts";
+import { expect, step, test } from "../lib/journey.ts";
 import { productName } from "../lib/product-name.ts";
 
 const CRM_WORD = crmWord(process.cwd()); // the CRM product's word, found at run time (journeys/lib/crm-word.ts); never written here
 
 /*LOC-BEGIN*/
 const LOC: { [name: string]: [string, string, string, string, boolean] } = {
-  sbNeed: [
-    "css",
-    '.side .o01cl-n:has-text("Data engineer")',
-    "shell.ts:104|the need line's title, as a person sees it",
-    "home",
-    true
-  ],
-  tabPeople: ["css", '[data-s-tab="people"]', "screen-need.ts:236|data-s-tab", "need", true],
-  tableRow: ["css", '[data-tp="people"] [data-t-row]', "screen-need.ts:357|data-t-row", "need-people", true],
-  rowName: ["css", ".ms-open", "screen-need.ts:152|who", "need-people", true],
+  sbNeed: ["css", '.side a[data-go="o01-needs"]', "frame|o01-needs", "home", true],
+  needCard: ["css", '[data-s-need]:has-text("Data engineer")', "needs/cover.tsx|data-s-need", "needs", true],
+  tabPeople: ["css", '[data-s-tab="people"]', "screen-need.ts|data-s-tab", "need", true],
+  tableRow: ["css", '[data-tp="people"] [data-t-row]', "screen-need.ts|data-t-row", "need-people", true],
+  rowName: ["css", ".ms-open", "screen-need.ts|who", "need-people", true],
   rowInCrm: ["css", "[data-s-incrm]", "need/cells.tsx|data-s-incrm", "need-people", true],
-  ring: ["css", ".ring b", "screen-need.ts:14|ring", "need-people", true],
-  panel: ["css", "aside.person", "screen-need.ts:324|o01pn", "need-panel", true],
-  panelPlace: ["css", "aside.person [data-ms-place]", "screen-need.ts:324|o01nt-pg", "need-panel", true],
-  expand: [
-    "css",
-    'aside.person [data-go="o01-profile"]',
-    'screen-need.ts:325|data-go="o01-profile"',
-    "need-panel",
-    true
-  ],
-  who: ["css", "[data-pf-who]", "profile/person.tsx|data-pf-who", "profile", true],
-  scoreCard: ["css", "[data-pf-score]", "profile/person.tsx|data-pf-score", "profile", true],
-  tabScore: ["css", '[data-pf-tab="score"]', "profile/person.tsx|data-pf-tab", "profile", true],
-  tabActivity: ["css", '[data-pf-tab="activity"]', "profile/person.tsx|data-pf-tab", "profile", true],
-  tabMessages: ["css", '[data-pf-tab="messages"]', "profile/person.tsx|data-pf-tab", "profile", true],
-  tabCrm: ["css", '[data-pf-tab="crm"]', "profile/person.tsx|data-pf-tab", "profile", true],
-  tabNotes: ["css", '[data-pf-tab="notes"]', "profile/person.tsx|data-pf-tab", "profile", true],
-  stepRow: ["css", "[data-sb-step]", "profile/score.tsx|data-sb-step", "profile", true],
-  critOpen: ["css", "[data-pf-pane] [data-sb-step][data-sb-open]", "profile/score.tsx|data-sb-open", "profile", true], // the pane: a client line of the side bar carries data-sb-open too (shell.ts:179)
-  see: ["css", "[data-pf-pane] [data-pf-pick]", "profile/score.tsx|data-pf-pick", "profile", true],
+  ring: ["css", ".ring b", "screen-need.ts|ring", "need-people", true],
+  panel: ["css", "aside.pp-side", "person/panel.tsx|pp-side", "need-panel", true],
+  panelPlace: ["css", "aside.pp-side [data-ms-place]", "person/panel.tsx|data-ms-place", "need-panel", true],
+  expand: ["css", "aside.pp-side [data-pp-full]", "person/panel.tsx|data-pp-full", "need-panel", true],
+  who: ["css", ".ms-screen.pg [data-pf-who]", "person/view/head.tsx|data-pf-who", "profile", true],
+  scoreCard: ["css", "[data-pf-score]", "person/view/match.tsx|data-pf-score", "profile", true],
+  tabScore: ["css", '[data-pn-tab="match"]', "person/person.tsx|data-pn-tab", "profile", true],
+  tabActivity: ["css", '[data-pn-tab="activity"]', "person/person.tsx|data-pn-tab", "profile", true],
+  tabOverview: ["css", '[data-pn-tab="overview"]', "person/person.tsx|data-pn-tab", "profile", true],
+  tabNotes: ["css", '[data-pn-tab="notes"]', "person/person.tsx|data-pn-tab", "profile", true],
+  stepRow: ["css", "[data-sb-step]", "person/view/match.tsx|data-sb-step", "profile", true],
+  critOpen: ["css", "[data-pn-main] [data-sb-open]", "person/view/match.tsx|data-sb-open", "profile", true],
+  see: ["css", "[data-pn-main] [data-pf-pick]", "person/view/match.tsx|data-pf-pick", "profile", true],
   markClear: ["css", "[data-pf-mb] [data-pf-pick]", "profile/profile.tsx|data-pf-mb", "profile", true],
   hit: ["css", "[data-pf-profile] [data-pf-hit]", "profile/profile.tsx|data-pf-hit", "profile", true],
   hits: ["css", "[data-pf-hits]", "profile/profile.tsx|data-pf-hits", "profile", true],
   hitNext: ["css", '[data-pf-hitnav="1"]', "profile/profile.tsx|data-pf-hitnav", "profile", true],
-  mustLine: ["text", "Passes the 2 must-haves", "profile/person.tsx|Passes the", "profile", true],
+  mustLine: ["text", "Must have2 of 2", "person/view/match.tsx|Must have", "profile", true],
   draft: ["css", "[data-pf-draft]", "profile/messages.tsx|data-pf-draft", "profile-messages", true],
   write: ["css", "[data-pf-write]", "profile/messages.tsx|data-pf-write", "profile-messages", true],
   sampleLine: [
@@ -68,10 +59,10 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
     true
   ], // the profile's own sample line (the plan writes "Sample answer: no AI is connected")
   send: ["css", "[data-pf-send]", "profile/messages.tsx|data-pf-send", "profile-messages", true],
-  dryMsg: ["css", "[data-pf-pane] [data-ib-dry]", "profile/messages.tsx|data-ib-dry", "profile-messages", true],
-  dryText: ["text", "Not sent: dry run", "profile/talk.ts|Not sent: dry run", "profile-messages", true],
-  noteBox: ["css", "[data-pn-note]", "person/tabs.tsx|data-pn-note", "profile-notes", true],
-  noteAdd: ["css", "[data-pn-addnote]", "person/tabs.tsx|data-pn-addnote", "profile-notes", true],
+  dryMsg: ["css", "[data-pn-main] [data-ib-dry]", "profile/messages.tsx|data-ib-dry", "profile-messages", true],
+  dryText: ["text", "Practice, not sent", "profile/talk.ts|Practice, not sent", "profile-messages", true],
+  noteBox: ["css", "[data-pn-note]", "person/view/tabs.tsx|data-pn-note", "profile-notes", true],
+  noteAdd: ["css", "[data-pn-addnote]", "person/view/tabs.tsx|data-pn-addnote", "profile-notes", true],
   crmWould: [
     "text",
     productName() + " would create this candidate record",
@@ -79,11 +70,11 @@ const LOC: { [name: string]: [string, string, string, string, boolean] } = {
     "profile-crm",
     true
   ],
-  crmAdd: ["css", "[data-pf-pane] [data-pf-crm]", "profile/crm.tsx|data-pf-crm", "profile-crm", true],
-  inCrm: ["css", '[data-pf-crm]:has-text("CRM record")', "profile/person.tsx|CRM record", "profile-crm", true], // signed J14.6: the head shows the button "CRM record"
-  nextToast: ["css", "[data-pf-nx]", "profile/person.tsx|data-pf-nx", "profile", true],
-  select: ["css", "[data-pf-select]", "profile/person.tsx|data-pf-select", "profile", true],
-  skip: ["css", "[data-pf-skip]", "profile/person.tsx|data-pf-skip", "profile", true],
+  crmAdd: ["css", "[data-pn-main] [data-pf-crm]", "profile/crm.tsx|data-pf-crm", "profile-crm", true],
+  inCrm: ["text", "History in the CRM", "profile/crm.tsx|History in the CRM", "profile-crm", true], // the CRM card of the person in the CRM
+  nextToast: ["text", "Next person:", "person/walk.ts|Next person", "profile", true],
+  select: ["css", "[data-pf-select]", "person/view/decide.tsx|data-pf-select", "profile", true],
+  skip: ["css", "[data-pf-skip]", "person/view/decide.tsx|data-pf-skip", "profile", true],
   journalCalls: ["css", "app.journal.calls", "runner part L9", "runner", false]
 };
 /*LOC-END*/
@@ -93,6 +84,8 @@ const NEED = "Data engineer",
   CLIENT = "Brivane Group";
 const SCORES = [91, 87, 84, 80, 76, 71, 65, 65, 52, 47];
 const NOTE = "Asked for a call on Tuesday";
+/* P04's picture: an address that leads nowhere, answered by the test itself with one dot */
+const FACE = "https://faces.example.test/p04.gif";
 
 async function plantHead({ plant, ids }) {
   const people = plant.roster().people.slice(0, 10);
@@ -139,6 +132,7 @@ async function plantHead({ plant, ids }) {
       name: p.name,
       headline: p.headline,
       email: p.email,
+      ...(i === 3 ? { picture: FACE } : {}),
       score: SCORES[i],
       stage: i === 3 ? "Replied" : "Sourced",
       kept: i === 3,
@@ -220,6 +214,14 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
   let tableScore4 = 0,
     stagesAtHead: Awaited<ReturnType<typeof stages>> | null = null;
 
+  await page.route(FACE, r =>
+    r.fulfill({
+      contentType: "image/gif",
+      body: Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64")
+    })
+  );
+  /* the picture, loaded, inside one part of a screen */
+  const face = (part: string) => page.locator(`${part} img[src="${FACE}"]`).first();
   if (typeof app.signIn === "function") await app.signIn(page, "R1");
   await page.goto("/app/ui/index.html");
 
@@ -227,6 +229,7 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     const m = M(1, "Person in a need opens");
     await expect(L("sbNeed"), m).toBeVisible();
     await L("sbNeed").click();
+    await L("needCard").first().click();
     await L("tabPeople").click();
     await expect(L("tableRow"), m).toHaveCount(10);
     tableScore4 = Number(await L("tableRow").nth(3).locator(LOC.ring[1]).innerText());
@@ -235,39 +238,46 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     await L("tableRow").nth(3).locator(LOC.rowName[1]).click(); // the fourth person of the table
     await expect(L("panel"), m).toBeVisible();
     await expect(L("panel"), m).toContainText(name4);
+    await expect(face('[data-tp="people"]'), m + " (their picture in the need)").toBeVisible();
+    await expect(face("aside.pp-side"), m + " (their picture on the panel)").toBeVisible();
     await expect(L("panelPlace"), m).toHaveText("4 of 10");
     await expect(L("who"), m).toHaveCount(0);
     await L("expand").click();
     await expect(L("who"), m).toHaveText(name4); // Person in a need for the planted person
+    await expect(face(".ms-screen.pg"), m + " (their picture on the page)").toBeVisible();
   });
 
   await step("J14#2", async () => {
     const m = M(2, "the points of each criterion");
+    await L("tabScore").click();
     await expect(L("scoreCard"), m).toContainText("80");
     expect(Number(tableScore4), m).toBe(80); // compare: the score ring equals the Need table
     await expect(L("scoreCard"), m).toContainText("Rank 4 of 10");
     await expect(L("mustLine"), m).toBeVisible();
-    for (const t of [L("tabScore"), L("tabActivity"), L("tabMessages"), L("tabCrm"), L("tabNotes")])
+    for (const t of [L("tabScore"), L("tabActivity"), L("tabOverview"), L("tabNotes")])
       await expect(t, m).toBeVisible();
     await expect(L("critOpen"), m).toHaveCount(3);
-    const points = (await L("stepRow").allInnerTexts()).map(t => Number((/\+(\d+(?:\.\d+)?)/.exec(t) || [])[1]));
+    const points = (await L("stepRow").allInnerTexts()).map(t =>
+      Number((/(\d+(?:\.\d+)?) of \d+ points/.exec(t) || [])[1])
+    );
     expect(points.length, m).toBe(3);
     expect(Math.round(points.reduce((a, b) => a + b, 0)), m).toBe(80); // the points add up to the score
-    for (const t of await L("critOpen").allInnerTexts()) expect(t, m).toMatch(/weight \d+/);
+    for (const t of await L("stepRow").allInnerTexts()) expect(t, m).toMatch(/of \d+ points/); // each says what it could give
   });
 
   await step("J14#3", async () => {
     const m = M(3, "the marks cleared");
     const crit = L("critOpen").filter({ hasText: "Data pipelines" });
     await expect(L("hit"), m).toHaveCount(0);
-    await crit.click(); // the criterion opens
-    await expect(L("see").first(), m).toBeVisible();
-    await L("see").first().click(); // "Show in the profile": the passages are marked
+    await expect(crit, m).toHaveAttribute("aria-expanded", "true"); // every criterion of a short need stands open
+    const see = page.locator("[data-mc]").filter({ hasText: "Data pipelines" }).locator("[data-pf-pick]");
+    await expect(see, m).toBeVisible();
+    await see.click(); // "Show in the profile": the passages are marked
     await expect(L("hit"), m).toHaveCount(2); // two passages marked in the profile
     await expect(L("hits"), m).toContainText("2 passages");
     await L("hitNext").click(); // "next passage" moves to the second
     await expect(L("hit").nth(1), m).toBeInViewport();
-    await L("markClear").click(); // the marks are cleared (the cross of the mark bar, the same act as a second click on the criterion)
+    await L("markClear").click(); // the marks are cleared (the cross of the mark bar)
     await expect(L("hit"), m).toHaveCount(0);
   });
 
@@ -277,8 +287,9 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
       typeof app.journal?.calls,
       "J14#4: needs the runner part L9: a journal of the outside calls the server made during a step, per connector"
     ).toBe("function");
-    await L("tabMessages").click();
+    await L("tabActivity").click();
     await expect(page.getByText("Thanks, I am open to a call next week"), m).toBeVisible(); // the reply that stopped the sequence
+    await page.locator("[data-pf-answer]").click(); // "Answer" opens the reply under the message
     await expect(L("draft"), m).toBeVisible();
     await L("write").click(); // the AI step "write a message" drafts the reply
     await expect(L("sampleLine").first(), m).toBeVisible();
@@ -288,7 +299,7 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     await expect(L("dryText").first(), m).toBeVisible();
     expect((await app.journal?.calls("messaging"))?.length, m).toBe(0); // the outside-call journal shows 0 sends (L9)
     await page.reload();
-    await L("tabMessages").click();
+    await L("tabActivity").click();
     await expect(L("dryText").first(), m).toBeVisible();
     await expect.poll(async () => JSON.stringify(await stored("x.inbox")), { message: m }).toMatch(/dry/i); // data home: P04's thread with the dry-run message (read until the page's write has landed)
   });
@@ -302,6 +313,19 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     await L("noteAdd").click();
     await expect(page.getByText(NOTE), m).toBeVisible();
     await expect(page.getByText("Ilse Marvent").first(), m).toBeVisible(); // signed by R1
+    // a note is changed, removed and taken back: nothing is lost
+    const mine = page.locator("[data-pn-said]").filter({ hasText: NOTE });
+    const act = async name => {
+      await mine.hover();
+      await mine.getByRole("button", { name: "Actions on this note" }).click();
+      await page.locator(`[data-pn-act="${name}"]`).click();
+    };
+    await act("remove");
+    await expect(mine, m).toHaveCount(0);
+    await page.locator("#toast button").click();
+    await expect(mine, m + " (taken back)").toHaveCount(1);
+    await act("top");
+    await expect(page.locator("[data-pn-said]").first(), m + " (moved to the top)").toContainText(NOTE);
     await page.reload();
     await L("tabNotes").click();
     await expect(page.getByText(NOTE), m).toBeVisible();
@@ -310,27 +334,28 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
 
   await step("J14#6", async () => {
     const m = M(6, 'the head shows the button "CRM record"; the table\'s column "In CRM" says so');
-    await L("tabCrm").click();
+    await L("tabOverview").click();
     await expect(L("crmWould"), m).toBeVisible();
     await expect(L("inCrm"), m).toHaveCount(0);
+    const answered = page.waitForResponse(r => r.url().endsWith("/crm/write") && r.request().method() === "POST");
     await L("crmAdd").click();
+    await page.locator("[data-bw-write]").click(); // the window shows the record first; "Write" sends it
+    // the CRM holds this person already: it names the record there, and no second one is made
+    expect(await (await answered).json(), m).toMatchObject({ exists: true });
     await expect(L("inCrm").first(), m).toBeVisible();
     await page.reload();
-    await L("tabCrm").click();
+    await L("tabOverview").click();
     await expect(L("inCrm").first(), m).toBeVisible(); // read back from the CRM connector, not the preview
     await expect(L("crmWould"), m).toHaveCount(0);
     const shown = (await page.locator("body").innerText()).toLowerCase();
     expect(shown.includes(CRM_WORD), m).toBe(false); // every word says "CRM", never the product's name (read at run time)
-    await expect
-      .poll(async () => (await plant.sql("select count(*)::int as n from crm_record"))[0].n, { message: m })
-      .toBeGreaterThan(0); // the row's data home: table crm_record (read until the write has landed)
   });
 
   await step("J14#7", async () => {
     const m = M(7, "the Need page again");
     await expect(L("nextToast"), m).toHaveCount(0); // absent before the key
     await page.keyboard.press("j");
-    await expect(L("nextToast"), m).toContainText("Next person: 5 of 10");
+    await expect(L("nextToast").first(), m).toContainText("Next person: 5 of 10");
     await expect(L("who"), m).toHaveText(name5);
     await expect(L("select"), m).toBeVisible(); // S and X are only shown
     await expect(L("skip"), m).toBeVisible();
@@ -338,8 +363,53 @@ test("J14: Read the full profile of a person", async ({ page, app, ids, plant })
     await expect(L("tableRow"), m).toHaveCount(10);
     /* compare with J14#6: the row's cell of the column "In CRM" holds the in-CRM mark ("In CRM", or "Since <year>" when the record
        has a date, screen-need.ts:696), never "Not in the CRM" */
+    /* the column is not among those shown at the start: it is turned on from Columns */
+    await page.locator("[data-mt-columns]").click();
+    await page.locator('[data-mt-switch="crm"]').click();
+    await page.keyboard.press("Escape");
     await expect(L("tableRow").nth(3).locator(LOC.rowInCrm[1]), m).toHaveCount(1); // a text check, as the row's: the column may sit past the table's right edge
     await expect(L("tableRow").nth(3), m).not.toContainText("Not in the CRM");
     await expect.poll(stages, { message: m }).toEqual(stagesAtHead); // J and Escape save nothing
+    /* an answer in the panel of a need opens the next person; the message names who was answered, and its "Undo" goes back to them */
+    await L("tableRow").nth(3).locator(LOC.rowName[1]).click();
+    await expect(L("panel"), m).toContainText(name4);
+    await L("panel").locator("[data-pf-maybe]").click();
+    await expect(L("panel"), m).toContainText(name5);
+    await expect(page.locator("#toast"), m).toContainText(name4.split(" ")[0]);
+    await page.locator('#toast [data-act="undo"]').click();
+    await expect(L("panel"), m).toContainText(name4);
+    /* a second yes does nothing: P04 is past "Selected" and stays where they are, and the panel stays on them */
+    const stood = await stages();
+    await L("panel").locator("[data-pf-select]").click();
+    await expect(page.locator("#toast"), m).toContainText("already");
+    await page.evaluate(() => window.moonshine.AppStore.flush());
+    await expect(L("panel"), m).toContainText(name4);
+    expect(await stages(), m).toEqual(stood);
+    await page.keyboard.press("Escape");
+    await page.locator('.side a[data-go="o01-people"]').click();
+    await expect(face(".pp [data-t-row]"), m + " (their picture on the list of People)").toBeVisible();
+    /* a conversation with them, written as the Inbox keeps one */
+    await page.goto("about:blank"); // the app is closed while the conversation is written, so it writes nothing over it
+    const me = (await plant.sql("select id from member where name = $1", ["Ilse Marvent"]))[0]?.id,
+      bo = (await stored("data"))?.d?.people?.find(x => x.id === head.p4.id)?.bo?.id; // added to the CRM in step 6
+    await plant.doc("x.inbox", {
+      c: {
+        face: {
+          unread: false,
+          own: me,
+          status: "waiting",
+          snooze: null,
+          archived: false,
+          need: 0,
+          added: false,
+          replies: [],
+          person: 3,
+          who: bo ? `bo:${bo}` : `id:${head.p4.id}`,
+          msgs: [{ by: "them", at: new Date().toISOString(), t: "Is the role in Ghent? (invented)" }]
+        }
+      }
+    });
+    await page.goto("/app/ui/index.html?view=o01-inbox");
+    await expect(face(".v-o01-inbox"), m + " (their picture in the Inbox)").toBeVisible();
   });
 });

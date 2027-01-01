@@ -138,3 +138,14 @@ test("a page on the network goes by the network's name, not by the one of the pe
   );
   Object.assign(APPSERVICE, { searchHead, networkHead });
 });
+
+test("a search that sells whole records but no contact details promises none: the full profile only, and only while it is unread", () => {
+  APPSERVICE.searchContact = false;
+  const lite = part({ ...person(), vendor: "renidly", lite: true, runId: RUN }),
+    before = reachOf(lite, RUN);
+  assert.equal(before.button?.text, "Get full info");
+  assert.doesNotMatch(before.note?.text ?? "", /mail|phone/i);
+  const read = reachOf(part({ ...lite, lite: false }), RUN);
+  assert.equal(read.button, null);
+  assert.equal(read.note, null);
+});

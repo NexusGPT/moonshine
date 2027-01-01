@@ -168,7 +168,7 @@ const placeOf = (loc: string | undefined) => {
 const yearsOf = (p: Person) => {
   if (Number.isFinite(Number(p.years)) && Number(p.years) > 0) return Number(p.years);
   const ys = list(p.positions)
-    .map(x => Number(x.from))
+    .map(x => Number.parseInt(str(x.from), 10))
     .filter(Number.isFinite);
   return ys.length ? new Date().getFullYear() - Math.min(...ys) : 0;
 };

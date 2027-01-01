@@ -100,6 +100,14 @@ export function weigh(id: string, to: number) {
   S.w[id] = rest.length ? Math.max(0, Math.min(100, Math.round(to))) : 100;
   spread(S.w, rest, 100 - S.w[id]);
 }
+/** runs what may replace the weights; where a person had set them, `say` is told how to have theirs back */
+export function replacing(act: () => void, say: (undo: () => void) => void) {
+  const by = S.wby,
+    w = { ...S.w };
+  act();
+  if (!by || by === "draft" || JSON.stringify(w) === JSON.stringify(S.w)) return;
+  say(() => Object.assign(S, { wby: by, w }));
+}
 /** the weights of the client and team over the criteria that have their names */
 export function takeOver() {
   S.wby = null;

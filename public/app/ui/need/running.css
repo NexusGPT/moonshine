@@ -1,0 +1,26 @@
+/* the one quiet line of a need (running.tsx) */
+.nd-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.nd-run-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: nd-run-beat 1.2s ease-in-out infinite;
+}
+@keyframes nd-run-beat {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-run-dot {
+    animation: none;
+  }
+}

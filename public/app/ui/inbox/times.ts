@@ -49,3 +49,8 @@ export const tomorrowAt9 = (now = new Date()) =>
 /** whether a conversation is still snoozed: until its time comes, or the person writes again */
 export const asleep = (c: { snooze?: string | null; snoozedAt?: number }, lastTheirs?: number, now = Date.now()) =>
   Date.parse(c.snooze ?? "") > now && !((lastTheirs ?? 0) > (c.snoozedAt ?? now));
+/** Monday 09:00 of next week, and the same time seven days on */
+export const mondayAt9 = (now = new Date()) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((8 - now.getDay()) % 7 || 7), 9).toISOString();
+export const inAWeek = (now = new Date()) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 9).toISOString();

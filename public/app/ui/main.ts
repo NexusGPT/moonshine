@@ -3,6 +3,7 @@
 import { shared } from "./shared.ts";
 import "./lists.ts";
 import * as dataData from "../_data/data.ts";
+import * as dataContacts from "../_data/contacts.ts";
 import * as store from "./store.ts";
 import * as words from "./words.ts";
 import * as kitBrand from "../_kit/brand.ts";
@@ -16,9 +17,7 @@ import * as copy from "./copy.ts";
 import * as flow from "./flow.ts";
 import * as writerWait from "./writer-wait.ts";
 import * as screenHome from "./screen-home.ts";
-import * as screen from "./screen.ts";
 import * as screenNeed from "./screen-need.ts";
-import * as screenCriteria from "./screen-criteria.ts";
 import * as liPlaces from "./li-places.ts";
 import * as placePick from "./place-pick.ts";
 import * as screenSearchesProf from "./screen-searches-prof.ts";
@@ -47,6 +46,7 @@ import { APPBOOT, AppStore } from "./store.ts";
 import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
 import { readAhead, SETUP_URL } from "./read-ahead.ts";
+import { watchWindows } from "../_kit/back-windows.ts";
 
 /* For the click tests and a developer's console: every module's exports by name, read live, and the shared values
    (window.moonshine.AppStore.flush()). The app itself reads none of it. */
@@ -65,9 +65,7 @@ const modules = [
   flow,
   writerWait,
   screenHome,
-  screen,
   screenNeed,
-  screenCriteria,
   liPlaces,
   placePick,
   screenSearchesProf,
@@ -102,6 +100,7 @@ window.moonshine = new Proxy(Object.create(null), {
 const [bootRead, stateRead] = store.startAddresses();
 if (bootRead && (await readAhead(bootRead)).status !== 200) await readAhead(stateRead);
 dataData.start();
+dataContacts.start();
 store.start();
 keepDemoLocal();
 /* Welcome: a visitor with no session (the start read of store.ts answered 401) goes to the Welcome page, public/app/welcome/; the one
@@ -149,13 +148,10 @@ copy.start();
 flow.start();
 writerWait.start();
 screenHome.start();
-screen.start();
 screenNeed.start();
-screenCriteria.start();
 liPlaces.start();
 placePick.start();
 screenSearchesProf.start();
-screenSearches.start();
 screenNeedSearch.start();
 screenProfile.start();
 screenPerson.start();
@@ -170,6 +166,7 @@ screenPeople.start();
 screenClient.start();
 screenClients.start();
 kitApp.start();
+watchWindows();
 /* what came to the Inbox shows within a minute of a page that is looked at, and as it is looked at again */
 const readInbox = () => {
   if (document.visibilityState === "visible") screenInbox.INBOX.readOn();

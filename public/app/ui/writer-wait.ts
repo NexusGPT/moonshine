@@ -74,7 +74,7 @@ export function start() {
       line2: "#eef0f3",
       bar: "#e9ebef",
       get blue() {
-        return tok("--blue", "#0078d7");
+        return tok("--blue", "#2f5cf2");
       },
       get soft() {
         return tok("--blue-soft", "#eaf4fd");

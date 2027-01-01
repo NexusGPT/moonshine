@@ -299,6 +299,14 @@ test("connect.test: no key is failed in words; a key the service takes is connec
   assert.equal(down.state, "failed");
 });
 
+test("connect.test: a good key with no task made is not connected, and says how to make them", async () => {
+  const env = envOf();
+  for (const k of Object.keys(env)) if (k.startsWith("NEXUS_TASK_")) delete env[k];
+  const r = await create({ env }).connect.test({});
+  assert.equal(r.state, "failed");
+  assert.match(String(r.reason), /setup:nexus-ai/);
+});
+
 test("connect.test lists the tasks on GET /api/public/v1/skills/tasks?limit=1; a wrong key answers in plain words", async () => {
   const strict = await startTaskApiStub({ keys: [KEY] });
   try {

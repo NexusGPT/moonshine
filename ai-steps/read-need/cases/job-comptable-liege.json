@@ -1,0 +1,113 @@
+{
+  "note": "invented: a whole job text; 1 of its lines only the call answers",
+  "input": {
+    "needText": "PME industrielle près de Liège cherche son chef comptable.\nVous tenez la comptabilité générale jusqu'au bilan, la TVA et les déclarations, et vous encadrez deux aides-comptables.\nProfil : bachelier en comptabilité, 8 ans d'expérience minimum, idéalement passé par une fiduciaire. Maîtrise de BOB ou Winbooks. Rigueur et discrétion.\nTemps partiel 4/5e possible. Salaire entre 3.800 et 4.500 brut selon expérience. Entrée en fonction au plus tard en avril.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Chief Accountant",
+    "criteria": [
+      {
+        "text": "Accounting leadership level",
+        "where": "profile",
+        "what": "A job title shows chief accountant, head of accounting, or an equivalent accounting leadership role.",
+        "priority": "important",
+        "factor": "seniority",
+        "origin": "stated",
+        "quote": "chef comptable"
+      },
+      {
+        "text": "General accounting",
+        "where": "profile",
+        "what": "General accounting is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Vous tenez la comptabilité générale jusqu'au bilan"
+      },
+      {
+        "text": "VAT and tax filings",
+        "where": "profile",
+        "what": "VAT accounting and preparation of tax returns are named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "la TVA et les déclarations"
+      },
+      {
+        "text": "Supervising accounting staff",
+        "where": "profile",
+        "what": "Supervision of accounting staff is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "vous encadrez deux aides-comptables"
+      },
+      {
+        "text": "Bachelor's in accounting",
+        "where": "profile",
+        "what": "A bachelor's degree in accounting is listed.",
+        "priority": "important",
+        "factor": "studies",
+        "origin": "stated",
+        "quote": "bachelier en comptabilité"
+      },
+      {
+        "text": "8 years of experience",
+        "where": "profile",
+        "what": "Dated accounting jobs add up to at least 8 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "8 ans d'expérience minimum"
+      },
+      {
+        "text": "Accounting firm experience",
+        "where": "profile",
+        "what": "A current or past employer is an accounting firm.",
+        "priority": "nice-to-have",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "idéalement passé par une fiduciaire"
+      },
+      {
+        "text": "Accounting software proficiency",
+        "where": "profile",
+        "what": "BOB or Winbooks is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Maîtrise de BOB ou Winbooks"
+      },
+      {
+        "text": "Start no later than April",
+        "where": "call",
+        "what": "Can start no later than April.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Entrée en fonction au plus tard en avril."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "80% part-time schedule possible",
+        "kind": "other",
+        "date": null,
+        "quote": "Temps partiel 4/5e possible."
+      },
+      {
+        "text": "Gross salary of 3,800 to 4,500 depending on experience",
+        "kind": "other",
+        "date": null,
+        "quote": "Salaire entre 3.800 et 4.500 brut selon expérience."
+      }
+    ],
+    "questions": [
+      "Where will the chief accountant work, and how many days per week are expected on site?",
+      "Which languages and proficiency levels does the role require?",
+      "What currency and pay period apply to the quoted salary range?"
+    ]
+  }
+}

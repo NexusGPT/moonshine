@@ -56,6 +56,12 @@ export const REVIEWED = new Map([
     "GET /api/v3/similar/run/:id",
     "housekeeping: a run left running by a stopped server is marked failed; no call, no cost"
   ],
+  // whether the CRM in use makes companies: a property of the connector, no call; the making is the POST
+  ["GET /api/v3/crm/company", READ],
+  // what is due and the counts per step, for a signed-in person; the connector is asked its channels and whether it sends
+  // for real, neither a request; its only statement that is no read makes the state table when it is absent
+  ["GET /api/v3/sequences/queue", HOUSEKEEPING_DDL],
+  ["GET /api/v3/sequences/figures", HOUSEKEEPING_DDL],
   ["GET /api/v3/state", HOUSEKEEPING_DDL],
   ["GET /api/v3/state/:key", HOUSEKEEPING_DDL]
 ]);

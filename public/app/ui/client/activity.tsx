@@ -1,15 +1,18 @@
 /* The Activity tab: everything that happened with the client, what is to come first, then month by month. */
-import { useState } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { List } from "@astryxdesign/core/List";
-import { Title } from "../../_kit/react/page.tsx";
+import { useState } from "react";
 import { O01COPY } from "../copy.ts";
 import { month } from "./days.ts";
-import { Q, again, useKept } from "./page.ts";
-import { Find, Folded, LineItem, Which } from "./parts.tsx";
+import { again, Q, useKept } from "./page.ts";
+import { Find, Folded, LineItem, Nothing, Which } from "./parts.tsx";
 import { openInbox } from "./record.ts";
-import { KINDS, holds, timeline, type Line } from "./timeline.ts";
+import { holds, KINDS, type Line, timeline } from "./timeline.ts";
 import type { Visit } from "./types.ts";
+
+/** fewer lines than this are read at a glance */
+const TOOLS_FROM = 8;
 
 export function Activity({ v }: { v: Visit }) {
   const [kind, setKind] = useKept("lines", "all"),
@@ -32,7 +35,7 @@ export function Activity({ v }: { v: Visit }) {
     };
   return (
     <div className="cl-stack">
-      {all.length ? (
+      {all.length > TOOLS_FROM ? (
         <div className="cl-tools">
           <Which
             label="Which activity"
@@ -46,24 +49,21 @@ export function Activity({ v }: { v: Visit }) {
           <Find label="Find in the activity" value={word} onChange={setWord} />
         </div>
       ) : null}
-      {up.length ? (
-        <section data-cl-month="up">
-          <Title said={up.length}>Upcoming</Title>
-          <Folded whole first={up.filter(l => !l.talk).length + 3}>
-            {up.map(line)}
-          </Folded>
-        </section>
-      ) : null}
-      {months.map(k => {
-        const lines = past.filter(l => l.at.slice(0, 7) === k);
-        return (
-          <section key={k} data-cl-month={k}>
-            <Title said={lines.length}>{k ? month(k) : "No date"}</Title>
-            <List className="cl-whole">{lines.map(line)}</List>
+      <div className="cl-acts-list">
+        {up.length ? (
+          <section data-cl-month="up" aria-label="Upcoming">
+            <Folded whole first={up.filter(l => !l.talk).length + 3}>
+              {up.map(line)}
+            </Folded>
           </section>
-        );
-      })}
-      {rows.length ? null : <p className="z">{all.length ? "Nothing matches." : "No activity for this client yet."}</p>}
+        ) : null}
+        {months.map(k => (
+          <section key={k} data-cl-month={k} aria-label={k ? month(k) : "No date"}>
+            <List className="cl-whole">{past.filter(l => l.at.slice(0, 7) === k).map(line)}</List>
+          </section>
+        ))}
+      </div>
+      {rows.length ? null : <Nothing>{all.length ? "Nothing matches" : "No activity yet"}</Nothing>}
       {have < activity.total ? (
         <p className="cl-foot">
           <small>

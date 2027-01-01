@@ -92,6 +92,15 @@ optional: writes one candidate record for a person of Moonshine; created false w
 - input: `{ personId: text, name: text, linkedin: text (optional), emails: array of text (optional), fields: map of text to text }`
 - answer: `{ crmId: text, created: true or false }`
 
+### createCompany() (optional)
+
+optional: makes one company; looks for it first, by its domain and then its name, and answers created false with the one held, writing nothing. sectorWritten false: the CRM did not take the sector
+
+- input: `{ name: text, domain: text (optional), sector: text (optional) }`
+- answer: `{ crmId: text, created: true or false, sectorWritten: true or false (optional) }`
+
+The app asks `GET /api/v3/crm/company` whether the connected CRM has it, and shows no such button when it has not. A call that got no answer is not repeated for a minute, so that your search has time to show what was made.
+
 ## The optional write
 
 "Add to the CRM" on a person shows what will be written, then calls `writeCandidate()` once for each click (`server/app/crm-copy/save-person.ts`). A connector without it only reads, and the button says so.

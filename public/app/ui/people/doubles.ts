@@ -1,15 +1,15 @@
 /* The same person twice: once in the app, once in the CRM. The server finds the pairs over its copy; without a copy each name is looked
    up in the CRM; the sample shows two pairs it makes up. Each gives the same shape, so the window is one. */
-import { APP } from "../../_kit/app.ts";
+
 import type { App, CrmLine, Person } from "../../../../src/screen-types.ts";
+import { APP } from "../../_kit/app.ts";
 import { O01COPY } from "../copy.ts";
 import { isFromFile } from "../copy-ids.ts";
-import { LINKS, askDoubles, keyOf, mailsOf, outside, readLinks } from "../crm-links.ts";
+import { askDoubles, keyOf, LINKS, mailsOf, outside, readLinks } from "../crm-links.ts";
 import { AppStore } from "../store.ts";
 import { APPBRAND, APPSERVICE, plural } from "../words.ts";
 import { refresh } from "./copy.ts";
 import {
-  Q,
   again,
   data,
   idx,
@@ -19,6 +19,7 @@ import {
   mode,
   ms,
   page,
+  Q,
   ranked,
   recordNo,
   recordOf,
@@ -256,8 +257,12 @@ function mergeServer(K: App, { p, fields }: Pair, copy: Partial<CrmLine>, pick: 
   /* written before the list is read again */
   return AppStore.flush();
 }
-async function decideServer(K: App, at: number, same: boolean) {
-  const pair = DB.pairs[at],
+async function decideServer(K: App, shown: Pair, same: boolean) {
+  /* by what is shown, never by its place: a pair of the server whose person is not here is not drawn, and places shift */
+  const pair = DB.pairs.find(x => {
+      const [s] = fromServer(K, x);
+      return s?.p === shown.p && s.record === shown.record;
+    }),
     [shape] = pair ? fromServer(K, pair) : [],
     /* the window can close, and forget the picks, before the server answers */
     pick = { ...Q.dup.pick };
@@ -285,7 +290,7 @@ export async function settle(K: App, same: boolean) {
     at = Math.min(Q.dup.i, list.length - 1),
     pair = list[at];
   if (!pair) return;
-  if (DB.ok) await decideServer(K, at, same);
+  if (DB.ok) await decideServer(K, pair, same);
   else {
     const { p } = pair,
       i = idx(K, p),

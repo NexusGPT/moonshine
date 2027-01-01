@@ -1,28 +1,27 @@
 /* The windows over the People page: into a need, a new person, who was removed, and the question before a person is removed. */
-import type { ReactNode } from "react";
+
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { TextInput } from "@astryxdesign/core/TextInput";
+import type { ReactNode } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Html, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { isFromFile } from "../copy-ids.ts";
-import { openImport } from "../import/open.ts";
 import { dayTime } from "../last-contact.ts";
 import { Logo } from "../need-parts.tsx";
-import { APPBRAND, APPSERVICE, plural } from "../words.ts";
-import { SAMPLES, addPerson, addToNeed, inIt, namesake, ofFile, remove, restore, restoreOfFile } from "./actions.ts";
+import { APPBRAND, plural } from "../words.ts";
+import { addToNeed, inIt, ofFile, remove, restore, restoreOfFile } from "./actions.ts";
 import { Photo } from "./cells.tsx";
 import { CP } from "./copy.ts";
 import { Double } from "./double.tsx";
-import { Q, again, here, isReal, mode, ms, newForm, openNeeds, steps } from "./members.ts";
+import { again, here, mode, ms, openNeeds, Q, steps } from "./members.ts";
+import { NewPersonForm } from "./new.tsx";
 import { leftSaid, many } from "./said.ts";
 import { openSheet } from "./state.ts";
-import type { NewPerson } from "./types.ts";
 import "./people.css";
 
 const people = (n: number) => plural(n, "person", "people");
@@ -130,102 +129,6 @@ export function AddToNeed({ K }: { K: App }) {
               ))}
           </SegmentedControl>
         </div>
-      </div>
-    </Window>
-  );
-}
-
-function NewPersonForm({ K }: { K: App }) {
-  const F = Q.np,
-    known = namesake(K, F.name),
-    fields: [id: Exclude<keyof NewPerson, "src">, label: string, hint: string][] = [
-      ["name", "Full name", "First and last name"],
-      ["title", "Job title", ""],
-      ["company", "Company", ""],
-      ["city", "Location", "City, country"],
-      ["link", `${APPSERVICE.networkHead} link`, "https://"]
-    ],
-    from: [source: string, label: string][] = [
-      ["linkedin", APPSERVICE.networkHead],
-      ["search", "People search"],
-      ["cv", "A CV"]
-    ];
-  return (
-    <Window
-      title="Add a person"
-      sub="They join People; add them to a need from there"
-      width={520}
-      onClose={shut}
-      footer={
-        <>
-          <Button
-            variant="secondary"
-            label="Import a file"
-            icon={<Icon name="file-up" />}
-            data-pp-import=""
-            onClick={() => {
-              /* what was typed waits under the import window */
-              if (!fields.some(([id]) => F[id].trim())) shut();
-              void openImport();
-            }}
-          />
-          <End>
-            <Cancel />
-            <Button
-              variant="primary"
-              label="Add the person"
-              isDisabled={!F.name.trim()}
-              data-pp-newok=""
-              onClick={() => addPerson(K)}
-            />
-          </End>
-        </>
-      }
-    >
-      <div className="pp-form">
-        {isReal(K) ? null : (
-          <div className="pp-two">
-            <small>Fill with a sample person from</small>
-            {from.map(([source, label]) => (
-              <Button
-                key={source}
-                size="sm"
-                variant="secondary"
-                label={label}
-                aria-pressed={F.src === source}
-                data-pp-fill={source}
-                onClick={() => {
-                  newForm({ ...SAMPLES[source], src: source });
-                  again();
-                }}
-              />
-            ))}
-          </div>
-        )}
-        {fields.map(([id, label, hint]) => (
-          <TextInput
-            key={id}
-            label={label}
-            placeholder={hint}
-            value={F[id]}
-            isRequired={id === "name"}
-            hasAutoFocus={id === "name"}
-            status={
-              id === "name" && known
-                ? {
-                    type: "warning",
-                    message: `Already in People: ${[known.name, known.headline].filter(Boolean).join(", ")}`
-                  }
-                : undefined
-            }
-            onChange={v => {
-              F[id] = v;
-              again();
-            }}
-            onEnter={() => addPerson(K)}
-            data-pp-f={id}
-          />
-        ))}
       </div>
     </Window>
   );

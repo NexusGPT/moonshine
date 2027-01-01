@@ -1,0 +1,133 @@
+{
+  "note": "invented: a whole job text; 3 of its lines only the call answers",
+  "input": {
+    "needText": "Junior Business Consultant, Financial Services and Data. Brussels.\n\nWe are a consulting firm working for banks and insurers in Belgium. We are hiring juniors with 0 to 3 years of experience.\n\nWhat you will do\n- Support our consultants on projects at banks and insurance companies\n- Prepare and run analyses, process mapping and workshops\n- Take part in data and AI projects\n\nYour profile\n- Master's degree in business, engineering, economics or similar\n- A first experience, internship or thesis related to financial services\n- Interest in data and AI\n- Fluent in French and Dutch, good English\n- You must have the right to work in the EU, we cannot sponsor visas\n- Based in or near Brussels, hybrid work, willing to travel to clients across Belgium\n- Available from March",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Junior Business Consultant",
+    "criteria": [
+      {
+        "text": "Business consulting",
+        "where": "profile",
+        "what": "Business consulting is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Junior Business Consultant"
+      },
+      {
+        "text": "Junior level, 0–3 years",
+        "where": "profile",
+        "what": "The profile shows an entry-level or junior career stage with 0 to 3 years of work experience.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "We are hiring juniors with 0 to 3 years of experience."
+      },
+      {
+        "text": "Master’s degree",
+        "where": "profile",
+        "what": "A master’s degree in business, engineering, economics or a related field is listed.",
+        "priority": "important",
+        "factor": "studies",
+        "origin": "stated",
+        "quote": "Master's degree in business, engineering, economics or similar"
+      },
+      {
+        "text": "Financial services exposure",
+        "where": "profile",
+        "what": "Financial services are named in a job, internship or thesis.",
+        "priority": "important",
+        "factor": "sector",
+        "origin": "stated",
+        "quote": "A first experience, internship or thesis related to financial services"
+      },
+      {
+        "text": "Data and AI interest",
+        "where": "profile",
+        "what": "Data and AI are listed as skills or interests, or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Interest in data and AI"
+      },
+      {
+        "text": "Fluent French",
+        "where": "profile",
+        "what": "French is listed at fluent, native, C1 or C2 level.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent in French and Dutch"
+      },
+      {
+        "text": "Fluent Dutch",
+        "where": "profile",
+        "what": "Dutch is listed at fluent, native, C1 or C2 level.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Fluent in French and Dutch"
+      },
+      {
+        "text": "Good English",
+        "where": "profile",
+        "what": "English is listed at a working level or above.",
+        "priority": "important",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "good English"
+      },
+      {
+        "text": "EU work authorization",
+        "where": "call",
+        "what": "Has the right to work in the EU without employer visa sponsorship.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "You must have the right to work in the EU, we cannot sponsor visas"
+      },
+      {
+        "text": "Near Brussels",
+        "where": "profile",
+        "what": "Lives in or near Brussels.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Based in or near Brussels"
+      },
+      {
+        "text": "Travel across Belgium",
+        "where": "call",
+        "what": "Is willing to travel to client sites across Belgium.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "willing to travel to clients across Belgium"
+      },
+      {
+        "text": "Available from March",
+        "where": "call",
+        "what": "Can start in March.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Available from March"
+      }
+    ],
+    "conditions": [
+      {
+        "text": "Hybrid work",
+        "kind": "other",
+        "date": null,
+        "quote": "hybrid work"
+      }
+    ],
+    "questions": [
+      "How many days per week should the consultant expect to work on site, including at client locations?",
+      "Is this a permanent hire or a fixed-term assignment, and if fixed-term, how long is it?"
+    ]
+  }
+}

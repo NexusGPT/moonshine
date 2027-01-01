@@ -1,22 +1,24 @@
 /* Between the criteria and the people: the way a search of the CRM goes by, what the last run did, and the lines that ask for something. */
-import type { ReactNode } from "react";
+
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Popover } from "@astryxdesign/core/Popover";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import type { ReactNode } from "react";
 import type { App, SearchRec } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { MY, R, data, nf } from "./base.ts";
-import { againCrm, later, laterKey, moreCrm, newRun, readRecords, setCv, setMode, stop } from "./moves.ts";
+import { data, MY, nf, R } from "./base.ts";
+import { ASKING } from "./crm.ts";
 import { model } from "./model.ts";
+import { againCrm, later, laterKey, moreCrm, newRun, readRecords, setCv, setMode, stop } from "./moves.ts";
 import { counters, notUsed, reading, runNotes, unsaid } from "./notes.ts";
-import { ASKED, MOST, best, byFree, linesOf, on } from "./own.ts";
+import { ASKED, best, byFree, linesOf, MOST, on } from "./own.ts";
 import { isRunning } from "./people-table.ts";
 import { inList } from "./rows.ts";
 import { openPanel } from "./score.ts";
-import { NOCREDIT_RN, above, isCredit, missOf, missText, rnOf } from "./why.ts";
+import { above, isCredit, missOf, missText, NOCREDIT_RN, rnOf } from "./why.ts";
 
 const Ask = (p: { label: string; hook: object; run: () => void; icon?: string }) => (
   <Button
@@ -182,7 +184,7 @@ function Database({ K, S }: { K: App; S: SearchRec }) {
     );
   if (!best(K, S)) {
     if (R.bErr) return fail(`The CRM did not answer: ${R.bErr}`, "data-sr-bretry");
-    if (R.bAsk) return <Line hook={{ "data-crm-asking": "", role: "status" }}>Asking the CRM</Line>;
+    if (ASKING.has(S.k)) return <Line hook={{ "data-crm-asking": "", role: "status" }}>Asking the CRM</Line>;
     if (S.blines && !n)
       return (
         <Line hook={{ "data-crm-none": "" }}>

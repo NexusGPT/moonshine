@@ -1,11 +1,11 @@
 /* What was said with a person in this need, and what happened to them in it. In the sample the messages and the days are invented,
    made from the step the person is at. */
 import type { App, InboxConv, InboxDoc, Person, WriteMessageBody } from "../../../../src/screen-types.ts";
-import { O01CLOCK, O01SNAME } from "../data.ts";
 import { draftToShow, noAi } from "../ai-draft.ts";
+import { O01CLOCK, O01SNAME } from "../data.ts";
 import { dayTime, sentBy } from "../last-contact.ts";
-import { data, idx, isReal, noContact, steps } from "../people/members.ts";
 import { notReady } from "../not-connected.ts";
+import { data, idx, isReal, noContact, steps } from "../people/members.ts";
 import { decode } from "../person/text.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01INBOX } from "../screen-inbox.ts";
@@ -119,7 +119,8 @@ export function talkOf(K: App, p: Person): Talk {
     real = isReal(K),
     own = kept(K, p).draft,
     name = t?.seq?.name || sequenceOf(p),
-    step = P.stepOf(p);
+    /* an app without any need yet still opens a person */
+    step = data(K).open ? P.stepOf(p) : 0;
   if (noContact(K, p)) return { sequence: "", far: "", said: messagesOf(K, p, t), draft: null };
   if (t || real) {
     const said = messagesOf(K, p, t),
@@ -143,7 +144,7 @@ export function talkOf(K: App, p: Person): Talk {
 
 /** what a message sent here would do: nothing leaves */
 export const notSent = (from = APPSERVICE.networkName) =>
-  `Not sent: dry run. Would go from your ${from} at ${O01CLOCK.todayIn(10)}`;
+  `Practice, not sent. Would go from your ${from} at ${O01CLOCK.todayIn(10)}`;
 export const keepDraft = (K: App, p: Person, text: string) =>
   keep(K, p, r => {
     r.draft = text;
@@ -163,7 +164,7 @@ export function send(K: App, p: Person) {
     r.draft = "";
   });
   ai.of = null;
-  log(K, p, "send", "Reply written", "Not sent: dry run");
+  log(K, p, "send", "Reply written", "Practice, not sent");
   K.toast(notSent());
   K.redraw();
 }
@@ -184,8 +185,20 @@ export function setLang(K: App, p: Person, to: string) {
   AppStore.save("ui.profile");
   K.redraw();
 }
-/** the last draft that was asked here: for whom, and how it went */
-export const ai: { of: Person | null; st: "wait" | "fail" | "none" | "sample" | "ok" } = { of: null, st: "ok" };
+/** the last draft that was asked here: for whom, and how it went. "offer": it came after the person typed, or after another need was
+    opened, so it waits for one press on the need it was asked in */
+export const ai: {
+  of: Person | null;
+  st: "wait" | "fail" | "none" | "sample" | "ok" | "offer";
+  offer: string;
+  need: unknown;
+} = { of: null, st: "ok", offer: "", need: null };
+/** the offered draft is put in the box */
+export function takeDraft(K: App, p: Person) {
+  keepDraft(K, p, ai.offer);
+  Object.assign(ai, { st: "ok", offer: "" });
+  K.redraw();
+}
 export async function writeDraft(K: App, p: Person) {
   if (ai.of && ai.st === "wait") return;
   /* no AI: the text stays and a line says so; nothing is asked */
@@ -206,7 +219,8 @@ export async function writeDraft(K: App, p: Person) {
         to: x.to || null
       }))
     };
-  Object.assign(ai, { of: p, st: "wait" });
+  const had = talkOf(K, p).draft;
+  Object.assign(ai, { of: p, st: "wait", offer: "", need: n });
   K.redraw();
   try {
     const r = draftToShow(
@@ -219,15 +233,17 @@ export async function writeDraft(K: App, p: Person) {
       })
     );
     if ("none" in r) throw new Error("no text");
-    keepDraft(K, p, r.text);
-    ai.st = r.sample ? "sample" : "ok";
-    K.toast(
-      ai.st === "sample" ? "Sample draft. Nothing is sent" : `Draft written by ${APPBRAND.name} AI. Nothing is sent`
-    );
+    /* a late answer never touches typed words or another need */
+    if (data(K).open !== n || talkOf(K, p).draft !== had) Object.assign(ai, { st: "offer", offer: r.text });
+    else {
+      keepDraft(K, p, r.text);
+      ai.st = r.sample ? "sample" : "ok";
+      K.toast(r.sample ? "Sample draft. Nothing is sent" : `Draft written by ${APPBRAND.name} AI. Nothing is sent`);
+    }
   } catch {
     ai.st = "fail";
   }
-  if (document.body.dataset.cur === "o01-profile") K.redraw();
+  if (/^o01-(person|profile)$/.test(document.body.dataset.cur ?? "")) K.redraw();
 }
 
 /* ---- the activity ---- */

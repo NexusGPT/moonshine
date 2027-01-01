@@ -1,9 +1,9 @@
-/* The tag in the top bar of every screen while a part of the app is a stand-in: invented clients and people, messages that are not sent,
-   AI answers from test cases. A connector says it is one (sample: true); the boot answer carries it (app.connectors[kind].sample) only where the
-   sample agency was chosen, so an installation that works on its own data never has the tag.
-   The tag names only the parts that are stand-ins now, and is not drawn once none is. It sits inside the top bar because
-   many screens take the window's height less that bar: a line of its own would push their last buttons out of reach. */
+/* The tag beside the title of every screen while a part of the app is a stand-in: invented clients and people, messages that are
+   not sent, AI answers from test cases. A connector says it is one (sample: true); the boot answer carries it
+   (app.connectors[kind].sample) only where the sample agency was chosen, so an installation that works on its own data never has the
+   tag. It is one word; the parts that are stand-ins now are in its hint and its spoken name. */
 import { inDemo } from "./demo.ts";
+import { answerOf, SETUP_URL } from "./read-ahead.ts";
 import { APPBOOT } from "./store.ts";
 
 /** The words of the tag, or null when no connector is a stand-in. */
@@ -29,10 +29,17 @@ export function tagWords(
   return { head: invented ? "Sample data" : "Test setup", text: `${text[0].toUpperCase()}${text.slice(1)}.` };
 }
 
-/** The tag of the top bar (the kit draws it on every screen), "" when nothing is a stand-in, and in the demo, which says it itself. The words hold no data. */
+/** While the sample agency's records are there, which need they are about. The server says so to the administrator. */
+function sampleNeed() {
+  const a = answerOf(SETUP_URL),
+    said: { sample?: boolean } | null = a.status === 200 ? JSON.parse(a.responseText) : null;
+  return said?.sample ? " The Data engineer need and its people are a sample." : "";
+}
+
+/** The tag (the frame's top strip and the Head of a screen draw it), "" when nothing is a stand-in, and in the demo, which says it itself. The words hold no data. */
 export function sampleTag() {
   const w = inDemo() ? null : tagWords(APPBOOT?.app?.connectors);
-  return w
-    ? `<a class="sample-tag" data-go="o01-connections" href="?view=o01-connections" aria-label="${w.head}: ${w.text} Open Connections" title="${w.text} Open Connections"><b>${w.head}</b><span>${w.text}</span></a>`
-    : "";
+  if (!w) return "";
+  const text = w.text + sampleNeed();
+  return `<a class="sample-tag" data-go="o01-connections" href="?view=o01-connections" aria-label="${w.head}: ${text} Open Connections" data-tip="${text} Open Connections">${w.head}</a>`;
 }

@@ -2,10 +2,10 @@ import type { SearchCrit, SearchField, SearchLike } from "../../../../src/screen
 import { APP } from "../../_kit/app.ts";
 import { O01X } from "../data.ts";
 import { O01PK } from "../place-pick.ts";
-import { groups } from "./facts.ts";
 import { shared } from "../shared.ts";
 import { APPSEARCH } from "../words.ts";
 import { str } from "./base.ts";
+import { groups } from "./facts.ts";
 import { needOfS } from "./need-add.ts";
 
 /* A people search that takes typed places (APPSEARCH.typedPlaces, said by its connector) gets a place as the recruiter wrote it. To any
@@ -60,6 +60,12 @@ export const notAsked = (S: SearchLike) => {
   const d = dfltPlace(S);
   return [...listOut(S.crit), ...(d?.unlisted ? [`${d.unlisted} (${d.why})`] : [])];
 };
+/** the people search refuses years, a level or a school alone: it needs one of its lists of words */
+export const askableOf = (criteria: { [part: string]: unknown }) =>
+  Object.values(criteria).some(v => Array.isArray(v) && v.length);
+/** said in the place of a count such a search cannot have */
+export const NOT_ASKABLE = "Add a title, a place or a skill to count";
+
 export function pdlBody(S: SearchLike) {
   const v = (id: string) => {
     const c = S.crit.find(x => x.id === id);

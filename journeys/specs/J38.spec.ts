@@ -5,12 +5,14 @@
    127.0.0.1. The services that come with the app are never called: every answer of theirs is planted (page.route), and their
    windows are found by what they draw, never by a name. Every request that would leave this machine is aborted and counted. */
 
-import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { expect, step, test } from "../lib/journey.ts";
 import type { JourneyFixtures } from "../lib/journey.ts";
+import { expect, step, test } from "../lib/journey.ts";
+import { draftReply } from "../lib/pages.ts";
 import { plantFor } from "../lib/plant.ts";
+import { sampleNames } from "../lib/sample-names.ts";
 import { listenLocal } from "../lib/stand-ins.ts";
 
 type Page = import("@playwright/test").Page;
@@ -26,19 +28,6 @@ const LAPTOP = { width: 1280, height: 720 };
 /** 120 characters, the longest name a connector may answer */
 const LONG = "An invented agency of the northern harbour towns ".repeat(3).slice(0, 119).concat("x");
 const PAGE_OF_PEOPLE = 40;
-
-/** The names of the sample agency, its people and its clients: those of the list of invented names that its files hold. */
-function sampleNames(root: string) {
-  const dir = path.join(root, "sample");
-  const list: { names: string[]; people: string[] } = JSON.parse(
-    readFileSync(path.join(dir, "invented-names.json"), "utf8")
-  );
-  const held = readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter(f => f.endsWith(".json") && f !== "invented-names.json")
-    .map(f => readFileSync(path.join(dir, f), "utf8"))
-    .join("\n");
-  return [...list.names, ...list.people].filter(name => held.includes(name));
-}
 
 /** The agency's own CRM, as two files of the copy: the connector, which reads the stand-in, and its window. */
 function ownCrm(root: string, url: string) {
@@ -299,28 +288,30 @@ test("J38: the first day of an agency with its own data", async ({
     /* what each screen of the menu says with nothing in it: its words are there, so all it had to say was read */
     const says: { [view: string]: string } = {
       "o01-home": "Get set up",
-      "o01-dash": "Your first need starts it all",
       "o01-needs": "No need yet",
       "o01-people": "No CRM connected",
       "o01-sequences": "No sequence yet",
       "o01-inbox": "No conversation yet",
-      "o01-connections": "Not connected",
-      "o01-team": LEAD.email
+      "o01-clients": "No CRM connected"
     };
     const menu = await page
       .locator(".side .nav a[data-go]")
       .evaluateAll(l => l.map(a => a.getAttribute("data-go") ?? ""));
     expect(menu, "J38: expected: every screen of the menu is known to this journey").toEqual(Object.keys(says));
-    for (const view of menu) {
-      await page.locator(`.side .nav a[data-go="${view}"]`).click();
-      /* Connections counts the services and Team its people and its rules, which are real */
-      await opens(view, says[view], { figures: !/connections|team/.test(view) });
+    const go = (view: string) => page.locator(`.side .nav a[data-go="${view}"]`).click();
+    for (const view of menu) await go(view).then(() => opens(view, says[view], { figures: true }));
+    /* beside them: Connections under Settings, Team beside it; both count what is real */
+    for (const [view, words, ...presses] of [
+      ["o01-connections", "Not connected", ".side [data-me-menu]", "[data-me-settings]"],
+      ["o01-team", LEAD.email, '[data-st-tab="members"]']
+    ]) {
+      for (const at of presses) await page.locator(at).click();
+      await opens(view, words, { figures: false });
     }
     /* and those the menu does not hold */
     for (const [view, words] of Object.entries({
-      "o01-clients": "No CRM connected",
       "o01-searches": "No need yet",
-      "o01-search": "Create a need"
+      "o01-search": "No need yet"
     })) {
       await page.goto(at(view));
       await opens(view, words, { figures: true });
@@ -381,7 +372,7 @@ test("J38: the first day of an agency with its own data", async ({
     await page.locator('.side a[data-go="o01-people"]').click();
     await expect(page.locator("#view"), msg).toContainText("No one here yet");
     await expect(page.locator("#view"), msg).not.toContainText("No CRM connected");
-    await page.locator('.side a[data-go="o01-connections"]').click();
+    for (const at of [".side [data-me-menu]", "[data-me-settings]"]) await page.locator(at).click();
     await expect(page.locator('[data-cx-open^="crm/"]'), msg).toHaveText("Connect");
     /* the agency changes its mind: the next steps start from Home with the CRM still to connect */
     await plant.sql("delete from app_state where key = '@server/setup'");
@@ -406,6 +397,7 @@ test("J38: the first day of an agency with its own data", async ({
       await r.continue();
     });
     await row(page, "need").locator("[data-said-act]").click();
+    await page.locator('[data-s-pick="client"]').click();
     const client = page.locator("[data-s-cq]");
     await client.click();
     const drawn = page.waitForResponse(LISTS);
@@ -415,34 +407,33 @@ test("J38: the first day of an agency with its own data", async ({
     await page.keyboard.type(CLIENT);
     await expect(client, `${msg} (every letter is there)`).toHaveValue(CLIENT);
     await page.unroute(LISTS);
-    await expect(line(page, "crm"), msg).toHaveText("No CRM connected");
     await page.locator("[data-s-cnew]").click();
-    await page.locator("[data-s-next]").click();
+    await page.locator("[data-s-done]").click();
     /* the ready-made descriptions say what they are, and not how often somebody used them */
     await page.locator('[data-s-tab="ready"]').click();
-    await expect(page.locator("[data-s-tpl]").first(), msg).toBeVisible();
-    for (const words of await page.locator("[data-s-tpl]").allInnerTexts())
+    await expect(page.getByRole("option").first(), msg).toBeVisible();
+    for (const words of await page.getByRole("option").allInnerTexts())
       expect(words, `${msg} (no invented count of uses)`).not.toMatch(/\d|used/i);
-    await page.locator('[data-s-tab="paste"]').click();
+    await page.keyboard.press("Escape");
+    await expect(line(page, "ai-steps"), msg).toHaveText("No AI connected");
     await page
       .locator("[data-s-jd]")
       .fill("We look for a quay planner in Ghent. English and Dutch required. Five years experience in planning.");
     await page.locator("[data-s-title]").fill(PERSON.title);
-    await expect(line(page, "ai-steps"), msg).toHaveText("No AI connected");
     await ownOnly(page, "New need, the job description");
-    await page.locator("[data-s-next]").click();
-    await page.locator("[data-s-addwin]").first().click();
+    await page.locator('[data-s-open="assess"]').click();
+    await page.getByRole("button", { name: "Add to Important" }).click();
     await page.locator("[data-owntop]").click();
     await page.locator('[data-cr-win] input[data-fid="name"]').fill("Plans crane work");
     await page.locator("[data-cr-save]").click();
     await expect(page.locator("[data-s-cname]", { hasText: "Plans crane work" }).first(), msg).toBeVisible();
-    await expect(line(page, "people-search"), msg).toHaveText("No people search connected");
     await ownOnly(page, "New need, the criteria");
-    await page.locator("[data-s-next]").click();
-    await page.locator("[data-cal-later]").first().click();
-    await expect(page.locator("[data-s-next]"), `${msg} (no search is promised)`).toHaveText("Create the need");
-    await page.locator("[data-s-next]").click();
-    await page.getByRole("button", { name: "Open the need" }).click();
+    await page.locator("[data-s-done]").click();
+    await page.locator('[data-s-open="search"]').click();
+    /* what the search cannot run in is said in the head of its window */
+    await expect(line(page, "people-search"), msg).toHaveText("No people search connected");
+    await page.locator("[data-s-done]").click();
+    await page.locator("[data-s-launch]").click();
     await expect(page.locator("#view h1"), msg).toContainText(PERSON.title);
     await ownOnly(page, "the need");
     await expect.poll(() => stored("x.needs"), { message: `${msg} (it is kept)` }).toContain(CLIENT);
@@ -453,33 +444,38 @@ test("J38: the first day of an agency with its own data", async ({
   await step("J38#7", async () => {
     const msg = "J38: expected: a search with no people search asks for one, keeps its sentence and calls nothing";
     const asked: string[] = [];
-    const listen = (r: import("@playwright/test").Request) => {
-      if (/people-search|copy\/match|crm\/people/.test(r.url())) asked.push(new URL(r.url()).pathname);
-    };
+    const listen = (r: import("@playwright/test").Request) =>
+      /people-search|copy\/match|crm\/people/.test(r.url()) && asked.push(new URL(r.url()).pathname);
+    /* a search is a need's: New search opens over the Searches tab of one */
+    await plant.doc("x.needs", [{ need: PERSON.title, client: CLIENT, state: "open", mine: true, people: [] }]);
     page.on("request", listen);
     await page.goto(at("o01-search"));
-    /* with nothing connected "Select manually" holds nothing: no value, no number of people, no source to search in */
-    await page.locator('[data-s-way="manual"]').click();
-    const sheet = page.getByRole("dialog");
+    /* with nothing connected the criteria window holds nothing: no value, no number of people, no source to search in */
+    const [sheet, run] = [".sw-main", "[data-s-run]"].map(part => page.locator(`dialog[open] ${part}`));
     await expect(sheet.locator("[data-s-grp]").first(), msg).toBeVisible();
     for (const field of await sheet.locator("[data-s-grp]").all()) {
       await field.click();
       const words = await sheet.innerText();
-      expect(words, `${msg} (no value of the sample's search)`).not.toMatch(/contract manager|claim manager|fidic/i);
-      expect(words, `${msg} (no invented number of people)`).not.toMatch(/\d\s*people|\+\d/i);
+      await page.locator(".sw-side h3").first().click(); // closes the field's editor
+      /* no value of the sample's search, and no invented number of people */
+      expect(words, msg).not.toMatch(/contract manager|claim manager|fidic|\d\s*people|\+\d/i);
     }
     await expect(sheet.locator("[data-s-src]"), `${msg} (no source is listed)`).toHaveCount(0);
-    await expect(sheet.locator("[data-s-run]"), msg).toBeDisabled();
-    await expect(sheet.locator(line(page, "people-search")), msg).toHaveText("No people search connected");
+    await expect(run, msg).toBeDisabled();
+    await expect(line(page, "people-search"), msg).toHaveText("No people search connected");
     await page.keyboard.press("Escape");
-    await expect(sheet, msg).toHaveCount(0);
+    await expect(page.locator("[data-s-sheet]"), msg).toHaveCount(0);
     /* a sentence of their own */
-    const sentence = "Quay planners in Ghent, 5 years of planning";
-    await page.locator("[data-s-q]").fill(sentence);
-    await page.locator("[data-s-run]").click();
-    await expect(line(page, "people-search"), `${msg} (where the count goes)`).toHaveText("No people search connected");
+    await page.goto(`${at("o01-search")}&state=jd`);
+    const sentence = "Quay planners in Ghent, 5 years of planning",
+      box = page.locator("dialog[open] textarea");
+    await box.fill(sentence);
+    await expect(line(page, "people-search"), msg).toHaveText("No people search connected");
+    await expect(run, `${msg} (it cannot start)`).toBeDisabled();
     await expect(page.locator("[data-s-go], [data-c-run]"), `${msg} (nothing to run)`).toHaveCount(0);
-    await expect(page.locator("#view"), msg).toContainText("Ghent");
+    await expect(box, msg).toHaveValue(sentence);
+    /* the sentence is read by the AI as it is typed: that request ends before the next step counts its own */
+    await page.waitForLoadState("networkidle");
     await page.keyboard.press("Control+Enter");
     await ownOnly(page, "New search");
     expect(asked, msg).toEqual([]);
@@ -571,14 +567,16 @@ test("J38: the first day of an agency with its own data", async ({
     await page.goto(at("o01-inbox"));
     await page.locator("[data-s-th]").first().click();
     const box = page.locator("[data-s-text]");
+    /* "Draft with AI" stands in an empty box only: it is pressed before anything is typed */
+    await page.locator("[data-s-draft]").click();
+    await expect(line(page, "ai-steps"), `${msg} (Draft in the Inbox)`).toHaveText("No AI connected");
+    await expect(box, `${msg} (Draft gives the box the focus)`).toBeFocused();
     await box.fill(WORDS);
     /* opened, it is read: what is stored from here on may not change */
     await kept();
     const inbox = await stored("x.inbox");
     await waits(page.locator("[data-s-send]"), "Inbox");
-    await page.locator("[data-s-draft]").click();
-    await expect(line(page, "ai-steps"), `${msg} (Draft in the Inbox)`).toHaveText("No AI connected");
-    await expect(box, `${msg} (Draft gives the box the focus)`).toBeFocused();
+    await box.focus();
     await page.keyboard.press("Control+Enter");
     await page.keyboard.press("Meta+Enter");
     await expect(box, `${msg} (Ctrl and Enter)`).toHaveValue(WORDS);
@@ -594,8 +592,7 @@ test("J38: the first day of an agency with its own data", async ({
 
     const people = await stored("data");
     await page.goto(at("o01-profile"));
-    await page.locator('[data-pf-tab="messages"]').first().click();
-    await page.locator("[data-pf-write]").click();
+    await draftReply(page);
     await expect(line(page, "ai-steps"), `${msg} (Draft on a profile)`).toHaveText("No AI connected");
     await page.locator("[data-pf-draft]").fill(WORDS);
     await waits(page.locator("[data-pf-send]"), "a profile");

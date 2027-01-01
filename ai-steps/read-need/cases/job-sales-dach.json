@@ -1,0 +1,126 @@
+{
+  "note": "invented: a whole job text; 5 of its lines only the call answers",
+  "input": {
+    "needText": "Account Executive DACH (SaaS), remote from Germany\n\nWe sell HR software to mid-size companies. We are looking for someone with 3+ years of closing experience in B2B SaaS, used to deals above 50k and to carrying a quota of 800k or more. You reached at least 90% of quota in the last two years. German native speaker, fluent English. Experience selling to HR departments is a plus. Willing to travel about 30%. You are hungry, a self-starter and love winning.\nOTE 140k. Notice period of 3 months at most.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Account Executive DACH (SaaS)",
+    "criteria": [
+      {
+        "text": "Sales closing",
+        "where": "profile",
+        "what": "Closing sales is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Account Executive"
+      },
+      {
+        "text": "Based in Germany",
+        "where": "profile",
+        "what": "Lives in Germany.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "remote from Germany"
+      },
+      {
+        "text": "3+ years closing B2B SaaS",
+        "where": "profile",
+        "what": "Dated jobs show at least 3 years closing B2B SaaS sales.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "3+ years of closing experience in B2B SaaS"
+      },
+      {
+        "text": "Deals above 50k",
+        "where": "call",
+        "what": "Has experience with deals valued above 50k.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "used to deals above 50k"
+      },
+      {
+        "text": "Quota of 800k or more",
+        "where": "call",
+        "what": "Has carried a sales quota of 800k or more.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "carrying a quota of 800k or more"
+      },
+      {
+        "text": "90% quota attainment",
+        "where": "call",
+        "what": "Reached at least 90% of quota in the last 2 years.",
+        "priority": "must-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "You reached at least 90% of quota in the last two years."
+      },
+      {
+        "text": "Native German",
+        "where": "profile",
+        "what": "German is listed as a native language.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "German native speaker"
+      },
+      {
+        "text": "Fluent English",
+        "where": "profile",
+        "what": "English is listed at a fluent, C1 or C2 level.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "fluent English"
+      },
+      {
+        "text": "Sales to HR departments",
+        "where": "profile",
+        "what": "Selling to HR departments is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Experience selling to HR departments is a plus."
+      },
+      {
+        "text": "About 30% travel",
+        "where": "call",
+        "what": "Is willing to travel about 30% of the time.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Willing to travel about 30%."
+      },
+      {
+        "text": "Maximum 3-month notice",
+        "where": "call",
+        "what": "Has a notice period of no more than 3 months.",
+        "priority": "must-have",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "Notice period of 3 months at most."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "On-target earnings of 140k",
+        "kind": "other",
+        "date": null,
+        "quote": "OTE 140k."
+      }
+    ],
+    "questions": [
+      "Can you confirm that 3+ years closing B2B SaaS deals, 90% quota attainment, native German, fluent English and a maximum 3-month notice period are all mandatory?",
+      "Does the 90% quota threshold apply to each of the last 2 years separately or to the 2 years combined?",
+      "When would you like the account executive to start?",
+      "What currency are the deal, quota and compensation figures in, and how is the 140k split between base and variable pay?"
+    ]
+  }
+}

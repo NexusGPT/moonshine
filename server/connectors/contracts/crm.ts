@@ -1,9 +1,10 @@
-/* The CRM contract: five functions (listNeeds, getNeed, listPeople, getPerson, listClients) and four optional
-   functions, views() with viewPeople(), groups(), and writeCandidate(). Guide: docs/connectors/crm.md.
+/* The CRM contract: five functions (listNeeds, getNeed, listPeople, getPerson, listClients) and five optional
+   functions, views() with viewPeople(), groups(), writeCandidate() and createCompany(). Guide: docs/connectors/crm.md.
    views() is the CRM's saved views of its people ({ id, label }); viewPeople({ id, after? }) a page of the people of one
    view, in the person shape of listPeople. A connector without them offers no view: the People page shows its own only.
    groups() is what an agency can copy instead of everybody: listPeople({ group }) then answers the people of one.
-   writeCandidate is the CRM's write: a connector that has it can write; a connector without it only reads. */
+   writeCandidate is the CRM's write of a person: a connector that has it can write them; createCompany makes a company (a
+   client). A connector without one of the two only reads that kind. */
 
 import { z } from "zod";
 import { contract, id, maybeText, isoDay, isoTime, page } from "./_shapes.ts";
@@ -50,6 +51,14 @@ export const view = z.object({ id, label: z.string().min(1) }).strict();
 export const group = z.object({ id, label: z.string().min(1), people: z.number().int().min(0).nullable() }).strict();
 
 export const client = z.object({ id, name: z.string().min(1), site: maybeText, own: z.boolean() }).strict();
+
+/** A company's domain, as "company.example": no scheme, no path. */
+export const domain = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/, "a domain, as company.example")
+  .max(200);
 
 /** How many e-mails of one person a CRM is asked for at most: each may cost a call, while the next save waits. */
 export const EMAILS_ASKED = 5;
@@ -145,6 +154,20 @@ const spec = contract({
       example: { personId: "invented-person-1", name: "Invented Person", fields: { title: "Invented title" } },
       words:
         "optional: writes one candidate record for a person of Moonshine; created false when the CRM already holds that person (crmId is then the record held, and nothing is written). getPerson({ id: crmId }) reads it back"
+    },
+    createCompany: {
+      required: false,
+      input: z
+        .object({
+          name: z.string().trim().min(1).max(200),
+          domain: domain.optional(),
+          sector: z.string().trim().min(1).max(100).optional()
+        })
+        .strict(),
+      output: z.object({ crmId: id, created: z.boolean(), sectorWritten: z.boolean().optional() }).strict(),
+      example: { name: "Invented Company", domain: "invented-company.example", sector: "Utilities" },
+      words:
+        "optional: makes one company; looks for it first, by its domain and then its name, and answers created false with the one held, writing nothing. sectorWritten false: the CRM did not take the sector"
     }
   }
 });

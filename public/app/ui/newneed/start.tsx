@@ -1,11 +1,12 @@
-/* Step 1 of a new need: the client and its team, or an open request of the CRM that fills them. */
-import { useState } from "react";
+/* The client of a new need and its team, or an open request of the CRM that fills them. Each is the body of a window of the page. */
+
 import { Button } from "@astryxdesign/core/Button";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import { SelectableCard } from "@astryxdesign/core/SelectableCard";
 import { SelectableCardGroup } from "@astryxdesign/core/SelectableCardGroup";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { useState } from "react";
 import type { Needs } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Title } from "../../_kit/react/page.tsx";
@@ -24,17 +25,16 @@ import {
   pickTeam,
   requests
 } from "./copy.ts";
-import type { StepOf } from "./newneed.tsx";
-import { Again, ClientLogo, FindRequest, Line, Loading, RequestText, Requests } from "./parts.tsx";
 import { type ClientRow, clientRows, waiting } from "./listed.ts";
-import { S, clientOf, request, teamsOf } from "./state.ts";
+import { Again, ClientLogo, FindRequest, Line, Loading, Requests, RequestText } from "./parts.tsx";
+import { clientOf, request, S, teamsOf } from "./state.ts";
+import type { StepOf } from "./types.ts";
 import { source, sourceOf, weightsSaid } from "./weights.ts";
 
 /* the first ones of a long list; the picked one is always among them */
 const FIRST = 11;
 
-/** `own`: the person brings the text, so the client's first open request is not picked with it */
-export function Clients({ K, X, own = false }: StepOf & { own?: boolean }) {
+export function Clients({ K, X }: StepOf) {
   const [whole, setWhole] = useState(false),
     list = clientRows(X),
     q = S.q.trim(),
@@ -85,7 +85,6 @@ export function Clients({ K, X, own = false }: StepOf & { own?: boolean }) {
         controlClassName="nn-clients"
         value={S.pool ? "" : (mine ?? null)}
         onChange={name => {
-          if (own) S.picked = name;
           if (name) pickClient(X, name);
           else pickPool();
         }}
@@ -211,7 +210,7 @@ function NewTeam({ X }: { X: Needs }) {
     </div>
   );
 }
-function Teams({ K, X, client }: StepOf & { client: string }) {
+export function Teams({ K, X, client }: StepOf & { client: string }) {
   const teams = teamsOf(X, client),
     needs = clientOf(X, client)?.needs ?? [];
   return (
@@ -234,7 +233,11 @@ function Teams({ K, X, client }: StepOf & { client: string }) {
           onChange={t => {
             pickTeam(X, t || null);
             const s = sourceOf(client, t || null);
-            K.toast(s.from === "none" ? "No weights to take over: set them in Calibration" : `${s.title} taken over`);
+            K.toast(
+              s.from === "none"
+                ? "No weights to take over: set them in the assessment criteria"
+                : `${s.title} taken over`
+            );
           }}
         >
           {teams.map(t => {
@@ -274,7 +277,7 @@ function Teams({ K, X, client }: StepOf & { client: string }) {
   );
 }
 
-function FromCrm({ K, X }: StepOf) {
+export function FromCrm({ K, X }: StepOf) {
   const from = request(X);
   return (
     <section>
@@ -286,7 +289,7 @@ function FromCrm({ K, X }: StepOf) {
           act={<Button size="sm" variant="ghost" label="Clear" data-s-noreq="" onClick={() => dropRequest(X)} />}
           data-nn-carry=""
         >
-          <b>{S.carry.t}</b>, {S.carry.c}. From the CRM: paste its job description in the next step.
+          <b>{S.carry.t}</b>, {S.carry.c}. From the CRM: paste its job description on the page.
         </Line>
       ) : null}
       <Requests K={K} X={X} />
@@ -307,13 +310,13 @@ function FromCrm({ K, X }: StepOf) {
       )}
       {S.reqObj && S.reqNoText && !S.jd.trim() ? (
         <Line icon="file-question">
-          This request has no description in the CRM copy. Paste the job description in the next step.
+          This request has no description in the CRM copy. Paste the job description on the page.
         </Line>
       ) : null}
     </section>
   );
 }
-function Last({ K, X, client }: StepOf & { client: string }) {
+export function Last({ K, X, client }: StepOf & { client: string }) {
   const needs = clientOf(X, client)?.needs ?? [];
   if (!needs.length) return null;
   return (
@@ -333,20 +336,3 @@ function Last({ K, X, client }: StepOf & { client: string }) {
     </section>
   );
 }
-
-export const Client = ({ K, X }: StepOf) => (
-  <div className="nn-two">
-    <div className="nn-col">
-      <Clients K={K} X={X} />
-      {S.pool ? (
-        <p>The people found join the pool of consultants. No weights to take over: set them in Calibration.</p>
-      ) : S.client ? (
-        <Teams key={S.client} K={K} X={X} client={S.client} />
-      ) : null}
-    </div>
-    <aside className="nn-col">
-      <FromCrm K={K} X={X} />
-      {S.client && !S.pool ? <Last K={K} X={X} client={S.client} /> : null}
-    </aside>
-  </div>
-);

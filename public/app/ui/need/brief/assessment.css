@@ -1,0 +1,24 @@
+/* The Assessment tab of a need: who confirmed stands where the sheet's title would. */
+.nd-as .as {
+  padding-top: 0;
+}
+.nd-as-ok {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--g1);
+}
+:where(.nd-as-ok) .ic {
+  color: #1c9a62;
+}
+:where(.nd-as-ok.wait) {
+  color: #9a5b06;
+}
+.nd-as .as-head .nd-as-lead {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

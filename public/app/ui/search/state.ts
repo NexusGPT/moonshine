@@ -1,13 +1,14 @@
 /* What the start of a search holds while the page is open, and what it keeps for the next visit (ui.search): the sentence of each need,
    the availability asked of the CRM and what a person changed on the pieces of the sentence. The sources are not kept: each search
    starts with every one. */
-import type { BoxState, SearchUi } from "../../../../src/screen-types-search.ts";
+
 import type { App, Needs } from "../../../../src/screen-types.ts";
+import type { BoxState, SearchUi } from "../../../../src/screen-types-search.ts";
 import { O01X } from "../data.ts";
 import { O01NEED } from "../screen-need.ts";
+import { askable, askedOf, sourceWords } from "../search-asked.ts";
 import { shared } from "../shared.ts";
 import { AppStore } from "../store.ts";
-import { askable, askedOf, sourceWords } from "../search-asked.ts";
 import type { MState } from "./types.ts";
 
 export const data = (K: App): Needs => {
@@ -118,16 +119,19 @@ export const SR = (): SearchUi => AppStore.get("ui.search", { pick: null }, 1);
 export const Q0 = M.q,
   /** the need the box is for: `at` a click asked for it, `keep` what is read stays (Full screen), `run` the reading starts once the page is open */
   DR: { for: string | null; at: number; shown?: string | null; keep?: boolean; run?: boolean } = { for: null, at: 0 };
+/* where the sentence of a need is kept: under its own id. An older page kept it under the client and the name of a need, which does not say
+   which need it was written for: those are never read. */
+const slot = (k: string) => `uid:${O01X?.needs.find(n => n && O01NEED?.key(n) === k)?.uid ?? k}`;
 export const sentenceOf = (k: string | null | undefined) => {
   const r = SR();
-  return k ? String(r.byNeed?.[k] || "") : typeof r.q === "string" ? r.q : O01X?.real ? "" : Q0;
+  return k ? String(r.byNeed?.[slot(k)] || "") : typeof r.q === "string" ? r.q : O01X?.real ? "" : Q0;
 };
 export const setDraft = (k: string | null | undefined, v: string) => {
   const r = SR();
   if (k) {
     r.byNeed = r.byNeed || {};
-    if (String(v || "").trim()) r.byNeed[k] = String(v);
-    else delete r.byNeed[k];
+    if (String(v || "").trim()) r.byNeed[slot(k)] = String(v);
+    else delete r.byNeed[slot(k)];
   } else r.q = String(v || "");
   AppStore.save("ui.search");
 };

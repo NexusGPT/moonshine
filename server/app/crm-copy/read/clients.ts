@@ -1,5 +1,6 @@
 /* POST /api/v3/copy/clients: the list of all clients, with the counts of each. The counts leave out lines CRM no longer lists. */
 
+import { FILE_SOURCE } from "../sources.ts";
 import {
   COMPANY_STATE,
   OPEN_OPPORTUNITY_STATES,
@@ -68,6 +69,9 @@ export async function readClients(db: Queryable, req: ClientsBody) {
   if (req.states.length) c.push(`c.state = any(${P.add(req.states)}::int[])`);
   if (req.owners.length) c.push(`c.main_manager_id = any(${P.add(req.owners)}::text[])`);
   if (req.withOpenNeeds) c.push("coalesce(o.open_needs, 0) > 0");
+  /* a client kept here while the CRM refused it leaves the list once the CRM holds one of that name */
+  c.push(`not (c.raw ->> 'connector' is not distinct from '${FILE_SOURCE}' and exists (select 1 from crm_company o
+    where o.name_search = c.name_search and o.removed_at is null and o.raw ->> 'connector' is distinct from '${FILE_SOURCE}'))`);
   const where = c.join(" and ");
   const sent = P.add(POSITIONING_SENT),
     go = P.add(GO_STATES),

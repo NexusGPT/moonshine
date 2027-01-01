@@ -33,12 +33,12 @@ const crm = await import("./crm-write.ts"),
   { S, must } = crm;
 const settled = () => new Promise(r => setTimeout(r));
 /** the panel on an invented person */
-async function open(kind = "candidate") {
+async function open(kind = "candidate", from = "2019") {
   const p = Object.assign(Object.create(null), {
     name: "Sam Example",
     headline: "Planner",
     skills: ["Rail"],
-    positions: [{ title: "Planner", company: "Invented Works", location: "Ghent, Belgium", from: "2019", to: null }]
+    positions: [{ title: "Planner", company: "Invented Works", location: "Ghent, Belgium", from, to: null }]
   });
   crm.AppCrmWrite.open(p, { kind, text: "A call" });
   await settled();
@@ -105,4 +105,9 @@ test("someone of an imported file has no record in the CRM: they are written as 
   assert.equal(S.kind, "candidate");
   crm.AppCrmWrite.open(p("candidate:51001"), {});
   assert.equal(S.kind, "note");
+});
+
+test("a start month still gives the CRM its experience band", async () => {
+  await open("candidate", `${new Date().getFullYear() - 3}-04`);
+  assert.equal(must("band").v, "2 to 5 years");
 });

@@ -1,0 +1,115 @@
+{
+  "note": "invented: a whole job text; 2 of its lines only the call answers",
+  "input": {
+    "needText": "Office Manager, 25 people, Brussels (Ixelles)\n\nYou are the first face of our office: reception, suppliers, travel bookings, invoices, onboarding of new colleagues. You are a team player, proactive, stress resistant and have an eye for detail. Perfect French and Dutch, English is a plus. Good knowledge of MS Office. A first experience in a similar role. Presence in the office every day, 8.30 to 17.00. You can start within two months.",
+    "today": "2026-12-30"
+  },
+  "expected": {
+    "noNeed": false,
+    "title": "Office Manager",
+    "criteria": [
+      {
+        "text": "Office management",
+        "where": "profile",
+        "what": "Office management is named in a job.",
+        "priority": "main-work",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Office Manager"
+      },
+      {
+        "text": "Near Ixelles",
+        "where": "profile",
+        "what": "Lives in or near Ixelles, Brussels.",
+        "priority": "important",
+        "factor": "location",
+        "origin": "stated",
+        "quote": "Brussels (Ixelles)"
+      },
+      {
+        "text": "Reception experience",
+        "where": "profile",
+        "what": "Reception or front-desk work is named in a job.",
+        "priority": "nice-to-have",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "reception"
+      },
+      {
+        "text": "Fluent French",
+        "where": "profile",
+        "what": "French is listed as fluent, native, C1 or C2.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Perfect French and Dutch"
+      },
+      {
+        "text": "Fluent Dutch",
+        "where": "profile",
+        "what": "Dutch is listed as fluent, native, C1 or C2.",
+        "priority": "must-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "Perfect French and Dutch"
+      },
+      {
+        "text": "English",
+        "where": "profile",
+        "what": "English is listed as a language.",
+        "priority": "nice-to-have",
+        "factor": "languages",
+        "origin": "stated",
+        "quote": "English is a plus"
+      },
+      {
+        "text": "MS Office",
+        "where": "profile",
+        "what": "Microsoft Office is listed as a skill or named in a job.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "Good knowledge of MS Office."
+      },
+      {
+        "text": "Prior similar role",
+        "where": "profile",
+        "what": "At least one past job is in office management or a similar office administration role.",
+        "priority": "important",
+        "factor": "experience",
+        "origin": "stated",
+        "quote": "A first experience in a similar role."
+      },
+      {
+        "text": "Working hours 08:30–17:00",
+        "where": "call",
+        "what": "Can work from 08:30 to 17:00.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "8.30 to 17.00"
+      },
+      {
+        "text": "Start within 2 months",
+        "where": "call",
+        "what": "Can start within two months.",
+        "priority": "important",
+        "factor": "availability",
+        "origin": "stated",
+        "quote": "You can start within two months."
+      }
+    ],
+    "conditions": [
+      {
+        "text": "On site every working day",
+        "kind": "other",
+        "date": null,
+        "quote": "Presence in the office every day"
+      }
+    ],
+    "questions": [
+      "Can you confirm that fluency in both French and Dutch is required?",
+      "What contract type and expected duration should we communicate to candidates?"
+    ]
+  }
+}

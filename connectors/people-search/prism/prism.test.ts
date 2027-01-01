@@ -455,6 +455,7 @@ test("the allow-list: an e-mail, an intent band and the feedback in the answer n
     title: "Site assistant",
     company: "Lumenhal",
     from: "2017-01-01",
+    fromYearOnly: true,
     to: "2021-02-01",
     current: false
   });

@@ -1,0 +1,88 @@
+/* "Add a person" (new.tsx) */
+.pp-newt {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.pp-new .astryx-layout-footer {
+  border-top: 0;
+}
+.pp-nw {
+  display: grid;
+  gap: 14px;
+}
+.pp-nw input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  outline: 0;
+}
+.pp-li,
+.pp-nwg input,
+.pp-nwg .pp-sl {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: #fff;
+}
+.pp-li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  color: var(--g2);
+}
+.pp-li input {
+  border: 0;
+  background: none;
+}
+.pp-li:focus-within,
+.pp-nwg input:focus {
+  background: var(--field-on);
+}
+.pp-nwg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pp-nwg > * {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.pp-nwg input {
+  height: 31px;
+  padding: 0 11px;
+}
+.pp-nwg .pp-sl.ms-flat {
+  display: flex;
+  justify-content: flex-start;
+  height: 31px;
+  width: 100%;
+  padding: 0 11px;
+}
+/* the kit puts two spans around what a button holds: they take the whole width, the chevron at the end */
+.pp-sl span:has(.pp-slb) {
+  width: 100%;
+}
+.pp-slb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 450;
+}
+.pp-slt {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .pp-nwg {
+    grid-template-columns: 1fr;
+  }
+}

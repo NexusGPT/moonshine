@@ -21,12 +21,15 @@ export const draftSaid = (s: Pick<Seq, "ready">) =>
   `Draft made from ${s.ready === "blank" ? "a blank start" : s.ready}. Check each step, then add people`;
 
 /** what happens next to `n` people who just joined; `first` says when step 1 goes */
-export function joinedSaid(n: number, s: Pick<Seq, "name" | "state">, first: string) {
-  if (!n) return `Already in ${s.name}`;
+export function joinedSaid(n: number, s: Pick<Seq, "name" | "state">, first: string, out: string[] = []) {
+  const left = out.length ? ` ${out.length} left out: works at ${[...new Set(out)].join(", ")}.` : "";
+  if (!n) return left ? `Nobody was added.${left}` : `Already in ${s.name}`;
   const who = `${n} ${n === 1 ? "person" : "people"} added to ${s.name}.`;
-  return s.state === "active"
-    ? `${who} ${first}`
-    : `${who} Nothing goes until you start it: it is ${s.state === "draft" ? "a draft" : "paused"}`;
+  const then =
+    s.state === "active"
+      ? first
+      : `Nothing goes until you start it: it is ${s.state === "draft" ? "a draft" : "paused"}`;
+  return `${who} ${then}${left && `${then.endsWith(".") ? "" : "."}${left}`}`;
 }
 
 /** the people a sequence offers: those of its need first, the selected ones before the others, then the highest score;
@@ -46,4 +49,31 @@ export function offeredOf<P extends { score?: number | null }, N>(
     .filter(x => x.s !== -1)
     .sort((a, b) => rank(a.s) - rank(b.s) || (b.p.score ?? 0) - (a.p.score ?? 0))
     .map(({ p, s }) => ({ p, step: s }));
+}
+
+/** puts into the sequence those of `asked` who are not in it and whom the rules of contact let in (keptOf: the client that keeps
+ *  one out); says how many joined and the clients that kept the others out */
+export function joinInto<P extends { id?: string | number }>(
+  enrolled: { [sequence: string]: string[] },
+  s: Pick<Seq, "id"> & { people: number },
+  asked: (string | number)[],
+  people: P[],
+  keptOf: (p: P) => string
+) {
+  const now = enrolled[s.id] ?? [],
+    by = new Map(people.map(p => [String(p.id), p])),
+    out: string[] = [],
+    may = asked.map(String).filter(id => {
+      const p = now.includes(id) ? undefined : by.get(id),
+        company = p ? keptOf(p) : "";
+      if (company) out.push(company);
+      return !company;
+    }),
+    all = added(now, may),
+    n = all.length - now.length;
+  if (n) {
+    enrolled[s.id] = all;
+    s.people = all.length;
+  }
+  return { n, out };
 }

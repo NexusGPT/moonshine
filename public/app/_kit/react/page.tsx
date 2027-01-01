@@ -2,20 +2,59 @@
 import "./page.css";
 import type { ComponentProps, ReactNode } from "react";
 import { Heading } from "@astryxdesign/core/Heading";
-import { Sky } from "./sky.tsx";
+import { address } from "../app.ts";
+import { sampleTag } from "../../ui/sample-tag.ts";
+import { Button } from "./button.tsx";
+import { Html, Icon } from "./kit.tsx";
 
-/** The painting at the head: the title, what matters in a few words beside it, and the controls of the screen (children). */
-export const Head = (props: { title: ReactNode; said?: ReactNode; className?: string; children?: ReactNode }) => (
-  <Sky className={`ms-head ${props.className ?? ""}`}>
+/** The head of a screen: the title, a few short facts beside it, the controls at the right (children). `back` is the way up,
+    `connections` the button of the services the screen needs, with its warning while one is missing. */
+export const Head = (props: {
+  title: ReactNode;
+  said?: ReactNode;
+  back?: { label: string; view: string; arg?: string };
+  connections?: { warn?: string; onOpen: () => void };
+  className?: string;
+  children?: ReactNode;
+}) => (
+  <header className={`ms-head ${props.className ?? ""}`}>
     <div className="ms-said">
+      {props.back ? (
+        <a
+          className="ms-up"
+          href={address(props.back.view, props.back.arg)}
+          data-go={props.back.view}
+          data-arg={props.back.arg}
+        >
+          <Icon name="chevron-left" size={13} />
+          {props.back.label}
+        </a>
+      ) : null}
       <Heading level={1}>{props.title}</Heading>
+      {sampleTag() ? <Html html={sampleTag()} /> : null}
       {props.said ? <p>{props.said}</p> : null}
     </div>
-    {props.children ? <div className="ms-bar">{props.children}</div> : null}
-  </Sky>
+    {props.children || props.connections ? (
+      <div className="ms-bar">
+        {props.children}
+        {props.connections ? (
+          <Button
+            kind="quiet"
+            icon="plug"
+            label="Connections"
+            className={`ms-conn ${props.connections.warn ? "warn" : ""}`}
+            data-tip={props.connections.warn}
+            aria-label={props.connections.warn ? `Connections. ${props.connections.warn}` : undefined}
+            data-ms-connections=""
+            onClick={props.connections.onOpen}
+          />
+        ) : null}
+      </div>
+    ) : null}
+  </header>
 );
 
-/** A page with nothing to show: the painting alone, with why, and what to do. `does` is a row of buttons. */
+/** A page with nothing to show: why, in a few words, and what to do. `does` is a row of buttons. */
 export const Blank = ({
   title,
   said,
@@ -25,12 +64,12 @@ export const Blank = ({
   ...rest
 }: Omit<ComponentProps<"div">, "title"> & { title: ReactNode; said?: ReactNode; does?: ReactNode }) => (
   <div className={`ms-screen ${className}`} {...rest}>
-    <Sky className="first">
+    <header className="ms-first">
       <Heading level={1}>{title}</Heading>
       {said ? <p>{said}</p> : null}
       {does ? <div className="ms-ways">{does}</div> : null}
       {children}
-    </Sky>
+    </header>
   </div>
 );
 
@@ -44,8 +83,15 @@ export const Title = ({ children, said, end }: { children: ReactNode; said?: Rea
 );
 
 /** One figure with its name over it and what it is made of under it; `Figures` holds a few beside each other. */
-export const Figure = (props: { name: string; value: ReactNode; quiet?: boolean; children?: ReactNode }) => (
-  <div className="ms-fig">
+/** `say`: the explained word of the figure (ui/say/<page>.ts) */
+export const Figure = (props: {
+  name: string;
+  value: ReactNode;
+  quiet?: boolean;
+  children?: ReactNode;
+  say?: string;
+}) => (
+  <div className="ms-fig" data-say={props.say} data-say-title={props.say ? props.name : undefined}>
     <span>{props.name}</span>
     <b className={`num ${props.quiet ? "z" : ""}`}>{props.value}</b>
     {props.children}

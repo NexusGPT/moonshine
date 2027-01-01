@@ -27,11 +27,11 @@
 import type { ServiceState, Skippable } from "../../../src/contracts/setup.ts";
 import type { Store } from "../../../src/screen-types.ts";
 import { DATA_VERSION } from "../_data/data.ts";
-import { APPBRAND } from "./words.ts";
 import { O01MODE } from "./data.ts";
-import { shared } from "./shared.ts";
 import { answerOf } from "./read-ahead.ts";
-import { afterOthers, begunBase, isObj, merge, place } from "./store-merge.ts";
+import { shared } from "./shared.ts";
+import { afterOthers, begunBase, goesAfter, isObj, merge, place, refusedForGood } from "./store-merge.ts";
+import { APPBRAND } from "./words.ts";
 
 export type CrmBody = { available?: boolean; reason?: string };
 export type SigninData = { access?: string };
@@ -521,10 +521,7 @@ export function start() {
       timer = setTimeout(flush, 400);
       badge();
     }
-    /* These name a need by its place in x.needs: they are written after it, once its merge has given each new need its stored place. */
-    const waitsForNeeds = (key: string) =>
-      ["x.searches", "x.tasks", "x.inbox", "x.sequences"].includes(key) &&
-      (busy.has("x.needs") || dirty.has("x.needs"));
+    const waits = (key: string) => busy.has(goesAfter(key)) || dirty.has(goesAfter(key));
     /* One write of a key at a time: a key whose write is on its way stays in the dirty set, and leaves once that write answered, with the
      version it made (no conflict with itself). A change made meanwhile is therefore always in the dirty set, where pagehide finds it. */
     async function flush() {
@@ -532,7 +529,7 @@ export function start() {
       let failed = false;
       for (const key of [...dirty]) {
         if (busy.has(key)) continue;
-        if (waitsForNeeds(key)) continue;
+        if (waits(key)) continue;
         dirty.delete(key);
         busy.add(key);
         inflight++; /* a write on its way: flush() waiters wait for it too (the key left the dirty set before the await) */
@@ -542,7 +539,7 @@ export function start() {
           if (r.status === 409) {
             delete OVR[key];
             await mergeIn(key, r);
-            if (waitsForNeeds(key)) {
+            if (waits(key)) {
               dirty.add(key);
               continue;
             }
@@ -561,9 +558,9 @@ export function start() {
             break;
           }
           signedOut = r.status === 401;
-          if (r.ok || forGood(r)) delete OVR[key];
+          if (r.ok || forGood(r, key)) delete OVR[key];
           /* refused for good (somebody who is no team lead any more): sent again it is refused again, so the line says why, once */
-          if (forGood(r)) {
+          if (forGood(r, key)) {
             refused = await refusalOf(r);
             continue;
           }
@@ -650,7 +647,7 @@ export function start() {
       unsure.delete(key);
       if (sent[key] && sent[key].n === n) delete sent[key];
       /* answered: held (ok), or refused for good (any 4xx but 401, 408, 409 and 429): the entry of this write leaves */
-      if (r.ok || forGood(r)) outDone(key, n);
+      if (r.ok || forGood(r, key)) outDone(key, n);
       if (r.ok) {
         let j = null;
         try {
@@ -743,7 +740,8 @@ export function start() {
     /* what the server refused for good, in its words, and whether it knows nobody of this tab any more */
     let refused = "",
       signedOut = false;
-    const forGood = (r: Response) => r.status >= 400 && r.status < 500 && ![401, 408, 409, 429].includes(r.status);
+    /* a write refused while the one it names is still on its way is kept and sent again */
+    const forGood = (r: Response, key: string) => refusedForGood(r.status) && !waits(key);
     const refusalOf = async (r: Response) => {
       const j: { error?: { message?: string } } | null = await r.json().catch(() => null);
       return `Not saved: ${j?.error?.message || `the server answered ${r.status}`}.`;
@@ -903,7 +901,7 @@ export function start() {
         put(k)
           .then(
             r => {
-              if (!r.ok && !forGood(r)) dirty.add(k);
+              if (!r.ok && !forGood(r, k)) dirty.add(k);
             },
             () => dirty.add(k)
           )

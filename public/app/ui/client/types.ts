@@ -31,6 +31,8 @@ export type ClientDoc = {
   notes: Note[];
   files: DocFile[];
 };
+/** what the CRM does not give, or what a person knows better */
+export type ClientFacts = { owner?: string; since?: string; size?: string };
 export type Note = {
   id: string;
   title?: string;

@@ -1,19 +1,21 @@
 /* The frame on a phone (a window of 760 px or less): the bar at the foot with four places and "More", and the two sheets that
    come up from the foot. Astryx has no bar for the foot of a phone, so it is drawn here; the sheets are its BottomSheet, which
    a swipe down, Escape and a tap outside close, and which gives the focus back. */
-import { useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Button } from "@astryxdesign/core/Button";
+import { useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { App } from "../../../../src/screen-types.ts";
-import { APPBRAND } from "../words.ts";
 import { address } from "../../_kit/app.ts";
+import { useGlide } from "../../_kit/react/glide.ts";
 import { useBack } from "../../_kit/react/back.ts";
 import { Html, Icon, Press } from "../../_kit/react/kit.tsx";
+import { APPBRAND } from "../words.ts";
 import { Account } from "./account.tsx";
 import { FRAME, show } from "./frame.ts";
 import { actLabel, fit, mainOf, others, pageName, parent, TOP } from "./phone-top.ts";
-import { current, menu, Pages, SearchButton } from "./side.tsx";
+import { chosen, current, menu, Pages, press, SearchButton } from "./side.tsx";
 
 const BAR = ["o01-home", "o01-needs", "o01-people", "o01-inbox"];
 const sheet = (name: "more" | "acts") => ({
@@ -84,24 +86,27 @@ function Top() {
 }
 
 export function Phone({ K }: { K: App }) {
-  const pages = menu(K).flatMap(([, all]) => all),
-    more = FRAME.sheet === "more";
+  const pages = menu(K),
+    more = FRAME.sheet === "more",
+    bar = useRef<HTMLElement>(null),
+    { mark } = useGlide(bar, ".o01bb-i.on .o01bb-ic", "none", "data-at");
   useBack(() => show({ sheet: "" }), !!FRAME.sheet);
   return (
     <>
       <Top />
-      <nav className="o01bb" aria-label="Places">
+      <nav ref={bar} className="o01bb" aria-label="Places" onPointerDown={press}>
+        <span ref={mark} className="gl-mark o01bb-mark" aria-hidden="true" />
         {BAR.flatMap(go => pages.filter(p => p.go === go)).map(({ go, label, icon, n }) => {
-          const on = current(K) === go;
+          const on = chosen(K) === go;
           return (
             <a
               key={go}
               className={`o01bb-i ${on ? "on" : ""}`}
               data-go={go}
               href={address(go)}
-              aria-current={on ? "page" : undefined}
+              aria-current={current(K) === go ? "page" : undefined}
             >
-              <span className="o01bb-ic">
+              <span className="o01bb-ic" data-at={go}>
                 <Icon name={icon} size={22} />
                 {n ? <span className="cnt">{n}</span> : null}
               </span>
@@ -117,13 +122,15 @@ export function Phone({ K }: { K: App }) {
           aria-expanded={more}
           onClick={() => show({ sheet: more ? "" : "more" })}
         >
-          <Icon name="ellipsis" size={22} />
+          <span className="o01bb-ic" data-at="more">
+            <Icon name="ellipsis" size={22} />
+          </span>
           <span className="o01bb-t">More</span>
         </Press>
       </nav>
       <BottomSheet {...sheet("more")} label="Menu" height="hug" padding={3} className="ms-sheet ms-more">
         <nav className="side" aria-label="Menu">
-          <SearchButton K={K} />
+          <SearchButton />
           <Pages K={K} skip={BAR} />
           <Account K={K} wide />
         </nav>

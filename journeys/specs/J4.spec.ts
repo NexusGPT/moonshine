@@ -271,11 +271,11 @@ test("J4: change a prompt and test it", async ({ page, app, repoCopy }) => {
     // the app of the copy, started at J4#6 with the direct runner (not the runner's own app)
     await app.signIn(page, "A0", { url: startedOf().url });
     await expect(page.getByText("Noor Example", { exact: true }).first(), msg).toBeVisible();
-    // "Create new" button [data-s-new] and its menu item "Need" a[data-go=o01-newneed]: public/app/ui/home/home.tsx; New need opens with the client search box [data-s-cq]: screen-newneed.ts:360.
-    await expect(page.locator("[data-s-cq]"), msg).toHaveCount(0);
+    // "Create new" button [data-s-new] and its menu item "Need" a[data-go=o01-newneed]: public/app/ui/home/home.tsx; New need is one page, its job text box [data-s-jd].
+    await expect(page.locator("[data-s-jd]"), msg).toHaveCount(0);
     await page.locator("[data-s-new]").click();
     await page.locator("[role=menuitem][data-go=o01-newneed]").click();
-    await expect(page.locator("[data-s-cq]"), msg).toBeVisible();
+    await expect(page.locator("[data-s-jd]"), msg).toBeVisible();
   });
 
   await step("J4#8", async () => {
@@ -285,20 +285,21 @@ test("J4: change a prompt and test it", async ({ page, app, repoCopy }) => {
     const jobText = jobTextOf();
     expect(jobText.trim().length > 0 && !jobText.trim().startsWith("{"), msg).toBe(true);
     await expect(page.getByText(KEYWORDS[0]), msg).toHaveCount(0);
-    // NEW NEED (public/app/ui/screen-newneed.ts): "Next" is [data-s-next] (:344) and stays disabled until a client or "No client" is picked (:339): the row names no client, so the step picks
-    // "No client" [data-s-pool] (:360); tab Paste [data-s-tab="paste"] :402; job text box [data-s-jd] :406; the steps are Client, Job description, Criteria (STEPS :9).
+    // New need is one page: the client window holds "No client" [data-s-pool], the job text box [data-s-jd] stands on the page, and the
+    // search is read in its window ([data-s-open="search"]) once the person stops writing.
+    await page.locator('[data-s-pick="client"]').click();
     await page.locator("[data-s-pool]").click();
-    await page.locator("[data-s-next]").click();
-    await page.locator('[data-s-tab="paste"]').click();
+    await page.locator("[data-s-done]").click();
     await page.locator("[data-s-jd]").fill(jobText);
-    await page.locator("[data-s-next]").click();
-    await expect(page.getByText("Criteria", { exact: true }).first(), msg).toBeVisible();
-    for (const k of KEYWORDS) await expect(page.getByText(k).first(), msg).toBeVisible();
-    // the search card [data-s-scard] holds what write-keywords wrote: the test's keywords, and no sample line of the canned runner
-    // (public/app/ui/ai-badge.ts:11 starts "Sample answer:"); read-need stays on the canned runner (J4.4 sets one step), so the
-    // Assessment criteria it drafted keep their own sample line
-    const searchCard = page.locator("[data-s-scard]");
-    for (const k of KEYWORDS) await expect(searchCard, msg).toContainText(k);
+    await page.locator('[data-s-open="search"]').click();
+    // the window of the search shows the required keyword; the offered ones stay in the draft. No sample line of the canned runner stands in
+    // the window (public/app/ui/ai-badge.ts:11 starts "Sample answer:"); read-need stays on the canned runner (J4.4 sets one step).
+    const searchCard = page.getByRole("dialog").filter({ hasText: "Search criteria" });
+    await expect(searchCard, msg).toContainText(KEYWORDS[0]);
+    for (const k of KEYWORDS)
+      await expect
+        .poll(async () => (await page.request.get(new URL("/api/v3/boot", page.url()).href)).text(), { message: msg })
+        .toContain(k);
     await expect(searchCard.getByText(/Sample answer/), msg).toHaveCount(0);
     await standInOf().stop();
   });

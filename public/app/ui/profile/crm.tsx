@@ -3,12 +3,14 @@ import { Button } from "@astryxdesign/core/Button";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import { Icon } from "../../_kit/react/kit.tsx";
+import { isFromFile } from "../copy-ids.ts";
 import { isReal, longDay } from "../people/members.ts";
 import { Clip, Part } from "../person/parts.tsx";
 import { recordFor } from "../person/record.ts";
 import { Record } from "../person/tabs.tsx";
 import { APPBRAND, APPSERVICE } from "../words.ts";
 import { addToCrm, crmFields, crmWriter, inCrm } from "./actions.ts";
+import "../person/person.css";
 import { type Did, sampleHistory } from "./talk.ts";
 
 type Of = { K: App; p: Person };
@@ -30,7 +32,7 @@ export const Events = ({ xs }: { xs: Did[] }) => (
 );
 
 function NotThere({ K, p }: Of) {
-  const { on, named, why, busy } = crmWriter(K),
+  const { on, named, why } = crmWriter(K),
     f = crmFields(p),
     facts = [
       ["Name", f.name],
@@ -41,6 +43,7 @@ function NotThere({ K, p }: Of) {
     ];
   return (
     <Part title="Not in the CRM yet" said={isReal(K) ? null : "sample"}>
+      {isFromFile(p.bo?.id) ? <p>Not in the CRM. This person came from a file.</p> : null}
       {named ? (
         <p>You see what the CRM takes, and can leave a field out, before anything is written.</p>
       ) : (
@@ -68,7 +71,6 @@ function NotThere({ K, p }: Of) {
         label="Create the record"
         icon={<Icon name="plus" />}
         isDisabled={!on}
-        isLoading={busy}
         data-pf-crm=""
         onClick={() => addToCrm(K, p)}
       />

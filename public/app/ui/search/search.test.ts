@@ -1,8 +1,9 @@
 /* The start of a search: how a Boolean is read, and what is offered on the agency's own data. Invented data only.
    Run: node --test public/app/ui/search/search.test.ts */
-import { test } from "node:test";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyPage } from "../../../../scripts/lib/load-tsx.ts";
@@ -17,7 +18,7 @@ startWords();
 startStore();
 startCopy();
 const { FieldOf } = await import("./field.tsx");
-const { Box } = await import("./box.tsx");
+const { SayBox } = await import("./say.tsx");
 const { runWords } = await import("../searches/crm.ts");
 const { avKind } = await import("./state.ts");
 const { eitherSaid, groupsSaid } = await import("./sentence.ts");
@@ -111,7 +112,7 @@ test("Available now and Free soon are asked only of a CRM that is read live; a t
 });
 
 test("a CRM that is copied is not asked who is free, which it does not say", () => {
-  const offered = () => drawn(createElement(Box, { K, state: "loaded" })).querySelectorAll("[data-s-av]").length;
+  const offered = () => drawn(createElement(SayBox, { K, run: () => {} })).querySelectorAll("[data-s-av]").length;
   X.crm.available = true;
   assert.equal(offered(), 1);
   X.crm.available = false;
@@ -142,7 +143,7 @@ test("the words of a search are looked for in the copy of the CRM, a page of 50 
 });
 
 test("a file button takes only what is read: a text file", () => {
-  for (const file of ["box.tsx", "texts.tsx", "similar.tsx"]) {
+  for (const file of ["say.tsx", "texts.tsx", "similar.tsx"]) {
     const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
     assert.deepEqual(source.match(/accept=\S+/g), ["accept={TEXT_FILES}"], file);
   }

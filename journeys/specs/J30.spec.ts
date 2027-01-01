@@ -11,13 +11,13 @@ import os from "node:os";
 import path from "node:path";
 import { test, expect, step } from "../lib/journey.ts";
 import { productName } from "../lib/product-name.ts";
+import { openNeed } from "../lib/pages.ts";
 
 /* LOCATORS: "<screen state>:<name>" -> css selector. The probe (out/probe-locators.mjs) opens each state in today's sample mode and counts them. */
 const LOC = {
-  "home:needEntry": 'nav a[data-sb-k="people"]', // side menu "People 10" under the current need: seen in the sample menu (public/app/ui/screen.ts nav)
-  "need:newSearch": '#top .tacts [data-go="o01-search"]', // "New search" button in the Need page's head: public/app/ui/screen-need.ts:1199 (acts)
-  "search:wayFind": '[data-s-way="similar"]', // the way "Find similar" (the window of the row): public/app/ui/screen.ts:316, drive-similar-pop.mjs:67
-  "similar:window": 'dialog:has([data-s-sheet="similar"])', // public/app/ui/search/ways.tsx
+  "need:newSearch": "[data-nd-run]", // "New search" in the head of a need with no search yet: public/app/ui/need/head.tsx
+  "search:wayFind": 'dialog[open] [data-s-way="similar"]', // the way of the search window: public/app/ui/search/pane.tsxnd similar" (the window of the row): public/app/ui/screen.ts:316, drive-similar-pop.mjs:67
+  "similar:window": '[data-s-sheet="similar"]', // public/app/ui/search/ways.tsx
   "similar:ways": "[data-s-pq], [data-sp-find], [data-s-cv]", // paste an address, find in our people, upload a resume: screen.ts:441-448, :1067
   "similar:find": "[data-sp-find]", // "Find in our people": screen.ts:448, drive-similar-pop.mjs:80
   "similar:findList": "[data-sp-flist]", // the list it opens: screen.ts:449, drive-similar-pop.mjs:80
@@ -39,7 +39,7 @@ const LOC = {
   "similar:minus": "[data-sp-minus]", // screen.ts:459, drive-similar-pop.mjs:110
   "similar:cost": "[data-sp-cost]", // the cost line: screen.ts:460
   "similar:foot": "[data-sp-foot]", // "Up to N people, D deep, from S profiles": screen.ts:432
-  "similar:use": ".ms-win [data-s-run]", // "Use this search": public/app/ui/search/ways.tsx
+  "similar:use": "dialog[open] [data-s-run]", // "Use this search" at the top of the sheet
   "need:peopleRow": ".o01tr[data-t-row]", // the need's people table rows: public/app/ui/screen-table.ts:246
   "results:person": "#view [data-t-row]" // the people of a search: public/app/ui/table/table.tsx
 };
@@ -146,15 +146,14 @@ test("J30: search from a similar profile or CV", async ({ page, app, ids, plant 
   await step("J30#1", async () => {
     const M = "J30: expected: the seed is listed";
     await page.goto("/app/ui/index.html");
-    await expect(sel(page, "home:needEntry").first(), M).toBeVisible();
-    await sel(page, "home:needEntry").first().click();
+    await openNeed(page, "Data engineer");
     await expect(sel(page, "need:newSearch").first(), M).toBeVisible(); // signed J30.1: "New search" on the Need page, then the way "Find similar"
     await sel(page, "need:newSearch").first().click();
     await expect(sel(page, "search:wayFind"), M).toBeVisible();
     await sel(page, "search:wayFind").click();
     await expect(sel(page, "similar:window"), M).toBeVisible();
     await expect(sel(page, "similar:ways"), M).toHaveCount(3); // the three ways to give a seed (drive-similar-pop.mjs: address, find, resume)
-    await expect(sel(page, "search:wayFind"), M).toContainText(/up to 5/i); // "From up to 5 profiles or a CV": public/app/ui/screen.ts:316
+    await expect(sel(page, "similar:window"), M).toContainText(/of 5/i); // "Profiles to copy 0 of 5": search/similar.tsx
     await expect(sel(page, "similar:kept").first(), M).toBeVisible(); // the people kept on N1 are offered
     await expect(sel(page, "similar:window").getByText(all[1]).first(), M).toBeVisible();
     await expect(sel(page, "similar:seed").filter({ hasText: seedName }), M).toHaveCount(0); // absent before the act
@@ -293,6 +292,7 @@ test("J30: search from a similar profile or CV", async ({ page, app, ids, plant 
     await expect.poll(runDocs, { message: TWO, timeout: 30000 }).toBe(before + 1); // one click, one run
     const rows = sel(page, "results:person");
     await expect(rows.first(), TWO).toBeVisible({ timeout: 40000 });
+    await page.locator("#view [data-nsx-full]").last().click(); // "Open as a table": each line says where the person is
     expect(await rows.count(), TWO).toBeLessThanOrEqual(40); // stops at the cap
     for (const name of [ruledOut, contacted]) await expect(rows.filter({ hasText: name }), TWO).toHaveCount(0); // rules of contact
     const placeOf = s =>
@@ -342,5 +342,27 @@ test("J30: search from a similar profile or CV", async ({ page, app, ids, plant 
         .flatMap(d => (d && typeof d === "object" ? Object.values<{ search?: string }>(d) : []))
         .filter(r => r && r.search === s.name).length;
     await expect.poll(ofThis, { message: TWO, timeout: 5000 }).toBeGreaterThan(0);
+  });
+
+  await step("J30#6", "opens a search that names no place, then one that names one", async () => {
+    const M = "J30: expected: the default place shows on the search that names no place, and only there";
+    const need = id => ({ id, need: "Planner", client: "Brivane Group", place: "Ghent", people: [], invented: true });
+    const search = (id, name, fields) => ({ id, name, src: "people search", need: 0, sched: "Once", fields });
+    await page.goto("about:blank"); // the page of the last step writes nothing over the plant
+    await plant.resetPageDocs();
+    await plant.doc("x.needs", [need(n1)]);
+    await plant.doc("x.ui", { open: 0 });
+    await plant.doc("x.searches", [
+      search(ids.next(), "Anywhere planners", { titles: { inc: ["Planner"], exc: [] } }),
+      search(ids.next(), "Lyon planners", { loc: { inc: ["Lyon"], exc: [] } })
+    ]);
+    await page.goto("/app/ui/index.html?view=o01-need&tab=searches");
+    const chip = page.locator("#view [data-sx-card] [data-sx-dflt]");
+    await page.locator("#view [data-sx-item]").filter({ hasText: "Anywhere planners" }).click();
+    await expect(chip, M).toContainText("Ghent");
+    await expect(chip, M).toHaveAttribute("data-tip", "The need's place");
+    await page.locator("#view [data-sx-item]").filter({ hasText: "Lyon planners" }).click();
+    await expect(page.locator("#view [data-sx-card] .sx-name"), M).toHaveText("Lyon planners");
+    await expect(chip, M).toHaveCount(0);
   });
 });

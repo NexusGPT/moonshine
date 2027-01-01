@@ -228,5 +228,18 @@
       "owner": "journeys/specs/J45.spec.ts"
     }
   },
-  "seams": {}
+  "seams": {
+    "sideways": {
+      "from": 1450000,
+      "to": 1459999
+    },
+    "rings": {
+      "from": 1460000,
+      "to": 1469999
+    },
+    "menu": {
+      "from": 1470000,
+      "to": 1479999
+    }
+  }
 }

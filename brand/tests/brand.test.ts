@@ -1,6 +1,6 @@
 /* The name mark and the brand of the settings (invented data only: the agency "Test Agency" and its plain logo are made up).
    - brand/moonshine.svg is the logo file; brand/mark-24.svg, brand/mark-16.svg and brand/lockup.svg are cut from it
-     "The name mark": a black line #141414 and a yellow moon #F2B33D; the small form has no stroke under 2 px.
+     The mark is a single path so the bottle and crescent can be drawn in either black or white.
    - public/app/_kit/brand.ts draws the same mark into the kit's [data-brand-mark], and applies the boot answer's name
      (page title), logo (the page icon) and colour (the kit's accent) to the page.
    - GET /api/v3/boot answers the name, logo and colour of the settings file (real router, real HTTP on port 0, no database).
@@ -60,6 +60,9 @@ function render(app: Boot | null = APP) {
   const w = dom.window;
   if (app) w.APPBOOT = { app };
   w.lucide = { icons: {} };
+  /* what the kit asks at its start and has no part here: the addresses of old pages, the mark of the keyboard */
+  w.moved = () => null;
+  w.markKeys = () => undefined;
   for (const f of [
     "_data/data.ts",
     "ui/words.ts",
@@ -140,8 +143,8 @@ test("the kit with brand.ts and the boot answer: the name, the mark, the title, 
   );
   const marks = [...doc.querySelectorAll(".side [data-brand-mark]")];
   assert.ok(marks.length >= 1, "a mark place in the side menu");
-  for (const m of marks)
-    assert.ok(m.querySelector("svg") && m.innerHTML.includes("m110.5 223.8"), "the mark is drawn in the side menu");
+  const markPath = must(/<path d="([^"]+)"/.exec(read("brand/mark-24.svg")))[1];
+  for (const m of marks) assert.equal(m.querySelector("svg path")?.getAttribute("d"), markPath);
   assert.equal(doc.title, "Test Agency");
   assert.equal(
     doc.documentElement.style.getPropertyValue("--blue"),
@@ -171,6 +174,26 @@ test("with no boot answer and no server: the product's own name and its whole lo
   assert.equal(doc.title, "Moonshine");
   assert.ok(doc.querySelector(".side [data-brand-lockup] svg"), "the whole logo in the side bar");
   assert.equal(doc.querySelectorAll(".side [data-brand-name]").length, 0, "no typed name beside it");
+});
+
+test("Welcome uses the small mark for its tab and respects an agency logo", async () => {
+  const dom = new JSDOM(read("public/app/welcome/index.html"), {
+    url: "http://127.0.0.1/app/welcome/index.html",
+    runScripts: "outside-only",
+    pretendToBeVisual: true
+  });
+  const w = dom.window;
+  try {
+    const icon = () => w.document.querySelector('link[rel="icon"]')?.getAttribute("href");
+    assert.equal(icon(), "/brand/mark-16.svg");
+    w.fetch = async url =>
+      Response.json(url === "/api/v3/boot/app" ? { brand: { name: "Test Agency", logo: "/brand/test-logo.png" } } : {});
+    w.eval(scriptOf(path.join(PUB, "welcome/welcome.ts")));
+    await settle(w);
+    assert.equal(icon(), "/brand/test-logo.png");
+  } finally {
+    w.close();
+  }
 });
 
 test("brand/README.md tells a builder where the logo goes and to restart to apply", () => {

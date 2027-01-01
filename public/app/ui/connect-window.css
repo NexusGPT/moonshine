@@ -47,8 +47,7 @@
   background: var(--inset);
 }
 .ck-service[aria-pressed="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--blue-soft);
 }
 .ck-service[disabled] {
   color: var(--faint);
@@ -150,8 +149,7 @@
 }
 .ck-key:focus,
 .ck-list:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.08);
+  background: var(--field-on);
 }
 .ck-last4 {
   color: var(--faint);
@@ -238,8 +236,7 @@
   background: var(--inset);
 }
 .ck-tile[aria-pressed="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--blue-soft);
 }
 .ck-tile:focus-visible {
   outline: 2px solid var(--ink);
@@ -541,8 +538,7 @@
     monospace;
 }
 .ck-hand textarea:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.08);
+  background: var(--field-on);
 }
 /* the window with steps: the boxes stay in view while the steps scroll */
 .ck-wide {
@@ -580,10 +576,6 @@
 .ck-key[aria-invalid="true"],
 .ck-list[aria-invalid="true"] {
   border-color: var(--bad);
-}
-.ck-key[aria-invalid="true"]:focus,
-.ck-list[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.1);
 }
 .ck-key:read-only {
   background: var(--inset);

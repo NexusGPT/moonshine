@@ -14,7 +14,7 @@
   cursor: text;
 }
 .rs-line:focus-within {
-  border-color: var(--ink);
+  background: var(--field-on);
 }
 .rs-line .rs-in {
   flex: 1 1 110px;

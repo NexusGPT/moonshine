@@ -1,17 +1,19 @@
 /* J25: Know everything about one client.
    Written before sign-in exists: today no one is signed in, the state routes answer 401 and the CRM copy routes are not read,
    so the Clients list draws its own sample and the planted client is not in it (J25#1 is red). Every locator carries its source line. */
+import { openSearch } from "../lib/views.ts";
 import { test, expect, step } from "../lib/journey.ts";
 
 // LOC-BEGIN
 const LOC = {
-  sideTitle: { sel: ".o01cl-h b", src: "public/app/ui/shell.ts:154", screen: "o01-home", pre: [] },
+  sideTitle: { sel: '.side [data-go="o01-clients"]', src: "public/app/ui/shell", screen: "o01-home", pre: [] },
   page: { sel: "#view .cls", src: "public/app/ui/clients/clients.tsx", screen: "o01-clients", pre: [] },
   strip: { sel: "#view .cls .ms-head", src: "public/app/ui/clients/clients.tsx", screen: "o01-clients", pre: [] },
-  findBox: { sel: "[data-t-q]", src: "journeys/seed-drives/drive-clients.mjs:294", screen: "o01-clients", pre: [] },
-  rows: {
-    sel: "#view .cls [data-t-row]",
-    src: "public/app/ui/table/table.tsx",
+  findBox: { sel: "[data-t-q]", src: "public/app/ui/table/find.tsx", screen: "o01-clients", pre: [] },
+  rows: { sel: "#view .cls tr[data-t-row]", src: "public/app/ui/table/grid.tsx", screen: "o01-clients", pre: [] },
+  rowName: {
+    sel: "#view .cls tr[data-t-row] .ms-open",
+    src: "public/app/ui/clients/clients.tsx",
     screen: "o01-clients",
     pre: []
   },
@@ -35,7 +37,7 @@ const LOC = {
   },
   clientName: { sel: "[data-cl2-name]", src: "public/app/ui/client/client.tsx", screen: "o01-client", pre: [] },
   idCard: {
-    sel: "#view .cl-page .ms-head",
+    sel: "#view .cl-page .cl-id",
     src: "public/app/ui/client/client.tsx",
     screen: "o01-client",
     pre: []
@@ -113,28 +115,18 @@ const LOC = {
     screen: "o01-client",
     pre: []
   },
-  popup: {
-    sel: ".ms-win:has([data-cl2-pop])",
-    src: "public/app/ui/client/rail.tsx",
-    screen: "o01-client",
-    pre: []
-  },
-  popupFind: {
-    sel: "[data-cl2-find]",
-    src: "public/app/ui/client/rail.tsx",
-    screen: "o01-client",
-    pre: []
-  },
-  popupOpenTab: {
-    sel: "[data-cl2-pop-tab]",
-    src: "public/app/ui/client/rail.tsx",
+  contactRows: { sel: "[data-cl-contact]", src: "public/app/ui/client/contacts.tsx", screen: "o01-client", pre: [] },
+  contactFind: { sel: "[data-cl-find]", src: "public/app/ui/client/parts.tsx", screen: "o01-client", pre: [] },
+  tabOverview: {
+    sel: '[role=tab][data-cl2-tab="overview"]',
+    src: "public/app/ui/client/client.tsx",
     screen: "o01-client",
     pre: []
   },
   newNeedClientPicked: {
-    sel: "[data-s-client]:has(:checked)",
-    src: "journeys/seed-drives/drive-newneed.mjs:44",
-    screen: "o01-client",
+    sel: '[data-s-pick="client"]',
+    src: "public/app/ui/newneed/props.tsx",
+    screen: "o01-newneed",
     pre: ["[data-cl2-newneed]"]
   },
   tabStoredHome: {
@@ -316,41 +308,36 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
   });
 
   await step("J25#1", async () => {
-    MSG = "J25: expected: the client opens beside the list";
-    // entry: the title of the group Clients in the side bar (shell.ts:154); signed in as R1 once the runner can (L3)
+    MSG = "J25: expected: the client is in the list";
     if (typeof app.signIn === "function") await app.signIn(page, "R1");
     else await page.goto("/app/ui/index.html");
     await go(at(page, "sideTitle"));
-    await expect(
-      at(page, "strip"),
-      "J25: expected: the client opens beside the list (the strip of tiles)"
-    ).toBeVisible();
-    await expect(at(page, "findBox"), "J25: expected: the client opens beside the list (the find box)").toBeVisible();
-    // the planted client is in the table (red today: the page draws its own sample)
+    await expect(at(page, "strip"), MSG).toBeVisible();
+    await openSearch(page);
+    await expect(at(page, "findBox"), "J25: expected: the client is in the list (the search)").toBeVisible();
     await expect(at(page, "rows").filter({ hasText: names.a }), MSG).toHaveCount(1);
-    // signed J25.1: the table's columns name, Relationship, Open needs, Placed now, Accepted, Last contact, Owner
     // a column no client has a value in waits for its first one: no client here has an owner
     await expect(
       at(page, "page").locator("thead").getByText("Owner", { exact: true }),
-      "J25: expected: the client opens beside the list (no owner anywhere: no column of owners)"
+      "J25: expected: the client is in the list (no owner anywhere: no column of owners)"
     ).toHaveCount(0);
-    for (const h of ["Relationship", "Open needs", "Placed now", "Accepted", "Last contact"])
+    for (const h of ["Relation", "Open needs", "With the client", "Placed", "Last contact"])
       await expect(
         at(page, "page").locator("thead").getByText(h, { exact: true }).first(),
-        "J25: expected: the client opens beside the list (column " + h + ")"
+        "J25: expected: the client is in the list (column " + h + ")"
       ).toBeVisible();
     const count = await at(page, "rows").count();
     await expect(
       at(page, "strip"),
-      "J25: expected: the client opens beside the list (the clients tile equals the rows, compare M17)"
+      "J25: expected: the client is in the list (the count equals the rows)"
     ).toContainText(String(count));
     await expect(
       at(page, "panel"),
       "J25: expected: the client opens beside the list (absent before the click)"
     ).toHaveCount(0);
-    await go(at(page, "rows").filter({ hasText: names.a }));
-    await expect(at(page, "panel"), MSG).toHaveCount(1);
-    await expect(at(page, "panel"), "J25: expected: the client opens beside the list (Brivane Group)").toContainText(
+    await go(at(page, "rowName").filter({ hasText: names.a }));
+    await expect(at(page, "panel"), "J25: expected: the client opens beside the list").toHaveCount(1);
+    await expect(at(page, "panel"), "J25: expected: the client opens beside the list (its name)").toContainText(
       names.a
     );
   });
@@ -364,6 +351,13 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
     );
     await go(at(page, "panelOpenPage"));
     await expect(at(page, "clientName").first(), MSG).toContainText(names.a);
+    await expect(at(page, "idCard"), "J25: expected: the Client page opens (the town)").toContainText("Ghent");
+    // J and K go to the next and the previous client of the list
+    const title = at(page, "clientName").first();
+    await page.keyboard.press("j");
+    await expect(title, "J25: expected: the Client page opens (J: the next client)").not.toContainText(names.a);
+    await page.keyboard.press("k");
+    await expect(title, "J25: expected: the Client page opens (K: back)").toContainText(names.a);
   });
 
   await step("J25#3", async () => {
@@ -412,7 +406,6 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
       at(page, "panelBody"),
       "J25: expected: the open tab is kept (Teams: Data platform with who decides and its weights)"
     ).toContainText("Data platform");
-    await go(at(page, "contactsFold"));
     await page.reload();
     await expect(at(page, "tabTeams"), MSG).toHaveAttribute("aria-selected", "true");
     // the plan names a stored document for the open tab; the settled data map says it is not stored (the address keeps it): the address is read
@@ -424,7 +417,7 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
 
   await step("J25#5", async () => {
     MSG = "J25: expected: every line of the card";
-    await go(at(page, "tabContacts"));
+    await go(at(page, "tabOverview"));
     const lines = at(page, "contactsCard").locator("[data-cl2-row]");
     await expect(lines, "J25: expected: every line of the card (3 lines before the unfold)").toHaveCount(3);
     await go(at(page, "contactsFold"));
@@ -435,37 +428,29 @@ test("J25: Know everything about one client", async ({ page, app, ids, plant }) 
   });
 
   await step("J25#6", async () => {
-    MSG = "J25: expected: the page again";
-    await expect(at(page, "popup"), "J25: expected: the page again (absent before the expand button)").toHaveCount(0);
+    MSG = "J25: expected: every contact with a search";
     await go(at(page, "contactsExpand"));
-    await expect(at(page, "popup"), "J25: expected: the page again (the pop-up with the 7 contacts)").toHaveCount(1);
-    await expect(at(page, "popupFind"), "J25: expected: the page again (a find field)").toBeVisible();
-    await expect(at(page, "popupOpenTab"), "J25: expected: the page again (Open the tab)").toBeVisible();
-    const style = await at(page, "popup").evaluate(e => {
-      const b = getComputedStyle(e, "::backdrop");
-      return {
-        bg: b.backgroundColor,
-        f: b.backdropFilter || ("webkitBackdropFilter" in b ? b.webkitBackdropFilter : undefined) || ""
-      };
-    });
-    expect(style.f, "J25: expected: the page again (blurred behind the pop-up)").toMatch(/blur/);
-    expect(style.bg, "J25: expected: the page again (darkened behind the pop-up)").toMatch(/rgba?\(/);
-    await page.keyboard.press("Escape");
-    await expect(at(page, "popup"), MSG).toHaveCount(0);
+    await expect(at(page, "tabContacts"), MSG).toHaveAttribute("aria-selected", "true");
+    await expect(at(page, "contactRows"), MSG).toHaveCount(7);
+    await expect(at(page, "contactFind"), "J25: expected: every contact with a search (a find field)").toBeVisible();
     await expect(at(page, "clientName").first(), MSG).toContainText(names.a);
   });
 
   await step("J25#7", async () => {
     MSG = "J25: expected: the client and team filled";
-    await go(at(page, "newNeedBtn").first());
-    await expect(at(page, "newNeedClientPicked"), MSG).toHaveAttribute("data-s-client", names.a);
+    await go(at(page, "tabTeams"));
+    await go(page.locator('[data-cl-teamneed="Data platform"]'));
+    await expect(at(page, "newNeedClientPicked"), MSG).toContainText(names.a);
     await expect(
-      page.locator("#view"),
-      "J25: expected: the client and team filled (the team Data platform)"
+      page.locator('[data-s-pick="team"]'),
+      "J25: expected: the client and team filled (the team)"
     ).toContainText("Data platform");
+    // the window of the client says the weights the team starts from, the same as on the Teams tab
+    await go(page.locator('[data-s-pick="client"]'));
     await expect(
-      page.locator("#view"),
-      "J25: expected: the client and team filled (its weights equal the Teams tab's: Data pipelines 50)"
-    ).toContainText(/Data pipelines[^0-9]{0,20}50/);
+      page.locator(".nn-ws"),
+      "J25: expected: the client and team filled (the team's weights: Data pipelines 50%)"
+    ).toContainText("Data pipelines 50%");
+    await expect(page.locator('[data-s-team="Data platform"]'), MSG).toBeVisible();
   });
 });

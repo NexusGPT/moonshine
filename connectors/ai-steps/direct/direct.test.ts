@@ -251,6 +251,8 @@ test("connect.test: the key given, else the kept one, reads the list of models; 
   s.answerWith(null);
   assert.equal(t.state, "failed");
   assert.ok(t.reason && !t.reason.includes(KEY), t.reason);
+  assert.match(t.reason, /copied whole and still in use/, "the person is told what to do");
+  assert.ok(!t.reason.includes("401"), "no status number for a person to read");
 });
 
 test("the address, the model and the key typed on Connections are enough: no environment, the test asks the model itself", async () => {

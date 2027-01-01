@@ -1,12 +1,15 @@
 /* What this computer finds in a job description as it is typed, with no AI and no call: fields by fixed words. It marks them in the text
    and guesses a title; it decides nothing. */
+
 import type { Needs } from "../../../../src/screen-types.ts";
 import type { NewNeedSearch } from "../../../../src/screen-types-answers.ts";
 import { eitherSaid } from "../search/sentence.ts";
 import { namedAfterIn, townOf, yearsOf } from "../searches/read-sentence.ts";
 import { placeEnd } from "../town-country.ts";
-import { clients } from "./state.ts";
+import { titleIn } from "./facts-in.ts";
 import { readSearchForm, same } from "./search.ts";
+import { clients } from "./state.ts";
+import { rangeIn } from "./years.ts";
 
 type Field = {
   id: string;
@@ -114,7 +117,9 @@ function whole(text: string, places: Hit[]): Hit[] {
 /** where a text says a field, in its order */
 function hits(f: Field, text: string, re = f.re): Hit[] {
   const said = (re ? [...text.matchAll(re)] : []).slice(0, f.max).map(m => ({ from: m.index, said: m[0] }));
-  return f.id === "loc" ? whole(text, [...said, ...placesIn(text)]) : said;
+  if (f.id === "loc") return whole(text, [...said, ...placesIn(text)]);
+  if (f.id !== "title") return said;
+  return said.map(h => ({ from: h.from + h.said.length - titleIn(h.said).length, said: titleIn(h.said) }));
 }
 
 /** the fields found in a text, in its order; where two overlap the longer one stays */
@@ -145,6 +150,7 @@ export const found = (X: Needs, text: string) => {
   }));
 };
 export const guessTitle = (X: Needs, text: string) => found(X, text).find(f => f.id === "title")?.values[0] ?? "";
+
 export const labelOf = (id: string) => FIELDS.find(f => f.id === id)?.label ?? "";
 export const wordsIn = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
@@ -158,6 +164,8 @@ function yearsIn(text: string) {
     return y && y.min < FIRM_YEARS ? [{ ...y, line }] : [];
   });
   const y = said.find(y => /exp[eé]rience|ervaring/i.test(y.line)) ?? said.find(y => /\+|least|min|more/i.test(y.said));
+  const range = rangeIn(text);
+  if (range) return range;
   return y && { min: y.min, max: y.max, from: y.said };
 }
 

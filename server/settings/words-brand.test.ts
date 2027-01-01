@@ -39,6 +39,9 @@ function render(app: typeof APP | null = APP) {
   const w = dom.window;
   if (app) w.APPBOOT = { app };
   w.lucide = { icons: {} };
+  /* what the kit asks at its start and has no part here: the addresses of old pages, the mark of the keyboard */
+  w.moved = () => null;
+  w.markKeys = () => undefined;
   for (const f of [
     "_data/data.ts",
     "ui/words.ts",
@@ -79,7 +82,7 @@ test("words.ts: the roles and the six stages of the boot answer; the brand", () 
   );
   assert.equal(
     w.document.documentElement.style.getPropertyValue("--chart"),
-    "#0078d7",
+    "#2f5cf2",
     "no chart colour: the charts' own blue"
   );
   w.APPWORDS.setRoles({ lead: "The Team screen's word" });

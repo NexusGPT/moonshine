@@ -2,22 +2,6 @@
    uses in a JSDoc import. A field that only some records hold is optional here. */
 import type { ComponentType } from "react";
 import type {
-  AiRead,
-  CrmLine,
-  Employer,
-  KeywordOffer,
-  ListSource,
-  ListValue,
-  Sched,
-  SearchCrit,
-  SearchFieldState,
-  SearchFit,
-  SearchMiss,
-  SearchRun,
-  SimSeed,
-  Widen
-} from "./screen-types-search.ts";
-import type {
   BoRef,
   CalibReview,
   CopySample,
@@ -41,6 +25,22 @@ import type {
   WriteMessageBody,
   WriteSearchAnswer
 } from "./screen-types-answers.ts";
+import type {
+  AiRead,
+  CrmLine,
+  Employer,
+  KeywordOffer,
+  ListSource,
+  ListValue,
+  Sched,
+  SearchCrit,
+  SearchFieldState,
+  SearchFit,
+  SearchMiss,
+  SearchRun,
+  SimSeed,
+  Widen
+} from "./screen-types-search.ts";
 
 export type * from "./screen-types-answers.ts";
 export type * from "./screen-types-search.ts";
@@ -291,6 +291,9 @@ export interface Need {
   /** a typed value of the CRM request's card, by field */
   edits?: { [field: string]: string };
   jobText?: string;
+  /** what was typed under "Description" in the search window of a new need, and the brief added to it */
+  searchSay?: string;
+  searchBrief?: { name: string; text: string };
   /** the contact typed in the New client window (a text) */
   contact?: string;
   started?: boolean;
@@ -591,6 +594,8 @@ export interface Needs {
     ic: string;
     go: string;
     done?: boolean;
+    /** the person it is about, by their id */
+    p?: string;
   }[];
   searches: Search[];
   crm: { t: string; c: string; d: string; on?: boolean; id?: string | number | null }[] & CrmApi;
@@ -867,6 +872,7 @@ export interface ServicePerson {
   education?: Education[];
   skills?: string[];
   languages?: string[];
+  languagesLevel?: { name: string; level?: string | null }[];
   summary?: string;
   openToWork?: boolean;
   open_to_work?: boolean;

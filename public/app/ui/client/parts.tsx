@@ -1,12 +1,13 @@
 /* What the list of clients and the tabs of one client draw: how strong the relationship is, a line of time, a contact, the state of a need,
    the choice of a list and bars. */
-import { useState, type ReactNode } from "react";
+
 import { Button } from "@astryxdesign/core/Button";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Token } from "@astryxdesign/core/Token";
+import { type ReactNode, useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Face, Icon } from "../../_kit/react/kit.tsx";
 import { Logo, NeedState } from "../need-parts.tsx";
@@ -16,11 +17,11 @@ import type { Tally } from "./answers.ts";
 import { LEVELS } from "./levels.ts";
 import type { NeedLine } from "./needs.ts";
 import { nameOf, teamSaid } from "./record.ts";
-import { whenOf, type Line } from "./timeline.ts";
+import { type Line, whenOf } from "./timeline.ts";
 import type { Contact, Relationship } from "./types.ts";
 import "./parts.css";
 
-/** four bars and the word: how well the client is placed among the others over 12 months */
+/** three rising bars and the word: how well the client is placed among the others over 12 months */
 export function Level({ of: r }: { of: Relationship | null | undefined }) {
   const level = r && LEVELS[r.level];
   if (!level) return <span className="z">Not known yet</span>;
@@ -29,9 +30,9 @@ export function Level({ of: r }: { of: Relationship | null | undefined }) {
       ? "No request in the last 12 months"
       : `${r.requests12} ${r.requests12 === 1 ? "request" : "requests"} in 12 months, ${r.filled12} filled. Place ${r.place} of ${r.of} active clients.`;
   return (
-    <span className="cl-level" data-tip={tip}>
+    <span className="cl-level" data-say="clients:col-rel" data-say-line={tip}>
       <span aria-hidden="true">
-        {[0, 1, 2, 3].map(i => (
+        {[0, 1, 2].map(i => (
           <i key={i} className={i < level.bars ? "on" : ""} />
         ))}
       </span>
@@ -55,7 +56,11 @@ export const Mark = ({
   size: string;
 }) => <Logo K={K} n={{ client: name, clientId: id, domain: domain ?? "", tone: "ink" }} size={size} />;
 
-export const Decides = () => <Token size="sm" label="Decides" color="blue" />;
+export const Decides = () => (
+  <span data-say="clients:decides">
+    <Token size="sm" label="Decides" color="blue" />
+  </span>
+);
 
 /** one line of the time of a client */
 export const LineItem = ({ l, onClick }: { l: Line; onClick?: () => void }) => (
@@ -182,3 +187,22 @@ export const Bars = ({ rows, unit = "" }: { rows: Tally; unit?: string }) => {
     </ul>
   );
 };
+
+/** the small head of a part of the client's tabs */
+export const Small = (props: { title: string; said?: ReactNode; end?: ReactNode; say?: string }) => (
+  <div className="cl-h">
+    <h2 data-say={props.say} data-say-title={props.say ? props.title : undefined}>
+      {props.title}
+    </h2>
+    {props.said ? <small>{props.said}</small> : null}
+    {props.end ? <span>{props.end}</span> : null}
+  </div>
+);
+
+/** a tab with nothing in it: one line, and the one thing to do */
+export const Nothing = ({ children, act }: { children: ReactNode; act?: ReactNode }) => (
+  <p className="cl-nothing z">
+    <span>{children}</span>
+    {act}
+  </p>
+);

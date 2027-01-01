@@ -20,7 +20,7 @@ function team(fetch, more: object = {}) {
   const matchMedia = () => ({ matches: false, addEventListener() {} });
   const win: {
     [name: string]: unknown;
-    O01TEAM?: { accounts(id: string): unknown; ofUser(userId: string): { n: string } | undefined };
+    O01TEAM?: { accounts(id: string): unknown; ofUser(userId: string): { n: string } | undefined; rules(): unknown };
     CREW?: Crew;
   } = {
     APPSERVICE: {
@@ -161,4 +161,13 @@ test("the member with an account is found by it, as the server's list names them
   });
   assert.equal(T.ofUser("user-ilse")?.n, "Ilse Marvent");
   assert.equal(T.ofUser("user-gone"), undefined);
+});
+
+test("a team document that holds only some rules takes the first values for the rest", () => {
+  const T = team(async () => ({ ok: true, json: async () => ({}) }), {
+    AppStore: { get: () => ({ rules: { wait: 30, clients: ["Invented Labs"] } }), save() {} }
+  });
+  const rules = JSON.parse(JSON.stringify(T.rules()));
+  assert.deepEqual(rules.lim, { inv: 20, msg: 40, inm: 25, mail: 60 });
+  assert.deepEqual([rules.wait, rules.who, rules.free, rules.clients], [30, 1, 2, ["Invented Labs"]]);
 });

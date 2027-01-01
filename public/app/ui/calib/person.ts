@@ -1,4 +1,5 @@
 /* The profile the calibration shows of a person of a need. No picture, birth date, age or gender: only what the work says. */
+import { yearsSaid } from "../years-said.ts";
 import type { App, Person } from "../../../../src/screen-types.ts";
 import type { Profile } from "./types.ts";
 
@@ -38,7 +39,7 @@ export const profileOf = (K: App, p: Person): Profile => ({
   name: p.short || p.name || "",
   title: p.headline || p.current || "",
   place: K.city(p) || "",
-  years: p.years_total == null ? "" : `${p.years_total} years`,
+  years: yearsSaid(p.years_total),
   about: (p.summary ?? "").trim(),
   roles: rolesOf(p.positions),
   edu: (p.education ?? [])
@@ -53,3 +54,6 @@ export const profileOf = (K: App, p: Person): Profile => ({
 /** best match first, as the ranking of the need has them */
 export const byScore = (K: App, people: Person[]) =>
   [...people].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || K.idx(a) - K.idx(b));
+
+/** a line of a record as it is shown: its first letter a capital; the stored words stay as they are */
+export const capital = (line: string) => line.charAt(0).toUpperCase() + line.slice(1);

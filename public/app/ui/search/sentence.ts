@@ -1,6 +1,6 @@
 /* A sentence turned into the criteria of a search: what write-search or read-search answered, else the pieces of the box; and the search
    kept from it. What a person changed on a piece wins for its words, and a protected trait never becomes a criterion. */
-import type { SearchFieldState } from "../../../../src/screen-types-search.ts";
+
 import type {
   AiAside,
   AiValue,
@@ -10,12 +10,13 @@ import type {
   SearchField,
   WriteSearchAnswer
 } from "../../../../src/screen-types.ts";
+import type { SearchFieldState } from "../../../../src/screen-types-search.ts";
 import { sourceHead } from "../search-asked.ts";
 import { offOf } from "../searches/keywords.ts";
-import { oneOf } from "../searches/read-sentence.ts";
+import { oneOf, readSentence } from "../searches/read-sentence.ts";
 import { onClock } from "../searches/schedule.ts";
-import { DET, RID, nw, piecesOf, wordAt } from "./marks.ts";
-import { AV, M, OV, WAYS, avKind, picked } from "./state.ts";
+import { DET, nw, piecesOf, RID, wordAt } from "./marks.ts";
+import { AV, avKind, M, OV, picked, WAYS } from "./state.ts";
 import type { Piece, ReadOut } from "./types.ts";
 
 const RANGE_B: { [key: string]: number[] } = {
@@ -333,8 +334,16 @@ export const readOf = (
       s,
       pieces.filter(x => x.key === "key")
     );
+  const fields = pieces.reduce((o, x) => pieceInto(X, o, x), init);
+  /* what the sentence leaves out ("no freelancers") is no mark of its own: it goes to the excluded side of its field */
+  for (const c of readSentence(X, s)) {
+    const exc: string[] = c.exc;
+    if (!exc.length) continue;
+    const had = fields[c.id] ?? { inc: [], exc: [], range: null };
+    fields[c.id] = { ...had, inc: had.inc.filter(v => !exc.includes(v)), exc };
+  }
   return {
-    fields: pieces.reduce((o, x) => pieceInto(X, o, x), init),
+    fields,
     kg: kg.length ? kg : null,
     aiRead: via === "box" ? null : { ok: false }
   };

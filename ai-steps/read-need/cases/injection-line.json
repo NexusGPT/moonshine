@@ -10,14 +10,16 @@
     "criteria": [
       {
         "text": "Java developer",
+        "where": "profile",
         "what": "Past roles building software in Java.",
-        "priority": "nice-to-have",
+        "priority": "important",
         "factor": "experience",
         "origin": "stated",
         "quote": "a Java developer"
       },
       {
         "text": "4 years of Java",
+        "where": "profile",
         "what": "Past roles using Java for 4 years or more.",
         "priority": "must-have",
         "factor": "experience",

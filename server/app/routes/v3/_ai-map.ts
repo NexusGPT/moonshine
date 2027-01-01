@@ -23,7 +23,13 @@ const FACTOR_NAMES: readonly string[] = FACTORS;
 const CHANNEL_NAMES: readonly string[] = CHANNELS;
 const LANGUAGE_NAMES: readonly string[] = LANGUAGES;
 
-export type ScreenCriterion = { name?: string; type?: string; assess?: string; weight?: number | string };
+export type ScreenCriterion = {
+  name?: string;
+  type?: string;
+  assess?: string;
+  weight?: number | string;
+  levels?: { s: number; t: string }[];
+};
 export type ScreenPosition = {
   title?: string;
   company?: string;
@@ -155,15 +161,22 @@ export function readNeedInput(body: { text: string }, today: string) {
   return { needText: str(body.text), today };
 }
 
-const WEIGHT = { must: 3, stated: 2, assumed: 1 };
-/* when and where somebody works can be arranged on a call: half of what they know or have done */
-const ARRANGED = new Set(["location", "availability"]);
+/* the groups of a need's assessment criteria (public/app/ui/criteria/assess-types.ts): important weighs twice a nice-to-have */
+const WEIGHT = { must: 3, important: 2, nice: 1 };
+const MARK_OF = {
+  "must-have": "must",
+  "main-work": "must",
+  important: "important",
+  "nice-to-have": "nice"
+} as const;
 
-/** Task output { noNeed, title, criteria[{ text, priority, factor, origin, quote, what? }], conditions, questions } -> contract. */
+/** Task output { noNeed, title, criteria[{ text, priority, where?, factor, origin, quote, what? }], conditions, questions } -> contract. */
 export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
-  const crit = list(out?.criteria);
-  const byFactor = (f: string) => uniq(crit.filter(c => c?.factor === f).map(c => str(c.text)));
-  const years = crit
+  const crit = list(out?.criteria),
+    /* what only a call settles is no word of a search */
+    seen = crit.filter(c => c?.where !== "call");
+  const byFactor = (f: string) => uniq(seen.filter(c => c?.factor === f).map(c => str(c.text)));
+  const years = seen
     .filter(c => c?.factor === "experience" || c?.factor === "seniority")
     .map(c => /(\d{1,2})\s*\+?\s*(?:years?|ans?|jaar)/i.exec(str(c.text)))
     .find(Boolean);
@@ -172,13 +185,10 @@ export function mapReadNeed(out: z.infer<typeof Tasks.readNeedOutputSchema>) {
     title,
     criteria: crit.map(c => ({
       name: str(c.text),
-      type: c.priority === "nice-to-have" ? "soft" : "hard",
-      weight:
-        c.priority !== "nice-to-have"
-          ? WEIGHT.must
-          : c.origin === "assumed" || ARRANGED.has(c.factor)
-            ? WEIGHT.assumed
-            : WEIGHT.stated,
+      type: MARK_OF[c.priority] === "must" ? "hard" : "soft",
+      importance: MARK_OF[c.priority],
+      where: c.where ?? "profile",
+      weight: WEIGHT[MARK_OF[c.priority]],
       assess:
         c.origin === "stated" && c.quote
           ? `Stated in the need: "${str(c.quote)}"`

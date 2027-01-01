@@ -1,10 +1,240 @@
-/* Home (view o01-home). Its rules are in no layer, so they win over the app's older CSS and over Astryx; every class starts
-   with o01hm. The painting and its colours are in _kit/react/sky.css. */
+/* Home (view o01-home): the setup card, the page's frame and the parts board.css does not hold.
+   Its rules are in no layer, so they win over the app's older CSS and over Astryx. */
+@import "./board.css";
 
-:where(.o01hm) .ms-page {
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 28px 40px;
+.o01hm-all {
+  --g1: #4a505c;
+  --g2: #6a7180;
+  --line: #e7e9ee;
+  --soft: #f5f6f9;
+  --or2: #a4520a;
+  --ok: #0f7a4a;
+  --sh: 0 1px 2px #1420400d, 0 6px 16px -10px #14204014;
+  font-size: 12.5px;
+  line-height: 17px;
+  letter-spacing: -0.008em;
+  font-feature-settings: "tnum";
 }
+div.o01hm.ms-screen {
+  color: var(--ink);
+}
+.o01hm-note {
+  display: grid;
+  gap: 10px;
+  padding: 0 24px;
+}
+.o01hm-note:has(> *) {
+  padding-bottom: 12px;
+}
+.o01hm-work {
+  display: flex;
+  padding: 0 24px 16px;
+  gap: 14px;
+}
+.o01hm .brd {
+  flex: 1;
+  min-width: 0;
+}
+.o01hm .cv {
+  position: relative;
+}
+.o01hm-all .find9 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 99px;
+  background: var(--soft);
+  margin: 8px 0 2px;
+  flex: none;
+}
+.o01hm-all .find9 input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+  font: inherit;
+}
+.o01hm-all .find9:focus-within {
+  background: var(--field-on);
+}
+.o01hm-all input:not([type]),
+.o01hm-all textarea {
+  font: inherit;
+  color: inherit;
+}
+.o01hm-all input.nm9,
+.o01hm-all input.gl9,
+.o01hm-all .rq9 input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+.o01hm-all input.gl9 {
+  background: #fff;
+}
+.o01hm-all textarea {
+  width: 100%;
+  resize: none;
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  box-shadow: 0 0 0 1px #dfe3ea;
+  min-height: 52px;
+}
+.o01hm-all .cb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.o01hm-all .cb .sp {
+  flex: 1;
+}
+.o01hm-all .th9 {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.o01hm-all .it9 .th9 {
+  width: 46px;
+  height: 22px;
+}
+.o01hm-all .kd9 .th9 {
+  height: 32px;
+}
+.o01hm-all .nm {
+  min-width: 0;
+  text-align: left;
+}
+.o01hm-all .nm :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o01hm-all .open9 {
+  align-self: flex-end;
+  margin: 4px 6px 0;
+  color: #2347cf;
+  display: inline-flex;
+  gap: 4px;
+  font-weight: 530;
+}
+.o01hm-all .go9 {
+  min-width: 0;
+  text-align: left;
+  display: block;
+}
+.o01hm-all .go9 b,
+.o01hm-all .go9 .sn {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o01hm-all .av {
+  background: #dbe6ff;
+  color: #2346b0;
+}
+.o01hm-all .ms-btn {
+  font-size: 12.5px;
+}
+.o01hm-all .pv9 {
+  left: 0;
+}
+.o01hm-all.pv9 .bt9 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.o01hm-all .kind9 {
+  display: none;
+}
+.o01hm-all.tp9 {
+  z-index: 60;
+}
+.o01hm-all.tp9 .pic9 svg,
+.o01hm-all .ab9 .pic9 svg {
+  width: 100%;
+  height: 100%;
+}
+.o01hm-all .pic9 {
+  display: block;
+  width: 268px;
+  height: 112px;
+}
+.o01hm-all .ab9 .pic9 {
+  width: 216px;
+  height: 90px;
+}
+.o01hm-hover {
+  position: fixed;
+  z-index: 70;
+  width: 204px;
+  background: #ffffffee;
+  backdrop-filter: blur(14px);
+  border-radius: 13px;
+  padding: 9px 12px 8px;
+  box-shadow:
+    0 0 0 1px #e1e5ec,
+    0 12px 28px -8px #14204038;
+  pointer-events: none;
+  font-size: 12.5px;
+  color: #262b3a;
+  transition:
+    left 0.1s linear,
+    top 0.1s linear;
+}
+.o01hm-hover h4 {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.o01hm-hover p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 20px;
+  color: #4a505c;
+}
+.o01hm-hover i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: a different box than the rules above */
+.o01hm-hover p > b {
+  margin-left: auto;
+  color: #262b3a;
+  font-weight: 550;
+}
+.o01hm-hover p > b.dn {
+  color: #a4520a;
+}
+.o01hm-hover .t {
+  border-top: 1px solid #edeff3;
+  margin-top: 5px;
+  padding-top: 4px;
+}
+.o01hm-pop {
+  padding: 6px;
+}
+@media (max-width: 760px) {
+  .o01hm-work {
+    padding: 0 14px 20px;
+    display: block;
+  }
+  .o01hm-note {
+    padding: 0 14px;
+  }
+}
+
 .o01hm-setup,
 .o01hm-four {
   grid-column: 1 / -1;
@@ -116,244 +346,512 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 /* and the figure itself answers the mouse, not the space around it */
-.o01hm-open {
-  --color-overlay-hover: transparent;
-  overflow: visible;
-  border-radius: 0;
+/* Astryx holds a button's children in two spans; here the button itself lays them out */
+.o01hm-all .ms-flat > span:first-of-type,
+.o01hm-all .ms-flat > span:first-of-type > span:first-of-type {
+  display: contents;
 }
-:where(.o01hm-open) .ms-fig {
-  height: 100%;
+/* biome-ignore lint/style/noDescendingSpecificity: the tile's own box, set apart from the board's */
+.o01hm-all .bt9 {
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
   padding: 0;
-  border: 0;
+  margin: 0;
 }
-.o01hm-open:not(:first-child) .ms-fig {
-  padding: 0 16px;
-  border-left: 1px solid var(--line-2);
+.o01hm-all .ms-flat {
+  text-align: left;
 }
-.o01hm-fig:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+.o01hm-all .kd9 .ms-flat,
+.o01hm-all .sz9 .ms-flat,
+.o01hm-all .kd9 > * {
+  text-align: center;
 }
-
-.o01hm-leg {
+.o01hm-all .ink7 {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  font-size: 12px;
-  color: var(--sub);
+  flex-direction: column;
 }
-:where(.o01hm-leg) > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* the first steps, while there are any: one line of cards, so the board stays in view */
+.o01hm-note .o01hm-setup {
+  padding: 10px 14px;
 }
-:where(.o01hm-leg) i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+.o01hm-note .o01hm-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 0 18px;
 }
-
-/* the weeks: a bar each, the ones of the period in full colour */
-.o01hm-sum {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+.o01hm-note .o01hm-setup h2,
+.o01hm-note .o01hm-setup h3 {
   font-size: 13px;
 }
-:where(.o01hm-sum) > b {
-  font-size: 22px;
-  line-height: 1.25;
+.o01hm-note .o01hm-clear p,
+.o01hm-note .o01hm-demo {
+  font-size: 12.5px;
+  margin: 0;
 }
-:where(.o01hm-sum) .o01hm-leg {
-  margin-left: auto;
-}
-.o01hm-bars {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 14px;
-  height: 212px;
-  margin-top: 6px;
-}
-:where(.o01hm-bars) > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+/* a part that draws its own look keeps its own height and starts at its top */
+.o01hm-all button:where(.ms-flat:not(.ms-btn)) {
+  height: auto;
   min-height: 0;
 }
-/* the figure over the bar and the day under it keep 44px */
-:where(.o01hm-bars > span) > span {
+.o01hm-all button:where(.sc7) {
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.o01hm .brd.ed9 {
+  background: radial-gradient(#dde3f0 1px, transparent 1.2px) 0 0 / 14px 14px;
+}
+@media (max-width: 760px) {
+  .o01hm-note .o01hm-do {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .o01hm-note li {
+    flex-wrap: wrap;
+  }
+  .o01hm-all .fz .sc7 {
+    padding-left: 3px;
+    padding-right: 0;
+    overflow: hidden;
+  }
+  .o01hm-all .fz .sc7 > span:first-child {
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+}
+/* rules of the board that name a direct child: a button's content is one level deeper here */
+.o01hm-all .fm9 h3 {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  width: 100%;
-  max-width: 44px;
-  height: calc((100% - 44px) * var(--v));
-  overflow: hidden;
-  border-radius: 4px 4px 0 0;
-}
-:where(.o01hm-bars) b {
-  font-size: 12px;
-}
-:where(.o01hm-bars) i {
-  flex-basis: 0;
-}
-:where(.o01hm-bars .past) > span {
-  opacity: 0.4;
-}
-:where(.o01hm-bars .past) > b {
-  font-weight: 400;
-  color: var(--sub);
-}
-:where(.o01hm-bars) small {
-  white-space: nowrap;
-}
-
-/* the funnel: the ribbon under the six steps */
-.o01hm-six {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-:where(.o01hm-six) .o01fsvg {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 150px;
-  pointer-events: none;
-}
-.o01hm-step {
-  display: grid;
-  align-content: start;
-  padding: 2px 0 162px 10px;
-  overflow: visible;
-  border-radius: 0;
-  border-left: 1px solid var(--line-2);
-}
-.o01hm-step:first-of-type {
-  padding-left: 0;
-  border-left: 0;
-}
-:where(.o01hm-step) > span {
+  justify-content: space-between;
+  margin: 7px 10px 6px;
   font-size: 12.5px;
 }
-:where(.o01hm-step) > b {
-  font-size: 22px;
-  line-height: 1.25;
-}
-
-/* the heading's own button ends where the lines under it end */
-:where(.o01hm) .ms-h {
+.o01hm-all .ck9 {
+  display: flex;
   align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 5px 10px;
+  border-radius: 11px;
 }
-:where(.o01hm-needs, .o01hm-tasks) .ms-end {
-  margin-right: -12px;
+.o01hm-all .ck9:hover {
+  background: var(--soft);
 }
-
-/* the tasks: a ticked one is struck through */
-:where(.o01hm-tasks) li {
-  padding-inline: 0;
+.o01hm-all .ck9 i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px #cdd4e2;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
 }
-:where(.o01hm-tasks) .done {
-  color: var(--sub);
-  text-decoration: line-through;
+/* biome-ignore lint/style/noDescendingSpecificity: the mark inside its own box */
+.o01hm-all .ck9 i svg {
+  opacity: 0;
+  stroke-width: 3;
 }
-
-/* a phone: one under the other, what to do before what to look at */
+.o01hm-all .ck9.on i {
+  background: var(--blue);
+  box-shadow: none;
+}
+.o01hm-all .ck9.on i svg {
+  opacity: 1;
+}
+.o01hm-all .ck9 .t9 {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.o01hm-all .ck9 em {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 4px;
+  background: #c4d0f8;
+}
+.o01hm-all .ck9.on em {
+  background: var(--blue);
+}
+.o01hm-all [aria-checked="true"] .sw {
+  background: var(--blue);
+}
+.o01hm-all [aria-checked="true"] .sw:after {
+  transform: translateX(11px);
+}
+.o01hm-all .ct9 .sw {
+  display: block;
+}
+.o01hm-all input.nm9 {
+  font-size: 15px;
+  font-weight: 560;
+}
+.o01hm-all .cc9 {
+  display: flex;
+  flex-direction: column;
+}
+/* the chosen part of a two- or three-way choice stands on white */
+.o01hm-all .seg button.on.ms-flat {
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px #dfe2e9,
+    0 1px 3px #14204021;
+}
+.o01hm-all .o01hm-warn {
+  color: var(--or2);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: the warning triangle, a different button than the rules above */
+.o01hm-all .o01hm-warn svg {
+  color: #dd7f16;
+}
+.o01hm-n {
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: #fdf0dd;
+  text-align: center;
+  font-weight: 560;
+  font-size: 12px;
+  line-height: 17px;
+}
+.o01hm-setupwin .o01hm-setup .ms-h {
+  display: none;
+}
+.o01hm-setupwin .o01hm-setup {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.o01hm-all .fa7 {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-width: 0;
+}
+.o01hm-all .fa7 > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.o01hm-all .fa7 > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o01hm-all .fa7 > span:not(:first-child) {
+  flex: none;
+}
+.o01hm-all .to9 {
+  display: flex;
+  justify-content: flex-end;
+}
+/* a long name is cut, never pushed over the time beside it */
+.o01hm-all .r6 {
+  grid-template-columns: 31px minmax(0, 1fr) auto;
+}
+.o01hm-all .r6 b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: the name inside its own row */
+.o01hm-all .r6 span {
+  min-width: 0;
+}
+/* the four figures stand on one line, each with the same air under it */
+.o01hm-all .fg9 .f1 {
+  grid-template-rows: 17px 26px;
+  align-content: center;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.o01hm-all .f1 .v,
+.o01hm-all .f1 .fs7,
+.o01hm-all .f1 .sb,
+.o01hm-all .f1 .sp9 {
+  align-self: center;
+  margin-bottom: 0;
+}
+.o01hm-all .f1 .v b {
+  line-height: 26px;
+}
+@media (max-height: 750px) {
+  .o01hm-all .fg9 .f1 {
+    grid-template-rows: 16px 22px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .o01hm-all .fg9 .f1 .v b {
+    font-size: 21px;
+    line-height: 22px;
+  }
+}
+.o01hm-all .tm9 table {
+  height: auto;
+  max-height: none;
+}
+.o01hm-all .tm9 td {
+  white-space: nowrap;
+}
+.o01hm-all .tm9 tfoot td {
+  font-weight: 560;
+  color: var(--ink);
+}
+.o01hm-all .tm9 {
+  align-items: flex-start;
+}
+.o01hm-all .tm9 table {
+  width: 100%;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: the Team table's own cells */
+.o01hm-all .tm9 td {
+  height: 34px;
+}
+.o01hm-all .tm9 .who9 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* the bar "Open needs" draws under its figure */
+.o01hm-all .tm9 u {
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin: 2px 0 0 auto;
+  border-radius: 2px;
+  background: #eef0f5;
+  text-decoration: none;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: the Team table's own cells */
+.o01hm-all .tm9 u i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--blue);
+}
+/* the line that names the two groups of columns */
+.o01hm-all .tm9 .gr8 th {
+  position: static;
+  padding: 0 0 2px 10px;
+  font-size: 11px;
+}
+.o01hm-all .tm9 .gr8 th:not(:empty) {
+  border-bottom: 1px solid #e6e9f0;
+  color: var(--ink);
+  font-weight: 530;
+  text-align: right;
+}
+/* five needs stand whole when a line above the page takes some of the window */
+.o01hm-all .nr {
+  flex-basis: 40px;
+}
+/* Edit's list, in the menu's place */
+.o01hm-shelf {
+  position: fixed;
+  bottom: 0;
+  z-index: 30;
+  width: 220px;
+  box-sizing: border-box;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  animation: o01hm-in 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.o01hm-shelf.out {
+  animation: o01hm-out 0.12s linear forwards;
+  pointer-events: none;
+}
+@keyframes o01hm-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+/* it fades where it stands: a list sliding away leaves cut words over the menu */
+@keyframes o01hm-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o01hm-shelf,
+  .o01hm-shelf.out {
+    animation: none;
+  }
+}
+/* the menu keeps its ground while the list leaves, and its words come once the list is gone */
+#side.o01hm-away > * {
+  visibility: hidden;
+}
+.o01hm-shelf .lb9 {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+.o01hm-shelf .it9 .libn {
+  flex: 1;
+  min-width: 0;
+}
+.o01hm-shelf .it9 .th9 {
+  flex: none;
+  width: 46px;
+}
+/* the drag dots stand inside the card, before its title */
+.o01hm .ed9 .bt9 > .gr9 {
+  position: absolute;
+  left: 8px;
+  top: 15px;
+  margin: 0;
+}
+.o01hm .ed9 .bt9 > .gr9 ~ .th {
+  padding-left: 30px;
+}
+.o01hm .ed9 .fg9 > .gr9 {
+  display: none;
+}
+.o01hm-all .ttl9 {
+  padding: 0;
+  min-width: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+.o01hm-all .ttl9:hover {
+  color: #2347cf;
+}
+.o01hm-all .o01hm-charts {
+  display: none;
+}
 @media (max-width: 760px) {
-  /* beside the greeting: the filters have the line under it */
-  :where(.o01hm) .ms-head {
-    position: relative;
+  .o01hm-all .o01hm-charts {
+    display: inline-flex;
   }
-  :where(.o01hm) .ms-bar > .ms-end {
-    position: absolute;
-    top: 2px;
-    right: 16px;
+}
+/* a closed menu is narrower than the list: there, and only there, the page makes room for it in the same movement */
+.o01hm.ms-screen {
+  transition: padding-left 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@media (min-width: 761px) {
+  .collapsed .o01hm.ms-screen.editing {
+    padding-left: 160px;
   }
-  :where(.o01hm) .ms-page {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .o01hm.ms-screen {
+    transition: none;
   }
-  .o01hm-funnel {
-    order: 2;
+}
+/* what became of a message, under the box it was written in */
+.o01hm-all .nt8 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: var(--or2);
+}
+/* a phone on its side: narrow columns, so a card's head wraps and nothing sticks out of the page. Only there: the clip would cut
+   the line and the shadow at the sides of the cards */
+@media (max-width: 1000px) {
+  .o01hm .brd {
+    overflow-x: clip;
   }
-  .o01hm-weeks {
-    order: 3;
+  .o01hm-all .bt9 .th {
+    flex-wrap: wrap;
   }
-  .o01hm-needs {
-    order: 1;
-  }
-  :where(.o01hm-four) .ms-figs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .o01hm-open:not(:first-child) .ms-fig {
-    padding: 0;
-    border-left: 0;
-  }
-  :where(.o01hm-sum) .o01hm-leg {
-    flex-basis: 100%;
+  .o01hm-all .bt9 .th .end {
+    min-width: 0;
     margin-left: 0;
   }
-  .o01hm-bars {
-    gap: 6px;
-  }
-  /* no room for each day: every second one, the last among them */
-  :where(.o01hm-bars) > :nth-child(odd) small {
-    visibility: hidden;
-  }
+}
 
-  /* the steps in two rows, each over a line as long as its share of the first */
-  .o01hm-six {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px 12px;
-    margin-bottom: 10px;
+/* A phone: every card keeps its ring, the funnel's figures keep their words, and a card is as tall as what it holds */
+@media (max-width: 760px) {
+  .o01hm .brd {
+    margin: 8px -3px 0;
+    padding-inline: 3px;
   }
-  :where(.o01hm-six) .o01fsvg {
-    display: none;
+  /* the funnel's last line stands as far from the edge as a list's does */
+  .o01hm-all .bt9 .body:has(.fz) {
+    padding-bottom: 18px;
   }
-  .o01hm-step {
-    padding: 0;
-    border: 0;
+  .o01hm-all .bt9 .fz {
+    min-height: 228px;
   }
-  .o01hm-step::after {
-    content: "";
-    position: static;
-    height: 4px;
-    margin-top: 5px;
-    background: linear-gradient(90deg, var(--c0) calc(var(--v) * 100%), #dfe5ec 0);
+  .o01hm-all .funnel .fz .ink7 {
+    bottom: 46px;
   }
+  .o01hm-all .funnel .fz .sc7 em {
+    display: flex;
+    flex-direction: column;
+    font-size: 10.5px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .o01hm-all .bt9 .th .end {
+    margin-left: auto;
+  }
+  .o01hm-all .nr {
+    min-height: 56px;
+  }
+  [data-hm-filter] {
+    box-shadow: 0 0 0 1px var(--line);
+    border-radius: 99px;
+  }
+}
 
-  /* a need: its name and state, its three figures under them */
-  :where(.o01hm-needs) :is(thead, .c-own) {
-    display: none;
+/* the waiting list moves as one (move.ts): one ground glides, the open line takes no ground of its own */
+.o01hm-all .turn .ls6 {
+  position: relative;
+}
+.o01hm-all .turn .r7.op {
+  background: none;
+}
+.o01hm-all .turn .ls6 .gl-mark {
+  background: #f3f6ff;
+  border-radius: 13px;
+}
+.o01hm-all .turn .ls6 .gl-under {
+  border-radius: 13px;
+}
+.o01hm-all .turn .ex.gone {
+  position: absolute;
+  inset: 50px 0 auto;
+  pointer-events: none;
+}
+/* who the person is, and their score, on one line */
+.o01hm-all .turn .ex .fa7 {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+}
+.o01hm-all .turn .fa7 > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.o01hm-all .turn .fa7 > span:first-child > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o01hm-all .turn .fa7 .lnk {
+  flex: none;
+}
+/* the people of a stage take the list's place from the side */
+.o01hm-all .turn .ls6.st9 {
+  animation: o01hm-cross 0.16s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@keyframes o01hm-cross {
+  from {
+    opacity: 0.3;
+    translate: 8px 0;
   }
-  :where(.o01hm-needs) tr {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    gap: 4px 14px;
-    padding: 10px 0;
-    border-top: 1px solid var(--line-2);
-  }
-  .o01hm-needs td {
-    height: auto;
-    padding: 0;
-    border: 0;
-    text-align: left;
-  }
-  :where(.o01hm-needs) td:first-child {
-    grid-column: 1 / 4;
-    grid-row: 1;
-  }
-  :where(.o01hm-needs) .c-state {
-    grid-area: 1 / 4;
-    justify-self: end;
-  }
-  :where(.o01hm-needs) td[data-l]::after {
-    content: " " attr(data-l);
-    font-size: 12px;
-    color: var(--sub);
+}
+@media (prefers-reduced-motion: reduce) {
+  .o01hm-all .turn .ls6.st9 {
+    animation: none;
   }
 }

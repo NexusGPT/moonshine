@@ -1,6 +1,7 @@
 /* The clients of an installation with no CRM: the ones its needs name. Every figure is counted from those needs, their people and the
    times that were stored; own.tsx draws them, as a table and as the page of one. */
-import { APP } from "../../_kit/app.ts";
+
+import { NO_CLIENT } from "../../../../src/at-client.ts";
 import type { App, Need } from "../../../../src/screen-types.ts";
 import { agoDays, daysTo } from "../client/days.ts";
 import { data, flat } from "../client/record.ts";
@@ -9,8 +10,6 @@ import { notReady } from "../not-connected.ts";
 import { messagesWith } from "../replies-waiting.ts";
 import { O01NEED, O01NEEDCLOSE, O01NEEDPPL } from "../screen-need.ts";
 import { O01SEQ } from "../screen-sequences.ts";
-import { NO_CLIENT } from "../../../../src/at-client.ts";
-import { tableModel, type Model } from "../table/model.ts";
 
 type OwnNeed = { n: Need; i: number; people: number; last: string | null };
 export type OwnClient = { name: string; needs: OwnNeed[]; people: number; last: string | null };
@@ -74,39 +73,3 @@ export const ownClient = (K: App, name: string) =>
   notReady("crm") ? ownClients(K).find(c => flat(c.name) === flat(name)) : undefined;
 
 export const OWN: { rows: OwnClient[] } = { rows: [] };
-let made: Model<OwnClient> | undefined;
-export const ownTable = () =>
-  (made ??= tableModel<OwnClient>({
-    id: "clients-own",
-    title: "Clients",
-    file: "app-clients",
-    noun: ["client", "clients"],
-    findIn: "Find a client or a need",
-    name: { l: "Name", g: "Client", w: 240, v: c => c.name, q: c => [c.name, ...c.needs.map(x => x.n.need)].join(" ") },
-    cols: () => [
-      { id: "open", g: "Work", l: "Its needs", w: 220, t: "num", grow: true, v: c => openOf(c).length },
-      { id: "people", g: "Work", l: "People", w: 110, t: "num", v: c => c.people },
-      {
-        id: "last",
-        g: "Work",
-        l: "Last activity",
-        w: 164,
-        t: "num",
-        dir: ["Most recent first", "Longest ago first"],
-        v: c => c.last ?? ""
-      }
-    ],
-    rows: () => OWN.rows,
-    key: c => c.name,
-    tie: (a, b) => a.name.localeCompare(b.name),
-    views: [
-      {
-        id: "all",
-        name: "All clients",
-        ic: "building-2",
-        st: { f: [], sort: [{ k: "last", d: -1 }], group: null, hide: [] }
-      }
-    ],
-    open: name => APP.go("o01-client", `client=${encodeURIComponent(name)}`),
-    redraw: () => APP.redraw()
-  }));

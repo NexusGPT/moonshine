@@ -8,7 +8,6 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Icon } from "../../_kit/react/kit.tsx";
-import { Title } from "../../_kit/react/page.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { W, back, close, edit, find, pick, remove, save, saved, write, type Draft } from "./window.ts";
 import "./window.css";
@@ -62,7 +61,7 @@ function Choose({ q, line }: { q: string; line: string }) {
         </p>
         {list.length ? (
           <div>
-            <Title>Saved criteria, ready to reuse</Title>
+            <h3 className="cr-saved">Saved criteria</h3>
             <List>
               {list.map(c => (
                 <ListItem

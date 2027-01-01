@@ -1,0 +1,136 @@
+.cal-e {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 16px;
+}
+.cal-e h2 {
+  margin: 16px 0 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cal-e > p {
+  margin: 0;
+  color: var(--g2);
+}
+/* the drawing: two people side by side, the better one lit */
+.cal-e-two {
+  position: relative;
+  display: grid;
+  grid-template-columns: 150px 150px;
+  justify-content: center;
+  gap: 26px;
+  padding: 18px 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #eef3ff, #f8faff);
+}
+.cal-e-two > i {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e3e9f6;
+}
+.cal-e-two > i.a {
+  box-shadow:
+    0 0 0 1.5px #2f5cf0,
+    0 14px 26px -18px #2f5cf0;
+}
+.cal-e-two s {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d9e3fb;
+}
+.cal-e-two b {
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: #cfd9ee;
+}
+.cal-e-two em {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: #edf1f8;
+}
+.cal-e-two em:last-child {
+  width: 62%;
+}
+.cal-e-two .a em:nth-of-type(2) {
+  background: #c9e9d6;
+}
+.cal-e-two .b em:nth-of-type(1) {
+  background: #c9e9d6;
+}
+.cal-e-two > span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff;
+  color: #2f5cf0;
+  box-shadow:
+    0 0 0 1px #e3e9f6,
+    0 8px 18px -10px #14204066;
+}
+.cal-e ul {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cal-e li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 9px 12px 11px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #e7ebf2;
+}
+.cal-e li b {
+  font-weight: 550;
+}
+.cal-e li > i {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #2f5cf0 calc(var(--v) * 100%), #edf1f8 0);
+}
+.cal-e li.slot {
+  display: block;
+  padding: 0;
+  box-shadow: none;
+  border: 1px dashed #c6d0e4;
+}
+.cal-e li.slot .ms-flat {
+  width: 100%;
+  height: 42px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--g2);
+}
+.cal-e li.slot .ms-flat:hover {
+  background: #f3f6fd;
+  color: #2f5cf0;
+}
+.cal-e footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 480px) {
+  .cal-e-two {
+    grid-template-columns: 112px 112px;
+  }
+}

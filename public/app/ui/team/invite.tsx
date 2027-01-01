@@ -8,6 +8,7 @@ import { Faces, Icon } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { Logo } from "../need-parts.tsx";
 import { CREW, type MemberRow } from "../screen-team.ts";
+import { APPBOOT } from "../store.ts";
 import { APPBRAND, APPWORDS, plural } from "../words.ts";
 
 const { ui, set } = CREW;
@@ -19,6 +20,10 @@ const DOES: { [role: string]: string } = {
 export function Invite({ K, ms }: { K: App; ms: MemberRow[] }) {
   const v = ui.invite;
   if (!v) return null;
+  /* the button says what happens: with no e-mail service nothing is sent, a code is made to hand over */
+  const email = APPBOOT?.app?.connectors?.email,
+    mails = !!email && email.name !== "off",
+    does = !CREW.signedIn() ? "Add the invitation" : mails ? "Send the invitation" : "Create the code";
   const close = () => set({ invite: null }),
     change = (to: Partial<typeof v>) => set({ invite: { ...v, ...to } }),
     { lim, who } = CREW.R;
@@ -36,11 +41,11 @@ export function Invite({ K, ms }: { K: App; ms: MemberRow[] }) {
             <Button variant="secondary" label="Cancel" onClick={close} />
             <Button
               variant="primary"
-              label="Send the invitation"
-              icon={<Icon name="send" />}
+              label={does}
+              icon={<Icon name={mails ? "send" : "key-round"} />}
               isDisabled={!CREW.mailOk()}
               isLoading={ui.inviting}
-              tooltip={CREW.mailOk() ? undefined : "Type the work email to send"}
+              tooltip={CREW.mailOk() ? undefined : "Type the work email first"}
               onClick={CREW.send}
               data-s-send=""
             />

@@ -7,10 +7,10 @@ import { Html, Icon, Score } from "../../_kit/react/kit.tsx";
 import { Window } from "../../_kit/react/window.tsx";
 import { stopOf } from "../contact-marks.ts";
 import { SaidLine } from "../missing.tsx";
-import { held, notReady, nothingConnected } from "../not-connected.ts";
+import { held, nothingConnected, notReady } from "../not-connected.ts";
 import { SEQ } from "../screen-sequences.ts";
-import type { Seq } from "./types.ts";
 import { APPWORDS } from "../words.ts";
+import type { Seq } from "./types.ts";
 
 /** where a person stands on the need of the sequence, else in general */
 const stands = (K: App, p: Person, step: number | undefined) => {
@@ -24,7 +24,8 @@ export function AddPeople({ K, s }: { K: App; s: Seq }) {
   const { add, asking } = SEQ.Q,
     all = SEQ.offered(K, s),
     n = SEQ.needOf(K, s),
-    there = s.people || 0;
+    there = s.people || 0,
+    out = all.filter(x => SEQ.keptOf(K, s, x.p)).length;
   return (
     /* the window of the reasons is the page's own: it needs this one out of the way */
     <Window
@@ -38,6 +39,7 @@ export function AddPeople({ K, s }: { K: App; s: Seq }) {
             ? `Those ${APPWORDS.stage(1).toLowerCase()} for ${n.need} are ticked`
             : "Everyone you can contact, the highest score first"}{" "}
           · <b data-sq-addn="">{add.size}</b> of {all.length} ticked
+          {out ? ` · ${out} kept out by the rules of contact` : ""}
         </span>
       }
       footer={
@@ -74,7 +76,8 @@ export function AddPeople({ K, s }: { K: App; s: Seq }) {
           const i = K.idx(p),
             at = stands(K, p, step),
             replied = at === "Already replied",
-            stop = stopOf(K, p, false);
+            company = SEQ.keptOf(K, s, p),
+            stop = stopOf(K, p, false) || (company && `Works at ${company}`);
           return (
             <li key={p.id ?? i}>
               <CheckboxInput

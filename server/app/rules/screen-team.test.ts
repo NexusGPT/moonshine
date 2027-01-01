@@ -248,3 +248,15 @@ test("what a new wait stops is said beside the one in force, and a saved one is 
   assert.equal(w.CREW.waitOf(), 45);
   assert.equal(Reflect.get(saved["x.team"].rules, "wait"), 45);
 });
+
+test("who the rules of contact keep out of a sequence of a need: a client's own people, not one brought back for it", () => {
+  const { w, K } = load({
+    team: { invites: [], rules: { back: [PEOPLE[9].id], why: { [PEOPLE[9].id]: { scope: "Data engineer" } } } }
+  });
+  const need = { need: "Data engineer", client: "Brivane Group" },
+    out = (i: number, n: object | undefined = need) => w.CREW.keptOut(K, i, n);
+  assert.equal(out(8), "Brivane Group");
+  assert.equal(out(9), null, "brought back for this need");
+  assert.equal(out(9, { need: "Another", client: "No client" }), "Brivane Group");
+  assert.equal(out(0), null);
+});
