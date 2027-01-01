@@ -13,7 +13,7 @@
    table of state.ts, document "@server/people-search-usage.<YYYY-MM>" (UTC month). No criteria or person in a record. A failed
    write logs one line and the search goes on. No route of this file reads a setting of an outside service: the connector holds its
    own key and switch. Who may call: a signed-in person of the app's group.
-   The query helpers below (buildQuery, widenQuery, mapPerson, ...) are the older path's, kept for the files that import them. */
+   The older path's mapPerson stays for the files that import it; the vendor query lives in the PDL folder. */
 
 import type { Ctx } from "../../router.ts";
 import type { Database } from "../../db/database.ts";
@@ -50,9 +50,6 @@ export type Widen = {
   profile?: { title: string; country: string | null; industry: string | null; skills: string[] };
 };
 import { ROLE_CONCEPTS } from "./_ai-read-search.ts";
-import { readFileSync, statSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { resolveCaller } from "../../identity/caller.ts";
 import { ApiError } from "../../router.ts";
 import { faultOf } from "../../db/database.ts";
@@ -133,164 +130,6 @@ const list = (v: unknown) =>
   Array.isArray(v) ? v.flatMap(x => (typeof x === "string" && x.trim() ? [x.trim()] : [])).slice(0, 50) : [];
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const anyOf = (field: string, values: string[], kind = "match") => ({
-  bool: { should: values.map(v => ({ [kind]: { [field]: kind === "term" ? v.toLowerCase() : v } })) }
-});
-
-/** The Elasticsearch query (docs types: bool, match, match_phrase, term, range). MUST: titles, locations, years, companies.
-    SHOULD (rank, never exclude): skills, keywords, languages, industries. */
-const singular = (t: string) => t.replace(/([^s])s$/, "$1");
-export function titleForms(titles: string[]) {
-  const out: string[] = [];
-  for (const t of titles) {
-    const l = t.toLowerCase().replace(/\s+/g, " ").trim();
-    for (const f of [l, singular(l)]) if (f && !out.includes(f)) out.push(f);
-  }
-  return out;
-}
-/* The vendor matches job_title as a whole title (live: "Software Engineer"
-   4,070 does not hold "Senior Software Engineer" 1,222). */
-export const WILD_MAX = 20;
-/** A value for a wildcard: lower case, no star or question mark typed by the user, single spaces. */
-export const wildValue = (v: unknown) => String(v).toLowerCase().replace(/[*?]/g, "").replace(/\s+/g, " ").trim();
-/** Drops a value that contains another value of the same list ("senior software engineer" beside "software engineer"). */
-const dropContaining = (xs: string[]) => {
-  const u = [...new Set(xs.filter(Boolean))];
-  return u.filter(x => !u.some(y => y !== x && x.includes(y)));
-};
-/** The plan of a request with fields: which titles and fields of study go out as wildcards, which exact. */
-export function wildPlan(c: { fields?: unknown }) {
-  const F = cleanFields(c.fields),
-    inc = (id: string) => (F[id] ? F[id].inc : []);
-  const typed = inc("field").filter(v => !studyCategory(v));
-  const studies = dropContaining(typed.map(wildValue));
-  const rawOf = (list: string[], w: string) => list.find(x => wildValue(x) === w) || w;
-  const f = { wild: studies.slice(0, WILD_MAX), exact: studies.slice(WILD_MAX) };
-  return { studies: f, exactOnly: f.exact.map(v => ({ field: "field", value: rawOf(typed, v) })) };
-}
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-/*
-   The 4 degree levels (Z4), each a list of the vendor's degree values (education.degrees): degree-levels.json beside this file, read at run time. */
-export const STUDY_CATEGORIES: { [name: string]: string[] } = (() => {
-  try {
-    const c = JSON.parse(readFileSync(path.join(HERE, "study-categories.json"), "utf8")).categories;
-    return c && typeof c === "object" ? c : {};
-  } catch {
-    return {};
-  }
-})();
-/** The category of a typed field of study (its name, any case, with at least one value), or null. */
-export const studyCategory = (v: unknown) => {
-  const l = String(v).trim().toLowerCase();
-  const k = Object.keys(STUDY_CATEGORIES).find(n => n.toLowerCase() === l);
-  return k && Array.isArray(STUDY_CATEGORIES[k]) && STUDY_CATEGORIES[k].length ? k : null;
-};
-const DEGREE_FILE = path.join(HERE, "degree-levels.json");
-let degreeCache: { mtime: number; levels: { [name: string]: string[] } } = { mtime: -1, levels: {} };
-/** The degree levels of degree-levels.json, read at run time: the file is read again when it changes (no value is copied into the code). */
-export function degreeLevels(): { [name: string]: string[] } {
-  let m = -1;
-  try {
-    m = statSync(DEGREE_FILE).mtimeMs;
-  } catch {
-    return {};
-  }
-  if (m !== degreeCache.mtime) {
-    try {
-      degreeCache = { mtime: m, levels: JSON.parse(readFileSync(DEGREE_FILE, "utf8")).levels || {} };
-    } catch {
-      degreeCache = { mtime: m, levels: {} };
-    }
-  }
-  return degreeCache.levels;
-}
-const DEGREE_ALIAS: Record<string, string> = {
-  "bachelor's degree": "Bachelor",
-  "master's degree": "Master",
-  phd: "Doctorate"
-};
-/** The degree level of a typed degree (its name, any case, or an alias), or null. */
-export const degreeLevel = (v: unknown) => {
-  const l = String(v).trim().toLowerCase(),
-    L = degreeLevels();
-  const k = Object.keys(L).find(n => n.toLowerCase() === l) || DEGREE_ALIAS[l] || null;
-  return k && Array.isArray(L[k]) && L[k].length ? k : null;
-};
-
-export const exactOnlyOf = (c: { fields?: unknown }) => wildPlan(c).exactOnly;
-/** A company or past company (Z5): its exact name or its name followed by more words, lower case (live: "accenture" 869 exact, 525 followed
-    by more words, 1,394 together of the 1,435 that contain the word; "proximus" 1 exact, 12,912 followed by more words). */
-const nameClauses = (field: string, name: unknown): Clause[] => {
-  const l = String(name).trim().toLowerCase();
-  return [{ term: { [field]: l } }, { prefix: { [field]: l + " " } }];
-};
-/* The field ids are those of a search on the screen (data.ts groups). The saved docs do not hold the vendor's search mapping: a field inside a list (experience, education, languages) is
-   searched by its dotted path, as for languages.name before this round. */
-type FieldMap = {
-  [id: string]: { label: string; vendor: string[]; when?: { [when: string]: { must: string[]; mustNot?: string[] } } };
-};
-export const FIELD_MAP: FieldMap = {
-  titles: {
-    label: "Job titles",
-    vendor: ["job_title (43)"],
-    when: {
-      current: { must: ["job_title.text"] },
-      any: { must: ["job_title.text", "experience.title.name.text"] },
-      past: { must: ["experience.title.name.text"], mustNot: ["job_title.text"] }
-    }
-  },
-  loc: {
-    label: "Locations",
-    vendor: ["location_name (89)", "location_locality (90)", "location_region (92)", "location_country (93)"]
-  },
-  zip: { label: "Postal code", vendor: ["location_postal_code (97)"] },
-  comp: {
-    label: "Companies",
-    vendor: ["job_company_name (59)"],
-    when: {
-      current: { must: ["job_company_name"] },
-      any: { must: ["job_company_name", "experience.company.name"] },
-      past: { must: ["experience.company.name"], mustNot: ["job_company_name"] }
-    }
-  },
-  pastco: { label: "Past companies", vendor: ["experience.company.name (158-161)"] },
-  school: { label: "Schools", vendor: ["education.school.name (274-277)"] },
-  degree: { label: "Degrees", vendor: ["education.degrees (297)"] },
-  field: { label: "Fields of study", vendor: ["education.majors (302)"] },
-  ind: { label: "Industries", vendor: ["industry (42)"] },
-  level: { label: "Seniority", vendor: ["job_title_levels (47)"] },
-  func: { label: "Function", vendor: ["job_title_role (44)", "job_title_sub_role (45)"] },
-  lang: { label: "Spoken languages", vendor: ["languages.name (503-505)"] },
-  skills: { label: "Skills and assessments", vendor: ["skills (131)"] },
-  /* search-groups: a keyword is looked for in the five fields of KEY_FIELDS (the vendor's field list) */
-  key: {
-    label: "Keywords",
-    vendor: [
-      "job_title (43)",
-      "summary (107)",
-      "skills (131)",
-      "experience.title.name (197)",
-      "experience.summary (211)"
-    ]
-  },
-  years: { label: "Years of experience", vendor: ["inferred_years_experience (106)"] },
-  yrsco: { label: "Years in current company", vendor: ["job_start_date (87)"] },
-  csize: { label: "Company sizes", vendor: ["job_company_size (61)"] }
-};
-/* Fields of a search the vendor cannot search (LinkedIn or Moonshine only, or no value list in the saved docs): never sent, named in notSearched. */
-export const NOT_SEARCHED: { [id: string]: string } = {
-  yrspos: "Years in current position",
-  plang: "Profile languages",
-  emp: "Employment type",
-  work: "Workplace types",
-  ctype: "Company types",
-  grad: "Year of graduation",
-  spot: "Spotlights",
-  net: "Network relationships",
-  ract: "Recruiting activity",
-  seen: "Hide previously viewed",
-  rules: "Rules of contact"
-};
 /* ONE table: LIST_MAP.
    LIST_MAP: app value -> vendor value; for a function { role } (job_title_role) or { subrole } (job_title_sub_role); null = no clear
    vendor value: not sent, named in notSearched with the value. Industries: an app value is mapped only when its text is the vendor's
@@ -955,67 +794,6 @@ export const LIST_MAP: { [id: string]: { [name: string]: string | ByRole | BySub
     "Wholesale Recyclable Materials": null
   }
 };
-/* Older labels of the same lists (data.ts groups) and a free text equal to a vendor value are read too. */
-const LEVEL_ALIAS: { [typed: string]: string } = { entry: "entry", vp: "vp", cxo: "cxo" };
-/* The vendor's company size buckets (the example record holds "10001+"), from the screen's labels. */
-const CSIZE: { [typed: string]: string } = {
-  "1 to 10": "1-10",
-  "11 to 50": "11-50",
-  "51 to 200": "51-200",
-  "201 to 500": "201-500",
-  "501 to 1,000": "501-1000",
-  "1,001 to 5,000": "1001-5000",
-  "5,001 to 10,000": "5001-10000",
-  "10,001 or more": "10001+"
-};
-const lower = (xs: string[]) => xs.map(x => x.toLowerCase());
-/** One list value of the app -> { level|size|industry: vendor value } or { role } or { subrole }, null (not searched), or undefined (free text). */
-function vendorOf(id: string, v: unknown): ByValue | ByRole | BySub | null | undefined {
-  const t = String(v).trim(),
-    l = t.toLowerCase(),
-    M = LIST_MAP[id] || {};
-  if (Object.hasOwn(M, t)) return M[t] == null ? null : typeof M[t] === "string" ? { value: M[t] } : M[t];
-  if (id === "level") {
-    const x = LEVEL_ALIAS[l] || (VENDOR_VALUES.level.includes(l) ? l : null);
-    return x ? { value: x } : null;
-  }
-  if (id === "func")
-    return VENDOR_VALUES.role.includes(l)
-      ? { role: l }
-      : VENDOR_VALUES.subrole.includes(l.replace(/ /g, "_"))
-        ? { subrole: l.replace(/ /g, "_") }
-        : null;
-  if (id === "csize") {
-    const x = CSIZE[t] || (VENDOR_VALUES.size.includes(l) ? l : null);
-    return x ? { value: x } : null;
-  }
-  if (id === "ind")
-    return VENDOR_VALUES.industry.includes(l) ? { value: l } : undefined; /* free text: searched as text, as before */
-  return undefined;
-}
-const LISTED = ["level", "func", "csize", "ind"];
-/** The values of a list field split: vendor values to send, app values with no vendor value, free text (industries only). */
-type Split = { values: string[]; roles: string[]; subroles: string[]; skipped: string[]; free: string[] };
-function split(id: string, vals: string[]) {
-  const out: Split = { values: [], roles: [], subroles: [], skipped: [], free: [] };
-  for (const v of vals) {
-    const m = vendorOf(id, v);
-    if (m === null) out.skipped.push(v);
-    else if (m === undefined) out.free.push(v);
-    else if (m.role !== undefined) out.roles.push(m.role);
-    else if (m.subrole !== undefined) out.subroles.push(m.subrole);
-    else out.values.push(m.value);
-  }
-  const pools: ("values" | "roles" | "subroles")[] = ["values", "roles", "subroles"];
-  for (const k of pools) out[k] = [...new Set(out[k])];
-  return out;
-}
-const PLACE_FIELDS = ["location_name", "location_locality", "location_region", "location_country"];
-const postCode = (v: string) => {
-  const m = /^[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)?/.exec(v.trim());
-  const t = m ? m[0] : v.trim();
-  return /\d/.test(t.split(" ")[0]) ? t.split(" ")[0] : t;
-};
 const rangeOf = (r: unknown): [number | null, number | null] | null =>
   Array.isArray(r) && r.length === 2 ? [num(r[0]), num(r[1])] : null;
 export const WHEN_FIELDS = ["titles", "comp"];
@@ -1028,12 +806,6 @@ export const whenOf = (v: unknown) => (v === "past" || v === "any" ? v : "curren
 export const KEY_GROUPS_MAX = 8;
 export const KEY_GROUP_WORDS_MAX = 40;
 export const KEY_WORD_CHARS_MAX = 60;
-/* A phrase clause on each: one word or a phrase of words in that order. */
-export const KEY_FIELDS = ["job_title.text", "summary", "skills", "experience.title.name.text", "experience.summary"];
-/** The clauses of one keyword: a phrase on each field of KEY_FIELDS, lower case. */
-export const keyClauses = (w: unknown) => KEY_FIELDS.map(f => ({ match_phrase: { [f]: String(w).toLowerCase() } }));
-/** One keyword condition: at least one word of the list, in any field of KEY_FIELDS. */
-export const keyCondition = (words: string[]) => ({ bool: { should: words.flatMap(keyClauses) } });
 const keyWord = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
 /** One group's words cleaned and limited; what a limit leaves out is added to `cut`. */
 function keyGroup(raw: unknown, cut: { groups: number; words: number; long: number }) {
@@ -1114,6 +886,47 @@ export function cleanFields(v: unknown) {
   }
   return out;
 }
+
+/* ---- Widen: one more search (search-all, 5 Dec: one page of up to PAGE_SIZE people, a run takes every match) for ONE value of a search, or for people similar to one profile. Fields path
+   only (an old caller without fields is unchanged). Body: widen { kind, value, profile? } and exclude [service ids already in the list].
+   company, industry, place, title: the search's own criteria with that field's included values replaced by the value (its left-out values stay);
+   school: the criteria plus that school, exact name (term), the search's own included schools replaced; similar: a query from the profile only. */
+export const WIDEN_KINDS: unknown[] = ["company", "school", "industry", "place", "title", "similar"];
+export const EXCLUDE_MAX = 1000; /* a request cannot hold a list of more than 1,000 values (E2-none) */
+export const SIMILAR_SKILLS = 5;
+const LEVEL_ALIAS: { [typed: string]: string } = { entry: "entry", vp: "vp", cxo: "cxo" };
+const CSIZE: { [typed: string]: string } = {
+  "1 to 10": "1-10",
+  "11 to 50": "11-50",
+  "51 to 200": "51-200",
+  "201 to 500": "201-500",
+  "501 to 1,000": "501-1000",
+  "1,001 to 5,000": "1001-5000",
+  "5,001 to 10,000": "5001-10000",
+  "10,001 or more": "10001+"
+};
+function vendorOf(id: string, v: unknown): ByValue | ByRole | BySub | null | undefined {
+  const t = String(v).trim(),
+    l = t.toLowerCase(),
+    M = LIST_MAP[id] || {};
+  if (Object.hasOwn(M, t)) return M[t] == null ? null : typeof M[t] === "string" ? { value: M[t] } : M[t];
+  if (id === "level") {
+    const x = LEVEL_ALIAS[l] || (VENDOR_VALUES.level.includes(l) ? l : null);
+    return x ? { value: x } : null;
+  }
+  if (id === "func")
+    return VENDOR_VALUES.role.includes(l)
+      ? { role: l }
+      : VENDOR_VALUES.subrole.includes(l.replace(/ /g, "_"))
+        ? { subrole: l.replace(/ /g, "_") }
+        : null;
+  if (id === "csize") {
+    const x = CSIZE[t] || (VENDOR_VALUES.size.includes(l) ? l : null);
+    return x ? { value: x } : null;
+  }
+  if (id === "ind") return VENDOR_VALUES.industry.includes(l) ? { value: l } : undefined;
+  return undefined;
+}
 const uniq = (xs: string[]) => {
   const seen = new Set();
   return xs.filter(x => {
@@ -1124,271 +937,6 @@ const uniq = (xs: string[]) => {
   });
 };
 
-/** The usual job title word of a vendor level, used to rank (never to filter). */
-/* true = a filter: inside the field its values are alternatives, across fields all must hold. false = switched off:
-   not sent at all (not as a filter, not as an exclusion, never as a silent ranking clause) and named in notSearched. A request without fields (an old caller) is not affected. */
-export const FILTERS: { [id: string]: boolean } = { skills: true, lang: true, key: true, ind: true, level: true };
-/* Seniority filters on the vendor's level alone. */
-
-export function employerClause(
-  row: { industries: readonly string[]; subroles: readonly string[] } | null | undefined,
-  when: unknown
-) {
-  if (!row) return null;
-  const cur = whenOf(when) === "current";
-  return {
-    bool: {
-      must: [
-        { terms: { [cur ? "industry" : "experience.company.industry"]: [...row.industries] } },
-        { terms: { [cur ? "job_title_sub_role" : "experience.title.sub_role"]: [...row.subroles] } }
-      ]
-    }
-  };
-}
-const anyPlaceField = (l: string): Clause[] => PLACE_FIELDS.map(f => ({ match: { [f]: l } }));
-/** The connector's own reading of a place (its clauses, any of them) and of a language (the vendor's names of it, any of them). */
-export function buildQuery(c: Criteria, placeClauses = anyPlaceField, tongue = (v: string) => [v]): Query {
-  const F = cleanFields(c.fields),
-    inc = (id: string) => (F[id] ? F[id].inc : []),
-    exc = (id: string) => (F[id] ? F[id].exc : []);
-  const titles = uniq([...c.titles, ...inc("titles")]),
-    locations = uniq([...c.locations, ...inc("loc")]),
-    companies = uniq([...c.companies, ...inc("comp")]);
-  const skills = uniq([...c.skills, ...inc("skills")]),
-    keywords = uniq([...c.keywords, ...inc("key")]),
-    languages = uniq([...c.languages, ...inc("lang")]);
-  /* Without fields
-     (an old caller), the old key works as before. */
-  const withF = c.fields != null && typeof c.fields === "object" && !Array.isArray(c.fields);
-  const indSplit = split("ind", withF ? uniq([...c.industries, ...inc("ind")]) : []),
-    industries = withF ? [] : uniq(c.industries);
-  const yr = F.years && F.years.range ? F.years.range : null;
-  const must: Clause[] = [];
-  const should: Clause[] = [];
-  const mustNot: Clause[] = [];
-  const plan = withF ? wildPlan(c) : null;
-  const tWhen = whenOf(F.titles && F.titles.when),
-    cWhen = whenOf(F.comp && F.comp.when);
-  const mpT = (f: string) => ({ match_phrase: { "job_title.text": f } }),
-    mpX = (f: string) => ({ match_phrase: { "experience.title.name.text": f } });
-  const emp = F.titles && F.titles.employer ? employerClause(ROLE_CONCEPTS[F.titles.employer.concept], tWhen) : null,
-    withEmp = (xs: Clause[]) => (emp ? [...xs, emp] : xs);
-  if (plan) {
-    const forms = [...new Set(titleForms(titles).map(wildValue).filter(Boolean))],
-      or = forms.map(mpT);
-    if (or.length && tWhen === "current")
-      must.push(or.length === 1 && !emp ? or[0] : { bool: { should: withEmp(or) } });
-    else if (or.length && tWhen === "any")
-      must.push({ bool: { should: withEmp(forms.flatMap(f => [mpT(f), mpX(f)])) } });
-    else if (or.length) {
-      must.push({ bool: { should: withEmp(forms.map(mpX)) } });
-      mustNot.push(...or);
-    }
-  } else if (titles.length)
-    must.push({ bool: { should: titleForms(titles).map(f => ({ match_phrase: { job_title: f } })) } });
-  const places: Clause[] = [
-    ...lower(locations).flatMap(l => placeClauses(l)),
-    ...inc("zip").map(z => ({ match: { location_postal_code: postCode(z) } }))
-  ];
-  if (places.length) must.push({ bool: { should: places } }); /* an empty should finds everyone */
-  if (yr && (yr[0] != null || yr[1] != null))
-    must.push({
-      range: {
-        inferred_years_experience: {
-          ...(yr[0] != null ? { gte: yr[0] } : {}),
-          ...(yr[1] != null ? { lte: yr[1] } : {})
-        }
-      }
-    });
-  else if (c.yearsMin != null) must.push({ range: { inferred_years_experience: { gte: c.yearsMin } } });
-  if (plan) {
-    if (companies.length) {
-      const cur = companies.flatMap(n => nameClauses("job_company_name", n)),
-        past = companies.flatMap(n => nameClauses("experience.company.name", n));
-      if (cWhen === "current") must.push({ bool: { should: cur } });
-      else if (cWhen === "any") must.push({ bool: { should: [...cur, ...past] } });
-      else {
-        must.push({ bool: { should: past } });
-        mustNot.push(...cur);
-      }
-    }
-    if (inc("pastco").length)
-      must.push({ bool: { should: uniq(inc("pastco")).flatMap(n => nameClauses("experience.company.name", n)) } });
-  } else {
-    if (companies.length) must.push(anyOf("job_company_name", companies));
-    if (inc("pastco").length) must.push(anyOf("experience.company.name", lower(inc("pastco"))));
-  }
-  if (inc("school").length) must.push(anyOf("education.school.name", lower(inc("school"))));
-  if (inc("degree").length) {
-    if (plan) {
-      const or: Clause[] = [];
-      for (const v of uniq(inc("degree"))) {
-        const lv = degreeLevel(v);
-        or.push(
-          lv
-            ? { terms: { "education.degrees": degreeLevels()[lv] } }
-            : { match: { "education.degrees": v.toLowerCase() } }
-        );
-      }
-      must.push({ bool: { should: or } });
-    } else must.push(anyOf("education.degrees", lower(inc("degree"))));
-  }
-  if (plan) {
-    const cats = [...new Set(inc("field").flatMap(v => studyCategory(v) || []))];
-    const or = [
-      ...cats.map(k => ({ terms: { "education.majors": STUDY_CATEGORIES[k] } })),
-      ...plan.studies.wild.map(w => ({ wildcard: { "education.majors": `*${w}*` } })),
-      ...plan.studies.exact.map(w => ({ match: { "education.majors": w } }))
-    ];
-    if (or.length) must.push({ bool: { should: or } });
-  } else if (inc("field").length) must.push(anyOf("education.majors", lower(inc("field"))));
-  /* The level and its usual title word are ranking clauses. A left-out seniority still excludes. */
-  {
-    const lv = split("level", inc("level"));
-    if (FILTERS.level && lv.values.length) must.push({ terms: { job_title_levels: lv.values } });
-  }
-  {
-    const fn = split("func", inc("func")),
-      or: Clause[] = [
-        ...(fn.roles.length ? [{ terms: { job_title_role: fn.roles } }] : []),
-        ...(fn.subroles.length ? [{ terms: { job_title_sub_role: fn.subroles } }] : [])
-      ];
-    if (or.length === 1) must.push(or[0]);
-    else if (or.length) must.push({ bool: { should: or } });
-  }
-  if (F.yrsco && F.yrsco.range) {
-    const [lo, hi] = F.yrsco.range;
-    const r = {
-      ...(hi != null ? { gte: `now-${hi}y/d` } : {}),
-      ...(lo != null && lo > 0 ? { lte: `now-${lo}y/d` } : {})
-    };
-    if (Object.keys(r).length) must.push({ range: { job_start_date: r } });
-  }
-  {
-    const cs = split("csize", inc("csize"));
-    if (cs.values.length) must.push({ terms: { job_company_size: cs.values } });
-  }
-  /*
-     Without fields (an old caller) they rank as before. */
-  const anyOfClauses = (or: Clause[]) => (or.length === 1 ? or[0] : { bool: { should: or } });
-  const speaks = languages.map(l => anyOfClauses(lower(tongue(l)).map(v => ({ term: { "languages.name": v } }))));
-  if (withF) {
-    if (FILTERS.skills && skills.length)
-      must.push(anyOfClauses(skills.map(v => ({ term: { skills: v.toLowerCase() } }))));
-    if (FILTERS.lang && languages.length) must.push(...(F.lang?.when === "all" ? speaks : [anyOfClauses(speaks)]));
-    /* search-groups: with groups, one condition per group (the loose keywords in no group are one more group); without, one
-       condition for every keyword, as before; each keyword is looked for in the fields of KEY_FIELDS */
-    if (FILTERS.key) {
-      const kg = keyGroupsOf(F.key && F.key.groups, keywords).groups;
-      if (kg) for (const g of kg) must.push(keyCondition(g));
-      else if (keywords.length) must.push(keyCondition(keywords));
-    }
-    if (FILTERS.ind && (indSplit.values.length || indSplit.free.length))
-      must.push(
-        anyOfClauses([
-          ...indSplit.values.map(v => ({ term: { industry: v } })),
-          ...indSplit.free.map(v => ({ match: { industry: v } }))
-        ])
-      );
-  } else {
-    for (const v of skills) should.push({ term: { skills: v.toLowerCase() } });
-    for (const k of keywords) should.push({ match: { job_title: k } }, { match: { summary: k } });
-    should.push(...speaks);
-    for (const v of industries) should.push({ match: { industry: v } });
-  }
-  /* a left-out value excludes (must_not) */
-  if (plan) {
-    for (const w of [...new Set(exc("titles").map(wildValue).filter(Boolean))])
-      mustNot.push({ match_phrase: { "job_title.text": w } });
-  } else for (const t of exc("titles")) mustNot.push({ match_phrase: { job_title: t.toLowerCase() } });
-  for (const l of lower(exc("loc"))) mustNot.push(...placeClauses(l));
-  for (const z of exc("zip")) mustNot.push({ match: { location_postal_code: postCode(z) } });
-  if (plan) {
-    for (const v of uniq(exc("comp"))) mustNot.push(...nameClauses("job_company_name", v));
-    for (const v of uniq(exc("pastco"))) mustNot.push(...nameClauses("experience.company.name", v));
-  } else {
-    for (const v of lower(exc("comp"))) mustNot.push({ match: { job_company_name: v } });
-    for (const v of lower(exc("pastco"))) mustNot.push({ match: { "experience.company.name": v } });
-  }
-  if (FILTERS.ind) {
-    const ix = split("ind", exc("ind"));
-    for (const v of ix.values) mustNot.push({ term: { industry: v } });
-    for (const v of lower(ix.free)) mustNot.push({ match: { industry: v } });
-  }
-  if (FILTERS.skills) for (const v of lower(exc("skills"))) mustNot.push({ term: { skills: v } });
-  if (FILTERS.lang) for (const v of lower(exc("lang").flatMap(tongue))) mustNot.push({ term: { "languages.name": v } });
-  if (FILTERS.key)
-    for (const v of uniq(exc("key")))
-      mustNot.push(...keyClauses(v)); /* search-groups: the same fields as an included keyword */
-  for (const v of lower(exc("school"))) mustNot.push({ match: { "education.school.name": v } });
-  for (const v of uniq(exc("degree"))) {
-    const lv = plan ? degreeLevel(v) : null;
-    mustNot.push(
-      lv ? { terms: { "education.degrees": degreeLevels()[lv] } } : { match: { "education.degrees": v.toLowerCase() } }
-    );
-  }
-  for (const v of lower(exc("field"))) mustNot.push({ match: { "education.majors": v } });
-  {
-    const lv = split("level", exc("level"));
-    if (FILTERS.level && lv.values.length) mustNot.push({ terms: { job_title_levels: lv.values } });
-  }
-  {
-    const fn = split("func", exc("func"));
-    if (fn.roles.length) mustNot.push({ terms: { job_title_role: fn.roles } });
-    if (fn.subroles.length) mustNot.push({ terms: { job_title_sub_role: fn.subroles } });
-  }
-  {
-    const cs = split("csize", exc("csize"));
-    if (cs.values.length) mustNot.push({ terms: { job_company_size: cs.values } });
-  }
-  const q: Query = { bool: { must } };
-  if (should.length) q.bool.should = should;
-  if (mustNot.length) q.bool.must_not = mustNot;
-  return q;
-}
-/** The fields given a value that the vendor cannot search: [{ id, label }]. */
-const OLD_KEY: { [id: string]: "skills" | "languages" | "keywords" | "industries" } = {
-  skills: "skills",
-  lang: "languages",
-  key: "keywords",
-  ind: "industries"
-};
-export function notSearchedOf(
-  fields: unknown,
-  c: Partial<Pick<Criteria, "skills" | "languages" | "keywords" | "industries">> = {}
-) {
-  const F = cleanFields(fields);
-  const out: { id: string; label: string; values?: string[] }[] = [];
-  /* a field switched off in FILTERS, with a value in fields or in its old key (when fields are present) */
-  const off = Object.keys(FILTERS).filter(id => !FILTERS[id] && (F[id] || (OLD_KEY[id] && c[OLD_KEY[id]]?.length)));
-  for (const id of [...new Set([...Object.keys(F), ...off])].sort()) {
-    if (off.includes(id)) {
-      out.push({
-        id,
-        label: FIELD_MAP[id].label,
-        values: uniq([...(F[id] ? [...F[id].inc, ...F[id].exc] : []), ...((OLD_KEY[id] && c[OLD_KEY[id]]) || [])])
-      });
-      continue;
-    }
-    if (!FIELD_MAP[id]) {
-      out.push({ id, label: NOT_SEARCHED[id] || id });
-      continue;
-    }
-    if (LISTED.includes(id)) {
-      const sk = [...split(id, F[id].inc).skipped, ...split(id, F[id].exc).skipped];
-      if (sk.length) out.push({ id, label: FIELD_MAP[id].label, values: sk });
-    }
-  }
-  return out;
-}
-
-/* ---- Widen: one more search (search-all, 5 Dec: one page of up to PAGE_SIZE people, a run takes every match) for ONE value of a search, or for people similar to one profile. Fields path
-   only (an old caller without fields is unchanged). Body: widen { kind, value, profile? } and exclude [service ids already in the list].
-   company, industry, place, title: the search's own criteria with that field's included values replaced by the value (its left-out values stay);
-   school: the criteria plus that school, exact name (term), the search's own included schools replaced; similar: a query from the profile only. */
-export const WIDEN_KINDS: unknown[] = ["company", "school", "industry", "place", "title", "similar"];
-export const EXCLUDE_MAX = 1000; /* a request cannot hold a list of more than 1,000 values (E2-none) */
-export const SIMILAR_SKILLS = 5;
 /** The widen of a body checked: { kind, value, industry?, profile? }, or { error } in plain words. Nothing of the profile goes in an error. */
 export function widenOf(w: unknown): Widen | { error: string } {
   if (!isRec(w) || Array.isArray(w) || typeof w.kind !== "string" || !WIDEN_KINDS.includes(w.kind))
@@ -1423,75 +971,6 @@ export function widenOf(w: unknown): Widen | { error: string } {
       skills: uniq(list(p.skills)).slice(0, SIMILAR_SKILLS)
     }
   };
-}
-/** The criteria of a widen by company, school, industry, place or title: that field's included values replaced by the one value. */
-export function widenCriteria(c: Criteria, w: Widen) {
-  const F = { ...(c.fields || {}) },
-    out = { ...c, fields: F };
-  const set = (id: string, inc: string[]) => {
-    F[id] = {
-      inc,
-      exc: F[id] ? F[id].exc : [],
-      range: F[id] ? F[id].range : null,
-      ...(F[id] && F[id].when != null ? { when: F[id].when } : {})
-    };
-  };
-  if (w.kind === "company") {
-    out.companies = [];
-    set("comp", [w.value]);
-  }
-  if (w.kind === "school") set("school", []); /* the school itself is a term clause added by widenQuery */
-  if (w.kind === "industry") {
-    out.industries = [];
-    set("ind", [w.value]);
-  }
-  if (w.kind === "place") {
-    out.locations = [];
-    set("loc", [w.value]);
-    set("zip", []);
-  }
-  if (w.kind === "title") {
-    out.titles = [];
-    set("titles", [w.value]);
-  }
-  return out;
-}
-/** The query of a widen by similar people: the profile's title as a phrase, its country, and one clause "its industry OR any of its skills". */
-export function similarQuery(p: NonNullable<Widen["profile"]>): Query {
-  const one = (or: Clause[]) => (or.length === 1 ? or[0] : { bool: { should: or } });
-  const must: Clause[] = [
-    one(
-      [...new Set(titleForms([p.title]).map(wildValue).filter(Boolean))].map(f => ({
-        match_phrase: { "job_title.text": f }
-      }))
-    )
-  ];
-  if (p.country) must.push({ match: { location_country: p.country.toLowerCase() } });
-  const or = [
-    ...(p.industry ? [{ term: { industry: p.industry } }] : []),
-    ...p.skills.map(s => ({ term: { skills: s.toLowerCase() } }))
-  ];
-  if (or.length) must.push(one(or));
-  return { bool: { must } };
-}
-/** The ids of body.exclude: plain strings of letters, digits, _ or - only, once each; the last EXCLUDE_MAX kept, cut = the number left out. */
-export function excludeOf(v: unknown) {
-  const ids = [
-    ...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === "string" && /^[A-Za-z0-9_-]+$/.test(x)))
-  ];
-  const cut = Math.max(0, ids.length - EXCLUDE_MAX);
-  return { ids: ids.slice(cut), cut };
-}
-/** The vendor query of a request with fields: the first search, or a widen; the excluded ids in one must_not clause. */
-export function widenQuery(c: Criteria, w: Widen | null | undefined, ids: string[] = []) {
-  let q;
-  if (w && w.kind === "similar" && w.profile) q = similarQuery(w.profile);
-  else if (w) {
-    q = buildQuery(widenCriteria(c, w));
-    if (w.kind === "school") q.bool.must.push({ term: { "education.school.name": w.value.toLowerCase() } });
-  } else q = buildQuery(c);
-  if (ids.length) q.bool.must_not = [...(q.bool.must_not || []), { terms: { id: ids } }];
-  return q;
 }
 
 const nameOf = (v: string | { name?: unknown } | null | undefined) => (typeof v === "string" ? str(v) : str(v?.name));
