@@ -231,6 +231,7 @@
     "J23#4": "goes back, reads the replies of the client's needs and opens the Inbox on the need",
     "J23#5": "searches the need from the menu and presses Enter",
     "J23#6": "closes the menu to its icons and reloads the page",
+    "J23#7": "narrows the window under 1200 px, opens the menu there, widens it again",
     "J24#1": "types in the find box",
     "J24#2": "picks a view",
     "J24#3": "clicks a line",
