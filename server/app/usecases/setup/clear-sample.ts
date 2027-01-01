@@ -26,6 +26,7 @@ import path from "node:path";
 import { ROOT } from "../../../settings/load.ts";
 import { dropSample } from "../../crm-copy/drop-sample.ts";
 import { forgetKept } from "../../crm-copy/read/kept.ts";
+import { rebuildPeopleReads } from "../../crm-copy/read/people-reads.ts";
 import { SAMPLE_CONNECTOR } from "../../crm-copy/sources.ts";
 import type { Database, Queryable, Rows } from "../../db/database.ts";
 import { forgetIndex } from "../../match/store.ts";
@@ -376,10 +377,14 @@ export async function clearSampleIn(tx: Queryable, by: string | null): Promise<n
 }
 
 /** Clears the sample; answers how many documents changed. */
-export async function clearSample(db: Pick<Database, "transaction">, by: string): Promise<{ cleared: number }> {
+export async function clearSample(
+  db: Pick<Database, "transaction" | "query">,
+  by: string
+): Promise<{ cleared: number }> {
   const cleared = await db.transaction(tx => clearSampleIn(tx, by));
   /* no run of a copy tells these two that its lines changed */
   forgetKept(db);
+  await rebuildPeopleReads(db);
   forgetIndex();
   return { cleared };
 }

@@ -8,6 +8,8 @@
    updateDetail(tx, spec, rows)   writes the full record's columns onto lines that exist (see details.ts).
    Returns the number of lines written (touched or inserted or updated). */
 
+import { refreshOwnerNames } from "./read/people-reads.ts";
+
 /** A line on its way to the copy: the columns of its table (their database names) and their values. */
 export type CopyRow = Record<string, unknown>;
 export type ListSpec = { table: string; key: string; insertOnly: string[]; cols: string[]; search?: boolean };
@@ -229,6 +231,11 @@ export async function upsertList(tx: Queryable, spec: ListSpec, rows: CopyRow[])
   const touched = await touchUnchanged(tx, spec, rows);
   const rest = touched.size ? rows.filter(r => !touched.has(r[spec.key])) : rows;
   if (rest.length) await tx.query(upsertSql(spec), [JSON.stringify(rest)]);
+  if (spec.table === "crm_person")
+    await refreshOwnerNames(
+      tx,
+      rows.map(r => String(r.id ?? ""))
+    );
   return rows.length;
 }
 
@@ -337,5 +344,10 @@ export function detailSql(spec: DetailSpec) {
 export async function updateDetail(tx: Queryable, spec: DetailSpec, rows: CopyRow[]) {
   if (!rows.length) return 0;
   const r = await tx.query(detailSql(spec), [JSON.stringify(rows)]);
+  if (spec.table === "crm_person")
+    await refreshOwnerNames(
+      tx,
+      rows.map(row => String(row.id ?? ""))
+    );
   return r.rowCount;
 }
