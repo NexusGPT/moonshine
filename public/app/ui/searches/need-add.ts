@@ -14,7 +14,7 @@ import type {
 import { O01ME } from "../data.ts";
 import { handleAt } from "../do-not-write.ts";
 import { skipIn } from "../need-join.ts";
-import { fitIn } from "../need-people.ts";
+import { fitIn, lineFit } from "../need-people.ts";
 import { notesOf } from "../person-notes.ts";
 import { O01REASON } from "../reason.ts";
 import { O01NEEDPPL } from "../screen-need.ts";
@@ -101,7 +101,7 @@ export function takeScores(K: App, S: SearchRec) {
   return changed;
 }
 /** what the people search said of a person of this search: as it answered, else as the need it is for kept it */
-export const fitHere = (K: App, S: SearchRec, p: Person) => p.fit ?? fitIn(needOfS(K, S), heldOf(K, p));
+export const fitHere = (K: App, S: SearchRec, p: Person) => lineFit(p) ?? fitIn(needOfS(K, S), heldOf(K, p));
 /** the person of Moonshine for a person of a search, kept as a found record when the page holds none; one kept without their profile address gets
  it, with what else the search read of them */
 export const keepOnce = async (K: App, X: Needs, p: Person, marks: Parameters<Needs["keepFound"]>[1]) => {

@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shared } from "../shared.ts";
-import { sc } from "./base.ts";
+import { data, sc } from "./base.ts";
+import { listLine } from "./keep.ts";
 import { takeScores } from "./need-add.ts";
 import { MUSTS } from "../verdicts.ts";
 import { isOut, mustRankOf, rowsOf } from "./rows.ts";
@@ -69,9 +70,9 @@ test("the first search of a need lists the need's own people: in the order of ou
 test("a people search that scores gives the one score: ours is not shown, and no must-have moves anybody", () => {
   APPSERVICE.searchScores = true;
   const people = [
-      { id: "pdl-a", pdl: true, xf: 1, score: 99, rank: MUSTS.failed, fit: { score: 88 } },
-      { id: "pdl-b", pdl: true, xf: 1, score: 10, rank: MUSTS.met, fit: { score: 91.6 } },
-      { id: "pdl-c", pdl: true, xf: 1, score: 50, rank: MUSTS.met }
+      { id: "pdl-a", pdl: true, score: 99, rank: MUSTS.failed, fit: { score: 88 } },
+      { id: "pdl-b", pdl: true, score: 10, rank: MUSTS.met, fit: { score: 91.6 } },
+      { id: "pdl-c", pdl: true, score: 50, rank: MUSTS.met }
     ].map(part),
     K = part({ P: people });
   try {
@@ -87,4 +88,32 @@ test("a people search that scores gives the one score: ours is not shown, and no
   } finally {
     APPSERVICE.searchScores = false;
   }
+});
+
+test("the people search's score of a person is the one it gave for the need at hand, never another need's", () => {
+  APPSERVICE.searchScores = true;
+  const mark = (score: number) => ({ added: [{ who: "id:pdl-z", id: "pdl-z", fit: { score, reason: "Invented" } }] }),
+    /* kept in Moonshine, across needs: the last search that found them was another need's */
+    kept = part({ id: "pdl-z", pdl: true, xf: 1, fit: { score: 91 } }),
+    line = part({ id: "pdl-y", pdl: true, fit: { score: 64 } }),
+    K = part({ P: [kept] }),
+    X = shared.O01?.(K);
+  try {
+    Object.assign(data(K), { open: mark(35) });
+    assert.equal(sc(K, kept), 35);
+    Object.assign(data(K), { open: { added: [] } });
+    assert.equal(sc(K, kept), null, "this need was given no score of them");
+    assert.equal(sc(K, line), 64, "a line of a search has the answer of that search");
+  } finally {
+    APPSERVICE.searchScores = false;
+    Object.assign(data(K), { open: X?.open });
+  }
+});
+
+test("the short line of a search keeps what the people search said, so a reload still shows it", () => {
+  const line = listLine(
+    part({ id: "pdl-y", pdl: true, name: "Invented Person", fit: { score: 64, reason: "Invented", checks: [1] } })
+  );
+  assert.deepEqual(line.fit, { score: 64, reason: "Invented" });
+  assert.equal(listLine(part({ id: "pdl-x", name: "Invented Person" })).fit, undefined);
 });
