@@ -7,7 +7,9 @@ import { sc } from "./base.ts";
 import { takeScores } from "./need-add.ts";
 import { MUSTS } from "../verdicts.ts";
 import { isOut, mustRankOf, rowsOf } from "./rows.ts";
+import { APPSERVICE, start } from "../words.ts";
 
+start();
 /* the few parts of a page's object that a test needs */
 const part = v => v;
 
@@ -62,4 +64,27 @@ test("the first search of a need lists the need's own people: in the order of ou
     [false, false, true, false, false, false],
     "only a failed one is out of the list"
   );
+});
+
+test("a people search that scores gives the one score: ours is not shown, and no must-have moves anybody", () => {
+  APPSERVICE.searchScores = true;
+  const people = [
+      { id: "pdl-a", pdl: true, xf: 1, score: 99, rank: MUSTS.failed, fit: { score: 88 } },
+      { id: "pdl-b", pdl: true, xf: 1, score: 10, rank: MUSTS.met, fit: { score: 91.6 } },
+      { id: "pdl-c", pdl: true, xf: 1, score: 50, rank: MUSTS.met }
+    ].map(part),
+    K = part({ P: people });
+  try {
+    assert.deepEqual(
+      people.map(p => sc(K, p)),
+      [88, 92, null],
+      "one it did not score has none, not ours"
+    );
+    assert.deepEqual(
+      people.map(p => isOut(K, p)),
+      [false, false, false]
+    );
+  } finally {
+    APPSERVICE.searchScores = false;
+  }
 });

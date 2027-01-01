@@ -843,6 +843,12 @@ span.sx-rt.go {
     transform: translateX(250%);
   }
 }
+/* a people search that scores says nothing of each criterion */
+@media (min-width: 761px) {
+  .sx-ls.nomarks .sx-p {
+    grid-template-columns: minmax(150px, 1fr) 88px 106px 112px;
+  }
+}
 @media (max-width: 1330px) and (min-width: 761px) {
   .sx {
     grid-template-columns: 232px minmax(0, 1fr);

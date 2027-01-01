@@ -1,9 +1,11 @@
 /* Where a person stands among the people of the open need: their place by score, and whether a must-have speaks against them. */
 import type { App, Person } from "../../../../../src/screen-types.ts";
+import { fitIn } from "../../need-people.ts";
 import { data } from "../../people/members.ts";
 import { people } from "../../profile/state.ts";
 import { knownSaid } from "../../verdicts.ts";
-import { plural } from "../../words.ts";
+import { fitSays } from "../../searches/judged.ts";
+import { APPSERVICE, plural } from "../../words.ts";
 import type { View } from "./model.ts";
 
 /** "Rank 4 of 10", "" outside the open need or without a score */
@@ -34,6 +36,7 @@ export function pointsOf(K: App, p: Person, id: string) {
 export function madeOf(K: App, p: Person, v: View) {
   const score = v.cur?.score;
   if (score == null || data(K).open?.i !== v.cur?.n) return undefined;
+  if (APPSERVICE.searchScores) return fitSays(fitIn(v.cur?.need, p) ?? {});
   const M = data(K).model,
     points = M.scored.map(c => Math.round(M.pts(p, c) * 100) / 100),
     whole = M.scored.reduce((a, c) => a + M.S.w[c.id], 0),

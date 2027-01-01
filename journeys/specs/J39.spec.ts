@@ -385,6 +385,13 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await expect(page.locator("#view h1"), msg).toContainText(TITLE);
     const rows = page.locator('#view [data-tp="people"] [data-t-row]');
     await expect(rows, msg).toHaveCount(KEPT);
+    /* no AI is connected here: the score is the one the search gave, the best first, and nothing stands for the criteria it does not judge */
+    const given = [...PAGE.results, ...recorded("search-more.json").results].map(
+      (r: { match_score: number }) => r.match_score
+    );
+    await expect(rows.first().locator(".ring b"), msg).toHaveText(String(Math.max(...given)));
+    await expect(page.locator("#view"), msg).not.toContainText("No AI connected");
+    await expect(page.locator('#view [data-tp="people"]'), msg).not.toContainText("Scheduling");
     await expect.poll(linksKept, { message: msg }).toEqual([expect.stringContaining("linkedin.com/in/")]);
     await page.goto(at("o01-need&tab=searches"));
     await page.locator('[data-tp="searches"] [data-run-details]').first().click();
@@ -406,6 +413,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.goto(at("o01-need&tab=people"));
     await expect(rows, msg).toHaveCount(KEPT);
     await expect(page.locator('[data-s-step="0"]'), msg).toContainText(String(KEPT));
+    await page.goto(at("o01-people"));
+    await expect(page.locator("#view .ring b").first(), `${msg} (the same score on People)`).toHaveText(
+      String(Math.max(...given))
+    );
   });
 
   await step("J39#10", async () => {

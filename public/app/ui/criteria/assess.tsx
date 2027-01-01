@@ -13,6 +13,7 @@ import { First } from "./assess-new.tsx";
 import "../say/index.ts";
 import { type AssessProps, KINDS, type Person9, scores } from "./assess-types.ts";
 import "./assess.css";
+import { APPSERVICE } from "../words.ts";
 
 export type { AssessProps, Criterion9, Kind9, Level9, Person9 } from "./assess-types.ts";
 
@@ -183,7 +184,8 @@ export function AssessSheet(props: AssessProps) {
               </p>
             )}
           </div>
-          {scored.length ? (
+          {/* a people search that scores takes no weight, and says nothing of a must-have */}
+          {scored.length && !APPSERVICE.searchScores ? (
             <div className="as-score" ref={score}>
               <span ref={weight.mark} className="gl-mark" aria-hidden="true" />
               <div className="as-score-h">
@@ -232,7 +234,13 @@ export function AssessSheet(props: AssessProps) {
             </div>
           ) : null}
         </div>
-        {people?.length ? <People of={people} musts={items.some(x => x.kind === "must")} onScore={onScore} /> : null}
+        {people?.length ? (
+          <People
+            of={people}
+            musts={!APPSERVICE.searchScores && items.some(x => x.kind === "must")}
+            onScore={onScore}
+          />
+        ) : null}
       </div>
     </section>
   );

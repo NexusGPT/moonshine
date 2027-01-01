@@ -66,6 +66,11 @@ function markIn(n: Pick<Need, "added"> | null | undefined, p: Known): Partial<Ne
 }
 /** what the people search said of a person when it found them for this need */
 export const fitIn = (n: Pick<Need, "added"> | null | undefined, p: Known): Fit | undefined => markIn(n, p)?.fit;
+/** the score of what the people search said, a whole number; null when it gave none */
+export const scoreOfFit = (fit: Partial<Fit> | undefined) =>
+  typeof fit?.score === "number" ? Math.round(fit.score) : null;
+/** the score it gave them for this need alone: another need's says nothing here */
+export const foundScore = (n: Pick<Need, "added"> | null | undefined, p: Known) => scoreOfFit(fitIn(n, p));
 /** when a person joined this need, "" when no day was stored */
 export const addedAt = (n: Pick<Need, "added"> | null | undefined, p: Known) => markIn(n, p)?.at ?? "";
 /** The search that found a person for this need: two may share a name, so the one at the place kept with them, while it still has that name
@@ -93,9 +98,9 @@ export function foundBy(n: Pick<Need, "added"> | null | undefined, p: Known, s: 
 /** the higher score of the people search first, and who has none last */
 export const byFit = (n: Pick<Need, "added">, a: Known, b: Known) =>
   (fitIn(n, b)?.score ?? -1) - (fitIn(n, a)?.score ?? -1);
-/** its score as a column, once it gave somebody one */
+/** its score as a column beside ours, once it gave somebody one; where it is the only score it needs none */
 export function fitCol<P extends Known>(people: P[], fitOf: (p: P) => Fit | undefined): Col<P>[] {
-  return people.some(p => fitOf(p)?.score != null)
+  return !APPSERVICE.searchScores && people.some(p => fitOf(p)?.score != null)
     ? [{ id: "fit", g: "Match", l: `${APPSERVICE.searchHead} score`, w: 100, t: "num", v: p => fitOf(p)?.score ?? "" }]
     : [];
 }

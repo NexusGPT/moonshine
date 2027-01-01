@@ -6,7 +6,10 @@ import { openPanel } from "./score.ts";
 import { data, sc } from "./base.ts";
 import { heldOf } from "./need-add.ts";
 import { isOut, mustRankOf } from "./rows.ts";
+import { fitIn } from "../need-people.ts";
 import { MUSTS } from "../verdicts.ts";
+import { APPSERVICE } from "../words.ts";
+import { fitSays } from "./judged.ts";
 
 /** why somebody with a higher score can stand lower */
 const AFTER: { [rank: number]: string } = {
@@ -17,7 +20,7 @@ const AFTER: { [rank: number]: string } = {
 export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; of?: SearchRec }) {
   const v = sc(K, p),
     out = isOut(K, p);
-  if (v == null && S && !data(K).critOK())
+  if (v == null && S && !APPSERVICE.searchScores && !data(K).critOK())
     return (
       <Press
         label="Not scored yet: set the criteria"
@@ -39,13 +42,17 @@ export function Ring({ K, p, size, of: S }: { K: App; p: Person; size: number; o
           ? "Out of the list: fails a must-have"
           : v == null
             ? undefined
-            : [p.pdl && "Read by the AI on the criteria of this need", AFTER[mustRankOf(K, p)]]
-                .filter(Boolean)
-                .join(". ") || undefined
+            : APPSERVICE.searchScores
+              ? fitSays(p.fit ?? fitIn(data(K).open, p) ?? {})
+              : [p.pdl && "Read by the AI on the criteria of this need", AFTER[mustRankOf(K, p)]]
+                  .filter(Boolean)
+                  .join(". ") || undefined
       }
     >
-      <Html html={v != null && p.pdl ? K.ring(p, size) : data(K).ringOf(p, size)} />
-      {v == null ? null : <Answered K={K} p={p.lite ? heldOf(K, p) : p} />}
+      <Html
+        html={v != null && (p.pdl || APPSERVICE.searchScores) ? K.ring({ score: v }, size) : data(K).ringOf(p, size)}
+      />
+      {v == null || APPSERVICE.searchScores ? null : <Answered K={K} p={p.lite ? heldOf(K, p) : p} />}
     </span>
   );
 }

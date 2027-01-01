@@ -195,7 +195,7 @@ function Row({ K, S, p, step }: { K: App; S: SearchRec; p: Person; step: number 
       <span className="sx-sc">
         <Ring K={K} p={p} size={32} of={S} />
       </span>
-      <Marks K={K} p={heldOf(K, p)} />
+      {APPSERVICE.searchScores ? null : <Marks K={K} p={heldOf(K, p)} />}
       <small className="sx-dt">{foundSaid(S, p)}</small>
       <span className="sx-ac">
         <Decision K={K} S={S} p={p} step={step} />
@@ -218,11 +218,11 @@ export function People({ K, S, rows }: { K: App; S: SearchRec; rows: ReturnType<
   const [all, setAll] = useState(false),
     shown = all ? rows : rows.slice(0, FIRST);
   return (
-    <div className="sx-ls" data-sx-people="">
+    <div className={`sx-ls ${APPSERVICE.searchScores ? "nomarks" : ""}`} data-sx-people="">
       <div className="sx-p sx-th" aria-hidden="true">
         <span>Person</span>
         <span>Score</span>
-        <span data-say="need:marks">Criteria</span>
+        {APPSERVICE.searchScores ? null : <span data-say="need:marks">Criteria</span>}
         <span data-say="need:found">Found</span>
         <span data-say="need:decision">Decision</span>
       </div>

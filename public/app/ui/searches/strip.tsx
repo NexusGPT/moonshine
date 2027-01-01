@@ -19,6 +19,7 @@ import { isRunning } from "./people-table.ts";
 import { inList } from "./rows.ts";
 import { openPanel } from "./score.ts";
 import { above, isCredit, missOf, missText, NOCREDIT_RN, rnOf } from "./why.ts";
+import { APPSERVICE } from "../words.ts";
 
 const Ask = (p: { label: string; hook: object; run: () => void; icon?: string }) => (
   <Button
@@ -253,7 +254,13 @@ export function Strip({ K, S }: { K: App; S: SearchRec }) {
   const X = data(K),
     running = isRunning(),
     n = inList(K, S),
-    scoreless = !X.critOK() && S.people.length > 0 && !running && !R.critPan && !MY().later?.[laterKey(S)];
+    scoreless =
+      !APPSERVICE.searchScores &&
+      !X.critOK() &&
+      S.people.length > 0 &&
+      !running &&
+      !R.critPan &&
+      !MY().later?.[laterKey(S)];
   return (
     <div className="srs-strip" data-run-strip="">
       <div className="srs-counts">

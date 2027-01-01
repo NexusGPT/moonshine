@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { noAi } from "./data.ts";
+import { noAi } from "./not-connected.ts";
 import { gradeOf } from "./need/facts.ts";
 import { readAnew } from "./read-ahead.ts";
 import { APPBOOT, startAddresses, start as startStore } from "./store.ts";

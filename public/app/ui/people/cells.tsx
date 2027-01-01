@@ -39,6 +39,7 @@ import {
 } from "./members.ts";
 import { cuts, freeOn, initials, stateTone } from "./said.ts";
 import type { Place, Row } from "./types.ts";
+import { APPSERVICE } from "../words.ts";
 
 /** a text with the letters the search found marked */
 const Found = ({ children }: { children: string }) =>
@@ -65,7 +66,7 @@ export const Photo = ({ K, r, size, lazy }: { K: App; r: Row; size: number; lazy
 /** a cell with nothing in it stays empty; why stands in its tip */
 const Blank = ({ tip }: { tip: string }) => <span className="pp-blank" role="img" aria-label={tip} data-tip={tip} />;
 
-const unweighed = () => unrated(data(APP).model);
+const unweighed = () => !APPSERVICE.searchScores && unrated(data(APP).model);
 
 /** a score as a ring; without one the cell is empty and its tip says why */
 export const Points = ({ of: { sc, nc }, size = 28 }: { of: Pick<Place, "sc" | "nc">; size?: number }) =>

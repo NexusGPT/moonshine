@@ -1,7 +1,7 @@
 /* Who is in a need (need-people.ts). Invented data only. Run: node --test public/app/ui/need-people.test.ts */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedOf, memberPlaces, namedOwners, nextToJudge, whoOf } from "./need-people.ts";
+import { foundScore, addedOf, memberPlaces, namedOwners, nextToJudge, whoOf } from "./need-people.ts";
 
 const ada = { id: "app-1" },
   linked = { id: "app-1", bo: { id: "77" } },
@@ -84,4 +84,11 @@ test("after a verdict comes the next person of the list as it was opened who has
   assert.equal(nextToJudge(walk, 10, judged(10, 11)), 12, "the one already judged is passed over");
   assert.equal(nextToJudge(walk, 14, judged(14)), undefined, "after the last one there is nobody: no way back");
   assert.equal(nextToJudge(walk, 12, judged(10, 11, 12, 13, 14)), undefined);
+});
+
+test("the score a people search gave for one need is not said of another that holds the same person", () => {
+  const p = { id: "pdl-1", fit: { score: 92 } },
+    found = { added: [{ id: "pdl-1", fit: { score: 91.6 } }] },
+    other = { added: [{ id: "pdl-1", s: 0 }] };
+  assert.deepEqual([foundScore(found, p), foundScore(other, p), foundScore(null, p)], [92, null, null]);
 });

@@ -1,4 +1,6 @@
+import { nothingConnected } from "./not-connected.ts";
 import { NOAI, noScore, UNREAD } from "./verdicts.ts";
+import { APPSERVICE } from "./words.ts";
 
 /** THE score of a person: what each scored criterion counts for them (0 to 10, a point the profile does not state already counted as the
     need's neutral value), by its weight, of 100 and not rounded. Every page and the calibration use this one. */
@@ -32,10 +34,17 @@ export const emptyScore = (
   confirmed: boolean,
   noAi: boolean
 ) =>
-  unrated(X.model) ? noScore(size, NOTHING_COUNTS) : X.noScore(size, confirmed ? (noAi ? NOAI : UNREAD) : undefined);
+  APPSERVICE.searchScores
+    ? noScore(size, `${APPSERVICE.searchHead} scores only the people it finds for this need.`)
+    : unrated(X.model)
+      ? noScore(size, NOTHING_COUNTS)
+      : X.noScore(size, confirmed ? (noAi ? NOAI : UNREAD) : undefined);
+/** "No AI connected", once over a list where somebody has no score; null when an AI is there, or the people search scores */
+export const scoreLine = <P>(X: { scoreOf: (p: P) => number | null | undefined }, people: readonly P[]) =>
+  !APPSERVICE.searchScores && people.some(p => X.scoreOf(p) == null) ? nothingConnected("ai-steps") : null;
 
 /** Whether a criterion's answer can be shown for a person: once they have a score, and also where no criterion counts, so none
-    ever will, as soon as the AI has read them on it. */
+    ever will, as soon as the AI has read them on it. Never where the people search scores: it says nothing of each. */
 export const sayable = <P, C>(
   X: {
     scoreOf: (p: P) => number | null | undefined;
@@ -44,4 +53,6 @@ export const sayable = <P, C>(
   },
   p: P,
   c: C
-) => X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model) && !X.model.read(p, c).pending);
+) =>
+  !APPSERVICE.searchScores &&
+  (X.scoreOf(p) != null || (!!X.critOK() && unrated(X.model) && !X.model.read(p, c).pending));
