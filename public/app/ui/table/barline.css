@@ -204,6 +204,21 @@
     order: 9;
     flex-basis: 100%;
   }
+  /* what is said of the copy comes last and gives way: the main button keeps its line, and the filters under it their place */
+  .lb-head.lb-head {
+    column-gap: 6px;
+  }
+  .lb-head .copy-age {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  .lb-head .copy-age small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 @media (max-width: 760px) {
   .lb-slot + * {

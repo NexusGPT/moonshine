@@ -148,7 +148,8 @@ function noneFor(K: App) {
         actions={<Plain label="Try again" onClick={() => table().ask(true)} />}
       />
     );
-  if (mode.copy ? all(K) : here(K).length) return undefined;
+  /* before the copy has said how many it holds, nobody is not what is known */
+  if (mode.copy ? !CP.st || all(K) : here(K).length) return undefined;
   const said = LIST.body(false);
   return said && said !== "reading" ? <SaidBlock said={said} /> : undefined;
 }
