@@ -94,8 +94,8 @@ export const inboxItemSchema = z.discriminatedUnion("kind", [
       meaning: z.string().nullable(),
       waiting: z.boolean(),
       contact: contactStateSchema,
-      /** The person sits on no open need in the documents the screens save. */
-      noMatchYet: z.boolean(),
+      /** The person sits on no open need in the documents the screens save. Null when those documents cannot be read. */
+      noMatchYet: z.boolean().nullable(),
       noteCount: z.number().int().nonnegative(),
       sample: sampleSchema
     })
@@ -180,7 +180,8 @@ export const openThreadSchema = z
     colleagueMessages: z.array(messageRowSchema),
     contact: contactStateSchema,
     notes: z.array(noteRowSchema),
-    stages: z.array(stageRowSchema),
+    /** Null when the need or people documents cannot be read. */
+    stages: z.array(stageRowSchema).nullable(),
     draft: draftRowSchema.nullable(),
     sample: sampleSchema
   })

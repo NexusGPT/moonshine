@@ -19,34 +19,52 @@ const addedSchema = z.union([
     .object({ id: z.union([z.string(), z.number()]).optional(), who: z.string().optional(), s: z.number().optional() })
     .passthrough()
 ]);
+const kept = <T>(schema: z.ZodType<T>, list: unknown): T[] => {
+  if (!Array.isArray(list)) return [];
+  const out: T[] = [];
+  for (const item of list) {
+    const parsed = schema.safeParse(item);
+    if (parsed.success) out.push(parsed.data);
+  }
+  return out;
+};
 const needSchema = z
   .object({
     id: z.union([z.string(), z.number()]).nullable().optional(),
     need: z.string().optional(),
     state: z.string().optional(),
-    own: z.array(ownSchema).optional(),
-    added: z.array(addedSchema).optional(),
+    own: z.array(z.unknown()).optional(),
+    added: z.array(z.unknown()).optional(),
     people: z.array(z.unknown()).optional(),
     gone: z.array(z.unknown()).optional()
   })
   .passthrough();
+type NeedRaw = z.infer<typeof needSchema>;
+const cleanNeed = (n: NeedRaw): NeedDoc => ({
+  ...n,
+  own: n.own ? kept(ownSchema, n.own) : undefined,
+  added: n.added ? kept(addedSchema, n.added) : undefined
+});
 const personSchema = z
   .object({
     id: z.union([z.string(), z.number()]).optional(),
     bo: z.unknown().optional(),
-    o01st: z.record(z.string(), z.number()).optional(),
+    o01st: z.record(z.string(), z.number().nullable()).optional(),
     o01on: z.record(z.string(), z.record(z.string(), z.string())).optional(),
     o01skip: z.record(z.string(), z.unknown()).optional()
   })
   .passthrough();
-const dataDocSchema = z.object({ people: z.array(personSchema).optional() }).passthrough();
-const foundDocSchema = z.record(z.string(), z.object({ person: personSchema.optional() }).passthrough());
+const dataDocSchema = z.object({ people: z.array(z.unknown()).optional() }).passthrough();
+const foundDocSchema = z.record(z.string(), z.unknown());
 const envelopeSchema = z.object({ d: z.unknown() }).passthrough();
 
-export type NeedDoc = z.infer<typeof needSchema>;
+export type NeedDoc = Omit<NeedRaw, "own" | "added"> & {
+  own?: z.infer<typeof ownSchema>[];
+  added?: z.infer<typeof addedSchema>[];
+};
 export type PersonDoc = z.infer<typeof personSchema>;
 export type TeamMember = { memberId: string; name: string; role: string };
-export type Docs = { needs: NeedDoc[]; people: PersonDoc[] };
+export type Docs = { needs: NeedDoc[] | null; people: PersonDoc[] | null };
 
 const inner = (value: unknown): unknown => {
   const env = envelopeSchema.safeParse(value);
@@ -103,12 +121,7 @@ export function weekdayOf(zone: string, now: Date) {
   return Math.min(iso, WORKDAYS);
 }
 
-const unreadable = (): never => {
-  console.error("[app:docs] docs-unreadable");
-  throw new DatabaseError("unavailable", "the Team and Inbox figures could not be read");
-};
-
-/** Load the screen documents in one statement. Missing keys give empty lists. Unreadable JSON is unavailable. */
+/** Load the screen documents in one statement. Missing keys give empty lists. A document that cannot be read is null. An entry the schema does not know is skipped. */
 export async function loadDocs(db: Queryable): Promise<Docs> {
   let rows: { key: string; value: unknown }[] = [];
   try {
@@ -117,17 +130,33 @@ export async function loadDocs(db: Queryable): Promise<Docs> {
     ));
   } catch (e) {
     if (e instanceof DatabaseError) throw e;
-    unreadable();
+    console.error("[app:docs] docs-unreadable");
+    return { needs: null, people: null };
   }
   const byKey = new Map(rows.map(r => [r.key, r.value]));
   const needsValue = byKey.get("x.needs");
   const dataValue = byKey.get("data");
-  const needsRaw = needsValue == null ? [] : inner(needsValue);
-  const dataRaw = dataValue == null ? {} : inner(dataValue);
-  const needsParsed = z.array(needSchema).safeParse(needsRaw ?? []);
-  const dataParsed = dataDocSchema.safeParse(dataRaw ?? {});
-  if (!needsParsed.success || !dataParsed.success) unreadable();
-  const people: PersonDoc[] = [...(dataParsed.success ? (dataParsed.data.people ?? []) : [])];
+  let needs: NeedDoc[] | null = [];
+  if (needsValue != null) {
+    const needsParsed = z.array(needSchema).safeParse(inner(needsValue) ?? []);
+    if (needsParsed.success) needs = needsParsed.data.map(cleanNeed);
+    else {
+      needs = null;
+      console.error("[app:docs] docs-unreadable");
+    }
+  }
+  let peopleRaw: unknown[] = [];
+  let peopleUnread = false;
+  if (dataValue != null) {
+    const dataParsed = dataDocSchema.safeParse(inner(dataValue) ?? {});
+    if (dataParsed.success) peopleRaw = dataParsed.data.people ?? [];
+    else {
+      peopleUnread = true;
+      console.error("[app:docs] docs-unreadable");
+    }
+  }
+  const people: PersonDoc[] = kept(personSchema, peopleRaw);
+  if (peopleUnread) console.error("[app:docs] docs-unreadable");
   const seen = new Set(people.flatMap(p => (p.id == null ? [] : [String(p.id)])));
   const foundKeys = [
     "x.found",
@@ -136,17 +165,26 @@ export async function loadDocs(db: Queryable): Promise<Docs> {
   for (const key of foundKeys) {
     if (!byKey.has(key)) continue;
     const found = foundDocSchema.safeParse(inner(byKey.get(key)) ?? {});
-    if (!found.success) unreadable();
-    for (const [id, rec] of Object.entries(found.success ? found.data : {})) {
-      if (!rec.person) continue;
-      const person = { ...rec.person, id: rec.person.id ?? id };
+    if (!found.success) {
+      peopleUnread = true;
+      console.error("[app:docs] docs-unreadable");
+      continue;
+    }
+    for (const [id, raw] of Object.entries(found.data)) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw) || !("person" in raw) || raw.person == null) continue;
+      const parsed = personSchema.safeParse(raw.person);
+      if (!parsed.success) continue;
+      const person = { ...parsed.data, id: parsed.data.id ?? id };
       const pid = person.id == null ? "" : String(person.id);
       if (pid && seen.has(pid)) continue;
       if (pid) seen.add(pid);
       people.push(person);
     }
   }
-  return { needs: needsParsed.success ? needsParsed.data : [], people };
+  return {
+    needs,
+    people: peopleUnread ? null : people
+  };
 }
 
 export function openNeedsOf(needs: NeedDoc[], memberName: string, lead: boolean) {
@@ -185,11 +223,25 @@ export function openNeedsOnce(needs: NeedDoc[]) {
 const personOfInbox = (people: PersonDoc[], inboxId: string) =>
   people.find(p => p.id != null && String(p.id) === String(inboxId));
 
-export function noMatchYetOf(needs: NeedDoc[], people: PersonDoc[], inboxPersonId: string) {
+/** Places of everyone who sits on an open need. */
+export function placesOnOpenNeeds(needs: NeedDoc[], people: PersonDoc[]) {
+  const at = new Set<number>();
+  for (const n of needs) {
+    if (!needOpen(n)) continue;
+    for (const i of memberPlaces(people, n, true)) at.add(i);
+  }
+  return at;
+}
+
+export function noMatchYetOf(
+  needs: NeedDoc[],
+  people: PersonDoc[],
+  inboxPersonId: string,
+  onNeed = placesOnOpenNeeds(needs, people)
+) {
   const person = personOfInbox(people, inboxPersonId);
   if (!person) return true;
-  const at = people.indexOf(person);
-  return !needs.some(n => needOpen(n) && memberPlaces(people, n, true).includes(at));
+  return !onNeed.has(people.indexOf(person));
 }
 
 const stepOf = (n: NeedDoc, p: PersonDoc, key: string) => {
@@ -230,7 +282,7 @@ export function stagesOf(
     const step = stepOf(n, person, key);
     rows.push({
       needId: key,
-      needTitle: n.need ?? "",
+      needTitle: typeof n.need === "string" ? n.need : "",
       stage: stages[step] ?? DEFAULT_STAGES[step] ?? DEFAULT_STAGES[0],
       memberId: ownerMemberId(n, members, leadId)
     });
@@ -290,19 +342,21 @@ export async function withTeamFigures(db: Queryable, data: object, now = new Dat
   const docs = await loadDocs(db);
   const zone = sendingZone();
   const weekday = weekdayOf(zone, now);
+  const needs = docs.needs;
+  const people = docs.people;
   parsed.data.members.forEach((m, i) => {
     const lead = m.role === "partner";
-    const openNeeds = openNeedsOf(docs.needs, m.name, lead);
-    const interviews = interviewsThisWeekOf(docs.needs, docs.people, m.name, lead, zone, now);
-    const underPace = interviews * WORKDAYS < m.week.interviewTarget * weekday;
+    const openNeeds = needs ? openNeedsOf(needs, m.name, lead) : null;
+    const interviews = needs && people ? interviewsThisWeekOf(needs, people, m.name, lead, zone, now) : null;
+    const underPace = interviews == null ? null : interviews * WORKDAYS < m.week.interviewTarget * weekday;
     const row = memberRows[i];
     if (!rec(row) || !rec(row.week)) return;
     row.week.openNeeds = openNeeds;
     row.week.interviews = interviews;
     row.week.underPace = underPace;
   });
-  totals.openNeeds = openNeedsOnce(docs.needs);
-  totals.interviews = interviewsOnce(docs.needs, docs.people, zone, now);
+  totals.openNeeds = needs ? openNeedsOnce(needs) : null;
+  totals.interviews = needs && people ? interviewsOnce(needs, people, zone, now) : null;
 }
 
 const inboxItemSchema = z
@@ -366,20 +420,17 @@ export async function withInboxFigures(db: Queryable, data: object, memberId: st
   const stages = liveStages();
   if (!rec(data) || !Array.isArray(data.items)) return;
   const itemRows = data.items;
+  const needs = docs.needs;
+  const people = docs.people;
+  const onNeed = needs && people ? placesOnOpenNeeds(needs, people) : null;
   parsed.data.items.forEach((item, i) => {
     if (item.kind !== "thread" || !item.person) return;
     const row = itemRows[i];
     if (!rec(row)) return;
-    row.noMatchYet = noMatchYetOf(docs.needs, docs.people, item.person.id);
+    row.noMatchYet = needs && people && onNeed ? noMatchYetOf(needs, people, item.person.id, onNeed) : null;
   });
   if (parsed.data.openThread && rec(data.openThread)) {
-    data.openThread.stages = stagesOf(
-      docs.needs,
-      docs.people,
-      parsed.data.openThread.person.id,
-      members,
-      leadId,
-      stages
-    );
+    data.openThread.stages =
+      needs && people ? stagesOf(needs, people, parsed.data.openThread.person.id, members, leadId, stages) : null;
   }
 }

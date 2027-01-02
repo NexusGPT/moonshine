@@ -340,4 +340,22 @@ describe("api-team documents", () => {
     const lead = r.body.data.members.find((m: { name: string }) => m.name === "Lena Lead");
     assert.equal(lead.week.openNeeds, 2, "week.openNeeds was 0, leftover need table is empty");
   });
+
+  it("an unreadable needs document leaves the need figures null and still answers the team", async () => {
+    await docsDb.query(
+      `insert into app_state (key, value) values ('x.needs', '"nope"'::jsonb)
+       on conflict (key) do update set value = excluded.value`
+    );
+    const r = await docsCall("GET", "/api/screens/team", { cookie: docsCookie });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(teamReadSchema.safeParse(r.body).success, JSON.stringify(r.body));
+    assert.ok(r.body.data.members.length > 0);
+    assert.equal(r.body.data.totals.openNeeds, null);
+    assert.equal(r.body.data.totals.interviews, null);
+    for (const m of r.body.data.members) {
+      assert.equal(m.week.openNeeds, null);
+      assert.equal(m.week.interviews, null);
+      assert.equal(m.week.underPace, null);
+    }
+  });
 });

@@ -2,7 +2,6 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseError } from "../../db/database.ts";
 import { fakeDatabase } from "../../db/fake-database.ts";
 import { liveStageSchema } from "../../../../src/contracts/screens/api-inbox.ts";
 import { interviewsThisWeekOf, loadDocs, openNeedsOf, type NeedDoc, type PersonDoc } from "./from-docs.ts";
@@ -73,12 +72,49 @@ test("the Inbox documents are read in one statement", async () => {
   assert.equal(n, 1);
 });
 
-test("an unreadable needs document makes the figures unavailable", async () => {
-  const db = fakeDatabase(() => [{ key: "x.needs", value: "nope" }]);
-  await assert.rejects(
-    () => loadDocs(db),
-    (e: unknown) => e instanceof DatabaseError && e.code === "unavailable"
-  );
+test("a nameless recruiter, a null step and an empty place are skipped, and the other figures stay", async () => {
+  const db = fakeDatabase(() => [
+    {
+      key: "x.needs",
+      value: {
+        d: [
+          {
+            id: "need-keep",
+            need: "Kept need",
+            state: "open",
+            own: [{ n: lead }, { role: "recruiter" }],
+            added: [{ id: "p-keep" }]
+          },
+          { id: "need-other", need: "Other need", state: "open", own: [{ n: other }] }
+        ]
+      }
+    },
+    {
+      key: "data",
+      value: {
+        d: {
+          people: [{ id: "p-keep", o01st: { "need-keep": null, "need-other": 1 } }, null, { id: "p-two" }]
+        }
+      }
+    }
+  ]);
+  const docs = await loadDocs(db);
+  assert.equal(docs.needs?.length, 2);
+  assert.deepEqual(docs.needs?.[0]?.own, [{ n: lead }]);
+  assert.equal(docs.people?.length, 2);
+  assert.equal(docs.people?.[0]?.id, "p-keep");
+  assert.equal(docs.people?.[0]?.o01st?.["need-other"], 1);
+  assert.equal(openNeedsOf(docs.needs ?? [], lead, true), 2);
+});
+
+test("an unreadable needs document leaves the needs unread and keeps the people", async () => {
+  const db = fakeDatabase(() => [
+    { key: "x.needs", value: "nope" },
+    { key: "data", value: { d: { people: [{ id: "p-keep" }] } } }
+  ]);
+  const docs = await loadDocs(db);
+  assert.equal(docs.needs, null);
+  assert.equal(docs.people?.length, 1);
 });
 
 test("a renamed stage name is a live stage", () => {

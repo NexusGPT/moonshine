@@ -428,4 +428,21 @@ describe("api-inbox", () => {
     assert.ok(parsed.success, JSON.stringify(parsed.error?.issues?.slice(0, 3)));
     assert.equal(r.body.data.openThread.stages[0].stage, "Selected");
   });
+
+  it("an unreadable needs document leaves noMatchYet and stages null and still answers the conversations", async () => {
+    await s.db.query(
+      `insert into app_state (key, value) values ('x.needs', '"nope"'::jsonb)
+       on conflict (key) do update set value = excluded.value`
+    );
+    const t = await s.db.query("select id from thread where person_id = 'person-zz-caller'");
+    const threadId = t.rows[0].id;
+    const r = await call(srv.base, "GET", `/api/screens/inbox?thread=${threadId}`, { person: LENA });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const parsed = inboxReadSchema.safeParse(r.body);
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues?.slice(0, 3)));
+    assert.ok(r.body.data.items.some(i => i.kind === "thread"));
+    const item = r.body.data.items.find(i => i.kind === "thread" && i.threadId === threadId);
+    assert.equal(item.noMatchYet, null);
+    assert.equal(r.body.data.openThread.stages, null);
+  });
 });
