@@ -1,6 +1,21 @@
 /* The stored owner name and the skill counts the People start page reads. Filled again when the copy changes. */
 
-import type { Queryable } from "../../db/database.ts";
+import type { Database, Queryable } from "../../db/database.ts";
+
+const READS_LOCK = "crm_people_reads";
+
+const opens = (db: Queryable | Database): db is Database => "transaction" in db && typeof db.transaction === "function";
+
+/** One writer at a time. A database opens a transaction so a reader never sees the tables half empty. */
+async function underReads<T>(db: Queryable | Database, fn: (tx: Queryable) => Promise<T>) {
+  if (opens(db))
+    return db.transaction(async tx => {
+      await tx.query("select pg_advisory_xact_lock(hashtext($1))", [READS_LOCK]);
+      return fn(tx);
+    });
+  await db.query("select pg_advisory_xact_lock(hashtext($1))", [READS_LOCK]);
+  return fn(db);
+}
 
 const SKILL_ROWS = `
 insert into crm_person_skill (person_id, key, name)
@@ -19,6 +34,10 @@ select p.id, k.key, min(k.name)
     where e.name <> ''
     order by e.key, e.name
   ) k
+ group by p.id, k.key`;
+
+const SKILL_ROWS_OF = `${SKILL_ROWS.replace(" group by p.id, k.key", "")}
+ where p.id = any($1::text[])
  group by p.id, k.key`;
 
 const LIVE_COUNTS = `
@@ -52,25 +71,43 @@ export async function refreshOwnerNames(db: Queryable, ids: string[]) {
   );
 }
 
-/** Refresh the owner name of every person, and the skill rows and live counts. */
-export async function rebuildPeopleReads(db: Queryable) {
-  const { rows } = await db.query<{ t: string | null }>("select to_regclass('crm_person') as t");
-  if (!rows[0]?.t) return;
-  await db.query(
-    `update crm_person p
-        set owner_name_search = m.name_search
-       from crm_person m
-      where m.id = 'resource:' || p.main_manager_id
-        and p.owner_name_search is distinct from m.name_search`
-  );
-  await db.query(
-    `update crm_person set owner_name_search = null
-      where owner_name_search is not null
-        and (main_manager_id is null or not exists (
-          select 1 from crm_person m where m.id = 'resource:' || crm_person.main_manager_id))`
-  );
-  await db.query("delete from crm_person_skill");
-  await db.query(SKILL_ROWS);
+const refillLive = async (db: Queryable) => {
   await db.query("delete from crm_skill_live");
   await db.query(LIVE_COUNTS);
+};
+
+/** Refresh the skill rows of these people, and the live counts. */
+export async function refreshPersonSkills(db: Queryable | Database, ids: string[]) {
+  if (!ids.length) return;
+  await underReads(db, async tx => {
+    const { rows } = await tx.query<{ t: string | null }>("select to_regclass('crm_person_skill') as t");
+    if (!rows[0]?.t) return;
+    await tx.query("delete from crm_person_skill where person_id = any($1::text[])", [ids]);
+    await tx.query(SKILL_ROWS_OF, [ids]);
+    await refillLive(tx);
+  });
+}
+
+/** Refresh the owner name of every person, and the skill rows and live counts. */
+export async function rebuildPeopleReads(db: Queryable | Database) {
+  await underReads(db, async tx => {
+    const { rows } = await tx.query<{ t: string | null }>("select to_regclass('crm_person') as t");
+    if (!rows[0]?.t) return;
+    await tx.query(
+      `update crm_person p
+          set owner_name_search = m.name_search
+         from crm_person m
+        where m.id = 'resource:' || p.main_manager_id
+          and p.owner_name_search is distinct from m.name_search`
+    );
+    await tx.query(
+      `update crm_person set owner_name_search = null
+        where owner_name_search is not null
+          and (main_manager_id is null or not exists (
+            select 1 from crm_person m where m.id = 'resource:' || crm_person.main_manager_id))`
+    );
+    await tx.query("delete from crm_person_skill");
+    await tx.query(SKILL_ROWS);
+    await refillLive(tx);
+  });
 }
