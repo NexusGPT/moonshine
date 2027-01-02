@@ -183,6 +183,12 @@
   .lb-search.open {
     flex-basis: 100%;
   }
+  /* what the search offers opens under the line: a line that scrolls, or fades at its ends, would cut it */
+  .lb:has(.lb-search.open) {
+    overflow-x: clip;
+    overflow-y: visible;
+    mask-image: none;
+  }
 }
 .lb-search.open [data-lb-search] {
   display: none;
