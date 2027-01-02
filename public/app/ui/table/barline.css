@@ -183,6 +183,12 @@
   .lb-search.open {
     flex-basis: 100%;
   }
+  /* what the search offers opens under the line: a line that scrolls, or fades at its ends, would cut it */
+  .lb:has(.lb-search.open) {
+    overflow-x: clip;
+    overflow-y: visible;
+    mask-image: none;
+  }
 }
 .lb-search.open [data-lb-search] {
   display: none;
@@ -216,8 +222,10 @@
   .lb-search .mt-find {
     flex-wrap: nowrap;
   }
-  .lb-search .mt-find kbd {
-    display: none;
+  /* what it offers is as wide as the cards under it */
+  .lb-search .mt-offer {
+    width: calc(100vw - 32px);
+    max-width: none;
   }
 }
 /* a phone has no keys to name: the loupe alone */

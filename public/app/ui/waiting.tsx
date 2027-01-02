@@ -1,7 +1,6 @@
 /* What stands on a screen while it reads something: the grey shape of what comes, never words. The label is for a screen reader.
    Every grey shape of the app is drawn from the two parts here, so all have one look: still, pale bars and one light that crosses
    the whole page (waiting.css). A wait too short to notice draws nothing. shape.ts remembers how many lines came the last time. */
-import "./waiting.css";
 import { useState } from "react";
 import { shapeOf } from "./shape.ts";
 
