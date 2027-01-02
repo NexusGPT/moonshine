@@ -399,12 +399,27 @@
   }
   .o01cw .ms-tcards > li > :first-child {
     position: absolute;
-    top: 23px;
+    top: 21px;
     right: 14px;
     z-index: 2;
   }
   .o01cw .ms-tcards .st-mb > header {
     padding-right: 40px;
+  }
+  /* the words of a card on one edge; a figure is nearer its own word than the next figure; the accounts on a line of their own,
+     at the same edge in every card */
+  .o01cw .ms-tcards .st-role {
+    gap: 10px;
+  }
+  .o01cw .ms-tcards .st-nd > small {
+    margin-left: 25px;
+  }
+  .o01cw .ms-tcards .st-in footer {
+    gap: 8px 14px;
+  }
+  .o01cw .ms-tcards .st-in .st-acs {
+    flex: 1 0 100%;
+    margin-left: -3px;
   }
 }
 /* the box to tick stands before the face here, so the names start further in */
