@@ -975,9 +975,9 @@ const B9 = {
   yearsMin: null
 };
 const STUDY: { categories: { [name: string]: string[] } } = JSON.parse(
-  readFileSync(path.join(here, "study-categories.json"), "utf8")
+  readFileSync(path.join(here, "../../../../connectors/people-search/pdl/lib/study-categories.json"), "utf8")
 );
-const DEGREE = JSON.parse(readFileSync(path.join(here, "degree-levels.json"), "utf8"));
+const DEGREE = JSON.parse(readFileSync(path.join(here, "../../../../connectors/people-search/pdl/lib/degree-levels.json"), "utf8"));
 test("Z1 with fields, each title form is a phrase on job_title.text, the forms as alternatives; a left-out title is the same in must_not; no title wildcard", () => {
   const q = R6.buildQuery({
     ...B9,
@@ -1059,7 +1059,7 @@ test("Z7 a request without fields builds exactly the old query (titles, companie
   });
 });
 test("Z4 the degree levels are read from degree-levels.json at run time; no degree value is copied into the route", () => {
-  assert.deepEqual(R6.degreeLevels(), JSON.parse(readFileSync(path.join(here, "degree-levels.json"), "utf8")).levels);
+  assert.deepEqual(R6.degreeLevels(), JSON.parse(readFileSync(path.join(here, "../../../../connectors/people-search/pdl/lib/degree-levels.json"), "utf8")).levels);
   const src = readFileSync(path.join(here, "../../../../connectors/people-search/pdl/lib/build-query.ts"), "utf8") + readFileSync(path.join(here, "../../../../connectors/people-search/pdl/lib/query-fields.ts"), "utf8");
   for (const v of Object.values(DEGREE.levels).flat().slice(0, 40))
     assert.ok(!src.includes(JSON.stringify(v)), "the route source holds no degree value: " + v);
