@@ -26,6 +26,12 @@ test("J42: Links and Back", async ({ page, app }: { page: Page; app?: unknown })
 
   await step("J42#1", async () => {
     await open("view=o01-home");
+    const shown = await view.locator(".scr").boundingBox(),
+      bar = await page.locator(".o01bb").boundingBox();
+    expect(
+      shown && bar && shown.y + shown.height <= bar.y + 1,
+      "J42: expected: the page ends above the bottom bar, so its last line can be read"
+    ).toBe(true);
     await press("o01-people");
     /* the list draws again while the people are read: a click in that moment is lost, so it is made again */
     await expect(async () => {

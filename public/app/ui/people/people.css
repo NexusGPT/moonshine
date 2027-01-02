@@ -6,6 +6,11 @@
   align-items: center;
   gap: 8px;
 }
+/* on a card the skills after a state are another thing said */
+.pp .ms-tcard .pp-two > * + .ms-toks::before {
+  content: "·";
+  color: var(--g2);
+}
 /* the step a person is at, as its icon beside the need */
 .pp-step {
   flex: none;
@@ -220,19 +225,4 @@
   gap: 8px;
   margin: 0;
   color: var(--bad);
-}
-/* a long name on a card wraps from its left edge: centred in its button it ran under the picture */
-.pp .ms-tcard .ms-open,
-.pp .ms-tcard .ms-open span {
-  min-width: 0;
-  max-width: 100%;
-  height: auto;
-  justify-content: flex-start;
-  text-align: left;
-  white-space: normal;
-}
-/* the pill shape of the button cut the first letter of each line */
-.pp .ms-tcard .ms-open,
-.pp .ms-tcard .ms-open span {
-  border-radius: 0;
 }
