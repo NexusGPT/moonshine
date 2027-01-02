@@ -797,12 +797,6 @@
   .nd .ms-tcard .nd-out-link {
     display: none;
   }
-  .nd .ms-tcard {
-    column-gap: 8px;
-  }
-  .nd .ms-tcard .nd-who {
-    gap: 6px;
-  }
 }
 /* the mark of the search stands only while the line is under the pointer or holds the focus; touch screens have no hover */
 @media (hover: hover) {

@@ -396,8 +396,38 @@
     right: 14px;
     z-index: 2;
   }
+  .o01cw .ms-tcards .st-mb {
+    padding: 0;
+    border-radius: var(--r);
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--line);
+  }
   .o01cw .ms-tcards .st-mb > header {
-    padding-right: 40px;
+    gap: 10px;
+    padding: 12px 40px 8px 12px;
+  }
+  /* what is said of a member starts at the edge of the name; the accounts stand at the end of the line of the role */
+  .o01cw .ms-tcards .st-in {
+    position: relative;
+    padding: 0 12px 10px 58px;
+  }
+  .o01cw .ms-tcards .st-in .st-acs {
+    position: absolute;
+    top: -1px;
+    right: 14px;
+  }
+  .o01cw .ms-tcards .st-role b {
+    font-weight: 450;
+  }
+  .o01cw .ms-tcards .st-nd > small {
+    margin-left: 27px;
+  }
+  .o01cw .ms-tcards .st-in footer {
+    gap: 16px;
+    min-height: 32px;
+  }
+  .o01cw .ms-tcards .st-in footer > :not(.st-rg, .st-acs) {
+    display: none;
   }
 }
 .st-nl {

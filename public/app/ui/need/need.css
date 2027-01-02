@@ -97,18 +97,6 @@
   text-indent: 100%; /* a dot to the eye, a word to a screen reader */
   background: var(--c0);
 }
-.nd-read {
-  display: grid;
-  gap: 4px;
-  width: 56px;
-  text-align: right;
-}
-.nd-read i.bad {
-  background: linear-gradient(90deg, var(--bad) calc(var(--v) * 100%), var(--s0) 0);
-}
-.nd-read i.warn {
-  background: linear-gradient(90deg, var(--warn) calc(var(--v) * 100%), var(--s0) 0);
-}
 .nd-reads {
   gap: 0;
 }

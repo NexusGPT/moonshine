@@ -24,8 +24,7 @@ export const Ci = ({ ch, small, line, plain }: { ch: string; small?: boolean; li
 );
 
 /** the steps on a line of days, with the same scale in all lines */
-export function Path({ steps, most }: { steps: Step[]; most: number }) {
-  const W = 172;
+export function Path({ steps, most, W = 172 }: { steps: Step[]; most: number; W?: number }) {
   let x = -99,
     day = 0;
   const at = steps.map((q, i) => {

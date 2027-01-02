@@ -884,6 +884,7 @@ span.sx-rt.go {
   .sx-tk {
     grid-column: 1;
     grid-row: 2;
+    margin-left: 42px; /* under the name, past the face */
   }
   .sx-dt {
     display: none;

@@ -202,12 +202,19 @@
 }
 .o01nl-n3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
+  justify-content: stretch;
   padding: 13px 16px 12px;
 }
 .o01nl-n3 > span + span {
   padding-left: 14px;
   border-left: 1px solid var(--line-2);
+}
+/* a figure's words keep one line, so the three figures of a card, and the cards, stay level */
+.o01nl-n3 small {
+  display: block;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .o01nl-n3 b {
   display: block;

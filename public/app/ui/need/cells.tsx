@@ -17,7 +17,6 @@ import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { fitSays } from "../searches/judged.ts";
 import { AddToSequence } from "../sequences/pick.tsx";
 import {
-  Answered,
   LeftCrm,
   NoContact,
   None,
@@ -211,28 +210,6 @@ function Gate({ p }: { p: Person }) {
     </small>
   );
 }
-function Reading({ K, p, c }: { K: App; p: Person; c: Criterion }) {
-  const X = P.data(K);
-  if (!sayable(X, p, c)) return null;
-  const r = X.model.read(p, c),
-    level = P.lvl(r),
-    said = saidOf(r);
-  if (c.must || gradeOf(r) == null)
-    return (
-      <span data-tip={`${level}, ${said}`}>
-        <Pill tone={P.LV[level][0]} icon={P.LV[level][1]} label={level} />
-      </span>
-    );
-  return (
-    <span className="nd-read" data-tip={`${c.name}: ${r.v}/10, ${said}`}>
-      <span className="num">
-        {r.v}
-        <small>/10</small>
-      </span>
-      <i style={{ "--v": r.sure }} className={(P.EV[r.status] || P.EV.not_stated)[1]} />
-    </span>
-  );
-}
 
 /** the answer to one criterion as a small square: met, likely, not stated or not met. What it rests on is in the tip */
 const MARKS: { [status: string]: [string, string] } = {
@@ -415,9 +392,9 @@ function FoundBy({ p }: { p: Person }) {
     </span>
   );
 }
-const Who = ({ K, p }: { K: App; p: Person }) => (
+const Who = ({ K, p, face = 28 }: { K: App; p: Person; face?: number }) => (
   <span className="nd-who">
-    <Html html={K.av(p, 28)} />
+    <Html html={K.av(p, face)} />
     <span>
       <span className="nd-nm">
         <Press label={p.short} className="ms-open" data-tip={p.short} onClick={() => P.T.spec.open(K.idx(p))}>
@@ -448,35 +425,23 @@ export const drawPeople = (K: App): Draw<Person> => ({
   }
 });
 
-/** a person on a phone: the name, the score, the job, the two strongest criteria and the step */
+/** a person on a phone: who and the score, the job, then each criterion as the table marks it and the step */
 export function PersonCard({ K, p }: { K: App; p: Person }) {
-  const X = P.data(K),
-    { model } = X,
-    { title, company } = P.job(p),
-    top = [...model.crit]
-      .filter(c => sayable(X, p, c))
-      .sort((a, b) =>
-        a.must || b.must
-          ? Number(!!a.must) - Number(!!b.must)
-          : model.read(p, b).v * model.S.w[b.id] - model.read(p, a).v * model.S.w[a.id]
-      )
-      .slice(0, 2);
+  const { title, company } = P.job(p);
   return (
     <div className="ms-tcard">
-      <Who K={K} p={p} />
-      <span className="nd-score">
-        <Ring K={K} p={p} size={34} />
-        <Answered K={K} p={p} />
-      </span>
-      <Gate p={p} />
+      <Who K={K} p={p} face={36} />
+      <Ring K={K} p={p} size={36} />
       <p>{[title, company].filter(Boolean).join(" at ")}</p>
-      {top.map(c => (
-        <span key={c.id} className="ms-ttop">
-          <small>{c.name}</small>
-          <Reading K={K} p={p} c={c} />
+      <Gate p={p} />
+      <span className="ms-tfoot">
+        <span className="ms-tmarks">
+          {P.data(K).model.crit.map(c => (
+            <Mark key={c.id} K={K} p={p} c={c} />
+          ))}
         </span>
-      ))}
-      <Status K={K} p={p} />
+        <Status K={K} p={p} />
+      </span>
     </div>
   );
 }
