@@ -87,7 +87,8 @@ const person = (n: number) => ({
 test("a wait just under 20 hours keeps the run running", { timeout: 40_000 }, async () => {
   DOOR.plantForTests();
   DOOR.plantForTests("sample", "search", async ({ page }: { page: number }) => {
-    if (page === 2) throw Object.assign(new ConnectorError("rate-limited", "invented: wait"), { retryAfter: LIMIT - 1 });
+    if (page === 2)
+      throw Object.assign(new ConnectorError("rate-limited", "invented: wait"), { retryAfter: LIMIT - 1 });
     return { people: [person(1)], total: null, next: 2 };
   });
   const started = await call("POST", "/api/v3/people-search/run", {
@@ -104,12 +105,15 @@ test("a wait just under 20 hours keeps the run running", { timeout: 40_000 }, as
   );
 });
 
-test("a wait over 20 hours ends the run, keeps the people found, and says when to try again", { timeout: 40_000 }, async () => {
+test("a wait over 20 hours ends the run, keeps the people found, and says when to try again", {
+  timeout: 40_000
+}, async () => {
   let asked = 0;
   DOOR.plantForTests();
   DOOR.plantForTests("sample", "search", async ({ page }: { page: number }) => {
     asked++;
-    if (page === 2) throw Object.assign(new ConnectorError("rate-limited", "invented: wait"), { retryAfter: LIMIT + 1 });
+    if (page === 2)
+      throw Object.assign(new ConnectorError("rate-limited", "invented: wait"), { retryAfter: LIMIT + 1 });
     return { people: [person(1)], total: null, next: 2 };
   });
   const before = Date.now();
