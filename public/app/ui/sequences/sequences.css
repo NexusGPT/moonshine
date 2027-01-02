@@ -450,6 +450,9 @@
   align-items: flex-start;
   padding: 0;
 }
+.sq .ms-tcards .sq-card .sq-path {
+  margin-top: 6px;
+}
 .sq-fail {
   display: flex;
   gap: 12px;
