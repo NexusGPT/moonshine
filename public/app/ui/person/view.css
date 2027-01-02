@@ -397,6 +397,10 @@
   display: block;
   color: var(--g2);
 }
+/* one part of the line moves to the next line whole; one longer than the line still breaks */
+.pr-dt {
+  display: inline-block;
+}
 .pr-j p {
   margin: 5px 0 2px;
   color: var(--g1);
