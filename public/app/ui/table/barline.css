@@ -286,9 +286,9 @@
     display: none;
   }
 }
-/* the keys' help and the key that closes are for a keyboard; the cross closes too */
+/* the keys' help is for a keyboard */
 @media (max-width: 760px) {
-  .lb-search :is([data-mt-help], [data-mt-esc]) {
+  .lb-search [data-mt-help] {
     display: none;
   }
 }
