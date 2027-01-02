@@ -130,7 +130,7 @@ test("a wait over 20 hours ends the run, keeps the people found, and says when t
     ["inv-wait-1"]
   );
   assert.match(String(a.error), /try again/i);
-  const when = String(a.error).match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/);
+  const when = String(a.error).match(/\w{3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2} GMT/);
   assert.ok(when, String(a.error));
   const at = Date.parse(when[0]);
   assert.ok(at >= before + (LIMIT + 1) * 1000 - 5000 && at <= Date.now() + (LIMIT + 1) * 1000 + 5000, String(a.error));

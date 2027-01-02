@@ -553,7 +553,7 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
         const wait = waitOf(err);
         if (wait !== null && wait >= WAIT_HOURS * 3600) {
           run.status = "failed";
-          run.error = longWaitEnd(new Date(Date.now() + wait * 1000).toISOString());
+          run.error = longWaitEnd(new Date(Date.now() + wait * 1000).toUTCString());
           break;
         }
       }

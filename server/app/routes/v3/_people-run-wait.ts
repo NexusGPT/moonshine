@@ -12,8 +12,8 @@ export function waitsOn(err: unknown) {
 export const WAIT_HOURS = 20;
 
 /** The words of a run that ended because the people search asked to wait past that limit. */
-export const longWaitEnd = (retryAt: string) =>
-  `The people search asked to wait until ${retryAt}. The people already found are kept. Try again then.`;
+export const longWaitEnd = (until: string) =>
+  `The people search asked to wait until ${until}. The people already found are kept. Try again then.`;
 
 /** The seconds a connector error asks to wait, or null. */
 export function waitOf(err: unknown) {
