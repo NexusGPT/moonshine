@@ -621,6 +621,7 @@
   font-size: 12.5px;
   color: var(--g2);
 }
+/* the line on top: what scrolls goes behind it, as the one over the foot */
 .ms-panel-b {
   flex: 1;
   display: grid;
@@ -629,7 +630,8 @@
   gap: 16px;
   min-height: 0;
   overflow: auto;
-  padding: 2px 20px 20px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
 }
 .ms-panel > footer {
   display: flex;
@@ -648,6 +650,23 @@
     width: auto;
     border-radius: 0;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* the name shares its line with the buttons; what is said under it has the whole width */
+  .ms-panel > header {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+  .ms-panel-t {
+    display: contents;
+  }
+  .ms-panel-t > :is(b, strong) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ms-panel-t small {
+    order: 1;
+    flex-basis: 100%;
   }
   .ms-mi {
     min-height: 44px;

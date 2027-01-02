@@ -41,8 +41,13 @@
 }
 
 /* the client beside the list */
+.cls-side .pr-who {
+  padding-bottom: 12px;
+}
+/* the line under the name: what scrolls goes behind it */
 .cls-body {
   padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
 }
 .cls-facts {
   margin: 0;

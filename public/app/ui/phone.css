@@ -18,8 +18,9 @@
     height: 100vh;
     height: 100dvh;
   }
+  /* the page ends where the bottom bar starts: whatever scrolls in it, its last line is never behind the bar */
   .app .main {
-    height: 100%;
+    height: calc(100% - var(--o01bb-h));
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -125,10 +126,10 @@
     height: 44px;
     justify-content: center;
   }
-  /* the page: one column, never wider than the window, clear of the bottom bar */
+  /* the page: one column, never wider than the window */
   .view .o01 {
     flex-shrink: 0;
-    padding: 16px 16px calc(var(--o01bb-h) + 16px);
+    padding: 16px;
     gap: 12px;
   }
   .view .scr {

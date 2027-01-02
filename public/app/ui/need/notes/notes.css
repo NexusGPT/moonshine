@@ -687,11 +687,24 @@
   .nt-foot kbd {
     display: none;
   }
+  /* the day is said whole: what has no room beside it goes under the name, and the menu keeps its corner */
+  .nt-note header {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-right: 36px;
+  }
   .nt-note header b {
     flex: none;
     max-width: 55%;
   }
+  .nt-note header .nt-sp {
+    display: none;
+  }
   .nt-note .nt-more {
+    position: absolute;
+    top: 0;
+    right: 0;
     opacity: 1;
   }
   .nt .nt-pill {

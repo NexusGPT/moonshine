@@ -694,7 +694,7 @@
     border: 0;
   }
   .st-col {
-    padding: 0 16px calc(var(--o01bb-h, 0px) + 24px);
+    padding: 0 16px 24px;
   }
   /* the phone's bar says the title: the head keeps only what it holds, with a gap under it */
   .st-col .st-h {
