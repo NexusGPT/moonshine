@@ -50,21 +50,6 @@ export type Widen = {
   profile?: { title: string; country: string | null; industry: string | null; skills: string[] };
 };
 
-import {
-  cleanFields,
-  EXCLUDE_MAX,
-  KEY_GROUP_WORDS_MAX,
-  KEY_GROUPS_MAX,
-  KEY_WORD_CHARS_MAX,
-  keyGroupsOf,
-  keywordsCutOf,
-  SIMILAR_SKILLS,
-  WHEN_FIELDS,
-  WIDEN_KINDS,
-  whenOf,
-  widenOf
-} from "../../../../connectors/people-search/pdl/lib/build-query.ts";
-import { LIST_MAP, VENDOR_VALUES } from "../../../../connectors/people-search/pdl/lib/query-fields.ts";
 import { faultOf } from "../../db/database.ts";
 import {
   addLeftOut,
@@ -78,6 +63,22 @@ import {
   queryOf,
   searchPageOf
 } from "../../found/people-connector.ts";
+import {
+  cleanFields,
+  EXCLUDE_MAX,
+  KEY_GROUP_WORDS_MAX,
+  KEY_GROUPS_MAX,
+  KEY_WORD_CHARS_MAX,
+  keyGroupsOf,
+  keywordsCutOf,
+  LIST_MAP,
+  SIMILAR_SKILLS,
+  VENDOR_VALUES,
+  WHEN_FIELDS,
+  WIDEN_KINDS,
+  whenOf,
+  widenOf
+} from "../../found/people-query.ts";
 import { resolveCaller } from "../../identity/caller.ts";
 import { ApiError } from "../../router.ts";
 import { bodyOf } from "../_body.ts";

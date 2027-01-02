@@ -11,8 +11,7 @@
    `headline` need 3 characters and match the exact word; `geo_country_code` two letters; `speaks_language` an English language name;
    `experience_min_years` lost reference people (never sent); `skills` returned nobody (never sent). */
 
-import { keyGroupsOf, whenOf } from "../../pdl/lib/build-query.ts";
-import { LIST_MAP } from "../../pdl/lib/query-fields.ts";
+import { keyGroupsOf, LIST_MAP, whenOf } from "../../../../server/app/found/people-query.ts";
 import { fold, readPlace } from "./places.ts";
 
 export type Criteria = import("../../../../server/connectors/contracts/people-search.ts").Criteria;
