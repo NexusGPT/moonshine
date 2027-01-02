@@ -343,11 +343,7 @@ export function detailSql(spec: DetailSpec) {
 
 export async function updateDetail(tx: Queryable, spec: DetailSpec, rows: CopyRow[]) {
   if (!rows.length) return 0;
+  /* the People page's kept counts are not redone here: records come a few at a time, and the end of the run redoes them once */
   const r = await tx.query(detailSql(spec), [JSON.stringify(rows)]);
-  if (spec.table === "crm_person") {
-    const ids = rows.map(row => String(row.id ?? ""));
-    await refreshOwnerNames(tx, ids);
-    await refreshPersonSkills(tx, ids);
-  }
   return r.rowCount;
 }

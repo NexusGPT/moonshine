@@ -3,8 +3,11 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import pg from "pg";
+import { createFixtureCrm } from "../../../../connectors/fixtures/crm/index.mjs";
 import { createDatabase } from "../../../db/index.ts";
 import { testDatabaseUrl } from "../../../db/test-server.ts";
+import { scratchDatabase } from "../../../schedule/tests/_scratch.ts";
+import { createContractCopy } from "../../contract-copy.ts";
 import { ensureCrmCopy } from "../../schema.ts";
 import { rebuildPeopleReads, refreshPersonSkills } from "../people-reads.ts";
 
@@ -70,4 +73,66 @@ test("the skill list is never empty while a full refill runs", { skip }, async (
   await watch;
   assert.equal(empty, false);
   assert.ok((await live()) > 0);
+});
+
+test("each copy of a CRM leaves the skill counts of the people it holds", { skip }, async () => {
+  const { db, drop } = await scratchDatabase();
+  try {
+    const person = (id: string, skills: string[]) => ({
+      ...{ id, name: `Invented ${id}`, headline: null, email: null, location: null },
+      ...{ linkedin: null, positions: [], history: [], skills }
+    });
+    const countsAfter = async (...people: ReturnType<typeof person>[]) => {
+      const { connector } = createFixtureCrm({ people }),
+        copy = createContractCopy({ db, name: "skills", connector, log: () => {} });
+      await copy.start({ kind: "manual" });
+      await copy.idle();
+      const { rows } = await db.query<{ key: string; n: number }>("select key, n from crm_skill_live order by key");
+      return Object.fromEntries(rows.map(r => [r.key, r.n]));
+    };
+    const stay = ["c", "d", "e", "f"].map(id => person(id, ["Gamma"]));
+    assert.deepEqual(await countsAfter(person("a", ["Alpha"]), person("b", ["Alpha", "Beta"]), ...stay), {
+      alpha: 2,
+      beta: 1,
+      gamma: 4
+    });
+    assert.deepEqual(
+      await countsAfter(person("b", ["Beta", "Delta"]), ...stay),
+      { beta: 1, delta: 1, gamma: 4 },
+      "one person left the CRM and another changed"
+    );
+  } finally {
+    await drop();
+  }
+});
+
+test("many people who come in at once are counted in time, also when the database last counted an empty table", {
+  skip
+}, async () => {
+  const { db, drop } = await scratchDatabase();
+  try {
+    for (const t of ["crm_person", "crm_person_skill"]) {
+      await db.query(`alter table ${t} set (autovacuum_enabled = false)`);
+    }
+    await db.query("insert into crm_person (id, kind, crm_id) values ('candidate:1', 'candidate', '1')");
+    await db.query("insert into crm_person_skill values ('candidate:1', 'alpha', 'alpha')");
+    for (const t of ["crm_person", "crm_person_skill"]) {
+      await db.query(`delete from ${t}`);
+      await db.query(`analyze ${t}`);
+    }
+    await db.query(
+      `insert into crm_person (id, kind, crm_id, skills)
+       select 'candidate:' || i, 'candidate', i::text, 'alpha, beta, s' || i % 300 from generate_series(1, 20000) i`
+    );
+    const ids = Array.from({ length: 20_000 }, (_, i) => `candidate:${i + 1}`),
+      alpha = async () =>
+        (await db.query<{ n: number }>("select n from crm_skill_live where key = 'alpha'")).rows[0]?.n;
+    /* each statement has 10 seconds: matched one by one, 20,000 people take longer */
+    await refreshPersonSkills(db, ids);
+    assert.equal(await alpha(), 20_000);
+    await rebuildPeopleReads(db);
+    assert.equal(await alpha(), 20_000);
+  } finally {
+    await drop();
+  }
 });

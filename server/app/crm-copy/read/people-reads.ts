@@ -73,7 +73,10 @@ export async function refreshOwnerNames(db: Queryable, ids: string[]) {
 
 const refillLive = async (db: Queryable) => {
   await db.query("delete from crm_skill_live");
+  /* every line counts, so never look people up one by one: in a table that just grew, that takes minutes */
+  await db.query("set local enable_nestloop = off");
   await db.query(LIVE_COUNTS);
+  await db.query("set local enable_nestloop = on");
 };
 
 /** Refresh the skill rows of these people, and the live counts. */
@@ -93,6 +96,8 @@ export async function rebuildPeopleReads(db: Queryable | Database) {
   await underReads(db, async tx => {
     const { rows } = await tx.query<{ t: string | null }>("select to_regclass('crm_person') as t");
     if (!rows[0]?.t) return;
+    /* right after many people came in, the database still plans for the table as it last counted it: maybe empty */
+    await tx.query("analyze crm_person");
     await tx.query(
       `update crm_person p
           set owner_name_search = m.name_search
