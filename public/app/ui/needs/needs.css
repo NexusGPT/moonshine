@@ -105,6 +105,15 @@
     0 18px 36px -20px #14204050;
   transform: translateY(-2px);
 }
+.o01nl-cv.grey {
+  pointer-events: none;
+}
+.o01nl-cv.grey .o01nl-bd {
+  background: var(--soft);
+}
+.o01nl-cv.grey > footer {
+  min-height: 43px;
+}
 .o01nl-cv .o01nl-hit {
   position: absolute;
   inset: 0;
@@ -385,6 +394,11 @@
 .o01nl-rq article > span:nth-child(2) {
   flex: 1;
   min-width: 0;
+}
+.o01nl-rq.grey > div {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--frame);
 }
 .o01nl-rq b,
 .o01nl-rq small {

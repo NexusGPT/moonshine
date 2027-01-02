@@ -1,6 +1,5 @@
 /* The list of needs as cards or as a table, both of the same filtered list, with the open requests of the CRM under the
    cards. table.tsx holds the columns and views, needs-list.ts what is read and what a need can be made of. */
-import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { useEffect, useState } from "react";
 import type { App, Need, Needs, ScreenView } from "../../../../src/screen-types.ts";
 import { Button, Hit } from "../../_kit/react/button.tsx";
@@ -16,6 +15,8 @@ import { exportActions, saveCsv } from "../table/files.ts";
 import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { APPWORDS } from "../words.ts";
+import { useLines } from "../shape.ts";
+import { Waiting } from "../waiting.tsx";
 import { Cover, NewTile, Weeks } from "./cover.tsx";
 import { NoNeed } from "./first.tsx";
 import {
@@ -216,7 +217,8 @@ function Request({ K, X, r, i }: { K: App; X: Needs; r: CopyLine; i: number }) {
 }
 
 function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCrm> }) {
-  const { rows, total, st, busy, wait, line, reading } = crm;
+  const { rows, total, st, busy, wait, line, reading } = crm,
+    soon = useLines("requests", reading ? null : rows.length, 3);
   return (
     <section className="o01nl-crm">
       <Title
@@ -226,11 +228,13 @@ function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCr
         <span data-say="needs:crm">Requests in the CRM</span>
       </Title>
       {reading ? (
-        <div className="o01nl-rq" role="status" aria-label="Reading the open requests of the CRM">
-          {[0, 1, 2].map(i => (
-            <Skeleton key={i} index={i} height={58} />
-          ))}
-        </div>
+        <Waiting
+          label="Reading the open requests of the CRM"
+          className="o01nl-rq grey"
+          of="company"
+          lines={soon}
+          height={60}
+        />
       ) : (
         <SaidLine said={wait} />
       )}

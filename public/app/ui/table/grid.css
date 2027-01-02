@@ -1083,13 +1083,6 @@ body.mt-choosing * {
   cursor: pointer;
 }
 
-.mt-wait {
-  padding: 18px 16px;
-}
-.mt-wait .wt-lines {
-  gap: 22px;
-}
-
 /* over the lines, so that ticking a line moves none */
 .ms-bulk.mt-bulk {
   position: fixed;

@@ -1,6 +1,7 @@
 /* While something is read, a screen shows its grey shape and no words; a screen reader still hears what is being read.
    Run: node --test public/app/ui/waiting.test.ts */
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -16,7 +17,7 @@ const drawn = (el: Parameters<typeof renderToStaticMarkup>[0]) => {
   return [
     page.textContent,
     page.firstElementChild?.getAttribute("aria-label"),
-    page.querySelectorAll("[aria-hidden]").length
+    page.querySelectorAll(".wt-bar").length
   ];
 };
 
@@ -36,4 +37,12 @@ test("a line about the CRM is grey while its state is read, and says its words o
     drawn(createElement(SaidLine, { said: { icon: "loader", words: "Copying 5 people" } }))[0],
     "Copying 5 people"
   );
+});
+
+test("every grey shape is drawn from waiting.tsx, so that all of them have one look and one light", () => {
+  const ui = new URL("./", import.meta.url),
+    other = readdirSync(ui, { recursive: true, encoding: "utf8" })
+      .filter(f => f.endsWith(".tsx"))
+      .filter(f => readFileSync(new URL(f, ui), "utf8").includes("@astryxdesign/core/Skeleton"));
+  assert.deepEqual(other, []);
 });

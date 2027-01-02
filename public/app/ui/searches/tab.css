@@ -1033,9 +1033,6 @@ span.sx-rt.go {
   flex: 1;
   gap: 7px;
 }
-.sx-grey2 .mt-grey + .mt-grey {
-  height: 7px;
-}
 @keyframes sx-out {
   from {
     clip-path: inset(0 100% 0 0);

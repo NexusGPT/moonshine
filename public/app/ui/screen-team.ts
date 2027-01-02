@@ -356,6 +356,8 @@ function model() {
     }));
   }
   const serverTeam = () => (signedIn() ? O01TLIST?.state.data : null) || null;
+  /** the team of the server is on its way */
+  const isComing = () => signedIn() && !O01TLIST.state.data && !O01TLIST.state.failed;
   /* each member's own accounts, from their connection rows (GET /api/v3/connections/team-accounts members: network and e-mail of each
    member, the same record the member's own card reads, and the real sends that went from those accounts): asked once; when it
    answers, an open Team screen draws again */
@@ -791,6 +793,7 @@ function model() {
     serverAcc,
     serverMembers,
     serverTeam,
+    isComing,
     leads,
     meName,
     head,

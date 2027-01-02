@@ -14,6 +14,7 @@ import { LastImportLine } from "../import/last.tsx";
 import { SaidBlock } from "../missing.tsx";
 import { AddToSequence } from "../sequences/pick.tsx";
 import { exportActions, saveCsv } from "../table/files.ts";
+import { useLines } from "../shape.ts";
 import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { addToCrm, addToSequence, askRemove, openAdd, openNew, ticked, tickedHeld } from "./actions.ts";
@@ -26,7 +27,7 @@ import { many } from "./said.ts";
 import { arrive, enter, openSheet } from "./state.ts";
 import { Windows } from "./windows.tsx";
 import "../say/index.ts";
-import { Waiting } from "../waiting.tsx";
+import { WaitingCount } from "../waiting.tsx";
 import "./people.css";
 
 /** where the people come from, the empty sources left out */
@@ -51,7 +52,9 @@ export function Totals({ K, children }: { K: App; children?: ReactNode }) {
       className="lb-head pp-head"
       title="People"
       count={
-        unread ? null : (
+        unread ? (
+          <WaitingCount of="people" />
+        ) : (
           <span data-pp-total="" data-pp-sources="" data-say="people:total" data-say-line={sourcesOf(K)}>
             {many(total)}
           </span>
@@ -147,7 +150,7 @@ function noneFor(K: App) {
     );
   if (mode.copy ? all(K) : here(K).length) return undefined;
   const said = LIST.body(false);
-  return said === "reading" || !said ? <Waiting label="Reading the CRM" lines={8} /> : <SaidBlock said={said} />;
+  return said && said !== "reading" ? <SaidBlock said={said} /> : undefined;
 }
 
 const PeoplePage: ScreenView = ({ K, state }) => {
@@ -162,7 +165,9 @@ const PeoplePage: ScreenView = ({ K, state }) => {
     doubles = pairCount(K),
     none = noneFor(K),
     /* nobody at all: nothing to filter, to sort or to compare */
-    bare = !total && !CP.fail && LIST.body(false) !== "reading";
+    bare = !total && !CP.fail && !!none;
+  /* a list that had nobody waits as one line the next time */
+  useLines("people", bare ? 0 : null, 1);
   return (
     <div className="ms-screen pp">
       <Totals K={K}>
@@ -210,6 +215,7 @@ const PeoplePage: ScreenView = ({ K, state }) => {
             roll={rows => <Average K={K} rows={rows} />}
             card={r => <PersonCard K={K} r={r} />}
             none={none}
+            wait={!total && !none}
           />
         )}
       </div>

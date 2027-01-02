@@ -7,6 +7,7 @@ import { type Action, Menu, Popup } from "../../_kit/react/popup.tsx";
 import { Tabs } from "../../_kit/react/tabs.tsx";
 import { drag, dragged } from "../table/carry.ts";
 import type { Col, Model } from "../table/model.ts";
+import { WaitingCount } from "../waiting.tsx";
 
 type Look<R> = ReturnType<Model<R>["look"]>;
 
@@ -191,7 +192,12 @@ export function ViewTabs<R>({
       <div ref={box} className="lb-view">
         <Button
           kind="white"
-          endContent={<Icon name="chevron-down" size={13} />}
+          endContent={
+            <>
+              {wait ? <WaitingCount of={T.spec.id} /> : null}
+              <Icon name="chevron-down" size={13} />
+            </>
+          }
           label={`${chosen?.name ?? "View"}${chosen && chosen.n !== null ? ` ${chosen.n}` : ""}`}
           aria-haspopup="menu"
           aria-label={`View: ${chosen?.name ?? ""}${chosen && chosen.n !== null ? `, ${chosen.n}` : ""}`}
