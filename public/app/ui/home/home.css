@@ -855,3 +855,13 @@ div.o01hm.ms-screen {
     animation: none;
   }
 }
+/* the narrowest phones: Edit is its pencil alone, so that Create is whole */
+@media (max-width: 360px) {
+  .o01hm-all .ms-bar {
+    gap: 4px;
+  }
+  .o01hm-all .o01hm-edit {
+    font-size: 0;
+    gap: 0;
+  }
+}
