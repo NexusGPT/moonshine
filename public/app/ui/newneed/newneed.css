@@ -159,9 +159,12 @@
   color: #8a5206;
   font-weight: 560;
 }
+/* the facts fill the left column first (its number of lines is --rows), then the right */
 .nn-ps {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
+  grid-template-rows: repeat(var(--rows, 6), auto);
+  grid-auto-flow: column;
   column-gap: 22px;
   margin: 0 -8px;
   padding-bottom: 12px;
@@ -219,7 +222,7 @@
   justify-self: start;
 }
 
-/* the two sets of criteria: amber until set */
+/* the two sets of criteria: a step still to take is an empty circle, not a warning; only what the AI drafted and nobody checked is amber */
 .nn-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -228,9 +231,9 @@
 }
 .nn-card {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   box-sizing: border-box;
   height: 54px;
   padding: 0 10px;
@@ -241,9 +244,9 @@
 :where(.nn-card > i) {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   background: #e4f6ec;
   color: #0c6239;
 }
@@ -258,20 +261,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nn-card.unset,
-.nn-card.check {
-  background: #fffaf0;
-  box-shadow: 0 0 0 1px #f3ddb0;
-}
-:where(.nn-card:is(.unset, .check) > i) {
+:where(.nn-card.check > i) {
   background: #fdf0da;
   color: #b4710b;
 }
-:where(.nn-card.later > i) {
+:where(.nn-card:is(.later, .unset) > i) {
   background: #eef1f6;
   color: #4d5a70;
 }
-:where(.nn-card:is(.unset, .check) small) {
+:where(.nn-card.check small) {
   color: #9a5b06;
 }
 
@@ -333,7 +331,12 @@
     height: 38px;
   }
   .nn-page {
+    width: calc(100% - 32px);
     padding-top: 8px;
+  }
+  /* inside a need its part has the page's sides; the ground of a fact reaches past them */
+  .nd-br .nn-page {
+    width: 100%;
   }
   .nn-tt {
     font-size: 26px;
@@ -341,6 +344,10 @@
   .nn-ps,
   .nn-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .nn-ps {
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
   .nn-pr {
     min-height: 40px;
@@ -393,10 +400,6 @@
   border-radius: var(--r-md);
   font-size: 13px;
   background: var(--inset);
-}
-.nn-wait {
-  display: grid;
-  gap: 8px;
 }
 .nn-win {
   display: grid;
@@ -710,17 +713,6 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-}
-
-/* on a phone the bar above already names the page */
-@media (max-width: 760px) {
-  .nn-crumb {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
 
 /* the window of the assessment: the sheet alone, as tall as its window is */

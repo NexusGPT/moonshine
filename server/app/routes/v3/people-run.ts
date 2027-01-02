@@ -133,6 +133,7 @@ import {
 
 export const RUN_PREFIX = "@server/people-run.";
 import { productName } from "../../../settings/load.ts";
+import { waitOf, waitsOn } from "./_people-run-wait.ts";
 /** The pages one tick reads of a run; a request of the screen reads one. */
 export const RUN_PAGES = 5;
 export const TICK_RUNS = 5;
@@ -497,15 +498,6 @@ export const RUN_WAITS = 10;
 export const BUSY_END = `The people search stayed busy or gave no answer, ${RUN_WAITS} times in a row. The people already read are kept; run the search again later.`;
 const waitsUntil = (run: Run) => (run.retryAt ? Date.parse(run.retryAt) || 0 : 0);
 
-/** The seconds a connector error asks to wait, or null. */
-const waitOf = (err: unknown) =>
-  err instanceof Error &&
-  "retryAfter" in err &&
-  typeof err.retryAfter === "number" &&
-  Number.isFinite(err.retryAfter) &&
-  err.retryAfter >= 0
-    ? err.retryAfter
-    : null;
 /** A fault of a connector or of its key (the two a run answers in words). */
 const isFault = (err: unknown) =>
   !!err && typeof err === "object" && "name" in err && (err.name === "ConnectorError" || err.name === "KeyFault");
@@ -554,7 +546,7 @@ async function advance(ctx: Ctx, pc: PeopleDoor, run: Run, pages: number, id: st
       });
     } catch (err) {
       const f = failOf(err),
-        busy = err instanceof Error && err.name === "ConnectorError" && "code" in err && err.code === "busy";
+        busy = waitsOn(err);
       console.error(`${LOG} run=${id} page ${run.next} answered ${busy ? "busy" : f.code}`);
       if (busy && (run.waits = (run.waits || 0) + 1) < RUN_WAITS) {
         run.pageSize = size;

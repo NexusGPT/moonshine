@@ -110,6 +110,8 @@ export type Action = {
   end?: ReactNode;
   run: () => void;
   off?: boolean;
+  /** why it is off, on hover */
+  why?: string;
   bad?: boolean;
   /** a line over this one */
   apart?: boolean;
@@ -129,6 +131,7 @@ export function Menu(props: { by: HTMLElement | null; label: string; items: Acti
           tabIndex={-1}
           className={`ms-mi ${a.bad ? "bad" : ""} ${a.apart ? "apart" : ""}`}
           isDisabled={a.off}
+          tooltip={a.why}
           onClick={() => {
             props.by?.focus({ preventScroll: true });
             props.onClose();

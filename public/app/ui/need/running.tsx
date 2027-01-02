@@ -7,6 +7,7 @@ import { plus } from "../../_kit/react/page.tsx";
 import { readingOf } from "../newneed/run.ts";
 import { O01NEEDPAGE as P } from "../screen-need.ts";
 import { readyHeads, sourceHead } from "../search-asked.ts";
+import { calibrateOff } from "../not-connected.ts";
 import { isCredit } from "../searches/why.ts";
 import { AppStore } from "../store.ts";
 import { MUSTS } from "../verdicts.ts";
@@ -95,7 +96,8 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
         data-s-review=""
         onClick={() => P.pickTab("people")}
       />
-      {own ? (
+      {/* a nudge, so it goes where Calibrate could do nothing; the Assessment tab says why */}
+      {!own || calibrateOff() ? null : (
         <Button
           kind="quiet"
           small
@@ -104,7 +106,7 @@ export function RunLine({ K, n }: { K: App; n: Need }) {
           data-s-cal=""
           onClick={() => calibrate(K, n)}
         />
-      ) : null}
+      )}
     </p>
   );
 }

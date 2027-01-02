@@ -93,9 +93,10 @@ export function Path({ K, s }: { K: App; s: Seq }) {
     [quiet, setQuiet] = useState(true),
     [list, setList] = useState<{ i: number; by: HTMLElement } | null>(null);
   useEffect(() => {
-    /* a phone starts with the whole width of the path in sight */
+    /* a phone starts with the steps' column in sight between its edges, the words still readable; the replies beside it are a
+       swipe away */
     const v = canvas.current;
-    if (v && innerWidth < 761) setZoom(Math.max(0.55, Math.min(1, (v.clientWidth - 16) / (RX + 118))));
+    if (v && innerWidth < 761) setZoom(Math.max(0.55, Math.min(1, (v.clientWidth - 32) / W)));
     const f = requestAnimationFrame(() => setQuiet(false));
     return () => cancelAnimationFrame(f);
   }, []);

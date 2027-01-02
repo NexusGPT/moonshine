@@ -11,12 +11,13 @@ import { DoNotWrite } from "../do-not-write.tsx";
 import { Jobs } from "../person/parts.tsx";
 import { PersonMarks, Pill, StepPill } from "../table/cells.tsx";
 import { saidOf } from "../verdicts.ts";
+import { Waiting } from "../waiting.tsx";
 import { APPSERVICE, APPWORDS } from "../words.ts";
 import { EV, R, again, data, nameOf, pid, pst, sc, str } from "./base.ts";
 import { canAsk, isWhole, reachOf } from "./contact.ts";
 import { Contact } from "./contact.tsx";
 import { Ring } from "./marks.tsx";
-import { fitOf, fitSays } from "./judged.ts";
+import { fitOf } from "./judged.ts";
 import { fitHere, inNeed, isSkipped } from "./need-add.ts";
 import { addPerson, closePerson, skip, step, widenBy } from "./people-moves.ts";
 import { walk } from "./people-table.ts";
@@ -31,14 +32,6 @@ const Part = ({ id, name, children }: { id: string; name: string; children: Reac
     {children}
   </section>
 );
-
-/** its score of a person as a line of a table shows it; what it measures and its reason on hover */
-export const Said = ({ fit }: { fit: Person["fit"] }) =>
-  fit?.score == null ? null : (
-    <b className="num" data-fit-score="" data-tip={fitSays(fit)}>
-      {fit.score}
-    </b>
-  );
 
 /** what the people search says of the person: never the app's score, never added to it */
 export function Fit({ fit }: { fit: Person["fit"] }) {
@@ -80,12 +73,7 @@ export function Record({ K, S, p }: Of) {
   const whole = isWhole(p),
     at = whole ? RNF.get(p.id) || "wait" : S.fullState;
   if (!p.lite && !(whole && at === "fail")) return null;
-  if (at !== "fail")
-    return (
-      <p className="z" data-full-state="wait" role="status">
-        Loading the full record of this person.
-      </p>
-    );
+  if (at !== "fail") return <Waiting label="Loading the full record of this person" data-full-state="wait" />;
   return (
     <Banner
       status="warning"

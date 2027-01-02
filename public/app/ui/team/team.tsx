@@ -8,6 +8,7 @@ import { Head } from "../../_kit/react/page.tsx";
 import { CREW } from "../screen-team.ts";
 import { Settings } from "../settings/shell.tsx";
 import { teamCalled } from "../shell/who.ts";
+import { WaitingCount } from "../waiting.tsx";
 import { APPWORDS } from "../words.ts";
 import { Invite } from "./invite.tsx";
 import { MemberPanel, Question } from "./member.tsx";
@@ -24,6 +25,7 @@ const Team: ScreenView = ({ K, state }) => {
     m = ui.sel == null ? null : ms[ui.sel],
     { name, lead } = CREW.head(K, ms),
     rules = ui.tab === "rules",
+    wait = CREW.isComing(),
     canInvite = !CREW.signedIn() || CREW.leads(),
     /* the place in the head where the table's controls stand */
     [slot, setSlot] = useState<HTMLDivElement | null>(null);
@@ -47,17 +49,25 @@ const Team: ScreenView = ({ K, state }) => {
             <Head
               className="st-h lb-head st-tmh"
               title={
-                <span data-say="team:team" data-say-line={lead ? `${APPWORDS.role("lead")} ${lead}` : ""}>
-                  {!name ? "Your team" : teamCalled(name)}
-                </span>
+                /* the count is in the title, so a phone's top bar says it beside the name as on the other lists */
+                <>
+                  <span data-say="team:team" data-say-line={lead ? `${APPWORDS.role("lead")} ${lead}` : ""}>
+                    {!name ? "Your team" : teamCalled(name)}
+                  </span>{" "}
+                  <small className="st-count" data-tm-total="">
+                    {wait ? <WaitingCount of="members" /> : ms.length}
+                  </small>
+                </>
               }
               said={
-                /* the count is read beside the title; the words and the team lead are for who listens to the page */
+                /* the words and the team lead are for who listens to the page */
                 <>
-                  <span data-tm-total="">{ms.length}</span>
                   {CREW.leads() ? <Rename K={K} name={name} /> : null}
                   <span className="st-sr">
-                    {[` ${ms.length === 1 ? "person" : "people"}`, lead ? `${APPWORDS.role("lead")} ${lead}` : ""]
+                    {[
+                      wait ? "" : ` ${ms.length === 1 ? "person" : "people"}`,
+                      lead ? `${APPWORDS.role("lead")} ${lead}` : ""
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

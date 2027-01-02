@@ -102,3 +102,18 @@ test("phone: Back closes a window or a menu, and a finger has room", async ({ pa
     }
   });
 });
+
+test("phone: a hint is for a pointer that hovers", async ({ page, app }) => {
+  await app.signIn(page, "R1");
+  await step("phone#5", "no hint opens where a press leaves the pointer", async () => {
+    await page.goto("/app/ui/index.html?view=o01-people");
+    await page.locator("#view .ms-tcard .ms-open").first().click();
+    const call = page.locator(".ms-panel").getByRole("button", { name: "Call" });
+    await expect(call).toBeVisible();
+    /* the press came as a mouse's and its pointer stays, now over a button with a hint */
+    const at = await call.boundingBox();
+    if (at) await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.waitForTimeout(600);
+    await expect(page.locator("#atl-tip.on"), "phone: a hint is for a pointer that hovers").toHaveCount(0);
+  });
+});

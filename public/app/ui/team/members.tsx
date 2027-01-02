@@ -5,7 +5,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
-import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useState } from "react";
 import type { App } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
@@ -18,6 +18,7 @@ import { APPBRAND, APPWORDS } from "../words.ts";
 import { MembersTable } from "./table.tsx";
 import { accountsOf, drop, failed, forgetCode, join, rights } from "./edits.ts";
 import { AccountMark, Sample } from "./parts.tsx";
+import { Bar, Spot } from "../waiting.tsx";
 
 /** today's sends of one kind against the team's limit */
 function Ring({ n, max, name, kind }: { n: number; max: number; name: string; kind: "inv" | "msg" }) {
@@ -102,6 +103,27 @@ function More({ m }: { m: MemberRow }) {
     </>
   );
 }
+
+/** a member's card while the team is read (phone) */
+export const GreyMember = () => (
+  <article className="st-mb">
+    <header>
+      <Spot round size={36} />
+      <span className="st-t">
+        <Bar width={120} />
+        <small>
+          <Bar width={170} />
+        </small>
+      </span>
+    </header>
+    <div className="st-in">
+      <p className="st-role">
+        <Bar width={90} />
+      </p>
+      <Bar width={130} />
+    </div>
+  </article>
+);
 
 export function Member({ K, m }: { K: App; m: MemberRow }) {
   const invited = m.d.access === "invited",
@@ -213,8 +235,11 @@ const CAN: [string, boolean, boolean][] = [
 ];
 function Roles() {
   return (
-    <details className="st-ro">
-      <summary data-say="team:role">What each role can do</summary>
+    <Collapsible
+      className="st-ro"
+      defaultIsOpen={false}
+      trigger={<span data-say="team:role">What each role can do</span>}
+    >
       <table>
         <thead>
           <tr>
@@ -244,7 +269,7 @@ function Roles() {
         </tbody>
       </table>
       <small>Services are connected by the administrator of this installation.</small>
-    </details>
+    </Collapsible>
   );
 }
 
@@ -297,21 +322,19 @@ function Code() {
 
 export function Members({ K, ms, bar }: { K: App; ms: MemberRow[]; bar: HTMLElement | null }) {
   const S = O01TLIST.state;
-  if (CREW.signedIn() && !S.data)
-    return S.failed ? (
+  if (CREW.signedIn() && !S.data && S.failed)
+    return (
       <Banner
         status="error"
         title="The team could not be read"
         endContent={<Button size="sm" variant="secondary" label="Try again" clickAction={() => O01TLIST.reread()} />}
       />
-    ) : (
-      <Skeleton height={260} />
     );
   return (
     <div className="st-stack">
       {S.err ? <Banner status="error" title={S.err} data-ta-err="" /> : null}
       <Code />
-      <MembersTable K={K} ms={ms} bar={bar} />
+      <MembersTable K={K} ms={ms} bar={bar} wait={CREW.isComing()} />
       <Roles />
     </div>
   );

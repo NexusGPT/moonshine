@@ -22,6 +22,8 @@ export type Said = {
   /** the part that is not connected: its line has the id nc-line-<kind>, for the aria-describedby of the action that waits */
   kind?: string;
   act?: Act;
+  /** it is still being read: its grey shape stands there, and the words are for a screen reader only */
+  reading?: boolean;
 };
 export type Act = {
   says: string;
@@ -149,3 +151,9 @@ export function mountNotConnected(given: Pick<ConnectPage, "redraw" | "say">): v
     demo's people carry their invented scores. */
 export const noAi = () =>
   !inDemo() && (notReady("ai-steps") || APPBOOT?.app?.connectors?.["ai-steps"]?.sample === true);
+
+/** Why Calibrate can do nothing now, in a few words and in full, or null when it can: it weighs what the AI read of each person, and
+    with no AI nobody is read. Where the people search scores, it is not shown at all (screen-team.ts scoredBy). The sample agency's
+    people come read, by its AI or the demo's. */
+export const calibrateOff = (): { short: string; why: string } | null =>
+  !inDemo() && notReady("ai-steps") ? { short: "Needs an AI", why: "Connect an AI to calibrate" } : null;

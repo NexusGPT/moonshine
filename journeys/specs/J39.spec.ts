@@ -350,8 +350,17 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     const msg =
       "J39: expected: once messages are stopped, no campaign is left sending at Prism, and the search still works";
     await running();
+    /* the page tests Prism by itself as it opens: a press counts while that test still runs */
+    let answer = () => {};
+    const answered = new Promise<void>(r => (answer = r));
+    await page.route("**/messaging/prism/test", async r => {
+      await answered;
+      await r.continue();
+    });
     await page.goto(at("o01-connections"));
+    await expect(tile(page, "messaging"), msg).toContainText("Testing");
     await pickPrism("messaging");
+    answer();
     await win(page).getByRole("button", { name: "Stop using it" }).click();
     await expect(win(page), msg).toContainText("Running sequences are paused");
     await win(page).getByRole("button", { name: "Stop using it" }).click();
@@ -387,6 +396,10 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     await page.locator("[data-s-done]").click();
     await page.locator("[data-s-jd]").fill(`${TITLE}\n\nWhat we ask\n- Scheduling`);
     await page.locator("[data-s-title]").fill(TITLE);
+    /* the search's score is the one score: Calibrate, which weighs the criteria, is not offered (Connections says so) */
+    const one = `${msg} (Calibrate only where it can work, and says why where it cannot)`;
+    await expect(page.locator('[data-s-card="search"]'), one).toBeVisible();
+    await expect(page.locator('[data-s-card="calibrate"]'), one).toHaveCount(0);
     await page.locator('[data-s-open="assess"]').click();
     await page.getByRole("button", { name: "Add to Important" }).click();
     await page.locator("[data-owntop]").click();
@@ -447,6 +460,22 @@ test("J39: Prism, from the key to the way out", async ({ page, app, repoCopy }: 
     };
     await scored("criteria");
     await expect(page.locator("#view"), msg).toContainText("No AI connected");
+    /* one score, never two: the search's own is no column beside the criteria's */
+    await page
+      .locator('#view [data-tp="people"] [data-mt-columns], #view [data-tp="people"] [data-t-menu="cols"]')
+      .first()
+      .click();
+    await expect(page.locator("[data-mt-switch], [data-t-col]").first(), msg).toBeVisible();
+    await expect(page.locator('[data-mt-switch="fit"], [data-t-col="fit"]'), `${msg} (no second score)`).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    /* with no AI nobody is read, so there is nothing to weigh: the first search's line leaves Calibrate out */
+    await page.goto(at("o01-need&tab=searches"));
+    await expect(page.locator("#view [data-s-review]"), one).toBeVisible();
+    await expect(page.locator("#view [data-s-cal]"), one).toHaveCount(0);
+    await page.goto(at("o01-need&tab=assessment"));
+    await page.locator("[data-s-round]").hover();
+    await expect(page.locator("[data-s-round]"), one).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("tooltip"), one).toHaveText("Connect an AI to calibrate");
     await scored("search");
     await expect(rows.first().locator(".ring b"), msg).toHaveText(String(Math.max(...given)));
   });

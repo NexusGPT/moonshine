@@ -24,7 +24,7 @@
   font-size: 14px;
   font-weight: 575;
   letter-spacing: -0.013em;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   min-height: 30px;
   display: flex;
   align-items: center;
@@ -159,8 +159,9 @@
   height: 30px;
   border-radius: 8px;
 }
+/* what the card holds starts on the left edge of the face */
 .st-mb .st-in {
-  min-height: 190px;
+  padding: 0 10px 4px;
 }
 .st-role {
   display: flex;
@@ -190,6 +191,8 @@
   white-space: nowrap;
 }
 .st-mb .st-in footer {
+  display: flex;
+  align-items: center;
   gap: 12px;
   min-height: 48px;
 }
@@ -277,6 +280,10 @@
 }
 
 /* rules */
+.st-wk > h2 {
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
 .st-wk > h2 > span {
   margin-left: auto;
   font-size: 13px;
@@ -387,18 +394,17 @@
   .st-mg {
     grid-template-columns: minmax(0, 1fr);
   }
+  .st-wk > h2 > span {
+    margin-left: 0;
+  }
   .st-ro {
     overflow-x: auto;
   }
 }
 
-/* rules: two even columns, each filled to the foot */
+/* rules: two even columns, each card as tall as what it says */
 .st-two.st-even {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-}
-.st-even > div > :last-child {
-  flex: 1;
 }
 .o01cw .st-voice .o01cw-rule {
   box-shadow: none;
@@ -435,7 +441,9 @@
 .st-today h2 {
   gap: 8px;
 }
-@media (max-width: 760px) {
+/* one column where two would squeeze what the cards say, as the services' cards do */
+@media (max-width: 1000px) {
+  .st-two,
   .st-two.st-even {
     grid-template-columns: minmax(0, 1fr);
   }

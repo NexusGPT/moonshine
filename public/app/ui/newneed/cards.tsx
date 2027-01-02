@@ -1,4 +1,4 @@
-/* The two sets of criteria as two cards: amber until set, and "To check" while they are as the text was read. */
+/* The two sets of criteria as two cards: an empty circle until set, and amber "To check" while they are as the text was read. */
 import "../say/index.ts";
 import { Button } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
@@ -10,6 +10,8 @@ import { valuesSaid } from "./search.ts";
 import { S } from "./state.ts";
 import { source } from "./weights.ts";
 import { O01X } from "../data.ts";
+import { calibrateOff } from "../not-connected.ts";
+import { WaitingWord } from "../waiting.tsx";
 import { APPSERVICE } from "../words.ts";
 import { inWindowOrder } from "./card-order.ts";
 
@@ -66,12 +68,13 @@ export function Cards({ open }: { open: (door: Door) => void }) {
       said: [musts ? `${musts} must-have` : "", scored ? `${scored} weighted` : ""].filter(Boolean).join(" · ")
     },
     reviewed = S.wby === "calib" || S.wby === "review",
+    off = calibrateOff(),
     calibrate: Card = {
       id: "calibrate",
       title: "Calibration",
-      set: reviewed,
+      set: reviewed && !off,
       said: source().title,
-      wait: reviewed ? undefined : "Optional"
+      wait: off?.short ?? (reviewed ? undefined : "Optional")
     };
   return (
     <>
@@ -90,24 +93,28 @@ export function Cards({ open }: { open: (door: Door) => void }) {
               data-s-card={c.id}
             >
               <i>
-                <Icon name={S.reading ? "sparkles" : c.set ? "check" : c.wait ? "scale" : "triangle-alert"} size={15} />
+                <Icon name={S.reading ? "sparkles" : c.set ? "check" : c.wait ? "scale" : "circle-dashed"} size={14} />
               </i>
               <div>
                 <b data-say={`newneed:${c.id}`} data-say-line={c.set ? c.said : (c.wait ?? "Not set")}>
                   {c.title}
                 </b>
                 <small data-s-cardsaid="">
-                  {S.reading
-                    ? "Reading the text"
-                    : c.set
-                      ? `${check ? "To check · " : ""}${c.said}`
-                      : (c.wait ?? "Not set")}
+                  {S.reading ? (
+                    <WaitingWord label="Reading the text" />
+                  ) : c.set ? (
+                    `${check ? "To check · " : ""}${c.said}`
+                  ) : (
+                    (c.wait ?? "Not set")
+                  )}
                 </small>
               </div>
               <Button
                 small
                 label={c.wait ? "Calibrate" : c.set ? "Edit" : "Set"}
                 aria-label={c.wait ? "Calibrate" : `${c.set ? "Edit" : "Set"} ${c.title}`}
+                isDisabled={c.id === "calibrate" && !!off}
+                tooltip={c.id === "calibrate" ? off?.why : undefined}
                 data-s-open={c.id}
                 onClick={() => open(c.id)}
               />
