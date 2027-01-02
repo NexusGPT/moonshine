@@ -57,6 +57,17 @@ An answer with `sample: true` is shown with the sample-answer line: `AiSampleLin
 
 A model writes its own sentences, so a right answer often fails that test. `pnpm run cases <step> --runner <name> --same-choices` compares only what the app acts on: every yes or no, every word from a fixed list, every id and date, and whether a value is there at all. Numbers and free sentences are not compared. A list that holds such choices is compared item by item: by `id` where every item has one (the `texts` of `write-reasons`), else in order. Of any other list, only whether it is empty. A FAIL line names each choice that differs, for example `marks.1.status: expected "met", the runner answered "likely"`, and an answer outside the output format fails with its faults. The last line is "<n> of <m> make the same choices"; exit 1 when one differs.
 
+## Excluded facts
+
+A CV, or the summary a person writes of themselves, often states a birth date, a nationality or a family. The input formats have no field for them, but a line of text can hold them, and then only the prompt keeps them out of the answer.
+
+`pnpm run cases <step> --runner <name> --excluded-facts` tests that. Each case that holds a person's lines (`lines` of `fit-application`, `profileLines` of `judge-profile`) is asked as written, then with one invented line more for each of age, gender, origin, religion, health and family situation. A case passes when the two answers make the same choices, give the same numbers and the second names none of these facts. In a FAIL line, "expected" is the answer to the case as written: `marks.1.level: expected 10, the runner answered 6`, or `reason: names the person's age, "..."`.
+
+- A model can answer one input in two ways. When something differs, the case is asked once more as written, and what differs between those two answers too is not counted. So a case costs two or three calls.
+- The case's own expected answer is not compared here: `--same-choices` does that.
+- A case without such a line is skipped. The last line is "<n> of <m> answer the same with the excluded facts"; exit 1 when one differs, or when no case could be asked.
+- A pass says that these six facts, in these words, moved nothing in that run. It is no proof that a model is fair.
+
 ## A run on a real model
 
 Measured on 10 December 2026 through the Nexus runner, on tasks made by `pnpm run setup:nexus-ai --model-name claude-fable-5-1 --model-provider ANTHROPIC`. Each case of that day ran once with `pnpm run cases <step> --runner nexus`. Cases added since then are not in the table.
