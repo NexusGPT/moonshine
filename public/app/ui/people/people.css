@@ -146,11 +146,6 @@
 .pp .pp-page {
   padding-top: 0;
 }
-.pp-head [data-pp-total] {
-  margin-left: 8px;
-  font-weight: 430;
-  color: var(--g2);
-}
 .pp-nd,
 .pp-job {
   display: flex;

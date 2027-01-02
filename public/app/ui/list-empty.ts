@@ -43,7 +43,18 @@ const NOBODY: { [list in List]: Said } = {
     more: "The people of your searches, of a file you import or of your CRM stand here.",
     act: { says: "New search", icon: "search", go: "o01-search" }
   },
-  clients: { icon: "building-2", words: "No client yet", act: { says: "New need", icon: "plus", go: "o01-newneed" } }
+  clients: {
+    icon: "building-2",
+    words: "No client yet",
+    more: "The clients of your needs and of your CRM stand here.",
+    act: { says: "New need", icon: "plus", go: "o01-newneed" }
+  }
+};
+
+/** What the list will hold, under "No CRM connected": the CRM fills it. */
+const HOLDS: { [list in List]: string } = {
+  people: "The people of your CRM are copied here once it is connected, with those your searches find.",
+  clients: "The clients of your CRM are copied here once it is connected, each with its needs and contacts."
 };
 
 const NOT_STOPPED = "Not stopped. Try again.";
@@ -59,7 +70,8 @@ export function emptyList(list: List, given: EmptyGiven, does: Does): { where: "
   const { crm, copy, rows } = given;
   if (!crm || (given.filtered && !rows)) return null;
   if (crm.state !== "ready") {
-    const said = given.skipped ? (list === "people" ? BRING : NOBODY.clients) : nothingConnected("crm", { state: crm });
+    const none = nothingConnected("crm", { state: crm }),
+      said = given.skipped ? (list === "people" ? BRING : NOBODY.clients) : none && { ...none, more: HOLDS[list] };
     return rows || !said ? null : { where: "body", said };
   }
   if (!copy) return null;

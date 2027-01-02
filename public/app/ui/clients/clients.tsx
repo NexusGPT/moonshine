@@ -176,16 +176,12 @@ const ClientsPage: ScreenView = ({ K, state }) => {
     <div className="ms-screen o01nl cls">
       <Head
         className="lb-head"
-        title={
-          reading || gone ? (
-            "Clients"
-          ) : (
-            <>
-              Clients{" "}
-              <small className="o01nl-count" data-cls-total="">
-                {many(total)}
-              </small>
-            </>
+        title="Clients"
+        count={
+          reading || gone ? null : (
+            <small className="o01nl-count" data-cls-total="">
+              {many(total)}
+            </small>
           )
         }
         said={
