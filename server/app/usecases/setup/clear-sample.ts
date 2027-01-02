@@ -359,7 +359,10 @@ export async function clearSampleIn(tx: Queryable, by: string | null): Promise<n
   );
   const docs = docsOf(rows.filter(r => !isFound(r))),
     found = docsOf(rows.filter(isFound));
-  if (!runs.size && !holdsSample(docs, found, lines)) return noted;
+  if (!runs.size && !holdsSample(docs, found, lines)) {
+    await rebuildPeopleReads(tx);
+    return noted;
+  }
   const out = withoutSample(docs, found, { tasks: seededTasks(), lines, runs });
   const next = new Map(Object.entries({ ...out.docs, ...out.found }));
   let changed = noted;
@@ -373,6 +376,7 @@ export async function clearSampleIn(tx: Queryable, by: string | null): Promise<n
     ]);
     changed++;
   }
+  await rebuildPeopleReads(tx);
   return changed;
 }
 
@@ -384,7 +388,6 @@ export async function clearSample(
   const cleared = await db.transaction(tx => clearSampleIn(tx, by));
   /* no run of a copy tells these two that its lines changed */
   forgetKept(db);
-  await rebuildPeopleReads(db);
   forgetIndex();
   return { cleared };
 }
