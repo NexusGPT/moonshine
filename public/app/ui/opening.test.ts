@@ -1,29 +1,21 @@
-/* The app page shows Opening Moonshine while it boots. Welcome does not.
+/* The app page is the app's own frame from its first moment, grey inside and with no words; Welcome is not.
    Run: node --test public/app/ui/opening.test.ts */
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(here, "../../..");
-const APP = readFileSync(path.join(here, "index.html"), "utf8");
-const WELCOME = readFileSync(path.join(ROOT, "public/app/welcome/index.html"), "utf8");
+const page = (file: string) => new JSDOM(readFileSync(new URL(file, import.meta.url), "utf8")).window.document;
 
-test("the app page shows Opening Moonshine inside #app", () => {
-  assert.match(APP, /<div id="app"><p id="opening" role="status">Opening Moonshine…<\/p><\/div>/);
+test("the app page opens as its own frame, grey, and names itself to a screen reader only", () => {
+  const app = page("./index.html").querySelector("#app");
+  for (const part of ["#side", ".main > #top", ".main > #view", "#toast"]) assert.ok(app?.querySelector(part), part);
+  assert.equal(app?.textContent?.trim(), "");
+  assert.equal(app?.querySelector("#view [role=status]")?.getAttribute("aria-label"), "Opening Moonshine");
+  assert.ok(app?.querySelectorAll("#view .wt-bar").length);
 });
 
-test("Welcome does not show Opening Moonshine", () => {
-  assert.doesNotMatch(WELCOME, /Opening Moonshine…/);
-});
-
-test("the built app page keeps the opening line", () => {
-  const built = path.join(ROOT, "dist/app/ui/index.html");
-  if (!existsSync(built)) return;
-  const html = readFileSync(built, "utf8");
-  assert.match(html, /Opening Moonshine…/);
-  assert.match(html, /role="status"/);
+test("Welcome does not show the app's frame", () => {
+  assert.equal(page("../welcome/index.html").querySelector(".op-page"), null);
 });

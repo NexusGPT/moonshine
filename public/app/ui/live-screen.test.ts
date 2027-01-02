@@ -33,69 +33,42 @@ test("draw answers false until the code of the screen is read, then true", async
   live.close();
 });
 
-test("the first draw shows Opening the screen until the chunk arrives", async () => {
+test("the page's grey shape stays until the code of the first screen is read, and a later move keeps the screen before", async () => {
   const live = liveScreen(),
     K = Object.create(null),
-    screen = { default: () => "The need" };
-  let read = (_: typeof screen) => {};
-  const code = new Promise<typeof screen>(ok => {
-      read = ok;
-    }),
-    load = () => code;
-  K.S = { view: "o01-need", state: "loaded" };
-  const drawn = new Promise<boolean>(ok => {
-    K.redraw = () => ok(live.draw(K, load));
-  });
+    view = window.document.getElementById("view"),
+    moveTo = (id: string) => {
+      let arrives = (_: { default: () => string }) => {};
+      const code = new Promise<{ default: () => string }>(ok => {
+          arrives = ok;
+        }),
+        drawn = new Promise<boolean>(ok => {
+          K.redraw = () => ok(live.draw(K, () => code));
+        });
+      K.S = { view: id, state: "loaded" };
+      assert.equal(
+        live.draw(K, () => code),
+        false
+      );
+      return () => {
+        arrives({ default: () => id });
+        return drawn;
+      };
+    };
+  assert.ok(view);
+  view.innerHTML = '<div class="op-page"></div>';
 
-  assert.equal(live.draw(K, load), false);
-  const view = window.document.getElementById("view");
-  assert.equal(view?.textContent, "Opening the screen…");
-  const line = view?.querySelector("p");
-  assert.equal(line?.className, "opening-screen");
-  assert.equal(line?.getAttribute("role"), "status");
-  assert.equal(view?.getAttribute("aria-busy"), "true");
+  const need = moveTo("o01-need");
+  assert.ok(view.querySelector(".op-page"));
+  assert.equal(view.getAttribute("aria-busy"), "true");
+  assert.equal(await need(), true);
+  assert.equal(view.querySelector(".op-page"), null);
+  assert.ok(view.querySelector(".scr.wt-on"), "its own grey shape follows at once");
 
-  read(screen);
-  assert.equal(await drawn, true);
-  assert.equal(view?.querySelector(".opening-screen"), null);
+  const home = moveTo("o01-home");
   assert.equal(window.document.body.dataset.cur, "o01-need");
-  live.close();
-});
-
-test("a later move keeps the previous screen and does not flash Opening the screen", async () => {
-  const live = liveScreen(),
-    K = Object.create(null),
-    need = { default: () => "The need" },
-    home = { default: () => "Home" };
-  let readNeed = (_: typeof need) => {};
-  const needCode = new Promise<typeof need>(ok => {
-      readNeed = ok;
-    }),
-    loadNeed = () => needCode;
-  K.S = { view: "o01-need", state: "loaded" };
-  const first = new Promise<boolean>(ok => {
-    K.redraw = () => ok(live.draw(K, loadNeed));
-  });
-  assert.equal(live.draw(K, loadNeed), false);
-  readNeed(need);
-  assert.equal(await first, true);
-
-  let readHome = (_: typeof home) => {};
-  const homeCode = new Promise<typeof home>(ok => {
-      readHome = ok;
-    }),
-    loadHome = () => homeCode;
-  K.S.view = "o01-home";
-  const second = new Promise<boolean>(ok => {
-    K.redraw = () => ok(live.draw(K, loadHome));
-  });
-  assert.equal(live.draw(K, loadHome), false);
-  const view = window.document.getElementById("view");
-  assert.equal(view?.querySelector(".opening-screen"), null);
-  assert.equal(window.document.body.dataset.cur, "o01-need");
-
-  readHome(home);
-  assert.equal(await second, true);
+  assert.equal(await home(), true);
   assert.equal(window.document.body.dataset.cur, "o01-home");
+  assert.equal(view.querySelector(".wt-on"), null);
   live.close();
 });

@@ -18,13 +18,6 @@ export function liveScreen() {
           open = view.openView;
           loaded.set(id, screen.default);
         });
-  const openingScreen = () => {
-    const p = document.createElement("p");
-    p.className = "opening-screen";
-    p.setAttribute("role", "status");
-    p.textContent = "Opening the screen…";
-    return p;
-  };
   let live: { id: string; view: OpenView } | null = null,
     reading = "";
   const close = () => {
@@ -37,10 +30,16 @@ export function liveScreen() {
   const box = (id: string) => {
     close();
     const v = must(document, "#view", HTMLElement),
-      el = document.createElement("div");
+      el = document.createElement("div"),
+      grey = !!v.querySelector(".op-page");
     v.className = "view";
     v.replaceChildren(el);
     el.className = `scr v-${id}`;
+    /* the first screen takes the place of the page's own grey shape: its grey shape is there at once */
+    if (grey) {
+      el.classList.add("wt-on");
+      setTimeout(() => el.classList.remove("wt-on"), 1000);
+    }
     return el;
   };
   /** Draws the screen the page is on. While its code is being read, the screen before stays and the answer is false. */
@@ -68,7 +67,6 @@ export function liveScreen() {
       return draw(K, load);
     }
     v.setAttribute("aria-busy", "true");
-    if (!live) v.replaceChildren(openingScreen());
     wait.then(
       () => {
         if (left()) return;

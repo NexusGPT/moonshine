@@ -29,7 +29,7 @@
   /* it comes after a moment, so that an answer that is already on its way shows no grey at all */
   animation:
     wt-light 1.5s var(--wt-at, 0ms) linear infinite,
-    wt-rise 0.2s calc(120ms + var(--turn, 0) * 28ms) backwards;
+    wt-rise 0.2s calc(var(--wt-wait, 120ms) + var(--turn, 0) * 28ms) backwards;
 }
 .wt-lines {
   display: grid;
@@ -51,6 +51,10 @@
   max-width: 100%;
   vertical-align: top;
 }
+/* in the place of another grey shape (live-screen.ts): nothing between the two */
+.wt-on {
+  --wt-wait: -1s;
+}
 @keyframes wt-light {
   from {
     background-position: 130% 0;
@@ -67,7 +71,7 @@
 @media (prefers-reduced-motion: reduce) {
   .wt-bar::before,
   .wt-spot {
-    animation: wt-rise 0.01s 120ms backwards;
+    animation: wt-rise 0.01s var(--wt-wait, 120ms) backwards;
     background: #262b4012;
   }
 }

@@ -2,6 +2,7 @@
    this file starts them, in the order their start-up work depends on each other. */
 import { shared } from "./shared.ts";
 import { sizeForPhone } from "./shell/phone-size.ts";
+import { foldAsBefore } from "./shell/frame.ts";
 import "./lists.ts";
 import * as dataData from "../_data/data.ts";
 import * as dataContacts from "../_data/contacts.ts";
@@ -50,6 +51,7 @@ import { readAhead, SETUP_URL } from "./read-ahead.ts";
 import { watchWindows } from "../_kit/back-windows.ts";
 
 sizeForPhone();
+foldAsBefore();
 
 /* For the click tests and a developer's console: every module's exports by name, read live, and the shared values
    (window.moonshine.AppStore.flush()). The app itself reads none of it. */
