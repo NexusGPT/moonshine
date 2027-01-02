@@ -110,6 +110,19 @@ test("phone: Back closes a window or a menu, and a finger has room", async ({ pa
 test("phone: what a search offers can be pressed", async ({ page, app }) => {
   await app.signIn(page, "R1");
   await step("phone#6", "the offers of a search stand whole under its field", async () => {
+    /* the page hears how the copy went once its search is open, and how many it holds only after: the list stays meanwhile */
+    let wentSaid = () => {},
+      countSaid = () => {};
+    const went = new Promise<void>(go => (wentSaid = go)),
+      count = new Promise<void>(go => (countSaid = go));
+    await page.route(/\/api\/v3\/crm-sync/, async route => {
+      await went;
+      await route.continue();
+    });
+    await page.route(/\/api\/v3\/copy(\?|$)/, async route => {
+      await count;
+      await route.continue();
+    });
     await page.goto("/app/ui/index.html?view=o01-people");
     await page
       .locator("#view")
@@ -117,6 +130,8 @@ test("phone: what a search offers can be pressed", async ({ page, app }) => {
       .first()
       .click();
     await page.locator(".mt-find > input").first().pressSequentially("sql");
+    wentSaid();
+    await page.waitForTimeout(400); /* it is here, and drawn */
     const last = page.locator(".mt-offer button, .mt-offer [role=option]").last();
     /* seen where it stands: a press of the test would first scroll to it, which a person cannot */
     const seen = () =>
@@ -125,6 +140,35 @@ test("phone: what a search offers can be pressed", async ({ page, app }) => {
         return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
       });
     await expect.poll(seen, { message: "phone: the last offer is seen" }).toBe(true);
+    countSaid();
+  });
+});
+
+test("phone: the filters keep their place as a page comes", async ({ page, app }) => {
+  await app.signIn(page, "R1");
+  await step("phone#7", "the filters of a list stand where they will stay from the first moment", async () => {
+    /* every height the button of the search had since the page began */
+    await page.addInitScript(() => {
+      const look = () => {
+        const at = document.querySelector("[data-lb-search]")?.getBoundingClientRect().top,
+          root = document.documentElement;
+        if (at && !(root.dataset.at ?? "").split(" ").includes(at.toFixed()))
+          root.dataset.at = `${root.dataset.at ?? ""} ${at.toFixed()}`;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.route(/\/api\//, async route => {
+      await new Promise(go => setTimeout(go, 300));
+      await route.continue().catch(() => {}); /* the page has gone on */
+    });
+    for (const view of ["o01-people", "o01-clients"]) {
+      await page.goto(`/app/ui/index.html?view=${view}`);
+      await expect(page.locator("#view [data-copy-age]"), `phone: ${view} says how old the copy is`).toBeVisible();
+      await page.waitForTimeout(600);
+      const at = await page.evaluate(() => document.documentElement.dataset.at?.trim().split(" "));
+      expect(at, `phone: the filters of ${view} never moved`).toHaveLength(1);
+    }
   });
 });
 
