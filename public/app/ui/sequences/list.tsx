@@ -23,7 +23,6 @@ import { emptyWords } from "./empty.tsx";
 import { StartAsk, TickedBar } from "./ticked.tsx";
 import { nextSaid, useQueue } from "./queue-data.ts";
 import { Titles } from "./titles.tsx";
-import { plural } from "../words.ts";
 import type { Seq } from "./types.ts";
 import "../say/index.ts";
 
@@ -265,11 +264,9 @@ export function Listed({ K }: { K: App }) {
             <span>
               <b>{s.name}</b>
               <small>{subOf(K, s)}</small>
-              <span className="ms-tfoot">
-                <Path steps={s.steps} most={longest} W={140} />
-                <small>{plural(s.people, "person", "people")}</small>
-              </span>
+              <Path steps={s.steps} most={longest} />
             </span>
+            <span className="num">{s.people}</span>
           </div>
         )}
       />

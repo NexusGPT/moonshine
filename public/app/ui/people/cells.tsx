@@ -95,8 +95,8 @@ export function State({ K, r }: { K: App; r: Row }) {
   return listed ? <None /> : <Blank tip="Not in the CRM" />;
 }
 
-/** the need a line stands in, the newest first, and how many more; `bare` is its name alone, for the width of a phone */
-function InNeeds({ K, r, bare }: { K: App; r: Row; bare?: boolean }) {
+/** the need a line stands in, the newest first, and how many more */
+function InNeeds({ K, r }: { K: App; r: Row }) {
   const places = r.m ? [r.m] : about.places(K, r),
     [m] = places,
     n = m && data(K).needs[m.n];
@@ -123,10 +123,10 @@ function InNeeds({ K, r, bare }: { K: App; r: Row; bare?: boolean }) {
     .join("\n");
   return (
     <span className="pp-nd" data-pp-nds={all} title={all}>
-      {bare ? null : <Logo K={K} n={n} size="sm" />}
+      <Logo K={K} n={n} size="sm" />
       <span>
         <b>{n.need}</b>
-        {bare ? null : <small>{n.client}</small>}
+        <small>{n.client}</small>
       </span>
       {places.length > 1 ? <em className="num">+{places.length - 1}</em> : null}
     </span>
@@ -203,8 +203,24 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
       return <Reach K={K} p={p} />;
     case "best":
       return <Points of={about.best(K, r)} />;
-    case "status":
-      return <Step K={K} r={r} />;
+    case "status": {
+      const places = r.m ? [r.m] : about.places(K, r),
+        maybe = !!p && places.some(m => isMaybe(p, m.n));
+      if (!places.length) return <Blank tip="In no need" />;
+      /* the need of the line, else the one furthest along: its step as the person's panel words it; "maybe" is a mark beside it */
+      const at = places.find(m => m.s === about.step(K, r)) ?? places[0],
+        word = p && at ? stepWord(K, p, at) : steps()[about.step(K, r)];
+      return (
+        <>
+          <StepTag v={word} />
+          {maybe ? (
+            <span className="pr-step t-orange" data-tip="To review again">
+              Maybe
+            </span>
+          ) : null}
+        </>
+      );
+    }
     case "count":
       return about.places(K, r).length || <span className="z">0</span>;
     case "owner":
@@ -236,35 +252,16 @@ function cell(K: App, c: Col<Row>, r: Row): ReactNode {
 }
 
 /** beside the name; "Do not contact" stands under it, or in the column of the state in the list of the copy */
-/** the step of a line: of its own need, else of the one furthest along, worded as the person's panel does; "maybe" is a mark beside it */
-function Step({ K, r }: { K: App; r: Row }) {
-  const p = r.p,
-    places = r.m ? [r.m] : about.places(K, r),
-    maybe = !!p && places.some(m => isMaybe(p, m.n));
-  if (!places.length) return <Blank tip="In no need" />;
-  const at = places.find(m => m.s === about.step(K, r)) ?? places[0],
-    word = p && at ? stepWord(K, p, at) : steps()[about.step(K, r)];
-  return (
-    <>
-      <StepTag v={word} />
-      {maybe ? (
-        <span className="pr-step t-orange" data-tip="To review again">
-          Maybe
-        </span>
-      ) : null}
-    </>
-  );
-}
 function NameMarks({ K, r }: { K: App; r: Row }) {
   if (about.blocked(K, r)) return null;
   if (r.line) return <Marks of={r.line} p={r.line} small />;
   return r.p ? <PersonMarks K={K} p={r.p} small /> : null;
 }
-const Name = ({ K, r, face = 30 }: { K: App; r: Row; face?: number }) => {
+const Name = ({ K, r }: { K: App; r: Row }) => {
   const name = about.short(r);
   return (
     <span className="ms-twho">
-      <Photo K={K} r={r} size={face} lazy />
+      <Photo K={K} r={r} size={30} lazy />
       <span>
         <Press label={name} className="ms-open" data-tip={name} onClick={() => page.T?.spec.open(r.id)}>
           <Found>{name}</Found>
@@ -273,7 +270,7 @@ const Name = ({ K, r, face = 30 }: { K: App; r: Row; face?: number }) => {
           <NoContact p={r.p} />
         ) : (
           <small>
-            <Found>{[about.city(K, r), about.years(r)].filter(Boolean).join(" · ")}</Found>
+            <Found>{[about.city(K, r), about.years(r)].filter(Boolean).join(", ")}</Found>
           </small>
         )}
       </span>
@@ -312,29 +309,21 @@ export function Average({ K, rows }: { K: App; rows: Row[] }) {
   ) : null;
 }
 
-/** a line on a phone: who and the score, then the need they stand in and their step, or what is known of somebody in none */
+/** a line on a phone: who, the score, where they stand */
 export const PersonCard = ({ K, r }: { K: App; r: Row }) => {
   const score = best(about.places(K, r)),
-    skills = about.skills(r),
-    state = (r.line || mode.copy) && about.stated(K, r) ? <State K={K} r={r} /> : null,
-    placed = about.places(K, r).length > 0;
+    skills = about.skills(r);
   return (
     <div className="ms-tcard">
-      <Name K={K} r={r} face={36} />
-      {score.sc == null ? <span /> : <Points of={score} size={36} />}
-      {placed && state ? <span>{state}</span> : null}
-      <span className="ms-tfoot">
-        {placed ? (
-          <>
-            <InNeeds K={K} r={r} bare />
-            <Step K={K} r={r} />
-          </>
-        ) : (
-          <span className="pp-two">
-            {state}
-            {skills.length ? <Tokens xs={skills} first={mode.copy ? CP.words : []} /> : null}
-          </span>
-        )}
+      <Name K={K} r={r} />
+      {score.sc == null ? <span /> : <Points of={score} size={34} />}
+      <span className="pp-two wide">
+        {(r.line || mode.copy) && about.stated(K, r) ? <State K={K} r={r} /> : null}
+        {about.places(K, r).length ? (
+          <InNeeds K={K} r={r} />
+        ) : skills.length ? (
+          <Tokens xs={skills} first={mode.copy ? CP.words : []} />
+        ) : null}
       </span>
     </div>
   );

@@ -249,53 +249,15 @@
   gap: 4px;
   min-width: 0;
 }
-/* a person as a card: the face and the score frame one column of words, and everything said of them starts at its edge */
 .ms-tcard {
-  --face: 36px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  line-height: 18px;
-}
-.ms-tcard > :is(.ms-twho, .nd-who) {
-  gap: 10px;
-}
-.ms-tcard > :nth-child(2) {
-  align-self: center;
-}
-.ms-tcard > :nth-child(n + 3) {
-  grid-column: 1 / -1;
-  margin-left: calc(var(--face) + 10px);
-}
-.ms-tcard > p {
-  overflow: hidden;
-  font-size: 12.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* the last line: what is known at the left, where they stand at the right */
-.ms-tfoot {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 8px;
+  gap: 6px 12px;
 }
-.ms-tfoot > :last-child:not(:first-child) {
-  flex: none;
-}
-.ms-tmarks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.ms-tcard .av {
-  box-shadow: none;
-}
-/* marks that only a pointer can ask about say nothing on a card */
-.ms-tcard :is(.ms-tdb, .nd-by) {
-  display: none;
+:where(.ms-tcard) > :is(p, .wide) {
+  grid-column: 1 / -1;
+  font-size: 13px;
 }
 /* a long name on a card wraps from its left edge, never under the picture; the pill shape of its button would cut the first letter
    of each line */
@@ -308,6 +270,13 @@
   border-radius: 0;
   text-align: left;
   white-space: normal;
+}
+.ms-ttop {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 /* the letters the search found */
 :where(.ms-tbox) mark {
@@ -333,18 +302,11 @@
 :where(.ms-tcards) > li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: #fff;
-}
-/* the box to tick stands at the middle of the face */
-:where(.ms-tcards) > li:has(> .ms-tcard) > :first-child {
-  margin-top: 8px;
-}
-:where(.ms-tcards) > li:has(> .sq-card) > :first-child {
-  margin-top: 4px;
 }
 :where(.ms-tcards) > li.on {
   background: #eef3ff;

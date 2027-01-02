@@ -52,7 +52,7 @@ function FoundBy({ S, p }: { S: SearchRec; p: Person }) {
   );
 }
 
-function Who({ K, S, p, face = 30 }: { K: App; S: SearchRec; p: Person; face?: number }) {
+function Who({ K, S, p }: { K: App; S: SearchRec; p: Person }) {
   const name = p.short || p.name || "Name not stated",
     wide = isWd(S) && p.pdl,
     langs = profOf(p).lg.map(l => l.name),
@@ -62,7 +62,7 @@ function Who({ K, S, p, face = 30 }: { K: App; S: SearchRec; p: Person; face?: n
       : K.city(p);
   return (
     <span className="ms-twho">
-      <Html html={K.av(p, face)} />
+      <Html html={K.av(p, 30)} />
       <span>
         <span className="ms-tname">
           <Press
@@ -202,10 +202,10 @@ function Cell({ K, S, c, p }: { K: App; S: SearchRec; c: Col<Person>; p: Person 
 /** what a line of a phone shows */
 const Card = ({ K, S, p }: { K: App; S: SearchRec; p: Person }) => (
   <div className="ms-tcard">
-    <Who K={K} S={S} p={p} face={36} />
-    <Ring K={K} p={p} size={36} of={S} />
+    <Who K={K} S={S} p={p} />
+    <Ring K={K} p={p} size={34} of={S} />
     <p>{[pos(p)[0]?.title || p.headline, pos(p)[0]?.company].filter(Boolean).join(" at ")}</p>
-    <span className="ms-tfoot">
+    <span className="ms-ttop">
       <Tokens xs={found(p, words(S))} />
       <Reach p={p} />
     </span>
