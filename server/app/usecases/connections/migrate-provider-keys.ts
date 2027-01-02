@@ -53,6 +53,7 @@ export async function migrateProviderKeys(db: Database) {
           tx,
           to,
           {
+            ...doc[to],
             box: seal(secret.secret, to, opened),
             last4: last4(opened),
             by: "migrate-provider-keys",

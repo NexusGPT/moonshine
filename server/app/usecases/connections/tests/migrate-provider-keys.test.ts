@@ -161,6 +161,25 @@ test("an old box that does not open is skipped, and the other keys still copy", 
   assert.equal(opened(doc, "people-search/pdl"), KEYS.pdl);
 });
 
+test("copying a key keeps paid and test already on an entry that has no box", { skip }, async () => {
+  process.env.APP_KEYS_SECRET = SECRET;
+  settingsWith("pdl");
+  await db.query("delete from app_state where key = $1", [KEYS_DOC]);
+  await plantOld(KEYS, "pdl");
+  const paid = { by: "invented-admin", at: "2026-12-02T00:00:00.000Z" };
+  const tested = { state: "connected", at: "2026-12-02T00:00:00.000Z" };
+  await db.query(
+    `insert into app_state (key, value, updated_by) values ($1, $2::jsonb, 'invented')
+     on conflict (key) do update set value = excluded.value`,
+    [KEYS_DOC, JSON.stringify({ "people-search/pdl": { paid, test: tested } })]
+  );
+  await migrateProviderKeys(db);
+  const doc = await readDoc(db);
+  assert.equal(opened(doc, "people-search/pdl"), KEYS.pdl);
+  assert.deepEqual(doc["people-search/pdl"]?.paid, paid);
+  assert.deepEqual(doc["people-search/pdl"]?.test, tested);
+});
+
 test("with no APP_KEYS_SECRET, both rows stay as they are", { skip }, async () => {
   delete process.env.APP_KEYS_SECRET;
   settingsWith("pdl");
