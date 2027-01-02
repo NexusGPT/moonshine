@@ -307,6 +307,12 @@
   }
 }
 @media (min-width: 761px) and (max-width: 1470px) {
+  /* the first line is as high as its buttons before they are there, so nothing moves as the page comes */
+  .ms-head.lb-head::before {
+    content: "";
+    height: 31px;
+    margin-right: -16px;
+  }
   .ms-head.lb-head.st-h {
     flex-wrap: wrap;
     height: auto;
