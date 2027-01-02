@@ -133,10 +133,12 @@ function model() {
   /* The three accounts a member connects, in the messaging connector's channel words (ui/words.ts APPSERVICE; the paid message is its
    own seat) and neutral icons: the core names no outside product. */
   const PAID = "Paid messages";
+  /* the e-mail account is called "Email", as Account, Rules and Connections call it, unless the settings name the channel */
+  const MAIL = APPSERVICE.emailHead === "E-mail" ? "Email" : APPSERVICE.emailHead;
   const ACC: [string, string][] = [
     [APPSERVICE.networkHead, "share-2"],
     [PAID, "mail-plus"],
-    [APPSERVICE.emailHead, "mail"]
+    [MAIL, "mail"]
   ];
   /* SAMPLE: per member, in the order partner then the members of the kit. */
   const SAMPLE: { role: string; acc: Acc[] | null; today: Today; week: number[]; last: string }[] = [
@@ -208,7 +210,7 @@ function model() {
     ["inv", APPSERVICE.networkHead, "user-plus", "Invitations"],
     ["msg", APPSERVICE.networkHead, "message-square", "Messages"],
     ["inm", PAID, "mail-plus", "Paid messages"],
-    ["mail", APPSERVICE.emailHead, "mail", "Emails"]
+    ["mail", MAIL, "mail", "Emails"]
   ];
   /* No wait here: a wait is the team's only once a person saves one (the reader takes a stored wait as the team's value). */
   const R0 = (): Rules => ({
@@ -671,7 +673,8 @@ function model() {
         j = ACC.findIndex(a => a[0] === acc),
         who = ms
           .filter(m => m.acc[j][0] !== "none")
-          .map(m => ({ id: m.d.id, i: m.b.i, name: m.b.n, n: m.today[key], over: m.today[key] >= max }));
+          .map(m => ({ id: m.d.id, i: m.b.i, name: m.b.n, n: m.today[key], over: m.today[key] >= max })),
+        most = Math.max(0, ...who.map(m => m.n));
       return {
         key,
         icon,
@@ -680,7 +683,9 @@ function model() {
         on: acc === APPSERVICE.networkHead ? acc : "",
         max,
         who,
-        most: Math.max(0, ...who.map(m => m.n)),
+        most,
+        /* how full the bar is: what the busiest member sent today, out of the limit */
+        used: max ? Math.min(100, (most / max) * 100) : 0,
         cut: ms.reduce((a, m) => a + Math.max(0, m.today[key] - max), 0)
       };
     });

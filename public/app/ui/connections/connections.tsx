@@ -9,6 +9,7 @@ import type { ScreenView } from "../../../../src/screen-types.ts";
 import { Hit } from "../../_kit/react/button.tsx";
 import { Icon } from "../../_kit/react/kit.tsx";
 import { Head } from "../../_kit/react/page.tsx";
+import { useCut } from "../../_kit/react/tabs.tsx";
 import { type Card, CONN } from "../screen-connections.ts";
 import { Account } from "../settings/account.tsx";
 import { APPBRAND } from "../words.ts";
@@ -97,6 +98,7 @@ function Jobs({ go }: { go: (kind: string) => void }) {
 function Connections() {
   const [filter, setFilter] = useState("all"),
     [find, setFind] = useState(""),
+    chipRow = useRef<HTMLFieldSetElement>(null),
     cards = CONN.cards(),
     q = find.trim().toLowerCase(),
     groups = GROUPS.map(([kind, title, chip]) => {
@@ -136,6 +138,8 @@ function Connections() {
     setFilter(kind);
     setFind("");
   };
+  /* on a phone the chips are one line that scrolls, faded at a cut end; the row is there once the services are read */
+  useCut(chipRow, N.cards ? filter : "");
   return (
     <>
       <Head className="st-h" title="Connections" said={last ? `Last test ${CONN.when(last)}` : null}>
@@ -160,7 +164,7 @@ function Connections() {
           <Jobs go={go} />
           <Scoring />
           <div className="st-tools">
-            <fieldset className="st-seg" aria-label="Services shown">
+            <fieldset ref={chipRow} className="st-seg" aria-label="Services shown">
               {chips.map(([id, label, n]) => (
                 <Hit
                   key={id}

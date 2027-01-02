@@ -285,11 +285,18 @@ export function Stand({ c, tag }: { c: Card; tag: string }) {
   return (
     <section className="st-stand" data-cx-tile={k} data-state={c.state} aria-label={`${r.name}: ${r.state}`}>
       <span className="st-tag">{tag}</span>
-      <span>{r.state === "Sample data" ? "Sample data until one is connected" : r.state}</span>
+      {/* a part switched off is as unconnected as the others beside it */}
+      <span>
+        {r.state === "Sample data"
+          ? "Sample data until one is connected"
+          : c.state === "switched off"
+            ? "Not connected"
+            : r.state}
+      </span>
       <Says c={c} r={r} />
       {c.kind === "messaging" ? <Own /> : null}
       {r.action ? (
-        <Button size="sm" variant="ghost" label={r.label} onClick={() => void press(c, r.tries)} data-cx-open={k}>
+        <Button size="sm" variant="secondary" label={r.label} onClick={() => void press(c, r.tries)} data-cx-open={k}>
           {r.action}
         </Button>
       ) : null}
