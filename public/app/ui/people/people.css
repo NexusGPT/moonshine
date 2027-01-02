@@ -7,7 +7,7 @@
   gap: 8px;
 }
 /* on a card the skills after a state are another thing said */
-.ms-tcard .pp-two > * + .ms-toks::before {
+.pp .ms-tcard .pp-two > * + .ms-toks::before {
   content: "·";
   color: var(--g2);
 }
