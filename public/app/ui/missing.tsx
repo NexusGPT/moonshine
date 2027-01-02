@@ -6,6 +6,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "../_kit/react/kit.tsx";
 import { Blank } from "../_kit/react/page.tsx";
 import type { Act, Said } from "./not-connected.ts";
+import { Waiting } from "./waiting.tsx";
 
 const Do = ({ act, small }: { act: Act; small?: boolean }) => (
   <Button
@@ -30,7 +31,9 @@ export const SaidBlock = ({ said }: { said: Said }) => (
 
 /** Beside a count, a draft, a score or a send bar, or above the rows of a list. @param children a button of its own, after the words */
 export const SaidLine = ({ said, children }: { said: Said | null; children?: ReactNode }) =>
-  said ? (
+  said?.reading ? (
+    <Waiting label={said.words} />
+  ) : said ? (
     <div className={`nc-line ${said.tone ?? ""}`} data-nc="">
       <Icon name={said.kind ? "unplug" : said.icon} className={said.icon === "loader" ? "nc-spin" : ""} />
       <span id={said.kind ? `nc-line-${said.kind}` : undefined}>

@@ -15,6 +15,8 @@ import { exportActions, saveCsv } from "../table/files.ts";
 import { FilterPill } from "../table/barline.tsx";
 import { BigTable } from "../table/table.tsx";
 import { APPWORDS } from "../words.ts";
+import { useLines } from "../shape.ts";
+import { Waiting } from "../waiting.tsx";
 import { Cover, NewTile, Weeks } from "./cover.tsx";
 import { NoNeed } from "./first.tsx";
 import {
@@ -173,20 +175,19 @@ function useCrm(K: App, X: Needs, q: string) {
   }, [K, q]);
   const { rows, total, st, busy } = list.requests(X),
     wait = list.noRequests(K, X),
+    reading = wait ? !!wait.reading : st === "wait",
     line = wait
       ? null
       : st === "off"
         ? "The CRM copy did not answer."
-        : st === "wait"
-          ? "Reading the open requests of the CRM"
-          : rows.length
-            ? ""
-            : q
-              ? `No open request in the CRM matches “${q}”.`
-              : X.needs.some(n => n.boId)
-                ? "Every open request of the CRM is a need already"
-                : "No open request in the CRM";
-  return { rows, total, st, busy, wait, line };
+        : reading || rows.length
+          ? ""
+          : q
+            ? `No open request in the CRM matches “${q}”.`
+            : X.needs.some(n => n.boId)
+              ? "Every open request of the CRM is a need already"
+              : "No open request in the CRM";
+  return { rows, total, st, busy, wait, line, reading };
 }
 
 const about = (r: CopyLine) =>
@@ -216,17 +217,28 @@ function Request({ K, X, r, i }: { K: App; X: Needs; r: CopyLine; i: number }) {
 }
 
 function FromCrm({ K, X, crm }: { K: App; X: Needs; crm: ReturnType<typeof useCrm> }) {
-  const { rows, total, st, busy, wait, line } = crm;
+  const { rows, total, st, busy, wait, line, reading } = crm,
+    soon = useLines("requests", reading ? null : rows.length, 3);
   return (
     <section className="o01nl-crm">
       <Title
-        said={line || (wait ? null : total || null)}
+        said={line || (wait || reading ? null : total || null)}
         end={st === "off" && !wait ? <Button small label="Try again" onClick={() => list.readCopy(K, X)} /> : null}
       >
         <span data-say="needs:crm">Requests in the CRM</span>
       </Title>
-      <SaidLine said={wait} />
-      {line || wait ? null : (
+      {reading ? (
+        <Waiting
+          label="Reading the open requests of the CRM"
+          className="o01nl-rq grey"
+          of="company"
+          lines={soon}
+          height={60}
+        />
+      ) : (
+        <SaidLine said={wait} />
+      )}
+      {line || wait || reading ? null : (
         <div className="o01nl-rq">
           {rows.map((r, i) => (
             <Request key={r.id ?? r.si} K={K} X={X} r={r} i={i} />
@@ -267,7 +279,7 @@ function Page({ K, X, state }: { K: App; X: Needs; state: string }) {
     <div className={`ms-screen o01nl ${late ? "has-late" : ""}`}>
       <Head className="lb-head" title="Needs" count={<small className="o01nl-count">{open}</small>}>
         <div className="lb-slot" ref={setSlot} />
-        {look === "table" && !crm.line && !crm.wait ? (
+        {look === "table" && !crm.line && !crm.wait && !crm.reading ? (
           <Button
             kind="quiet"
             icon="inbox"

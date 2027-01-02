@@ -295,6 +295,13 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+/* the grey cards of the services (connections.tsx) */
+.st-grid.grey > div {
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #e7ebf2;
+}
 .st-tag {
   margin-right: auto;
   padding: 1px 8px;

@@ -401,10 +401,6 @@
   font-size: 13px;
   background: var(--inset);
 }
-.nn-wait {
-  display: grid;
-  gap: 8px;
-}
 .nn-win {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

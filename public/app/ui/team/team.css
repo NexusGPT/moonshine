@@ -411,6 +411,10 @@
 .o01cw .mt th:first-child .mt-hb {
   margin-left: 45px;
 }
+/* the grey face stands where the faces do, after the room of the box to tick */
+.o01cw .mt-soon td.mt-nm > span {
+  padding-left: 26px;
+}
 .st-nl {
   display: flex;
   align-items: center;

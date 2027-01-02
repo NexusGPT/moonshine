@@ -6,11 +6,11 @@
 import type { CopyState } from "../../../src/contracts/setup.ts";
 import { O01COPY } from "./copy.ts";
 import {
-  copyFollower,
   type CopyRun,
-  copySaid,
   type CopySeen,
   type CopyView,
+  copyFollower,
+  copySaid,
   copyView,
   mayStop,
   percentOf,
@@ -194,7 +194,7 @@ export function listCopy(
      * How the CRM stands in a few words, and "Copy now" when that is the thing to do.
      * @param rows how many the list has, on the page of the list: what it says above its rows, or in their place, is not said twice
      */
-    head(rows?: number): { words: string; at?: string | null; copy?: () => void; busy?: boolean } {
+    head(rows?: number): { words: string; at?: string | null; copy?: () => void; busy?: boolean; reading?: boolean } {
       const g = given(),
         { crm, skipped, copy: c } = g;
       if (crm && crm.state !== "ready")
@@ -205,7 +205,10 @@ export function listCopy(
               ? "The CRM waits for its key"
               : "No CRM connected"
         };
-      if (!c) return { words: known ? "CRM connected" : page.live() ? "Reading the CRM" : "" };
+      if (!c)
+        return known || !page.live()
+          ? { words: known ? "CRM connected" : "" }
+          : { words: "Reading the CRM", reading: true };
       const now = c === "unread" ? null : c,
         v = viewOf(c),
         act = page.live() && v.act === "copy" ? { copy: does.start, busy: v.busy && g.mine } : {},

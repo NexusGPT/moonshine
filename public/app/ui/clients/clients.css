@@ -101,9 +101,3 @@
     0 0 0 3.5px #fff,
     0 8px 18px -10px #14204080;
 }
-
-/* while a client is read (panel.tsx) */
-.cls-wait {
-  display: grid;
-  gap: 10px;
-}
