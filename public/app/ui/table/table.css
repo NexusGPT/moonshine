@@ -272,12 +272,6 @@
   color: inherit;
   background: color-mix(in srgb, var(--c0) 18%, #fff);
 }
-/* the first lines on their way */
-.ms-twait {
-  display: grid;
-  gap: 22px;
-  padding: 18px 8px;
-}
 /* the values of a filter that are asked as one types */
 .ms-tpick {
   min-width: 0;

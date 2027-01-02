@@ -452,14 +452,17 @@
   font-weight: 520;
 }
 
-.cl-stack,
-.cl-wait {
+.cl-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
-.cl-wait {
-  gap: 12px;
+/* the page while its client is read */
+.cl-id.grey .cl-co {
+  background: var(--soft);
+}
+.cl-acts .wt-spot {
+  border-radius: 99px;
 }
 .cl-foot {
   display: flex;

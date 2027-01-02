@@ -400,6 +400,10 @@
     padding-right: 40px;
   }
 }
+/* the grey face stands where the faces do, after the room of the box to tick */
+.o01cw .mt-soon td.mt-nm > span {
+  padding-left: 26px;
+}
 .st-nl {
   display: flex;
   align-items: center;
