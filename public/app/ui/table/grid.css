@@ -1393,13 +1393,21 @@ body.mt-choosing * {
   right: 0;
 }
 
+/* the empty end of a line stays at the right edge, under the + of the heads: heads and lines are cut by the same edge */
+.mt td.mt-z {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: -1px 0 0 var(--line-2);
+}
 /* the empty end of the heads has their ground and stays with them; a td, as it names no column */
 .mt thead td.mt-z {
-  position: sticky;
   top: 0;
-  right: 0;
   z-index: 5;
   background: #fbfcfd;
+}
+.mt tfoot td.mt-z {
+  z-index: 4;
 }
 
 /* a name the column cuts ends with dots, though its button holds it in boxes of its own */

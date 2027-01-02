@@ -355,9 +355,8 @@
 }
 
 @media (max-width: 760px) {
-  /* the end of the page stays clear of the bottom bar */
   .ms-page {
-    padding: 14px 16px calc(var(--o01bb-h) + 24px);
+    padding: 14px 16px 24px;
   }
   .ms-head {
     min-height: 0;
@@ -402,7 +401,7 @@
     padding-block: 0;
   }
   .ms-first {
-    padding: 32px 16px 110px;
+    padding: 32px 16px 54px;
   }
   .ms-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));

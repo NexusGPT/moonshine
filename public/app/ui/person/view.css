@@ -769,6 +769,15 @@
     display: none;
   }
 }
+/* the four buttons keep their whole words on a narrow phone */
+@media (max-width: 380px) {
+  :is(.pg, .pr-over) .pr-ac {
+    gap: 4px;
+  }
+  :is(.pg, .pr-over) .pr-ac > * {
+    padding-inline: 4px;
+  }
+}
 /* by touch there is no keyboard, so no key is shown */
 @media (hover: none) {
   :is(.pr-over, .pg):is(.pr-over, .pg):is(.pr-over, .pg) button kbd {

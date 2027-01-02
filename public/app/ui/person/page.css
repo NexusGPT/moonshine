@@ -144,6 +144,9 @@
   gap: 16px;
   min-width: 0;
 }
+.pg-c > section + section {
+  margin-top: 16px;
+}
 .pr-s.pg-c {
   border: 0;
   border-radius: 16px;

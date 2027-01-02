@@ -448,10 +448,12 @@
   .ib-list .ms-head {
     position: absolute;
     z-index: 3;
-    top: 1px;
+    top: 0;
     right: 0;
-    min-height: 40px;
+    height: 40px;
+    min-height: 0;
     padding: 4px 8px 0;
+    border-bottom: 1px solid var(--line);
   }
   .ib-list .ms-said {
     display: none;
@@ -465,8 +467,10 @@
     padding: 0;
     overflow: visible;
   }
-  .ib-turns {
-    padding-right: 44px;
+  /* the turns end before the pencil; a row too long for the rest fades out beside it */
+  .ib-list .ib-turns {
+    margin-right: 44px;
+    padding-right: 0;
   }
   .ib-page {
     display: flex;
@@ -482,6 +486,19 @@
   .ib-page.one .ib-list,
   .ib-page:not(.one) .ib-conv {
     display: none;
+  }
+  body:has(.ib-page.one) .app .main {
+    height: 100%;
+  }
+}
+
+/* on a narrow phone the five turns stand closer, so the last is whole beside the pencil */
+@media (max-width: 380px) {
+  .ib-list .ib-turns {
+    gap: 0;
+  }
+  .ib-list .ib-turns button {
+    padding-inline: 6px;
   }
 }
 
