@@ -72,6 +72,7 @@ import { readJourneySource } from "../scripts/journey-steps.ts";
 import { startControl } from "./lib/control.ts";
 import { slowLine } from "./lib/slow.ts";
 import { summarizeSqlErrors, sqlErrorLines } from "./lib/sql-errors.ts";
+import { journeysChromium, INSTALL_CHROMIUM, PINNED_CHROMIUM_REVISION } from "./lib/browser.ts";
 
 type StepLine = { journey: string; step: number; hold?: boolean; message?: string };
 
@@ -327,6 +328,13 @@ async function main() {
     say("journeys: 0 spec files in journeys/specs and journeys/seams: nothing to run");
     return 0;
   }
+
+  const chromium = journeysChromium();
+  if (chromium === null) {
+    say(`journeys: Playwright Chromium ${PINNED_CHROMIUM_REVISION} is not installed. Run: ${INSTALL_CHROMIUM}`);
+    return 2;
+  }
+  process.env.JOURNEYS_CHROMIUM = chromium;
 
   // The browser queue: run this same command once more inside the queue's place.
   if (process.env.JOURNEYS_QUEUED !== "1") {
