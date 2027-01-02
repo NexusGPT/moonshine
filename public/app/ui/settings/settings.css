@@ -23,8 +23,8 @@
   font-size: 19px;
   font-weight: 610;
   letter-spacing: -0.031em;
-  height: 58px;
-  line-height: 58px;
+  height: 57px;
+  line-height: 57px;
   padding-left: 9px;
 }
 .st-group {
@@ -87,11 +87,7 @@
   padding: 0 28px 50px;
 }
 .st-col .st-h {
-  min-height: 50px;
-  padding: 8px 0 0;
-  margin-bottom: 0;
-  align-items: center;
-  flex-wrap: wrap;
+  padding-inline: 0;
 }
 .st-col .st-h h1 {
   font-size: 17px;
@@ -663,11 +659,13 @@
     align-items: center;
     overflow-x: auto;
     border: 0;
-    padding: 0 16px 6px;
+    padding: 0 16px 12px;
     gap: 4px;
   }
   .st-title {
-    padding: 0 6px 0 0;
+    height: 40px;
+    padding: 0 8px 0 0;
+    line-height: 40px;
   }
   /* the strip fades past its own margin, so a cut word at either end reads as more to come */
   .st-nav[data-cut-l] {
@@ -695,11 +693,6 @@
   }
   .st-col {
     padding: 0 16px 24px;
-  }
-  /* the phone's bar says the title: the head keeps only what it holds, with a gap under it */
-  .st-col .st-h {
-    min-height: 0;
-    padding: 6px 0 14px;
   }
   .st-grid {
     grid-template-columns: minmax(0, 1fr);

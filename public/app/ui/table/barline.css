@@ -220,14 +220,6 @@
     display: none;
   }
 }
-/* as high as the head of Home, so that the pages change without a step */
-@media (min-width: 761px) {
-  .ms-screen > .ms-head.lb-head {
-    height: 50px;
-    min-height: 50px;
-    padding-top: 8px;
-  }
-}
 /* a phone has no keys to name: the loupe alone */
 @media (max-width: 760px) {
   .lb-search > .ms-btn kbd {
@@ -298,8 +290,7 @@
   .ms-head.lb-head.lb-head {
     flex-wrap: wrap;
     height: auto;
-    row-gap: 6px;
-    padding-bottom: 8px;
+    row-gap: 8px;
   }
   .ms-head.lb-head.lb-head > div:first-child {
     margin-right: auto;
@@ -319,8 +310,7 @@
   .ms-head.lb-head.st-h {
     flex-wrap: wrap;
     height: auto;
-    row-gap: 6px;
-    padding-bottom: 8px;
+    row-gap: 8px;
   }
   .ms-head.lb-head.st-h > div:first-child {
     margin-right: auto;

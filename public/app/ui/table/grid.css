@@ -120,7 +120,18 @@
   margin-left: -4px;
 }
 .mt th:first-child .mt-hb {
-  margin-left: 8px;
+  margin-left: 17px;
+}
+/* a face of 30 px, one of 28 or a logo of 26, with what is left of 40 after it: the names start under the name of their column */
+.mt td.mt-nm .ms-twho {
+  gap: 10px;
+}
+.mt td.mt-nm .sq-nmi,
+.nd .mt td.mt-nm > span > .nd-who.nd-who {
+  gap: 12px;
+}
+.mt td.mt-nm .o01nl-who {
+  gap: 14px;
 }
 .mt .mt-hm {
   position: absolute;
@@ -1639,7 +1650,7 @@ body:has(.mt-bulk) .toast:not(.o01tst-up) {
   }
 }
 @media (max-width: 760px) {
-  .sq.sq-ls > .ms-tbox {
+  .sq:is(.sq-ls, .sq-qu) > .ms-tbox {
     margin-inline: 16px;
   }
   /* a card keeps the page's edges: its box to tick stands on its corner, not beside it */

@@ -331,7 +331,12 @@
     height: 38px;
   }
   .nn-page {
+    width: calc(100% - 32px);
     padding-top: 8px;
+  }
+  /* inside a need its part has the page's sides; the ground of a fact reaches past them */
+  .nd-br .nn-page {
+    width: 100%;
   }
   .nn-tt {
     font-size: 26px;

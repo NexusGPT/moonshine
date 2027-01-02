@@ -2,7 +2,6 @@
 /* Needs, Clients and their cards. Every class starts with o01nl; the rules are in no layer, so they win over the table's
    and the app's older CSS. */
 .o01nl .ms-page {
-  padding-top: 0;
   gap: 0;
 }
 .o01nl.has-late [data-t-view="late"] b {
@@ -427,12 +426,6 @@
 /* the table lays what stands after the tick as a grid: here it is one row */
 .o01nl .mt td.mt-nm > span > .o01nl-who {
   display: flex;
-}
-/* on a phone the main button stands at the right, as on the other lists */
-@media (max-width: 760px) {
-  .o01nl:not(.cls) .ms-head .ms-bar {
-    justify-content: flex-end;
-  }
 }
 
 /* an explained part of a card stands over the card's own press, so the pointer and a finger reach it (cover.tsx passes a press on) */

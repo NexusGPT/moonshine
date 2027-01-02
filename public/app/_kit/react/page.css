@@ -46,9 +46,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  /* the title stands 16 px down and what follows starts at 50, on every page */
-  min-height: 50px;
-  padding: 8px var(--pad) 0;
+  /* the title stands 16 px down, and what follows starts 16 px under the controls, on every page */
+  min-height: 60px;
+  padding: 13px var(--pad) 16px;
+}
+/* the head has made the room over the page */
+.ms-head + .ms-page {
+  padding-top: 0;
 }
 .ms-said {
   display: flex;
@@ -72,6 +76,10 @@
   margin-left: 4px;
   font-weight: 430;
   color: var(--g2);
+}
+/* one size on every page */
+.ms-head .ms-n {
+  font-size: 14px;
 }
 .ms-up {
   display: inline-flex;
@@ -166,7 +174,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: 4px 8px;
   margin-bottom: 8px;
 }
 :where(.ms-h) > .ms-end {
@@ -359,8 +367,17 @@
     padding: 14px 16px 24px;
   }
   .ms-head {
+    row-gap: 12px;
     min-height: 0;
-    padding: 10px 16px 6px;
+    padding: 0 16px 12px;
+  }
+  /* the bar says all of it: no line of its own */
+  .ms-head:has(> .ms-said):not(:has(> .ms-bar, .ms-said > p)) {
+    padding-bottom: 0;
+  }
+  /* what is not said takes no line */
+  .ms-said {
+    display: contents;
   }
   /* the title and the way back stand in the phone's bar (shell/phone-top.ts): read aloud here, not drawn twice */
   .ms-head h1:not(:has(button, a, input, select, textarea, [contenteditable])) {
