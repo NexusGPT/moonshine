@@ -369,11 +369,11 @@
   .ms-head {
     row-gap: 12px;
     min-height: 0;
-    padding: 0 16px 12px;
+    padding: 4px 16px 12px; /* the edge of a button is drawn outside it: the top of the page would cut it */
   }
   /* the bar says all of it: no line of its own */
   .ms-head:has(> .ms-said):not(:has(> .ms-bar, .ms-said > p)) {
-    padding-bottom: 0;
+    padding-block: 0;
   }
   /* what is not said takes no line */
   .ms-said {
