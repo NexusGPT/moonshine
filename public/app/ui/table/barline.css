@@ -222,8 +222,10 @@
   .lb-search .mt-find {
     flex-wrap: nowrap;
   }
-  .lb-search .mt-find kbd {
-    display: none;
+  /* what it offers is as wide as the cards under it */
+  .lb-search .mt-offer {
+    width: calc(100vw - 32px);
+    max-width: none;
   }
 }
 /* a phone has no keys to name: the loupe alone */
@@ -284,9 +286,9 @@
     display: none;
   }
 }
-/* the keys' help is for a keyboard */
+/* the keys' help and the key that closes are for a keyboard; the cross closes too */
 @media (max-width: 760px) {
-  .lb-search [data-mt-help] {
+  .lb-search :is([data-mt-help], [data-mt-esc]) {
     display: none;
   }
 }
