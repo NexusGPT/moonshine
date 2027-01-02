@@ -179,6 +179,10 @@
 :where(.pp-job > small, .pp-nd > span > small) {
   color: var(--g2);
 }
+.pp .ms-tcard .pp-nd {
+  gap: 12px;
+  margin-left: 2px;
+}
 .pp-nd em {
   font-style: normal;
   color: var(--g2);

@@ -797,11 +797,26 @@
   .nd .ms-tcard .nd-out-link {
     display: none;
   }
-  .nd .ms-tcard {
-    column-gap: 8px;
+  /* even gaps along the first line, as wide as a whole name allows */
+  .nd .ms-tcard,
+  .nd .ms-tcard .nd-score {
+    column-gap: 6px;
   }
   .nd .ms-tcard .nd-who {
-    gap: 6px;
+    gap: 8px;
+  }
+  .nd .ms-tcard .nd-nm {
+    gap: 4px;
+  }
+  .nd .ms-tcard > :is(p, .nd-status) {
+    margin-top: 4px;
+  }
+  /* its bar is not drawn on a card, so it keeps no room for it */
+  .nd .ms-tcard .nd-read {
+    gap: 0;
+  }
+  .nd .ms-tcard .ms-ttop {
+    height: 20px;
   }
 }
 /* the mark of the search stands only while the line is under the pointer or holds the focus; touch screens have no hover */
