@@ -141,7 +141,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 24px 0 15px;
+  /* the words of the first part and the last face stand on the page's edges */
+  padding: 0 16px 0 14px;
   border-bottom: 1px solid var(--line);
 }
 .nd-tabs .ms-tabs {
@@ -207,11 +208,15 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   height: 18px;
-  margin: -9px 2px 5px;
+  margin: -5px 0 8px;
   color: var(--mute);
   font: var(--t-small);
+}
+/* its picture ends on the page's edge */
+.nd-leg .nd-foldb {
+  margin-right: -12px;
 }
 .nd-leg i {
   display: inline-block;
@@ -327,19 +332,24 @@
 }
 @media (max-width: 760px) {
   .nd .nd-head {
-    padding: 12px 14px 4px;
+    padding: 12px 16px 4px;
     row-gap: 12px;
   }
   .nd-said {
     flex: 1 1 calc(100% - 60px);
   }
+  /* together at the page's edge, in the same place on every part of the need; what one part alone has comes last */
   .nd-acts {
     width: 100%;
   }
   .nd-acts > * {
-    flex: 1;
-    justify-content: center;
     min-height: 38px;
+  }
+  .nd-acts > .ms-btn.quiet {
+    padding-inline: 10px;
+  }
+  .nd-acts > .ms-btn.quiet:first-child {
+    margin-left: -10px;
   }
   .nd-tabs {
     padding: 0 6px;

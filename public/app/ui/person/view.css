@@ -31,12 +31,13 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 2px;
-  padding: 9px 9px 0;
+  gap: 4px;
+  /* the cross ends where the words under it do */
+  padding: 8px 13px 0;
 }
 .pr-top small {
   color: #fff;
-  margin-right: 6px;
+  margin-right: 4px;
 }
 .pr-top .ms-btn {
   color: #fff;
