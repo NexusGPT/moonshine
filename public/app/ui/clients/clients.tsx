@@ -43,6 +43,7 @@ import { OWN } from "./own.ts";
 import { ClientPanel } from "./panel.tsx";
 import "../say/index.ts";
 import "../needs/needs.css";
+import { Waiting, WaitingWord } from "../waiting.tsx";
 import "./clients.css";
 
 const about = (r: ClientLine) => [r.sector, r.town].filter(Boolean).join(", ");
@@ -153,7 +154,7 @@ function blank() {
     );
   if (S.phase !== "empty") return null;
   const why = LIST.body(false);
-  return <SaidBlock said={why === "reading" || !why ? { icon: "loader", words: "Reading the CRM" } : why} />;
+  return why === "reading" || !why ? <Waiting label="Reading the CRM" lines={8} /> : <SaidBlock said={why} />;
 }
 
 const ClientsPage: ScreenView = ({ K, state }) => {
@@ -185,13 +186,13 @@ const ClientsPage: ScreenView = ({ K, state }) => {
           )
         }
         said={
-          own
-            ? "From your needs"
-            : S.phase === "part"
-              ? "Reading the other clients"
-              : S.short
-                ? "Some clients could not be read; reload to try again"
-                : null
+          own ? (
+            "From your needs"
+          ) : S.phase === "part" ? (
+            <WaitingWord label="Reading the other clients" />
+          ) : S.short ? (
+            "Some clients could not be read; reload to try again"
+          ) : null
         }
       >
         <div className="lb-slot" ref={setSlot} />
@@ -227,6 +228,7 @@ const ClientsPage: ScreenView = ({ K, state }) => {
             T={T}
             bar={slot}
             open={S.open}
+            wait={reading}
             pilled={["owner"]}
             pills={<FilterPill T={T} col="owner" all="All owners" />}
             draw={{ name: r => <Name K={K} r={r} />, cell }}

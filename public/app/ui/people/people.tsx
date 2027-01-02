@@ -26,6 +26,7 @@ import { many } from "./said.ts";
 import { arrive, enter, openSheet } from "./state.ts";
 import { Windows } from "./windows.tsx";
 import "../say/index.ts";
+import { Waiting } from "../waiting.tsx";
 import "./people.css";
 
 /** where the people come from, the empty sources left out */
@@ -146,7 +147,7 @@ function noneFor(K: App) {
     );
   if (mode.copy ? all(K) : here(K).length) return undefined;
   const said = LIST.body(false);
-  return <SaidBlock said={said === "reading" || !said ? { icon: "loader", words: "Reading the CRM" } : said} />;
+  return said === "reading" || !said ? <Waiting label="Reading the CRM" lines={8} /> : <SaidBlock said={said} />;
 }
 
 const PeoplePage: ScreenView = ({ K, state }) => {

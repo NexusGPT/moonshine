@@ -50,10 +50,23 @@ function carryTab(e: PointerEvent, box: HTMLElement, go: (from: number, to: numb
   });
 }
 
-/** `pill`: the views as one dropdown that says the chosen view and its count, for the head of a list page */
-export function ViewTabs<R>({ T, C, now, pill }: { T: Model<R>; C: Col<R>[]; now: Look<R>; pill?: boolean }) {
+/** `pill`: the views as one dropdown that says the chosen view and its count, for the head of a list page;
+    `wait`: the lines are still read, so no view has a count yet */
+export function ViewTabs<R>({
+  T,
+  C,
+  now,
+  pill,
+  wait
+}: {
+  T: Model<R>;
+  C: Col<R>[];
+  now: Look<R>;
+  pill?: boolean;
+  wait?: boolean;
+}) {
   const S = T.state,
-    all = T.views(C, now.all),
+    all = T.views(C, now.all).map(v => (wait ? { ...v, n: null } : v)),
     box = useRef<HTMLDivElement>(null),
     newest = useRef({ all, T }),
     [menu, setMenu] = useState<HTMLElement | null>(null),

@@ -59,7 +59,7 @@ function First({ K }: { K: App }) {
 /** the app's own conversations are being read: the shape of the list, never "nothing here" too early */
 const Reading = () => (
   <div className="ms-screen">
-    <Head title="Reading your conversations" />
+    <Head title="Inbox" />
     <div className="ib-wait" role="status" aria-label="Reading your conversations">
       {["a", "b", "c", "d", "e", "f"].map(id => (
         <Skeleton key={id} height={56} />

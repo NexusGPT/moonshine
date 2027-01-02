@@ -1,0 +1,10 @@
+/* The grey shape of what is being read (waiting.tsx) */
+.wt-lines {
+  display: grid;
+  gap: 8px;
+}
+.wt-word {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}

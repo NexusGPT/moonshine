@@ -11,6 +11,7 @@ import { Icon } from "../../_kit/react/kit.tsx";
 import { Segment } from "../../_kit/react/tabs.tsx";
 import { fold } from "../fold.ts";
 import { ViewTabs } from "../views/tabs.tsx";
+import { Waiting } from "../waiting.tsx";
 import { SearchBox } from "./barline.tsx";
 import { Body, type Lines } from "./body.tsx";
 import { calm } from "./carry.ts";
@@ -284,7 +285,7 @@ export function Grid<R>(p: GridProps<R>) {
         </SearchBox>
       ) : null}
       <div className="mt-head">
-        <ViewTabs T={T} C={T.cols()} now={now} pill={p.bar !== undefined} />
+        <ViewTabs T={T} C={T.cols()} now={now} pill={p.bar !== undefined} wait={p.waiting} />
         {p.bar === undefined ? null : p.pills}
         <small aria-live="polite">
           <b data-t-count="">{now.found.toLocaleString("en-GB")}</b>
@@ -366,7 +367,9 @@ export function Grid<R>(p: GridProps<R>) {
         {T.spec.note ? <p className="mt-note">{T.spec.note}</p> : null}
         {carded && now.rows.length && !p.waiting ? p.cards : null}
         {p.waiting ? (
-          <div className="mt-wait" role="status" aria-label="Reading the list" />
+          <div className="mt-wait">
+            <Waiting label="Reading the list" lines={8} height={20} />
+          </div>
         ) : now.rows.length || p.coming ? null : (
           (p.none ?? <Empty T={T} now={now} />)
         )}

@@ -11,6 +11,7 @@ import { S } from "./state.ts";
 import { source } from "./weights.ts";
 import { O01X } from "../data.ts";
 import { calibrateOff } from "../not-connected.ts";
+import { WaitingWord } from "../waiting.tsx";
 import { APPSERVICE } from "../words.ts";
 import { inWindowOrder } from "./card-order.ts";
 
@@ -99,11 +100,13 @@ export function Cards({ open }: { open: (door: Door) => void }) {
                   {c.title}
                 </b>
                 <small data-s-cardsaid="">
-                  {S.reading
-                    ? "Reading the text"
-                    : c.set
-                      ? `${check ? "To check · " : ""}${c.said}`
-                      : (c.wait ?? "Not set")}
+                  {S.reading ? (
+                    <WaitingWord label="Reading the text" />
+                  ) : c.set ? (
+                    `${check ? "To check · " : ""}${c.said}`
+                  ) : (
+                    (c.wait ?? "Not set")
+                  )}
                 </small>
               </div>
               <Button

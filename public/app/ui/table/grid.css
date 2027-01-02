@@ -1082,8 +1082,12 @@ body.mt-choosing * {
   font: inherit;
   cursor: pointer;
 }
+
 .mt-wait {
-  height: 160px;
+  padding: 18px 16px;
+}
+.mt-wait .wt-lines {
+  gap: 22px;
 }
 
 /* over the lines, so that ticking a line moves none */

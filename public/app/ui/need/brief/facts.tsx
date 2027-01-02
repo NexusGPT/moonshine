@@ -12,6 +12,7 @@ import { dayFull } from "../../need-dates.ts";
 import { Logo } from "../../need-parts.tsx";
 import { teamsOf } from "../../newneed/state.ts";
 import { O01NEEDPAGE as P } from "../../screen-need.ts";
+import { WaitingWord } from "../../waiting.tsx";
 import { NewClient } from "../client.tsx";
 import { type Field, factOf, fromCrm, readCrm, saveFact, setClient } from "../facts.ts";
 import { noClient, type PartOf } from "../parts.tsx";
@@ -34,7 +35,7 @@ const Empty = () => <span className="nd-br-empty">Empty</span>;
 /** a fact as it reads, with the mark of a value typed over the CRM's */
 function Said({ n, id, tag }: { n: Need; id: Field; tag?: boolean }) {
   const fact = factOf(n, id);
-  if (fact.wait) return <span className="nd-br-empty">Reading the CRM</span>;
+  if (fact.wait) return <WaitingWord label="Reading the CRM" width={90} />;
   if (!fact.said) return <Empty />;
   return (
     <>
